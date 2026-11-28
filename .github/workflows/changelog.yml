@@ -1,0 +1,27 @@
+name: Changelog
+
+on:
+  workflow_call:
+  pull_request:
+    paths:
+      - 'readme.txt'
+      - 'CHANGELOG.md'
+      - 'tests/readme/**'
+      - 'package.json'
+      - '.github/workflows/changelog.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: Changelog length
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: '.nvmrc'
+      - run: npm run lint:readme
+      - run: node --test tests/readme/changelog.test.mjs

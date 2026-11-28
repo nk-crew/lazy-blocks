@@ -49,3 +49,12 @@ WordPress trunk added, and deploys to WordPress.org only when they pass. A trunk
 failure does not block the deploy. After any other failure the release is not
 out: rerun a flaky failure with `gh run rerun <run-id> --failed`, and release a
 real fix as a new version.
+
+## WordPress.org changelog
+
+Keep full release notes in `CHANGELOG.md`. Run `npm run changelog:trim` after adding
+release notes to `readme.txt`. It keeps whole recent releases under the 3,000-word
+target and preserves the archive link. The newest release can use the full
+5,000-word WordPress.org limit, including the link. `npm run lint:readme` checks
+the public section before publication. Keep patch release notes in the archive
+linked from the readme before trimming them.

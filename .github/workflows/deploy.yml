@@ -7,11 +7,16 @@ on:
       - 'v*'
 
 jobs:
+  changelog:
+    uses: ./.github/workflows/changelog.yml
+
   unit:
+    needs: changelog
     name: Unit Tests
     uses: ./.github/workflows/tests.yml
 
   e2e:
+    needs: changelog
     name: End-to-End Tests
     uses: ./.github/workflows/tests-e2e.yml
 
