@@ -8,6 +8,10 @@ All notable changes to this project will be documented in this file.
 * removed Add New from the legacy Templates screens. Existing templates can still be edited, imported, exported, and registered in PHP. To migrate to WordPress post type templates, use the exported `blocks` as `template` and keep `template_lock`.
 * block code fields from users without the `unfiltered_html` capability now return an error instead of being dropped, and blocks created through an ability are marked in the blocks list.
 
+= 4.6.1 - Nov 26, 2026 =
+
+* fixed invalid Handlebars templates breaking the page and the editor preview
+
 = 4.6.0 - Nov 23, 2026 =
 
 * patched security vulnerabilities in build dependencies

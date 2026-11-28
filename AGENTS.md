@@ -40,12 +40,20 @@ Scripts are defined in `package.json` (e.g. `npm run build`, `npm run dev`, `npm
 ## CI
 
 `npm run ci:local` is the gate before a pull request. It runs the build, the
-linters, PHPUnit, the PHP coding standards, and the E2E suite. Pull requests and
-pushes to `master` run nothing on GitHub, so nothing else repeats these checks
-before a merge.
+linters, PHPUnit, the PHP coding standards, and the E2E suite. GitHub runs
+the focused Changelog check on pull requests that change the readme or its check.
 
 A `v*` tag runs the same checks on GitHub, with the previous WordPress version and
 WordPress trunk added, and deploys to WordPress.org only when they pass. A trunk
 failure does not block the deploy. After any other failure the release is not
 out: rerun a flaky failure with `gh run rerun <run-id> --failed`, and release a
 real fix as a new version.
+
+## WordPress.org changelog
+
+Keep full release notes in `CHANGELOG.md`. Run `npm run changelog:trim` after adding
+release notes to `readme.txt`. It keeps whole recent releases under the 3,000-word
+target and preserves the archive link. The newest release can use the full
+5,000-word WordPress.org limit, including the link. `npm run lint:readme` checks
+the public section before publication. Keep patch release notes in the archive
+linked from the readme before trimming them.
