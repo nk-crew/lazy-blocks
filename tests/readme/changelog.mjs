@@ -36,7 +36,7 @@ function wordCount(body) {
 	// WordPress.org counts the Markdown source with PHP's Unicode whitespace split.
 	return text === ''
 		? 0
-		: Math.ceil(text.split(/([\t-\r\u0085\p{Z}]+)/u).length / 2);
+		: Math.ceil(text.split(/([\t-\r\u0085\u180e\p{Z}]+)/u).length / 2);
 }
 
 function releases(body) {
