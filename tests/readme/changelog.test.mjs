@@ -43,7 +43,10 @@ test('WordPress.org accepts 5000 words and rejects 5001', (t) => {
 		undefined,
 		'== Change Log =='
 	);
-	const overLimit = fixture(t, `= 1.0.0 =\n\n* ${words(4995)}`);
+	const overLimit = fixture(
+		t,
+		`= 1.0.0 =\n\n* ${words(4995).replaceAll(' ', '\u180e')}`
+	);
 	const pass = atLimit.run();
 	const fail = overLimit.run();
 
