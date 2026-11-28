@@ -2343,6 +2343,10 @@ class LazyBlocks_Blocks {
 	 * @return string Escaped class.
 	 */
 	public function get_inner_blocks_class( $html ) {
+		if ( false === stripos( (string) $html, '<innerblocks' ) ) {
+			return 'lazyblock-inner-blocks';
+		}
+
 		$processor = new WP_HTML_Tag_Processor( (string) $html );
 
 		// Uppercase: before WP 6.7 the processor matched the tag name only against an uppercase query.
