@@ -110,6 +110,10 @@ class BlockWrapperParsingTest extends WP_UnitTestCase {
 		);
 	}
 
+	public function test_inner_blocks_class_matches_mixed_case_tag() {
+		$this->assertSame( 'custom', lazyblocks()->blocks()->get_inner_blocks_class( '<InNeRbLoCkS className="custom" />' ) );
+	}
+
 	/**
 	 * @dataProvider rows
 	 */
