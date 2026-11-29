@@ -34,6 +34,7 @@ import '../../components/tab-panel';
 
 export default function BlockBuilder({ clientId }) {
 	const [codeContext, setCodeContext] = useState(null);
+	const [workspaceTab, setWorkspaceTab] = useState('preview');
 	const [setupWizardClosed, setSetupWizardClosed] = useState(false);
 	const [testing, setTesting] = useState(false);
 	const [sampleValues, setSampleValues] = useState({});
@@ -76,6 +77,7 @@ export default function BlockBuilder({ clientId }) {
 	]);
 
 	const setWorkspace = useCallback((view) => {
+		setWorkspaceTab(view);
 		if (view === 'editor' || view === 'editor-style')
 			setCodeContext('editor');
 		if (view === 'frontend' || view === 'block-style')
@@ -85,7 +87,7 @@ export default function BlockBuilder({ clientId }) {
 
 	function exitTesting() {
 		setTesting(false);
-		testButton.current?.focus();
+		requestAnimationFrame(() => testButton.current?.focus());
 	}
 
 	if (!blockData || typeof blockData.slug === 'undefined') {
@@ -171,6 +173,13 @@ export default function BlockBuilder({ clientId }) {
 					selectionOrigin={selectionOrigin}
 					testing={testing}
 					onExitTesting={exitTesting}
+					testButton={testButton}
+					onStartTesting={
+						workspaceTab === 'preview' &&
+						Object.keys(controls).length
+							? () => setTesting(true)
+							: undefined
+					}
 					values={testing ? values : getPreviewValues(controls)}
 					onSampleChange={(changes) =>
 						setSampleValues((previous) => ({
@@ -204,20 +213,6 @@ export default function BlockBuilder({ clientId }) {
 									data={blockData}
 									attributes={values}
 									context={renderContext}
-									testing={testing}
-									testButton={testButton}
-									onToggleTesting={() => {
-										if (testing) {
-											exitTesting();
-										} else {
-											setTesting(true);
-											selectBlock(clientId);
-											(
-												openEditorSidebar ||
-												openGeneralSidebar
-											)?.('edit-post/block');
-										}
-									}}
 								/>
 							</PreviewErrorBoundary>
 						}

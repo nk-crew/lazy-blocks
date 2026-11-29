@@ -161,6 +161,7 @@ export default function ControlsSettings({
 				</DndContext>
 				<AddControl
 					placement={placement || 'content'}
+					group={group}
 					childOf={childOf}
 					label={
 						childOf

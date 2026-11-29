@@ -198,12 +198,20 @@ export function BlockCard({ data, title, onEdit }) {
 	}
 
 	return (
-		<div className="lzb-block-builder-block-summary">
-			<div className="lzb-block-builder-block-heading">
-				<span aria-hidden="true">{icon}</span>
-				<strong>{title || __('(no title)', 'lazy-blocks')}</strong>
-			</div>
-			{data.description ? <p>{data.description}</p> : null}
+		<div className="block-editor-block-card lzb-block-builder-block-summary">
+			<h2 className="block-editor-block-card__title lzb-block-builder-block-heading">
+				<span aria-hidden="true" className="block-editor-block-icon">
+					{icon}
+				</span>
+				<span className="block-editor-block-card__name">
+					{title || __('(no title)', 'lazy-blocks')}
+				</span>
+			</h2>
+			{data.description ? (
+				<p className="block-editor-block-card__description">
+					{data.description}
+				</p>
+			) : null}
 			<Button variant="secondary" onClick={onEdit}>
 				{__('Edit block', 'lazy-blocks')}
 			</Button>

@@ -424,6 +424,7 @@ test.describe('block builder interface', () => {
 
 		const frame = editor.canvas.locator('iframe[title="Block preview"]');
 		await expect(frame).toHaveCSS('border-top-width', '0px');
-		await expect(frame).toHaveCSS('padding-top', '0px');
+		await expect(frame.locator('..')).toHaveCSS('border-top-width', '0px');
+		await expect(frame.locator('..')).toHaveCSS('padding-top', '0px');
 	});
 });

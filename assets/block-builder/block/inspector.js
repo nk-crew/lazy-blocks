@@ -48,6 +48,8 @@ export default function BuilderInspector({
 	selectionOrigin,
 	testing,
 	onExitTesting,
+	onStartTesting,
+	testButton,
 	values,
 	onSampleChange,
 	onResetSamples,
@@ -66,6 +68,7 @@ export default function BuilderInspector({
 	const [openGroups, setOpenGroups] = useState({});
 	const backButton = useRef(null);
 	const root = useRef(null);
+	const returningControl = useRef(null);
 	const isControl = Boolean(data.controls[selected]);
 	const hasHidden = Object.values(data.controls).some(
 		(control) =>
@@ -77,10 +80,25 @@ export default function BuilderInspector({
 	);
 
 	useLayoutEffect(() => {
-		if (editing || (isControl && selectionOrigin.current?.isConnected)) {
+		if (!isControl && returningControl.current) {
+			const id = returningControl.current;
+			const original = selectionOrigin.current;
+			const replacement = root.current?.querySelector(
+				`[data-control-id="${CSS.escape(id)}"] .lzb-block-builder-controls-item-label`
+			);
+			const target = original?.isConnected ? original : replacement;
+			target?.scrollIntoView({ block: 'nearest' });
+			target?.focus({ preventScroll: true });
+			returningControl.current = null;
+			selectionOrigin.current = null;
+		} else if (
+			testing ||
+			editing ||
+			(isControl && selectionOrigin.current?.isConnected)
+		) {
 			backButton.current?.focus();
 		}
-	}, [editing, isControl, selectionOrigin]);
+	}, [editing, isControl, selected, selectionOrigin, testing]);
 
 	function goBack() {
 		if (testing) {
@@ -88,17 +106,8 @@ export default function BuilderInspector({
 			return;
 		}
 		if (isControl) {
+			returningControl.current = selected;
 			clearSelectedControl();
-			requestAnimationFrame(() => {
-				const original = selectionOrigin.current;
-				const replacement = root.current?.querySelector(
-					`[data-control-id="${CSS.escape(selected)}"] .lzb-block-builder-controls-item-label`
-				);
-				const target = original?.isConnected ? original : replacement;
-				target?.scrollIntoView({ block: 'nearest' });
-				target?.focus({ preventScroll: true });
-				selectionOrigin.current = null;
-			});
 			return;
 		}
 		setEditing(false);
@@ -127,13 +136,16 @@ export default function BuilderInspector({
 
 	function renderControls(section, placement = 'inspector') {
 		const groupName = section === 'settings' ? 'default' : section;
+		const metaControls = Object.values(data.controls).filter(
+			(control) => !control.child_of && control.save_in_meta === 'true'
+		);
 		const renderProps = {
 			lazyBlockData: data,
 			placement,
 			group: groupName,
 			attributes: values,
 			meta: Object.fromEntries(
-				Object.values(data.controls).map((control) => [
+				metaControls.map((control) => [
 					control.save_in_meta_name || control.name,
 					values[control.name],
 				])
@@ -143,18 +155,13 @@ export default function BuilderInspector({
 				? (meta) =>
 						onSampleChange(
 							Object.fromEntries(
-								Object.values(data.controls)
-									.filter(
-										(control) =>
-											control.save_in_meta === 'true'
-									)
-									.map((control) => [
-										control.name,
-										meta[
-											control.save_in_meta_name ||
-												control.name
-										],
-									])
+								metaControls.map((control) => [
+									control.name,
+									meta[
+										control.save_in_meta_name ||
+											control.name
+									],
+								])
 							)
 						)
 				: noop,
@@ -335,6 +342,17 @@ export default function BuilderInspector({
 									</PanelBody>
 								))
 						: null}
+					{!testing && onStartTesting ? (
+						<div className="lzb-block-builder-preview-actions">
+							<Button
+								ref={testButton}
+								variant="tertiary"
+								onClick={onStartTesting}
+							>
+								{__('Test values', 'lazy-blocks')}
+							</Button>
+						</div>
+					) : null}
 				</>
 			) : null}
 		</div>

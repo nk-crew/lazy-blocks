@@ -92,9 +92,11 @@ test.describe('block builder tabs', () => {
 		await expect(
 			workspace.getByRole('tab', { name: 'editor.html' })
 		).toHaveAttribute('aria-selected', 'true');
-		await expect(editor.canvas.locator('.ace_content')).toContainText(
-			'Workspace sample'
-		);
+		const code = editor.canvas.locator('.ace_editor');
+		await expect(code).toBeVisible();
+		expect(
+			await code.evaluate((element) => element.env.editor.getValue())
+		).toBe('');
 		const visibility = editor.canvas.getByRole('button', {
 			name: /Code Output in Editor/,
 		});
@@ -130,16 +132,26 @@ test.describe('block builder tabs', () => {
 			requestUtils,
 			title: 'Test Preview Values',
 			slug: 'test-preview-values',
-			code: '<h2>{{message}}</h2>',
+			code: '<h2>{{headline}}</h2>',
 			codeSingleOutput: true,
 			controls: {
 				control_message: {
 					type: 'text',
-					name: 'message',
+					name: 'headline',
 					label: 'Message',
 					placement: 'inspector',
 					child_of: '',
 					default: 'Default message',
+					save_in_meta: 'true',
+					save_in_meta_name: 'message',
+				},
+				control_other: {
+					type: 'text',
+					name: 'message',
+					label: 'Other field',
+					placement: 'inspector',
+					child_of: '',
+					default: 'Other message',
 				},
 			},
 		});
@@ -148,14 +160,23 @@ test.describe('block builder tabs', () => {
 			.frameLocator('iframe[title="Block preview"]')
 			.getByRole('heading');
 		await expect(output).toHaveText('Default message');
-		await editor.canvas
+		const inspector = page.locator('.lzb-block-builder-inspector');
+		await expect(
+			editor.canvas.getByRole('button', {
+				name: 'Test values',
+				exact: true,
+			})
+		).toHaveCount(0);
+		await inspector
 			.getByRole('button', { name: 'Test values', exact: true })
 			.click();
-		const inspector = page.locator('.lzb-block-builder-inspector');
 		await inspector
 			.getByRole('textbox', { name: 'Message', exact: true })
 			.fill('Sample message');
 		await expect(output).toHaveText('Sample message');
+		await expect(
+			inspector.getByRole('textbox', { name: 'Message', exact: true })
+		).toHaveValue('Sample message');
 		await expect(
 			page.getByRole('button', { name: 'Save', exact: true })
 		).toBeDisabled();
@@ -163,5 +184,60 @@ test.describe('block builder tabs', () => {
 			.getByRole('button', { name: 'Reset', exact: true })
 			.click();
 		await expect(output).toHaveText('Default message');
+	});
+
+	test('keeps a new inspector control in the group that added it', async ({
+		page,
+		editor,
+		admin,
+		requestUtils,
+	}) => {
+		const blockID = await createBlock({
+			requestUtils,
+			title: 'Test Inspector Groups',
+			slug: 'test-inspector-groups',
+			code: '<p>Groups</p>',
+			codeSingleOutput: true,
+			controls: {
+				control_accent: {
+					type: 'text',
+					name: 'accent',
+					label: 'Accent',
+					placement: 'inspector',
+					child_of: '',
+					group: 'styles',
+				},
+			},
+		});
+		await openBlockBuilder({ page, editor, admin, blockID });
+		const inspector = page.locator('.lzb-block-builder-inspector');
+		await inspector
+			.getByRole('button', { name: 'Styles', exact: true })
+			.click();
+		await expect(
+			inspector.getByRole('button', { name: 'Edit Accent' })
+		).toBeVisible();
+		await inspector
+			.getByRole('button', { name: 'Add control', exact: true })
+			.click();
+		await page
+			.getByRole('searchbox', { name: 'Search control types' })
+			.fill('Text');
+		await page.getByRole('button', { name: 'Text', exact: true }).click();
+		await inspector
+			.getByRole('textbox', { name: 'Label', exact: true })
+			.fill('Second style');
+		await inspector
+			.getByRole('button', { name: 'Block', exact: true })
+			.click();
+		await expect(
+			inspector.getByRole('button', { name: 'Edit Second style' })
+		).toBeVisible();
+		await inspector
+			.getByRole('button', { name: 'Settings', exact: true })
+			.click();
+		await expect(
+			inspector.getByRole('button', { name: 'Edit Second style' })
+		).toHaveCount(0);
 	});
 });

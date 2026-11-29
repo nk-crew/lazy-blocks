@@ -47,7 +47,6 @@ function PreviewFrame({ html, styles }) {
 		<iframe
 			srcDoc={source}
 			title={__('Block preview', 'lazy-blocks')}
-			sandbox="allow-same-origin"
 			onLoad={({ currentTarget: frame }) => {
 				observer.current?.disconnect();
 				const body = frame.contentDocument?.body;
@@ -63,14 +62,7 @@ function PreviewFrame({ html, styles }) {
 	);
 }
 
-export default function CodePreview({
-	data,
-	attributes,
-	context,
-	testing,
-	testButton,
-	onToggleTesting,
-}) {
+export default function CodePreview({ data, attributes, context }) {
 	const [output, setOutput] = useState({ loading: true });
 	const [retry, setRetry] = useState(0);
 	const themeStyles = useSelect(
@@ -127,23 +119,6 @@ export default function CodePreview({
 
 	return (
 		<div className="lzb-block-builder-code-preview">
-			<div className="lzb-block-builder-preview-tools">
-				<span>
-					{context === 'editor'
-						? __('Editor output', 'lazy-blocks')
-						: __('Front-end output', 'lazy-blocks')}
-				</span>
-				<Button
-					ref={testButton}
-					variant={testing ? 'primary' : 'secondary'}
-					onClick={onToggleTesting}
-					disabled={!Object.keys(data.controls).length}
-				>
-					{testing
-						? __('Done testing', 'lazy-blocks')
-						: __('Test values', 'lazy-blocks')}
-				</Button>
-			</div>
 			<div aria-busy={Boolean(output.loading)}>
 				{output.html ? (
 					<PreviewFrame html={output.html} styles={canvasStyles} />
