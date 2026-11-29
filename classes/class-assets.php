@@ -18,6 +18,7 @@ class LazyBlocks_Assets {
 	 */
 	public static function init_hooks() {
 		add_action( 'enqueue_block_editor_assets', 'LazyBlocks_Assets::enqueue_runtime' );
+		add_action( 'lzb/file_block_editor_assets', 'LazyBlocks_Assets::enqueue_runtime' );
 	}
 
 	/**

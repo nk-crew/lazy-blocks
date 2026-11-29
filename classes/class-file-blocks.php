@@ -221,22 +221,58 @@ class LazyBlocks_File_Blocks {
 	private function read_manifest( $path ) {
 		// phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents
 		$content = file_get_contents( $path );
-		$data    = is_string( $content ) ? json_decode( $content, true ) : null;
+		return $this->decode_manifest( $content, dirname( $path ) );
+	}
 
-		$valid = rest_validate_value_from_schema( $data, $this->get_schema(), self::MANIFEST );
+	/**
+	 * Validate the definition from a discovery read or editor snapshot.
+	 *
+	 * @param string|false|null $content Manifest contents.
+	 * @param string            $folder Block folder.
+	 * @return array|WP_Error
+	 */
+	private function decode_manifest( $content, $folder ) {
+		$data = is_string( $content ) ? json_decode( $content, true ) : null;
+
+		$valid = $this->validate_manifest( $data );
 		if ( is_wp_error( $valid ) ) {
 			return new WP_Error(
 				'lazy_blocks_invalid_file_definition',
 				sprintf(
 					/* translators: 1: folder name, 2: validation error. */
 					__( 'Invalid block definition in %1$s: %2$s', 'lazy-blocks' ),
-					basename( dirname( $path ) ),
+					basename( $folder ),
 					$valid->get_error_message()
 				)
 			);
 		}
 
 		return $data;
+	}
+
+	/**
+	 * Validate the settings used for registration and write-back.
+	 *
+	 * @param mixed $definition Decoded definition.
+	 * @return true|WP_Error
+	 */
+	private function validate_manifest( $definition ) {
+		if ( is_array( $definition ) ) {
+			foreach ( array( 'controls', 'supports', 'code' ) as $key ) {
+				if ( array_key_exists( $key, $definition ) && ! is_array( $definition[ $key ] ) ) {
+					return new WP_Error(
+						'lazy_blocks_invalid_file_definition',
+						sprintf(
+							/* translators: %s: manifest property. */
+							__( 'The %s setting must be a JSON object.', 'lazy-blocks' ),
+							$key
+						)
+					);
+				}
+			}
+		}
+
+		return rest_validate_value_from_schema( $definition, $this->get_schema(), self::MANIFEST );
 	}
 
 	/**
@@ -264,7 +300,7 @@ class LazyBlocks_File_Blocks {
 				$data[ $key ] = $definition[ $key ] ?? $default;
 			}
 
-			if ( in_array( $default, array( 'true', 'false' ), true ) ) {
+			if ( ! is_array( $data[ $key ] ?? null ) && in_array( $default, array( 'true', 'false' ), true ) ) {
 				$data[ $key ] = rest_sanitize_boolean( $data[ $key ] );
 			}
 		}
@@ -382,7 +418,7 @@ class LazyBlocks_File_Blocks {
 				continue;
 			}
 
-			$handle  = 'lazyblocks-file-' . str_replace( '/', '-', $block['slug'] ) . '-' . str_replace( '_', '-', $key );
+			$handle  = 'lazyblocks-file-' . md5( $block['slug'] ) . '-' . str_replace( '_', '-', $key );
 			$url     = $bundle['asset_url'] . '/' . basename( $path );
 			$version = (string) filemtime( $path );
 			if ( 'view_script' === $field ) {
@@ -407,8 +443,13 @@ class LazyBlocks_File_Blocks {
 			return new WP_Error( 'lazy_blocks_file_not_found', __( 'Block folder not found.', 'lazy-blocks' ), array( 'status' => 404 ) );
 		}
 
-		$files             = $this->snapshot( $bundle );
-		$data              = $this->get_builder_data( $bundle['definition'] );
+		$files      = $this->snapshot( $bundle );
+		$definition = $this->decode_manifest( $files[ self::MANIFEST ], $bundle['folder'] );
+		if ( is_wp_error( $definition ) || $slug !== $definition['slug'] ) {
+			return $this->changed_on_disk();
+		}
+
+		$data              = $this->get_builder_data( $definition );
 		$can_access_source = current_user_can( $bundle['capability'] );
 		foreach ( $this->get_source_files( $data['code_output_method'] ) as $key => $file ) {
 			$data[ $key ] = $can_access_source ? ( $files[ $file ] ?? '' ) : '';
@@ -542,12 +583,17 @@ class LazyBlocks_File_Blocks {
 			clearstatcache();
 			$files = $this->snapshot( $bundle );
 			if ( ! hash_equals( $this->get_revision( $files ), $revision ) ) {
-				return new WP_Error( 'lazy_blocks_file_changed', __( 'These block files changed on disk. Copy any unsaved edits before reloading the editor.', 'lazy-blocks' ), array( 'status' => 409 ) );
+				return $this->changed_on_disk();
 			}
 
-			$data       = $this->filter_before_write( $bundle['definition'], $data );
-			$definition = $this->merge_builder_data( $bundle['definition'], $data );
-			$valid      = rest_validate_value_from_schema( $definition, $this->get_schema(), self::MANIFEST );
+			$original_definition = $this->decode_manifest( $files[ self::MANIFEST ], $bundle['folder'] );
+			if ( is_wp_error( $original_definition ) || $slug !== $original_definition['slug'] ) {
+				return $this->changed_on_disk();
+			}
+
+			$data       = $this->filter_before_write( $original_definition, $data );
+			$definition = $this->merge_builder_data( $original_definition, $data );
+			$valid      = $this->validate_manifest( $definition );
 			if ( is_wp_error( $valid ) ) {
 				$valid->add_data( array( 'status' => 400 ) );
 				return $valid;
@@ -564,18 +610,10 @@ class LazyBlocks_File_Blocks {
 					continue;
 				}
 
-				if ( str_ends_with( $file, '.php' ) ) {
-					try {
-						token_get_all( $data[ $key ], TOKEN_PARSE );
-					} catch ( ParseError $error ) {
-						return new WP_Error( 'lazy_blocks_invalid_php', basename( $file ) . ': ' . $error->getMessage(), array( 'status' => 400 ) );
-					}
-				}
-
 				$changes[ $file ] = $data[ $key ];
 			}
 
-			if ( $definition !== $bundle['definition'] ) {
+			if ( $definition !== $original_definition ) {
 				$changes[ self::MANIFEST ] = $this->encode_manifest( $definition );
 			}
 
@@ -590,6 +628,15 @@ class LazyBlocks_File_Blocks {
 			// phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fclose
 			fclose( $lock );
 		}
+	}
+
+	/**
+	 * Report an editor session whose on-disk definition changed.
+	 *
+	 * @return WP_Error
+	 */
+	private function changed_on_disk() {
+		return new WP_Error( 'lazy_blocks_file_changed', __( 'These block files changed on disk. Copy any unsaved edits before reloading the editor.', 'lazy-blocks' ), array( 'status' => 409 ) );
 	}
 
 	/**
@@ -673,6 +720,13 @@ class LazyBlocks_File_Blocks {
 					return $error;
 				}
 
+				if ( str_ends_with( $file, '.php' ) ) {
+					$valid = $this->check_php( $staged[ $file ], $file );
+					if ( is_wp_error( $valid ) ) {
+						return $valid;
+					}
+				}
+
 				if ( null !== $original[ $file ] ) {
 					$backups[ $file ] = tempnam( $folder, '.lzb-' );
 					if ( ! $backups[ $file ] || ! copy( $path, $backups[ $file ] ) ) {
@@ -719,6 +773,56 @@ class LazyBlocks_File_Blocks {
 	}
 
 	/**
+	 * Compile-check a staged PHP template before publishing it.
+	 *
+	 * @param string $path Temporary file.
+	 * @param string $name Display name of the template.
+	 * @return true|WP_Error
+	 */
+	private function check_php( $path, $name ) {
+		$binary = PHP_BINDIR . DIRECTORY_SEPARATOR . ( 'Windows' === PHP_OS_FAMILY ? 'php.exe' : 'php' );
+
+		if ( ! function_exists( 'proc_open' ) || ! is_executable( $binary ) ) {
+			return new WP_Error(
+				'lazy_blocks_php_check_unavailable',
+				__( 'This server cannot validate PHP files. Edit the template in your project files.', 'lazy-blocks' ),
+				array( 'status' => 422 )
+			);
+		}
+
+		// phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.system_calls_proc_open
+		$process = proc_open(
+			array( $binary, '-n', '-l', $path ),
+			array(
+				0 => array( 'pipe', 'r' ),
+				1 => array( 'pipe', 'w' ),
+				2 => array( 'redirect', 1 ),
+			),
+			$pipes
+		);
+		if ( ! is_resource( $process ) ) {
+			return new WP_Error(
+				'lazy_blocks_php_check_unavailable',
+				__( 'This server cannot validate PHP files. Edit the template in your project files.', 'lazy-blocks' ),
+				array( 'status' => 422 )
+			);
+		}
+
+		// phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fclose
+		fclose( $pipes[0] );
+		$output = stream_get_contents( $pipes[1] );
+		// phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fclose
+		fclose( $pipes[1] );
+
+		// phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.system_calls_proc_close
+		if ( 0 !== proc_close( $process ) ) {
+			return new WP_Error( 'lazy_blocks_invalid_php', trim( str_replace( $path, $name, $output ) ), array( 'status' => 400 ) );
+		}
+
+		return true;
+	}
+
+	/**
 	 * Build the portable files for an existing database-backed block.
 	 *
 	 * @param WP_Post $post Block post.
@@ -736,17 +840,23 @@ class LazyBlocks_File_Blocks {
 		$method        = $is_template ? 'php' : $data['code_output_method'];
 		$files         = array();
 		$folder        = 'blocks/' . str_replace( '/', '-', $slug );
+		$template      = $is_template ? lazyblocks()->blocks()->marshal_block_data_with_controls( $post->ID, $post->post_title, null, lazyblocks()->controls()->get_controls() ) : null;
 
 		foreach ( $this->get_source_files( $method ) as $key => $file ) {
 			if ( $is_template ) {
-				$path = locate_template( array( $folder . '/' . $file ) );
-				// phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents
-				$content = $path ? file_get_contents( $path ) : '';
+				$content = $this->read_theme_source( $folder, $file, $template );
+				if ( is_wp_error( $content ) ) {
+					return $content;
+				}
+				if ( null === $content && 'block.php' === $file ) {
+					return new WP_Error( 'lazy_blocks_export_missing_template', __( 'The block template could not be located for ZIP export.', 'lazy-blocks' ) );
+				}
 			} else {
 				$content = $data[ $key ];
 			}
 
-			if ( is_string( $content ) && ( '' !== $content || 'code_frontend_html' === $key ) ) {
+			$required = 'code_frontend_html' === $key || ( ! $is_template && 'code_editor_html' === $key && empty( $data['code_single_output'] ) );
+			if ( is_string( $content ) && ( '' !== $content || $required ) ) {
 				$files[ $folder . '/' . $file ] = $content;
 			}
 		}
@@ -762,7 +872,7 @@ class LazyBlocks_File_Blocks {
 			),
 			$data
 		);
-		$valid      = rest_validate_value_from_schema( $definition, $this->get_schema(), self::MANIFEST );
+		$valid      = $this->validate_manifest( $definition );
 		if ( is_wp_error( $valid ) ) {
 			return $valid;
 		}
@@ -770,5 +880,56 @@ class LazyBlocks_File_Blocks {
 		$files[ $folder . '/' . self::MANIFEST ] = $this->encode_manifest( $definition );
 
 		return $files;
+	}
+	/**
+	 * Read a Theme Template source for an authorized export.
+	 *
+	 * @param string $folder Theme block folder.
+	 * @param string $file Bundle filename.
+	 * @param array  $block Runtime block data.
+	 * @return string|null|WP_Error
+	 */
+	private function read_theme_source( $folder, $file, $block ) {
+		$relative = $folder . '/' . $file;
+		if ( str_ends_with( $file, '.php' ) ) {
+			$args   = array(
+				'attributes'      => array(),
+				'block'           => $block,
+				'render_location' => 'editor.php' === $file ? 'editor' : 'frontend',
+				'context'         => null,
+			);
+			$blocks = lazyblocks()->blocks();
+			$path   = $blocks->template_exists( '/' . $relative, $args ) ? $blocks->resolve_template_path( '/' . $relative, $args ) : '';
+		} else {
+			$path = locate_template( array( $relative ) );
+			if ( lazyblocks()->is_pro() ) {
+				$path = 'view.js' === $file
+					? apply_filters( 'lzb_pro/block_script/template', $path, $relative, $block, 'view' )
+					: apply_filters( 'lzb_pro/block_style/template', $path, $relative, $block, 'editor.css' === $file ? 'editor' : 'block' );
+			}
+		}
+
+		$path = $path ? realpath( $path ) : false;
+		if ( ! $path || ! is_file( $path ) ) {
+			return null;
+		}
+
+		$directories = array(
+			realpath( get_stylesheet_directory() ) => 'edit_themes',
+			realpath( get_template_directory() )   => 'edit_themes',
+			realpath( WP_PLUGIN_DIR )              => 'edit_plugins',
+		);
+		foreach ( $directories as $root => $capability ) {
+			if ( $root && str_starts_with( $path, $root . DIRECTORY_SEPARATOR ) && current_user_can( $capability ) ) {
+				// phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents
+				$content = file_get_contents( $path );
+				if ( is_string( $content ) ) {
+					return $content;
+				}
+				break;
+			}
+		}
+
+		return new WP_Error( 'lazy_blocks_export_template_read_denied', __( 'ZIP export requires permission to read the block template files.', 'lazy-blocks' ) );
 	}
 }

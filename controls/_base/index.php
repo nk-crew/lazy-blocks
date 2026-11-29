@@ -142,46 +142,42 @@ class LazyBlocks_Control {
 		);
 
 		// Actions.
-		add_action( 'enqueue_block_editor_assets', array( $this, 'register_assets' ) );
-		add_action(
-			'enqueue_block_editor_assets',
-			function () {
-				$blocks = lazyblocks()->blocks()->get_blocks();
+		$enqueue_scripts = function () {
+			$blocks = lazyblocks()->blocks()->get_blocks();
 
-				// Skip assets enqueue if there are no blocks.
-				// Allow on block builder page even if no blocks, since we need control assets here.
-				if ( empty( $blocks ) && 'lazyblocks' !== get_post_type() ) {
-					return;
-				}
+			if ( empty( $blocks ) && 'lazyblocks' !== get_post_type() && ! doing_action( 'lzb/file_block_editor_assets' ) ) {
+				return;
+			}
 
-				foreach ( (array) $this->get_script_depends() as $script ) {
-					self::add_vendor_dependency( $script );
-					wp_enqueue_script( $script );
-				}
-			},
-			11
-		);
-		add_action(
-			'enqueue_block_assets',
-			function () {
-				if ( ! is_admin() ) {
-					return;
-				}
+			foreach ( (array) $this->get_script_depends() as $script ) {
+				self::add_vendor_dependency( $script );
+				wp_enqueue_script( $script );
+			}
+		};
 
-				$blocks = lazyblocks()->blocks()->get_blocks();
+		foreach ( array( 'enqueue_block_editor_assets', 'lzb/file_block_editor_assets' ) as $hook ) {
+			add_action( $hook, array( $this, 'register_assets' ) );
+			add_action( $hook, $enqueue_scripts, 11 );
+		}
 
-				// Skip assets enqueue if there are no blocks.
-				// Allow on block builder page even if no blocks, since we need control assets here.
-				if ( empty( $blocks ) && 'lazyblocks' !== get_post_type() ) {
-					return;
-				}
+		$enqueue_styles = function () {
+			if ( ! is_admin() ) {
+				return;
+			}
 
-				foreach ( (array) $this->get_style_depends() as $style ) {
-					wp_enqueue_style( $style );
-				}
-			},
-			11
-		);
+			$blocks = lazyblocks()->blocks()->get_blocks();
+
+			if ( empty( $blocks ) && 'lazyblocks' !== get_post_type() && ! doing_action( 'lzb/file_block_editor_assets' ) ) {
+				return;
+			}
+
+			foreach ( (array) $this->get_style_depends() as $style ) {
+				wp_enqueue_style( $style );
+			}
+		};
+
+		add_action( 'enqueue_block_assets', $enqueue_styles, 11 );
+		add_action( 'lzb/file_block_editor_assets', $enqueue_styles, 11 );
 	}
 
 	/**

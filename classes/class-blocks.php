@@ -2180,6 +2180,13 @@ class LazyBlocks_Blocks {
 				}
 
 				if ( $source ) {
+					// phpcs:ignore VariableAnalysis.CodeAnalysis.VariableAnalysis.UnusedVariable -- The included PHP template can read $args.
+					$args = array(
+						'attributes'      => $attributes,
+						'block'           => $block,
+						'render_location' => $render_location,
+						'context'         => $context,
+					);
 					ob_start();
 					try {
 						include $source;
@@ -2579,6 +2586,20 @@ class LazyBlocks_Blocks {
 			extract( $args );
 		}
 
+		$template = $this->resolve_template_path( $template_name, $args );
+
+		if ( file_exists( $template ) ) {
+			include $template;
+		}
+	}
+	/**
+	 * Resolve the PHP source used by a Theme Template.
+	 *
+	 * @param string $template_name Template path relative to the theme.
+	 * @param array  $args Render arguments.
+	 * @return string Template path.
+	 */
+	public function resolve_template_path( $template_name, $args ) {
 		// template in theme folder.
 		$template = locate_template( array( $template_name ) );
 
@@ -2602,8 +2623,6 @@ class LazyBlocks_Blocks {
 			}
 		);
 
-		if ( file_exists( $template ) ) {
-			include $template;
-		}
+		return $template;
 	}
 }

@@ -93,12 +93,85 @@ class FileBlocksTest extends WP_UnitTestCase {
 		$files = lazyblocks()->file_blocks()->get_export_files( $post, 'lazyblock/portable-testimonial' );
 		$root = 'blocks/lazyblock-portable-testimonial/';
 		$this->assertSame( '<p>{{author}}</p>', $files[ $root . 'block.html' ] );
+		$this->assertSame( '', $files[ $root . 'editor.html' ] );
 		$manifest = json_decode( $files[ $root . 'lazy-block.json' ], true );
 		$this->assertSame( 1, $manifest['version'] );
 		$this->assertSame( 'lazyblock/portable-testimonial', $manifest['slug'] );
 		$this->assertSame( 'text', $manifest['controls']['author']['type'] );
 		$this->assertArrayNotHasKey( 'id', $manifest );
 		$this->assertArrayNotHasKey( 'frontend_html', $manifest['code'] );
+	}
+
+	public function test_editor_uses_definition_from_the_same_snapshot_as_the_revision() {
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
+		lazyblocks()->blocks()->sync_role_caps();
+		$files = lazyblocks()->file_blocks();
+		$this->assertSame( 'From disk', $files->get_bundles()[ $this->name ]['definition']['title'] );
+
+		$manifest = $this->folder . '/lazy-block.json';
+		$updated = json_decode( file_get_contents( $manifest ), true );
+		$updated['title'] = 'Changed in the IDE';
+		$updated['supports']['spacing'] = array( 'padding' => true, 'margin' => false );
+		file_put_contents( $manifest, wp_json_encode( $updated ) );
+
+		$opened = $files->open( $this->name );
+		$this->assertSame( 'Changed in the IDE', $opened['data']['title'] );
+		$this->assertSame( array( 'padding' => true, 'margin' => false ), $opened['data']['supports_spacing'] );
+
+		$saved = $files->save( $this->name, array( 'description' => 'Added in WordPress' ), $opened['revision'] );
+		$this->assertSame( 'Changed in the IDE', $saved['data']['title'] );
+		$this->assertSame( 'Added in WordPress', $saved['data']['description'] );
+	}
+
+	public function test_malformed_bundle_is_diagnosed_without_breaking_registry() {
+		$manifest = $this->folder . '/lazy-block.json';
+		$definition = json_decode( file_get_contents( $manifest ), true );
+		$definition['controls'] = '';
+		file_put_contents( $manifest, wp_json_encode( $definition ) );
+
+		$files = lazyblocks()->file_blocks();
+		$this->assertArrayNotHasKey( $this->name, $files->get_bundles() );
+		$this->assertStringContainsString( 'controls', implode( ' ', $files->get_issues() ) );
+		$this->assertNull( lazyblocks()->blocks()->get_block( $this->name ) );
+	}
+
+	public function test_compile_error_preserves_the_other_files_on_save() {
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
+		lazyblocks()->blocks()->sync_role_caps();
+		$files = lazyblocks()->file_blocks();
+		$open = $files->open( $this->name );
+		$changes = array(
+			'title' => 'Would be updated',
+			'code_output_method' => 'php',
+			'code_frontend_html' => '<?php break;',
+		);
+		$result = $files->save( $this->name, $changes, $open['revision'] );
+		$this->assertSame( 'lazy_blocks_invalid_php', $result->get_error_code() );
+		$this->assertSame( 'From disk', $files->open( $this->name )['data']['title'] );
+		$this->assertFileDoesNotExist( $this->folder . '/block.php' );
+	}
+
+	public function test_valid_php_template_can_be_saved_and_rendered_with_template_arguments() {
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
+		lazyblocks()->blocks()->sync_role_caps();
+		$files = lazyblocks()->file_blocks();
+		$opened = $files->open( $this->name );
+		$saved = $files->save(
+			$this->name,
+			array(
+				'code_output_method' => 'php',
+				'code_frontend_html' => '<?php echo esc_html( $args["attributes"]["author"] );',
+			),
+			$opened['revision']
+		);
+		$this->assertSame( 'php', $saved['data']['code_output_method'] );
+		lazyblocks()->blocks()->clear_blocks_cache();
+		lazyblocks()->blocks()->register_block_render();
+
+		$this->assertStringContainsString(
+			'Alex',
+			do_blocks( '<!-- wp:lazyblock/file-backed-testimonial {"author":"Alex"} /-->' )
+		);
 	}
 
 }
