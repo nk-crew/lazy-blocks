@@ -780,7 +780,8 @@ class LazyBlocks_File_Blocks {
 	 * @return true|WP_Error
 	 */
 	private function check_php( $path, $name ) {
-		$binary = PHP_BINDIR . DIRECTORY_SEPARATOR . ( 'Windows' === PHP_OS_FAMILY ? 'php.exe' : 'php' );
+		$binary         = PHP_BINDIR . DIRECTORY_SEPARATOR . ( 'Windows' === PHP_OS_FAMILY ? 'php.exe' : 'php' );
+		$short_open_tag = filter_var( ini_get( 'short_open_tag' ), FILTER_VALIDATE_BOOLEAN ) ? '1' : '0';
 
 		if ( ! function_exists( 'proc_open' ) || ! is_executable( $binary ) ) {
 			return new WP_Error(
@@ -792,7 +793,7 @@ class LazyBlocks_File_Blocks {
 
 		// phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.system_calls_proc_open
 		$process = proc_open(
-			array( $binary, '-n', '-l', $path ),
+			array( $binary, '-n', '-d', 'short_open_tag=' . $short_open_tag, '-l', $path ),
 			array(
 				0 => array( 'pipe', 'r' ),
 				1 => array( 'pipe', 'w' ),

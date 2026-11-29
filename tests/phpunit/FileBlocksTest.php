@@ -156,11 +156,15 @@ class FileBlocksTest extends WP_UnitTestCase {
 		lazyblocks()->blocks()->sync_role_caps();
 		$files = lazyblocks()->file_blocks();
 		$opened = $files->open( $this->name );
+		$source = '<?php echo esc_html( $args["attributes"]["author"] );';
+		if ( ! filter_var( ini_get( 'short_open_tag' ), FILTER_VALIDATE_BOOLEAN ) ) {
+			$source = '<?xml version="1.0"?>' . $source;
+		}
 		$saved = $files->save(
 			$this->name,
 			array(
 				'code_output_method' => 'php',
-				'code_frontend_html' => '<?php echo esc_html( $args["attributes"]["author"] );',
+				'code_frontend_html' => $source,
 			),
 			$opened['revision']
 		);
