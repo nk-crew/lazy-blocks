@@ -73,6 +73,34 @@ class LazyBlocks_Rest extends WP_REST_Controller {
 			)
 		);
 
+		register_rest_route(
+			$namespace,
+			'/file-blocks/(?P<slug>[a-z][a-z0-9-]*/[a-z][a-z0-9-]*)',
+			array(
+				array(
+					'methods'             => WP_REST_Server::READABLE,
+					'callback'            => array( $this, 'get_file_block' ),
+					'permission_callback' => array( $this, 'file_block_permission' ),
+				),
+				array(
+					'methods'             => WP_REST_Server::EDITABLE,
+					'callback'            => array( $this, 'update_file_block' ),
+					'permission_callback' => array( $this, 'file_block_permission' ),
+					'args'                => array(
+						'data'     => array(
+							'required' => true,
+							'type'     => 'object',
+						),
+						'revision' => array(
+							'required' => true,
+							'type'     => 'string',
+							'pattern'  => '^[a-f0-9]{64}$',
+						),
+					),
+				),
+			)
+		);
+
 		// Get WP post types.
 		register_rest_route(
 			$namespace,
@@ -364,6 +392,37 @@ class LazyBlocks_Rest extends WP_REST_Controller {
 		}
 
 		return $this->success( $meta );
+	}
+
+	/**
+	 * Check permission to open the file block builder.
+	 *
+	 * @return bool
+	 */
+	public function file_block_permission() {
+		return current_user_can( 'edit_lazyblocks' );
+	}
+
+	/**
+	 * Open a file block by its registered name.
+	 *
+	 * @param WP_REST_Request $request Request.
+	 * @return array|WP_Error
+	 */
+	public function get_file_block( $request ) {
+		$params = $request->get_url_params();
+		return lazyblocks()->file_blocks()->open( $params['slug'] );
+	}
+
+	/**
+	 * Save a file block by its registered name.
+	 *
+	 * @param WP_REST_Request $request Request.
+	 * @return array|WP_Error
+	 */
+	public function update_file_block( $request ) {
+		$params = $request->get_url_params();
+		return lazyblocks()->file_blocks()->save( $params['slug'], $request['data'], $request['revision'] );
 	}
 
 	/**

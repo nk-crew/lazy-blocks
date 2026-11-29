@@ -30,7 +30,21 @@ import Wizard from '../boxes/wizard';
 
 import '../../components/tab-panel';
 
-export default function BlockBuilder() {
+export default function PostBlockBuilder() {
+	const postType = useSelect(
+		(select) => select('core/editor').getCurrentPostType(),
+		[]
+	);
+	const [postTitle, setPostTitle] = useEntityProp(
+		'postType',
+		postType,
+		'title'
+	);
+
+	return <BlockBuilder title={postTitle} onTitleChange={setPostTitle} />;
+}
+
+export function BlockBuilder({ title, onTitleChange, fileBacked = false }) {
 	const [codeContext, setCodeContext] = useState('frontend');
 	const [setupWizardClosed, setSetupWizardClosed] = useState(false);
 
@@ -41,16 +55,6 @@ export default function BlockBuilder() {
 
 	const { updateBlockData } = useDispatch('lazy-blocks/block-data');
 
-	const { postType } = useSelect((select) => {
-		const { getCurrentPostType } = select('core/editor');
-
-		return {
-			postType: getCurrentPostType(),
-		};
-	}, []);
-
-	const [postTitle] = useEntityProp('postType', postType, 'title');
-
 	if (!blockData || typeof blockData.slug === 'undefined') {
 		return (
 			<div className="lzb-block-builder-loading">
@@ -60,7 +64,8 @@ export default function BlockBuilder() {
 	}
 
 	const isSetupWizard =
-		!postTitle &&
+		!fileBacked &&
+		!title &&
 		!blockData.slug &&
 		!blockData.icon &&
 		!blockData.description &&
@@ -109,78 +114,94 @@ export default function BlockBuilder() {
 		updateBlockData,
 	});
 
+	const inspector = (
+		<DocumentTabs>
+			{(tabData) => {
+				// Selected control settings.
+				if (tabData.name === 'control') {
+					return <SelectedControlSettings />;
+				}
+
+				// Block settings.
+				return (
+					<>
+						<GeneralSettings
+							data={blockData}
+							updateData={updateBlockData}
+							title={title}
+							fileBacked={fileBacked}
+						/>
+						{panels.map((panel) => {
+							const PanelComponent = panel.component;
+
+							if (panel.hasPanelBody === false) {
+								return (
+									<PanelComponent
+										key={panel.name}
+										data={blockData}
+										updateData={updateBlockData}
+									/>
+								);
+							}
+
+							return (
+								<PanelBody
+									key={panel.name}
+									title={panel.title}
+									initialOpen={panel.initialOpen}
+								>
+									<PanelComponent
+										data={blockData}
+										updateData={updateBlockData}
+									/>
+								</PanelBody>
+							);
+						})}
+						<ProNotice />
+					</>
+				);
+			}}
+		</DocumentTabs>
+	);
+
+	const editor = (
+		<div className="lzb-block-builder">
+			<TitleSettings
+				data={blockData}
+				updateData={updateBlockData}
+				title={title}
+				onTitleChange={onTitleChange}
+			/>
+			<ControlsSettings data={blockData} updateData={updateBlockData} />
+			<CustomCodeSettings
+				data={blockData}
+				updateData={updateBlockData}
+				fileBacked={fileBacked}
+				onTabChange={(value) => setCodeContext(value)}
+			/>
+			{/* Code/Template Preview */}
+			<PreviewErrorBoundary>
+				<CodePreview data={blockData} codeContext={codeContext} />
+			</PreviewErrorBoundary>
+		</div>
+	);
+
 	return (
 		<>
-			<InspectorControls>
-				<DocumentTabs>
-					{(tabData) => {
-						// Selected control settings.
-						if (tabData.name === 'control') {
-							return <SelectedControlSettings />;
-						}
-
-						// Block settings.
-						return (
-							<>
-								<GeneralSettings
-									data={blockData}
-									updateData={updateBlockData}
-								/>
-								{panels.map((panel) => {
-									const PanelComponent = panel.component;
-
-									if (panel.hasPanelBody === false) {
-										return (
-											<PanelComponent
-												key={panel.name}
-												data={blockData}
-												updateData={updateBlockData}
-											/>
-										);
-									}
-
-									return (
-										<PanelBody
-											key={panel.name}
-											title={panel.title}
-											initialOpen={panel.initialOpen}
-										>
-											<PanelComponent
-												data={blockData}
-												updateData={updateBlockData}
-											/>
-										</PanelBody>
-									);
-								})}
-								<ProNotice />
-							</>
-						);
-					}}
-				</DocumentTabs>
-			</InspectorControls>
+			{fileBacked ? null : (
+				<InspectorControls>{inspector}</InspectorControls>
+			)}
 			<StyleProviderWrapper>
-				<div className="lzb-block-builder">
-					<TitleSettings
-						data={blockData}
-						updateData={updateBlockData}
-					/>
-					<ControlsSettings
-						data={blockData}
-						updateData={updateBlockData}
-					/>
-					<CustomCodeSettings
-						data={blockData}
-						updateData={updateBlockData}
-						onTabChange={(value) => setCodeContext(value)}
-					/>
-					{/* Code/Template Preview */}
-					<PreviewErrorBoundary>
-						<CodePreview
-							data={blockData}
-							codeContext={codeContext}
-						/>
-					</PreviewErrorBoundary>
-				</div>
+				{fileBacked ? (
+					<div className="lzb-file-builder-layout">
+						{editor}
+						<aside className="lzb-file-builder-inspector">
+							{inspector}
+						</aside>
+					</div>
+				) : (
+					editor
+				)}
 			</StyleProviderWrapper>
 		</>
 	);

@@ -1458,6 +1458,10 @@ class LazyBlocks_Blocks {
 			}
 		}
 
+		if ( ! $db_only ) {
+			$result = array_merge( $result, lazyblocks()->file_blocks()->get_runtime_blocks() );
+		}
+
 		// unique only.
 		if ( ! $keep_duplicates ) {
 			$unique_result = array();
@@ -2001,6 +2005,10 @@ class LazyBlocks_Blocks {
 		$blocks = $this->get_blocks();
 
 		foreach ( $blocks as $block ) {
+			if ( ! empty( $block['file_backed'] ) && WP_Block_Type_Registry::get_instance()->is_registered( $block['slug'] ) ) {
+				continue;
+			}
+
 			// Check if slug valid.
 			$name_after_slug = explode( '/', $block['slug'] );
 			$name_after_slug = isset( $name_after_slug[1] ) ? $name_after_slug[1] : '';
@@ -2038,9 +2046,13 @@ class LazyBlocks_Blocks {
 			);
 
 			$data = apply_filters( 'lzb/register_block_type_data', $data, $block );
+			$data = lazyblocks()->file_blocks()->prepare_assets( $data, $block );
 
 			// Register block type.
-			register_block_type( $block['slug'], $data );
+			$type = register_block_type( $block['slug'], $data );
+			if ( $type && ! empty( $block['file_backed'] ) ) {
+				lazyblocks()->file_blocks()->remember_registration( $type );
+			}
 
 			// Register meta.
 			$meta_attributes = $this->prepare_block_meta_attributes( $block['controls'], '', $block );
@@ -2160,7 +2172,28 @@ class LazyBlocks_Blocks {
 			$code = $block['code'];
 
 			// Theme template file.
-			if ( isset( $code['output_method'] ) && 'template' === $code['output_method'] ) {
+			if ( ! empty( $block['file_backed'] ) && 'php' === $code['output_method'] ) {
+				$bundle = lazyblocks()->file_blocks()->get_bundles()[ $block['slug'] ];
+				$source = lazyblocks()->file_blocks()->get_source_path( $bundle, 'code_' . $render_location . '_html' );
+				if ( 'frontend' === $render_location || ! $source || ! empty( $code['single_output'] ) ) {
+					$source = lazyblocks()->file_blocks()->get_source_path( $bundle, 'code_frontend_html' );
+				}
+
+				if ( $source ) {
+					ob_start();
+					try {
+						include $source;
+						$result = ob_get_contents();
+					} catch ( Throwable $error ) {
+						if ( WP_DEBUG ) {
+							// phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
+							error_log( sprintf( 'Lazy Blocks: Could not render %s: %s', $block['slug'], $error->getMessage() ) );
+						}
+					} finally {
+						ob_end_clean();
+					}
+				}
+			} elseif ( isset( $code['output_method'] ) && 'template' === $code['output_method'] ) {
 				ob_start();
 				$template_slug        = str_replace( '/', '-', $block ? $block['slug'] : $attributes['lazyblock']['slug'] );
 				$template_path_editor = '/blocks/' . $template_slug . '/editor.php';

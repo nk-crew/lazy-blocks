@@ -44,13 +44,17 @@ export default function Templates() {
 
 	const copiedTimeouts = useRef({});
 
-	function getDownloadJSONUrl(type = 'blocks') {
+	function getDownloadUrl(type = 'blocks', format = 'json') {
 		const typeLabel = type.charAt(0).toUpperCase() + type.slice(1);
 		let url = window.location.href;
 
 		// Add export nonce for CSRF protection
 		if (data.export_nonce) {
 			url += `&lazyblocks_export_nonce=${data.export_nonce}`;
+		}
+
+		if (format === 'zip') {
+			url += '&lazyblocks_export_format=zip';
 		}
 
 		data[type].forEach((item) => {
@@ -259,10 +263,23 @@ export default function Templates() {
 						<a
 							className="button button-primary"
 							disabled={nothingSelected}
-							href={getDownloadJSONUrl(type)}
+							href={getDownloadUrl(type)}
 						>
 							{__('Export JSON', 'lazy-blocks')}
 						</a>
+						{type === 'blocks' ? (
+							<a
+								className="button"
+								aria-disabled={nothingSelected}
+								href={
+									nothingSelected
+										? undefined
+										: getDownloadUrl(type, 'zip')
+								}
+							>
+								{__('Export as ZIP', 'lazy-blocks')}
+							</a>
+						) : null}
 						{/* biome-ignore lint/a11y/useButtonType: intentional opt-out kept from ESLint. */}
 						<button
 							className="button"

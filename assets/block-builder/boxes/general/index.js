@@ -222,14 +222,9 @@ export const IconSettingsControl = ({ value, onChange }) => {
  * @param {Object} props.icon     Icon control.
  * @param {Object} props.slug     Slug control, shown while the slug is edited.
  */
-function BlockCard({ data, icon, slug }) {
+function BlockCard({ data, icon, slug, title, fileBacked }) {
 	const [isEditingSlug, setIsEditingSlug] = useState(false);
 	const slugRef = useRef();
-
-	const title = useSelect(
-		(select) => select('core/editor').getEditedPostAttribute('title'),
-		[]
-	);
 
 	const isSlugValid = !!data.slug && isValidSlug(data.slug);
 	const showSlugControl = slug && (isEditingSlug || !isSlugValid);
@@ -308,12 +303,18 @@ function BlockCard({ data, icon, slug }) {
 						/>
 					</div>
 				) : null}
+				{fileBacked ? <code>{data.slug}</code> : null}
 			</div>
 		</div>
 	);
 }
 
-export default function GeneralSettings({ data, updateData }) {
+export default function GeneralSettings({
+	data,
+	updateData,
+	title,
+	fileBacked,
+}) {
 	const { slug, icon, category, description, keywords } = data;
 
 	const settingsData = { data, updateData };
@@ -375,7 +376,9 @@ export default function GeneralSettings({ data, updateData }) {
 			<BlockCard
 				data={data}
 				icon={settingsIcon || null}
-				slug={settingsSlug || null}
+				slug={fileBacked ? null : settingsSlug || null}
+				title={title}
+				fileBacked={fileBacked}
 			/>
 			{settingsCategory || settingsKeywords || settingsDescription ? (
 				<PanelBody title={__('General', 'lazy-blocks')}>

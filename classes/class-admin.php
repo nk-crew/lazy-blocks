@@ -14,6 +14,13 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 class LazyBlocks_Admin {
 	/**
+	 * Screen hook for the file block builder.
+	 *
+	 * @var string|false
+	 */
+	private $file_builder_hook = false;
+
+	/**
 	 * LazyBlocks_Admin constructor.
 	 */
 	public function __construct() {
@@ -24,6 +31,7 @@ class LazyBlocks_Admin {
 		add_filter( 'plugin_action_links_' . lazyblocks()->plugin_basename(), array( $this, 'add_go_pro_link_plugins_page' ) );
 
 		add_action( 'admin_enqueue_scripts', array( $this, 'admin_enqueue_scripts' ) );
+		add_action( 'admin_notices', array( $this, 'show_file_blocks' ) );
 		add_action( 'enqueue_block_editor_assets', array( $this, 'block_builder_enqueue_scripts' ) );
 		add_action( 'enqueue_block_editor_assets', array( $this, 'enqueue_script_translations' ), 9 );
 		add_action( 'enqueue_block_editor_assets', array( $this, 'block_builder_enqueue_styles' ) );
@@ -37,6 +45,20 @@ class LazyBlocks_Admin {
 	 * Admin menu.
 	 */
 	public function admin_menu() {
+		$parent                  = 'edit.php?post_type=lazyblocks';
+		$this->file_builder_hook = add_submenu_page(
+			$parent,
+			__( 'Edit File Block', 'lazy-blocks' ),
+			__( 'Edit File Block', 'lazy-blocks' ),
+			'edit_lazyblocks',
+			'lazyblocks_file_block',
+			array( $this, 'render_file_block_builder' )
+		);
+		remove_submenu_page( $parent, 'lazyblocks_file_block' );
+		if ( $this->file_builder_hook ) {
+			add_action( 'load-' . $this->file_builder_hook, array( $this, 'load_file_block_builder' ) );
+		}
+
 		// Documentation menu link.
 		add_submenu_page(
 			'edit.php?post_type=lazyblocks',
@@ -96,17 +118,122 @@ class LazyBlocks_Admin {
 
 	/**
 	 * Enqueue admin styles and scripts.
+	 *
+	 * @param string $hook Current admin page hook.
 	 */
-	public function admin_enqueue_scripts() {
+	public function admin_enqueue_scripts( $hook = '' ) {
 		LazyBlocks_Assets::enqueue_style( 'lazyblocks-admin', 'build/admin-style' );
 		wp_style_add_data( 'lazyblocks-admin', 'rtl', 'replace' );
+
+		if ( $hook === $this->file_builder_hook ) {
+			wp_enqueue_media();
+			$this->block_builder_enqueue_scripts( $this->get_file_block_slug() );
+			$this->enqueue_builder_styles();
+			do_action( 'lzb/file_block_editor_assets' );
+		}
+	}
+
+	/**
+	 * Get the requested block name for the file builder.
+	 *
+	 * @return string
+	 */
+	private function get_file_block_slug() {
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended
+		$slug = isset( $_GET['block'] ) && is_string( $_GET['block'] ) ? wp_unslash( $_GET['block'] ) : '';
+		return preg_match( '~^[a-z][a-z0-9-]*/[a-z][a-z0-9-]*$~D', $slug ) ? $slug : '';
+	}
+
+	/**
+	 * Render the file block editor mount.
+	 */
+	public function render_file_block_builder() {
+		echo '<div class="wrap"><div id="lazyblocks-file-builder"></div></div>';
+	}
+
+	/**
+	 * Set the title for the hidden file block editor screen.
+	 */
+	public function load_file_block_builder() {
+		$GLOBALS['title'] = __( 'Edit File Block', 'lazy-blocks' );
+		if ( ! $this->get_file_block_slug() ) {
+			wp_die( esc_html__( 'Block folder not found.', 'lazy-blocks' ), '', array( 'response' => 404 ) );
+		}
+	}
+
+	/**
+	 * List file-backed definitions beside database blocks.
+	 */
+	public function show_file_blocks() {
+		$screen = get_current_screen();
+		if ( ! $screen || 'edit-lazyblocks' !== $screen->id || ! current_user_can( 'edit_lazyblocks' ) ) {
+			return;
+		}
+
+		$files   = lazyblocks()->file_blocks();
+		$bundles = $files->get_bundles();
+		$issues  = $files->get_issues();
+		if ( ! $bundles && ! $issues ) {
+			return;
+		}
+
+		foreach ( $issues as $issue ) {
+			printf( '<div class="notice notice-warning"><p>%s</p></div>', esc_html( $issue ) );
+		}
+
+		if ( ! $bundles ) {
+			return;
+		}
+
+		?>
+		<div class="wrap">
+			<h2><?php esc_html_e( 'File Blocks', 'lazy-blocks' ); ?></h2>
+			<table class="widefat striped">
+				<thead><tr>
+					<th scope="col"><?php esc_html_e( 'Title', 'lazy-blocks' ); ?></th>
+					<th scope="col"><?php esc_html_e( 'Slug', 'lazy-blocks' ); ?></th>
+					<th scope="col"><?php esc_html_e( 'Source', 'lazy-blocks' ); ?></th>
+				</tr></thead>
+				<tbody>
+				<?php
+				foreach ( $bundles as $slug => $bundle ) {
+					$url   = add_query_arg(
+						array(
+							'post_type' => 'lazyblocks',
+							'page'      => 'lazyblocks_file_block',
+							'block'     => rawurlencode( $slug ),
+						),
+						admin_url( 'edit.php' )
+					);
+					$label = 'edit_themes' === $bundle['capability'] ? __( 'Theme files', 'lazy-blocks' ) : __( 'Plugin files', 'lazy-blocks' );
+					$block = lazyblocks()->blocks()->get_block( $slug );
+					?>
+					<tr>
+						<td><strong><a href="<?php echo esc_url( $url ); ?>"><?php echo esc_html( $bundle['definition']['title'] ); ?></a></strong></td>
+						<td><code><?php echo esc_html( $slug ); ?></code></td>
+						<td>
+							<?php echo esc_html( $label ); ?>
+							<?php if ( empty( $block['file_backed'] ) || $bundle['duplicate'] ) : ?>
+								<p><?php esc_html_e( 'Another block uses this name. Editing is disabled.', 'lazy-blocks' ); ?></p>
+							<?php endif; ?>
+						</td>
+					</tr>
+					<?php
+				}
+				?>
+				</tbody>
+			</table>
+		</div>
+		<?php
 	}
 
 	/**
 	 * Enqueue block builder scripts.
+	 *
+	 * @param string $file_block Full name of the block on the file editor screen.
 	 */
-	public function block_builder_enqueue_scripts() {
-		if ( 'lazyblocks' === get_post_type() ) {
+	public function block_builder_enqueue_scripts( $file_block = '' ) {
+		if ( $file_block || 'lazyblocks' === get_post_type() ) {
 			// We also need to enqueue editor script because it contains some essential components and it is not enqueued automatically when there are no blocks available.
 			LazyBlocks_Assets::enqueue_script( 'lazyblocks-editor' );
 
@@ -116,6 +243,7 @@ class LazyBlocks_Admin {
 				'lazyblocksBlockBuilderData',
 				array(
 					'post_id'             => get_the_ID(),
+					'file_block'          => $file_block,
 					'allowed_mime_types'  => get_allowed_mime_types(),
 					'controls'            => lazyblocks()->controls()->get_controls(),
 					'controls_categories' => lazyblocks()->controls()->get_controls_categories(),
@@ -154,12 +282,18 @@ class LazyBlocks_Admin {
 	 */
 	public function block_builder_enqueue_styles() {
 		if ( is_admin() && 'lazyblocks' === get_post_type() ) {
-			// We also need to enqueue editor style because it contains some essential components and it is not enqueued automatically when there are no blocks available.
-			LazyBlocks_Assets::enqueue_style( 'lazyblocks-editor' );
-
-			LazyBlocks_Assets::enqueue_style( 'lazyblocks-block-builder', 'build/block-builder' );
-			wp_style_add_data( 'lazyblocks-block-builder', 'rtl', 'replace' );
+			$this->enqueue_builder_styles();
 		}
+	}
+
+	/**
+	 * Load styles shared by both block builders.
+	 */
+	private function enqueue_builder_styles() {
+		wp_enqueue_style( 'wp-components' );
+		LazyBlocks_Assets::enqueue_style( 'lazyblocks-editor' );
+		LazyBlocks_Assets::enqueue_style( 'lazyblocks-block-builder', 'build/block-builder' );
+		wp_style_add_data( 'lazyblocks-block-builder', 'rtl', 'replace' );
 	}
 
 	/**
