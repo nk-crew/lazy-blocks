@@ -181,7 +181,11 @@ export function BlockBuilder({ title, onTitleChange, fileBacked = false }) {
 			/>
 			{/* Code/Template Preview */}
 			<PreviewErrorBoundary>
-				<CodePreview data={blockData} codeContext={codeContext} />
+				<CodePreview
+					data={blockData}
+					codeContext={codeContext}
+					fileBacked={fileBacked}
+				/>
 			</PreviewErrorBoundary>
 		</div>
 	);

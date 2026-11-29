@@ -10,7 +10,7 @@ import { useCallback, useEffect, useRef, useState } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
 
 export default function CodePreview(props) {
-	const { data, codeContext } = props;
+	const { data, codeContext, fileBacked = false } = props;
 
 	const [codePreview, setCodePreview] = useState('');
 
@@ -107,6 +107,7 @@ export default function CodePreview(props) {
 				context: loadCodeContext,
 				attributes,
 				block: loadData,
+				file_block: fileBacked ? loadData.slug : undefined,
 			},
 		})
 			.then(({ response, error, error_code: errorCode }) => {

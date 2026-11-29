@@ -477,6 +477,11 @@ class LazyBlocks_Rest extends WP_REST_Controller {
 		}
 
 		$block_data = lazyblocks()->blocks()->marshal_block_data( $block_data );
+		$file_block = $request->get_param( 'file_block' );
+		$slug       = $block['slug'] ?? '';
+		if ( is_string( $file_block ) && $file_block === $slug && isset( lazyblocks()->file_blocks()->get_bundles()[ $file_block ] ) ) {
+			$block_data['slug'] = $file_block;
+		}
 
 		// Prepare standard lazyblock attributes.
 		$attributes['blockId']          = 'preview-id';

@@ -54,12 +54,18 @@ class LazyBlocks_File_Blocks {
 		$root = realpath( WP_PLUGIN_DIR );
 		$path = realpath( $directory );
 
-		if ( ! $root || ! $path || ! is_dir( $path ) || ! str_starts_with( $path, $root . DIRECTORY_SEPARATOR ) ) {
+		if ( ! $root || ! $path || $root === $path || ! is_dir( $path ) ) {
+			return false;
+		}
+
+		$relative  = plugin_basename( $path );
+		$installed = realpath( $root . '/' . $relative );
+		if ( $path !== $installed ) {
 			return false;
 		}
 
 		$this->plugin_directories[ $path ] = array(
-			'url'        => plugins_url( str_replace( DIRECTORY_SEPARATOR, '/', substr( $path, strlen( $root ) + 1 ) ) ),
+			'url'        => plugins_url( $relative ),
 			'capability' => 'edit_plugins',
 		);
 		$this->bundles                     = null;

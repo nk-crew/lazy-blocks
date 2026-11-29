@@ -178,4 +178,28 @@ class FileBlocksTest extends WP_UnitTestCase {
 		);
 	}
 
+	public function test_builder_preview_uses_the_registered_file_block_name() {
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
+		lazyblocks()->blocks()->sync_role_caps();
+		lazyblocks()->blocks()->register_block_render();
+
+		$request = new WP_REST_Request( 'POST', '/lazy-blocks/v1/block-builder-preview' );
+		$request->set_body_params(
+			array(
+				'context' => 'frontend',
+				'attributes' => array(),
+				'file_block' => $this->name,
+				'block' => array(
+					'slug' => $this->name,
+					'code_output_method' => 'html',
+					'code_frontend_html' => '<div useBlockProps>Preview</div>',
+				),
+			)
+		);
+
+		$response = rest_do_request( $request );
+		$this->assertSame( 200, $response->get_status() );
+		$this->assertStringContainsString( 'wp-block-lazyblock-file-backed-testimonial', $response->get_data()['response'] );
+	}
+
 }
