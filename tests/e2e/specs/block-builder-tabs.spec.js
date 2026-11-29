@@ -122,6 +122,35 @@ test.describe('block builder tabs', () => {
 		).toBeVisible();
 	});
 
+	test('starts Preview with the published template and follows the editor file once selected', async ({
+		page,
+		editor,
+		admin,
+		requestUtils,
+	}) => {
+		const blockID = await createBlock({
+			requestUtils,
+			title: 'Test Preview Context',
+			slug: 'test-preview-context',
+			code: '<figure useBlockProps>Published output</figure>',
+			editorCode: '<figure>Editor output</figure>',
+		});
+		await openBlockBuilder({ page, editor, admin, blockID });
+
+		const output = editor.canvas.frameLocator(
+			'iframe[title="Block preview"]'
+		);
+		await expect(
+			output.locator('figure.wp-block-lazyblock-test-preview-context')
+		).toHaveText('Published output');
+
+		await page
+			.getByRole('tab', { name: 'editor.html', exact: true })
+			.click();
+		await page.getByRole('tab', { name: 'Preview', exact: true }).click();
+		await expect(output.locator('figure')).toHaveText('Editor output');
+	});
+
 	test('uses temporary field values in Preview and restores the defaults', async ({
 		page,
 		editor,
@@ -207,6 +236,14 @@ test.describe('block builder tabs', () => {
 					child_of: '',
 					group: 'styles',
 				},
+				control_advanced: {
+					type: 'text',
+					name: 'advanced',
+					label: 'Advanced field',
+					placement: 'inspector',
+					child_of: '',
+					group: 'advanced',
+				},
 			},
 		});
 		await openBlockBuilder({ page, editor, admin, blockID });
@@ -239,5 +276,19 @@ test.describe('block builder tabs', () => {
 		await expect(
 			inspector.getByRole('button', { name: 'Edit Second style' })
 		).toHaveCount(0);
+		const advanced = inspector.getByRole('button', {
+			name: 'Advanced',
+			exact: true,
+		});
+		await advanced.click();
+		const field = inspector.getByRole('button', {
+			name: 'Edit Advanced field',
+		});
+		await expect(field).toBeVisible();
+		await field.click();
+		await inspector
+			.getByRole('button', { name: 'Block', exact: true })
+			.click();
+		await expect(field).toBeFocused();
 	});
 });

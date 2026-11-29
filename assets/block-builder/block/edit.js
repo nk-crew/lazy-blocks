@@ -33,7 +33,7 @@ import BuilderInspector from './inspector';
 import '../../components/tab-panel';
 
 export default function BlockBuilder({ clientId }) {
-	const [codeContext, setCodeContext] = useState(null);
+	const [codeContext, setCodeContext] = useState('frontend');
 	const [workspaceTab, setWorkspaceTab] = useState('preview');
 	const [setupWizardClosed, setSetupWizardClosed] = useState(false);
 	const [testing, setTesting] = useState(false);
@@ -152,16 +152,8 @@ export default function BlockBuilder({ clientId }) {
 		(control) =>
 			!control.child_of && isControlInPlacement(control, 'content')
 	);
-	const defaultContext =
-		blockData.code_single_output ||
-		blockData.code_editor_html ||
-		blockData.code_output_method === 'template'
-			? 'editor'
-			: 'frontend';
 	const renderContext =
-		blockData.code_show_preview === 'never'
-			? 'frontend'
-			: codeContext || defaultContext;
+		blockData.code_show_preview === 'never' ? 'frontend' : codeContext;
 	return (
 		<>
 			<InspectorControls>
