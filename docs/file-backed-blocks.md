@@ -25,3 +25,5 @@ blocks/lazyblock-testimonial/
 Open the block under **Lazy Blocks → Blocks → File Blocks**. **Save files** writes the manifest and sources to the project folder. The save fails if the files changed on disk after you opened the editor. Commit saved changes in your project before other deployments replace those files.
 
 WordPress requires permission to edit the owning theme or plugin and the directory must be writable. The builder checks PHP templates before saving them, which requires the server's PHP CLI and access to `proc_open()`. A read-only deployment can still register and render the block. A database or PHP registration with the same full name takes precedence. To move a block from the database, extract and verify the bundle, then deactivate the database definition. Page content continues to reference the same block name.
+
+ZIP export of a Theme Template also requires permission to access the source theme or plugin files.

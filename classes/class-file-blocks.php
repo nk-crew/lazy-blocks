@@ -903,11 +903,7 @@ class LazyBlocks_File_Blocks {
 			$path   = $blocks->template_exists( '/' . $relative, $args ) ? $blocks->resolve_template_path( '/' . $relative, $args ) : '';
 		} else {
 			$path = locate_template( array( $relative ) );
-			if ( lazyblocks()->is_pro() ) {
-				$path = 'view.js' === $file
-					? apply_filters( 'lzb_pro/block_script/template', $path, $relative, $block, 'view' )
-					: apply_filters( 'lzb_pro/block_style/template', $path, $relative, $block, 'editor.css' === $file ? 'editor' : 'block' );
-			}
+			$path = apply_filters( 'lzb/file_block_export_asset', $path, $relative, $block, $file );
 		}
 
 		$path = $path ? realpath( $path ) : false;
