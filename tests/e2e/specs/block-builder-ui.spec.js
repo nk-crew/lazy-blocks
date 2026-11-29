@@ -39,10 +39,8 @@ test.describe('block builder interface', () => {
 		await openBlockBuilder({ page, editor, admin, blockID });
 
 		// An empty list shows only the add button.
-		const emptyState = editor.canvas.locator(
-			'.lzb-block-builder-controls-empty'
-		);
-		await expect(emptyState).toHaveText('');
+		const emptyState = page.locator('.lzb-block-builder-controls-empty');
+		await expect(emptyState).toHaveText('Add control');
 		await emptyState
 			.getByRole('button', { name: 'Add control', exact: true })
 			.click();
@@ -80,11 +78,15 @@ test.describe('block builder interface', () => {
 		// Typing a label renames the new control.
 		await page.keyboard.type('Photos');
 		await expect(
-			editor.canvas.locator('.lzb-block-builder-controls-item-name')
-		).toHaveText('photos');
-
-		// Arrow keys move across the tiles, Enter picks one.
-		await editor.canvas
+			page.getByRole('textbox', { name: 'Name', exact: true })
+		).toHaveValue('photos');
+		const inspector = page.locator('.lzb-block-builder-inspector');
+		const back = inspector.getByRole('button', {
+			name: 'Block',
+			exact: true,
+		});
+		await back.click();
+		await inspector
 			.getByRole('button', { name: 'Add control', exact: true })
 			.click();
 		await expect(search).toBeFocused();
@@ -108,20 +110,18 @@ test.describe('block builder interface', () => {
 			['image', 'image'],
 		]);
 
-		// Arrow keys move the selection through the list and keep the focus there.
-		const rowLabels = editor.canvas.locator(
-			'.lzb-block-builder-controls-item-label'
-		);
-		await rowLabels.first().focus();
+		await back.click();
+		const photos = inspector.getByRole('button', {
+			name: 'Edit Photos',
+			exact: true,
+		});
+		await photos.focus();
 		await page.keyboard.press('ArrowDown');
-		await expect
-			.poll(async () => (await getSelectedControl(page)).name)
-			.toBe('image');
-		await expect(rowLabels.nth(1)).toBeFocused();
-		await page.keyboard.press('ArrowUp');
-		await expect
-			.poll(async () => (await getSelectedControl(page)).name)
-			.toBe('photos');
+		await expect(label).toHaveValue('Image');
+		await back.click();
+		await expect(
+			inspector.getByRole('button', { name: 'Edit Image', exact: true })
+		).toBeFocused();
 	});
 
 	test('groups the control settings and labels the toggles', async ({
@@ -152,8 +152,8 @@ test.describe('block builder interface', () => {
 
 		await openBlockBuilder({ page, editor, admin, blockID });
 
-		await editor.canvas
-			.getByRole('radio', { name: 'Content Controls' })
+		await page
+			.getByRole('tab', { name: 'Content Controls', exact: true })
 			.click();
 		await editor.canvas
 			.locator('.lzb-block-builder-controls-item-label', {
@@ -280,11 +280,15 @@ test.describe('block builder interface', () => {
 			.getByRole('button', { name: 'Supports options' })
 			.click();
 		await page.getByRole('menuitem', { name: 'Reset all' }).click();
+		await page.keyboard.press('Escape');
 
 		expect((await getBlockData(page)).supports_anchor).toBe(false);
 		await expect(supports.getByRole('checkbox')).toHaveCount(0);
 
 		// Ghost Kit supports work the same way.
+		await page
+			.getByRole('button', { name: 'Edit block', exact: true })
+			.click();
 		const ghostKit = page.locator('.lzb-block-builder-supports-ghost-kit');
 		await expect(ghostKit.getByRole('checkbox')).toHaveCount(0);
 		await ghostKit
@@ -296,7 +300,7 @@ test.describe('block builder interface', () => {
 		expect((await getBlockData(page)).supports_ghostkit_effects).toBe(true);
 	});
 
-	test('edits the slug in the block card', async ({
+	test('edits the title and slug under Edit block', async ({
 		page,
 		editor,
 		admin,
@@ -312,20 +316,25 @@ test.describe('block builder interface', () => {
 
 		await openBlockBuilder({ page, editor, admin, blockID });
 
-		const card = page.locator('.lzb-block-builder-block-card');
-		await expect(card.getByRole('heading')).toHaveText('Test Card Block');
-		await expect(card).toContainText('Card description');
-		await expect(card.locator('code')).toHaveText(
-			'lazyblock/test-card-block'
-		);
-
-		await card.getByRole('button', { name: 'Edit slug' }).click();
-		const slugInput = card.getByRole('textbox', { name: 'Slug' });
-		await expect(slugInput).toBeFocused();
-		await slugInput.fill('renamed-card');
-		await page.keyboard.press('Enter');
-
-		await expect(card.locator('code')).toHaveText('lazyblock/renamed-card');
+		const inspector = page.locator('.lzb-block-builder-inspector');
+		await expect(
+			inspector.locator('.lzb-block-builder-block-summary')
+		).toContainText('Card description');
+		await inspector
+			.getByRole('button', { name: 'Edit block', exact: true })
+			.click();
+		await inspector
+			.getByRole('textbox', { name: 'Title', exact: true })
+			.fill('Renamed card');
+		await inspector
+			.getByRole('textbox', { name: 'Slug' })
+			.fill('renamed-card');
+		await inspector
+			.getByRole('button', { name: 'Block', exact: true })
+			.click();
+		await expect(
+			inspector.locator('.lzb-block-builder-block-summary')
+		).toContainText('Renamed card');
 		expect((await getBlockData(page)).slug).toBe('renamed-card');
 	});
 
@@ -344,6 +353,9 @@ test.describe('block builder interface', () => {
 
 		await openBlockBuilder({ page, editor, admin, blockID });
 
+		await page
+			.getByRole('button', { name: 'Edit block', exact: true })
+			.click();
 		await page
 			.getByRole('button', { name: 'Style Variations', exact: true })
 			.click();
@@ -390,7 +402,7 @@ test.describe('block builder interface', () => {
 		]);
 	});
 
-	test('styles the code preview with the admin stylesheets', async ({
+	test('renders the block in a frameless preview', async ({
 		page,
 		editor,
 		admin,
@@ -406,11 +418,12 @@ test.describe('block builder interface', () => {
 		await openBlockBuilder({ page, editor, admin, blockID });
 
 		const paragraph = editor.canvas
-			.frameLocator('iframe[title="code-preview"]')
+			.frameLocator('iframe[title="Block preview"]')
 			.getByText('Preview paragraph');
 		await expect(paragraph).toBeVisible();
 
-		// WordPress' common.css sets 13px, the browser default is 16px.
-		await expect(paragraph).toHaveCSS('font-size', '13px');
+		const frame = editor.canvas.locator('iframe[title="Block preview"]');
+		await expect(frame).toHaveCSS('border-top-width', '0px');
+		await expect(frame).toHaveCSS('padding-top', '0px');
 	});
 });

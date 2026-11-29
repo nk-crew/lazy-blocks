@@ -125,7 +125,16 @@ function focusSiblingControl(label, direction) {
 }
 
 export default function Control(props) {
-	const { data, id, addControl, removeControl, updateData, controls } = props;
+	const {
+		data,
+		id,
+		addControl,
+		removeControl,
+		updateData,
+		controls,
+		preview,
+		onSelect,
+	} = props;
 
 	const {
 		attributes,
@@ -158,6 +167,14 @@ export default function Control(props) {
 	);
 
 	const { selectControl } = useDispatch('lazy-blocks/block-data');
+	function selectItem(event) {
+		const target =
+			event.currentTarget.querySelector(
+				'.lzb-block-builder-controls-item-label'
+			) || event.currentTarget;
+		onSelect?.(id, target);
+		selectControl(id);
+	}
 
 	const {
 		label,
@@ -200,18 +217,26 @@ export default function Control(props) {
 	let controlsItemAttributes = {
 		className: classnames(
 			'lzb-block-builder-controls-item',
+			preview ? 'lzb-block-builder-controls-item-preview' : '',
 			controlTypeData.name === 'undefined'
 				? 'lzb-block-builder-controls-item-undefined'
 				: '',
 			isSelected ? 'lzb-block-builder-controls-item-selected' : '',
 			isDragging ? 'lzb-block-builder-controls-item-dragging' : ''
 		),
-		onClick: () => {
-			selectControl(id);
+		onClick: (event) => {
+			if (
+				!event.target.closest(
+					'.lzb-block-builder-controls-item-buttons, .lzb-block-builder-controls-item-handler'
+				)
+			) {
+				selectItem(event);
+			}
 		},
 		role: 'none',
 		'data-control-type': data.type,
 		'data-control-name': data.name,
+		'data-control-id': id,
 		'data-control-label': data.type,
 		ref: setNodeRef,
 		style,
@@ -274,7 +299,39 @@ export default function Control(props) {
 					</svg>
 				</span>
 			</div>
-			{isRenaming ? (
+			{preview ? (
+				<div className="lzb-block-builder-inspector-field">
+					<div
+						ref={(node) => {
+							if (node) node.inert = true;
+						}}
+						aria-hidden="true"
+					>
+						{preview}
+					</div>
+					<button
+						type="button"
+						className="lzb-block-builder-controls-item-label"
+						aria-label={sprintf(
+							// translators: %s: control label.
+							__('Edit %s', 'lazy-blocks'),
+							label || name || controlTypeData.label
+						)}
+						onKeyDown={(event) => {
+							if (
+								event.key === 'ArrowDown' ||
+								event.key === 'ArrowUp'
+							) {
+								event.preventDefault();
+								focusSiblingControl(
+									event.currentTarget,
+									event.key === 'ArrowDown' ? 1 : -1
+								);
+							}
+						}}
+					/>
+				</div>
+			) : isRenaming ? (
 				<input
 					type="text"
 					className="lzb-block-builder-controls-item-rename"
@@ -312,7 +369,7 @@ export default function Control(props) {
 					onKeyDown={(e) => {
 						if (e.key === 'Enter' || e.key === ' ') {
 							e.preventDefault();
-							selectControl(id);
+							selectItem(e);
 						} else if (
 							e.key === 'ArrowDown' ||
 							e.key === 'ArrowUp'
@@ -348,7 +405,7 @@ export default function Control(props) {
 					)}
 				</div>
 			)}
-			{controlName && !isRenaming ? (
+			{controlName && !isRenaming && !preview ? (
 				<CopyName name={controlName} />
 			) : null}
 			<div className="lzb-block-builder-controls-item-buttons">

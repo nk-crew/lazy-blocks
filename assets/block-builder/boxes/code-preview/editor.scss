@@ -1,15 +1,16 @@
-@import "../../../variables";
-
-.lzb-block-builder .lzb-block-builder-code-preview {
-	.lzb-block-builder-code-preview-frame {
-		padding: 4px;
-		border: 1px solid #ddd;
-		border-radius: 4px;
-		background-color: #fff;
-		margin-bottom: 8px;
+.lzb-block-builder-code-preview {
+	iframe {
+		display: block;
+		width: 100%;
+		border: 0;
 	}
 
-	iframe {
-		width: 100%;
+	.lzb-block-builder-preview-tools {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 12px;
+		margin-bottom: 12px;
+		color: #50575e;
 	}
 }

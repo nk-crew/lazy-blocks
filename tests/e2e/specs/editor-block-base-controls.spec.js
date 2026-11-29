@@ -69,6 +69,9 @@ test.describe('editor block with Base control', () => {
 			checked: true,
 		});
 
+		await page
+			.getByRole('tab', { name: /^(block|frontend)\.html$/ })
+			.click();
 		await editor.canvas
 			.locator('#lazyblocks-boxes-code-output-method')
 			.click();

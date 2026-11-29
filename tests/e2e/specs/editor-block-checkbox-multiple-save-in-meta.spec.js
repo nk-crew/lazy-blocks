@@ -80,6 +80,9 @@ test.describe('editor block with Checkbox (allow multiple) + save in meta', () =
 		await page.getByRole('checkbox', { name: 'Save in post meta' }).check();
 
 		// Set output method to PHP.
+		await page
+			.getByRole('tab', { name: /^(block|frontend)\.html$/ })
+			.click();
 		await editor.canvas
 			.locator('#lazyblocks-boxes-code-output-method')
 			.click();

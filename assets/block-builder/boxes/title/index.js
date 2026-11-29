@@ -1,25 +1,10 @@
-/**
- * Styles.
- */
-import './editor.scss';
-
+import { TextControl } from '@wordpress/components';
 import { useEntityProp } from '@wordpress/core-data';
 import { useSelect } from '@wordpress/data';
-import { useEffect, useRef } from '@wordpress/element';
-/**
- * WordPress dependencies.
- */
 import { __ } from '@wordpress/i18n';
-/**
- * External dependencies.
- */
 import slugify from 'slugify';
 
-const REGEXP_NEWLINES = /[\r\n]+/g;
-
 export default function TitleSettings(props) {
-	const textareaRef = useRef();
-
 	const { data, updateData } = props;
 	const { slug } = data;
 
@@ -53,30 +38,14 @@ export default function TitleSettings(props) {
 		});
 	}
 
-	// Set automatic height.
-	useEffect(() => {
-		if (textareaRef.current) {
-			// We need to reset the height momentarily to get the correct scrollHeight for the textarea
-			textareaRef.current.style.height = '0px';
-			const scrollHeight = textareaRef.current.scrollHeight;
-
-			// We then set the height directly, outside of the render loop
-			// Trying to set this with state or a ref will product an incorrect value.
-			textareaRef.current.style.height = `${scrollHeight}px`;
-		}
-	}, [textareaRef, postTitle]);
-
 	return (
-		<div className="lzb-block-builder-title">
-			<textarea
-				ref={textareaRef}
-				placeholder={__('Block Name', 'lazy-blocks')}
-				value={postTitle}
-				onChange={(e) => {
-					setPostTitle(e.target.value.replace(REGEXP_NEWLINES, ' '));
-				}}
-				onBlur={() => maybeAddSlug()}
-			/>
-		</div>
+		<TextControl
+			label={__('Title', 'lazy-blocks')}
+			value={postTitle || ''}
+			onChange={setPostTitle}
+			onBlur={maybeAddSlug}
+			__nextHasNoMarginBottom
+			__next40pxDefaultSize
+		/>
 	);
 }

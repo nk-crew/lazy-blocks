@@ -65,6 +65,7 @@ export function useAddControl() {
  */
 export default function AddControl({
 	placement = 'content',
+	group,
 	childOf = '',
 	label = __('Add control', 'lazy-blocks'),
 }) {
@@ -77,14 +78,21 @@ export default function AddControl({
 			popoverProps={{ placement: 'bottom-start' }}
 			renderToggle={({ isOpen, onToggle }) => (
 				<Button
-					className="lzb-block-builder-controls-item-appender"
+					className={
+						placement === 'inspector'
+							? 'lzb-block-builder-inspector-appender'
+							: 'lzb-block-builder-controls-item-appender'
+					}
+					variant={placement === 'inspector' ? 'tertiary' : undefined}
 					icon={plusIcon}
 					label={label}
 					showTooltip
 					onClick={onToggle}
 					aria-expanded={isOpen}
 					aria-haspopup="true"
-				/>
+				>
+					{placement === 'inspector' ? label : null}
+				</Button>
 			)}
 			renderContent={({ onClose }) => (
 				<ControlTypePicker
@@ -93,6 +101,7 @@ export default function AddControl({
 						onClose();
 						addControl(type, {
 							placement,
+							...(group ? { group } : {}),
 							child_of: childOf,
 						});
 					}}
@@ -108,10 +117,10 @@ export default function AddControl({
  * @param {Object} props
  * @param {string} props.placement Placement of the list.
  */
-export function ControlsEmptyState({ placement }) {
+export function ControlsEmptyState({ placement, group }) {
 	return (
 		<div className="lzb-block-builder-controls-empty">
-			<AddControl placement={placement} />
+			<AddControl placement={placement} group={group} />
 		</div>
 	);
 }

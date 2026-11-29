@@ -3,53 +3,90 @@
  */
 
 import { InspectorControls } from '@wordpress/block-editor';
-import { PanelBody, Spinner } from '@wordpress/components';
+import { Spinner } from '@wordpress/components';
 import { useEntityProp } from '@wordpress/core-data';
 import { useDispatch, useSelect } from '@wordpress/data';
-import { useState } from '@wordpress/element';
+import {
+	useCallback,
+	useEffect,
+	useMemo,
+	useRef,
+	useState,
+} from '@wordpress/element';
 import { applyFilters } from '@wordpress/hooks';
 import { __ } from '@wordpress/i18n';
-import DocumentTabs from '../../components/document-tabs';
 import PreviewErrorBoundary from '../../components/preview-error-boundary';
 /**
  * Internal dependencies.
  */
-import ProNotice from '../../components/pro-notice';
 import StyleProviderWrapper from '../../components/select/style-provider';
 import CustomCodeSettings from '../boxes/code';
-import CodePreview from '../boxes/code-preview';
+import CodePreview, { getPreviewValues } from '../boxes/code-preview';
 import ConditionSettings from '../boxes/condition';
-import ControlsSettings from '../boxes/controls';
-import GeneralSettings from '../boxes/general';
-import SelectedControlSettings from '../boxes/selected-control-settings';
+import ControlsSettings, { isControlInPlacement } from '../boxes/controls';
 import StyleVariationsSettings from '../boxes/style-variations';
 import SupportsSettings from '../boxes/supports';
 import SupportsGhostKitSettings from '../boxes/supports-ghost-kit';
-import TitleSettings from '../boxes/title';
 import Wizard from '../boxes/wizard';
 
+import BuilderInspector from './inspector';
 import '../../components/tab-panel';
 
-export default function BlockBuilder() {
-	const [codeContext, setCodeContext] = useState('frontend');
+export default function BlockBuilder({ clientId }) {
+	const [codeContext, setCodeContext] = useState(null);
 	const [setupWizardClosed, setSetupWizardClosed] = useState(false);
+	const [testing, setTesting] = useState(false);
+	const [sampleValues, setSampleValues] = useState({});
+	const selectionOrigin = useRef(null);
+	const testButton = useRef(null);
 
-	const blockData = useSelect(
-		(select) => select('lazy-blocks/block-data').getBlockData(),
+	const { blockData, selected, postType } = useSelect(
+		(select) => ({
+			blockData: select('lazy-blocks/block-data').getBlockData(),
+			selected: select('lazy-blocks/block-data').getSelectedControlId(),
+			postType: select('core/editor').getCurrentPostType(),
+		}),
 		[]
 	);
-
 	const { updateBlockData } = useDispatch('lazy-blocks/block-data');
+	const { selectBlock } = useDispatch('core/block-editor');
+	const { openGeneralSidebar } = useDispatch('core/edit-post');
+	const { openGeneralSidebar: openEditorSidebar } =
+		useDispatch('core/editor');
+	const [postTitle] = useEntityProp('postType', postType, 'title');
+	const controls = blockData?.controls;
+	const selectedExists = Boolean(controls?.[selected]);
+	const values = useMemo(
+		() => getPreviewValues(controls, sampleValues),
+		[controls, sampleValues]
+	);
 
-	const { postType } = useSelect((select) => {
-		const { getCurrentPostType } = select('core/editor');
+	useEffect(() => {
+		if (selectedExists) {
+			selectBlock(clientId);
+			(openEditorSidebar || openGeneralSidebar)?.('edit-post/block');
+		}
+	}, [
+		selected,
+		selectedExists,
+		clientId,
+		selectBlock,
+		openEditorSidebar,
+		openGeneralSidebar,
+	]);
 
-		return {
-			postType: getCurrentPostType(),
-		};
+	const setWorkspace = useCallback((view) => {
+		if (view === 'editor' || view === 'editor-style')
+			setCodeContext('editor');
+		if (view === 'frontend' || view === 'block-style')
+			setCodeContext('frontend');
+		if (view !== 'preview') setTesting(false);
 	}, []);
 
-	const [postTitle] = useEntityProp('postType', postType, 'title');
+	function exitTesting() {
+		setTesting(false);
+		testButton.current?.focus();
+	}
 
 	if (!blockData || typeof blockData.slug === 'undefined') {
 		return (
@@ -109,77 +146,82 @@ export default function BlockBuilder() {
 		updateBlockData,
 	});
 
+	const hasContent = Object.values(controls).some(
+		(control) =>
+			!control.child_of && isControlInPlacement(control, 'content')
+	);
+	const defaultContext =
+		blockData.code_single_output ||
+		blockData.code_editor_html ||
+		blockData.code_output_method === 'template'
+			? 'editor'
+			: 'frontend';
+	const renderContext =
+		blockData.code_show_preview === 'never'
+			? 'frontend'
+			: codeContext || defaultContext;
 	return (
 		<>
 			<InspectorControls>
-				<DocumentTabs>
-					{(tabData) => {
-						// Selected control settings.
-						if (tabData.name === 'control') {
-							return <SelectedControlSettings />;
-						}
-
-						// Block settings.
-						return (
-							<>
-								<GeneralSettings
-									data={blockData}
-									updateData={updateBlockData}
-								/>
-								{panels.map((panel) => {
-									const PanelComponent = panel.component;
-
-									if (panel.hasPanelBody === false) {
-										return (
-											<PanelComponent
-												key={panel.name}
-												data={blockData}
-												updateData={updateBlockData}
-											/>
-										);
-									}
-
-									return (
-										<PanelBody
-											key={panel.name}
-											title={panel.title}
-											initialOpen={panel.initialOpen}
-										>
-											<PanelComponent
-												data={blockData}
-												updateData={updateBlockData}
-											/>
-										</PanelBody>
-									);
-								})}
-								<ProNotice />
-							</>
-						);
-					}}
-				</DocumentTabs>
+				<BuilderInspector
+					data={blockData}
+					title={postTitle}
+					updateData={updateBlockData}
+					panels={panels}
+					selectionOrigin={selectionOrigin}
+					testing={testing}
+					onExitTesting={exitTesting}
+					values={testing ? values : getPreviewValues(controls)}
+					onSampleChange={(changes) =>
+						setSampleValues((previous) => ({
+							...previous,
+							...changes,
+						}))
+					}
+					onResetSamples={() => setSampleValues({})}
+					hasSamples={Boolean(Object.keys(sampleValues).length)}
+				/>
 			</InspectorControls>
 			<StyleProviderWrapper>
 				<div className="lzb-block-builder">
-					<TitleSettings
-						data={blockData}
-						updateData={updateBlockData}
-					/>
-					<ControlsSettings
-						data={blockData}
-						updateData={updateBlockData}
-					/>
 					<CustomCodeSettings
 						data={blockData}
 						updateData={updateBlockData}
-						onTabChange={(value) => setCodeContext(value)}
+						onTabChange={setWorkspace}
+						content={
+							hasContent ? (
+								<ControlsSettings
+									data={blockData}
+									onSelect={(_, target) => {
+										selectionOrigin.current = target;
+									}}
+								/>
+							) : null
+						}
+						preview={
+							<PreviewErrorBoundary>
+								<CodePreview
+									data={blockData}
+									attributes={values}
+									context={renderContext}
+									testing={testing}
+									testButton={testButton}
+									onToggleTesting={() => {
+										if (testing) {
+											exitTesting();
+										} else {
+											setTesting(true);
+											selectBlock(clientId);
+											(
+												openEditorSidebar ||
+												openGeneralSidebar
+											)?.('edit-post/block');
+										}
+									}}
+								/>
+							</PreviewErrorBoundary>
+						}
 					/>
-					{/* Code/Template Preview */}
-					<PreviewErrorBoundary>
-						<CodePreview
-							data={blockData}
-							codeContext={codeContext}
-						/>
-					</PreviewErrorBoundary>
 				</div>
 			</StyleProviderWrapper>
 		</>

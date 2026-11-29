@@ -332,7 +332,10 @@ export default class RenderControls extends Component {
 				const controlNotice = [];
 
 				// Display an error for meta controls when the post type doesn't support custom fields and the control is configured to save_in_meta fields.
-				if (controlData.save_in_meta === 'true') {
+				if (
+					!this.props.isBuilderPreview &&
+					controlData.save_in_meta === 'true'
+				) {
 					const postType = select('core/editor').getCurrentPostType();
 					const postTypeObject = select('core').getPostType(postType);
 
@@ -402,6 +405,19 @@ export default class RenderControls extends Component {
 	}
 
 	render() {
-		return this.renderControls(this.props.placement, this.props.group);
+		const { placement, group, controlId } = this.props;
+		if (controlId) {
+			const control = this.getControls()[controlId];
+			return control
+				? this.renderControl(
+						control,
+						placement,
+						controlId,
+						false,
+						normalizeControlGroup(group)
+					)
+				: null;
+		}
+		return this.renderControls(placement, group);
 	}
 }

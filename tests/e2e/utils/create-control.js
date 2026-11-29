@@ -10,14 +10,17 @@ export async function createControl({
 	placement = 'inspector',
 	isChild = false,
 }) {
-	// Open the type picker.
+	const inspector = page.locator('.lzb-block-builder-inspector');
+	const back = inspector.getByRole('button', { name: 'Block', exact: true });
+	if (await back.isVisible()) await back.click();
+
 	if (isChild) {
-		await editor.canvas
+		await inspector
 			.getByRole('button', { name: 'Add child control' })
 			.first()
 			.click();
 	} else {
-		await editor.canvas
+		await inspector
 			.getByRole('button', { name: 'Add control', exact: true })
 			.first()
 			.click();
