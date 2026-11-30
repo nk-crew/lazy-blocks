@@ -223,9 +223,17 @@ export default function BuilderInspector({
 							controlFallback={(label) => (
 								<BaseControl
 									label={
-										label ||
-										control.name ||
-										getControlTypeData(control.type).label
+										control.label ? (
+											label
+										) : (
+											<>
+												{control.name ||
+													getControlTypeData(
+														control.type
+													).label}
+												{label}
+											</>
+										)
 									}
 								/>
 							)}

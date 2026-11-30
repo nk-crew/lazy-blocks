@@ -18,6 +18,7 @@ import { useDispatch, useSelect } from '@wordpress/data';
 import { useEffect, useRef, useState } from '@wordpress/element';
 import { applyFilters } from '@wordpress/hooks';
 import { __, sprintf } from '@wordpress/i18n';
+import { create, getTextContent } from '@wordpress/rich-text';
 /**
  * External dependencies.
  */
@@ -312,7 +313,12 @@ export default function Control(props) {
 						aria-label={sprintf(
 							// translators: %s: control label.
 							__('Edit %s', 'lazy-blocks'),
-							label || name || controlTypeData.label
+							(label &&
+								getTextContent(
+									create({ html: label })
+								).trim()) ||
+								name ||
+								controlTypeData.label
 						)}
 						onKeyDown={(event) => {
 							if (

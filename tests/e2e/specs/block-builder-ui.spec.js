@@ -260,16 +260,36 @@ test.describe('block builder interface', () => {
 					multiple: 'true',
 					choices: [],
 				},
+				control_backup_plan: {
+					type: 'checkbox',
+					name: 'backup-plan',
+					label: '',
+					placement: 'inspector',
+					child_of: '',
+					multiple: 'true',
+					required: 'true',
+					choices: [],
+				},
 			},
 		});
 		await openBlockBuilder({ page, editor, admin, blockID });
 
 		const inspector = page.locator('.lzb-block-builder-inspector');
+		await expect(
+			inspector.locator(
+				'[data-control-name="backup-plan"] .lazyblocks-component-base-control__label'
+			)
+		).toHaveText(/backup-plan\s*\*/);
 		const visibleLabel = inspector.getByText('Terms & conditions', {
 			exact: true,
 		});
 		await expect(visibleLabel).toBeVisible();
-		await inspector.getByRole('button', { name: /^Edit Terms/ }).click();
+		await inspector
+			.getByRole('button', {
+				name: 'Edit Terms & conditions',
+				exact: true,
+			})
+			.click();
 		await expect(
 			inspector.getByRole('heading', { name: label })
 		).toBeVisible();
@@ -448,6 +468,33 @@ test.describe('block builder interface', () => {
 			.click();
 		await expect(alignment).not.toBeChecked();
 		expect((await getBlockData(page)).supports_align).toEqual(['none']);
+		const setLegacyAlignment = (supports_align) =>
+			page.evaluate(
+				(value) =>
+					window.wp.data
+						.dispatch('lazy-blocks/block-data')
+						.updateBlockData({
+							supports_align: value,
+						}),
+				supports_align
+			);
+		const wide = page.getByRole('menuitemcheckbox', {
+			name: 'Wide',
+			exact: true,
+		});
+		await setLegacyAlignment(false);
+		await expect(wide).not.toBeChecked();
+		await wide.click();
+		expect((await getBlockData(page)).supports_align).toEqual(['wide']);
+		await setLegacyAlignment(true);
+		await expect(alignment).toBeChecked();
+		await alignment.click();
+		expect((await getBlockData(page)).supports_align).toEqual([
+			'wide',
+			'full',
+			'center',
+			'right',
+		]);
 		await page.keyboard.press('Escape');
 
 		const inspector = page.locator('.lzb-block-builder-inspector');
@@ -988,6 +1035,49 @@ test.describe('block builder interface', () => {
 				.toBe(fittedHeight);
 		});
 	}
+
+	test('resumes fitting after a full-height preview switches to a smaller layout', async ({
+		page,
+		editor,
+		admin,
+		requestUtils,
+	}) => {
+		const blockID = await createBlock({
+			requestUtils,
+			title: 'Test Responsive Preview',
+			slug: 'test-responsive-preview',
+			code: '<p>Initial preview</p>',
+			codeSingleOutput: true,
+		});
+		await openBlockBuilder({ page, editor, admin, blockID });
+
+		const frame = editor.canvas.locator('iframe[title="Block preview"]');
+		const currentWidth = await frame.evaluate(
+			(element) => element.clientWidth
+		);
+		await page.evaluate(
+			(breakpoint) =>
+				window.wp.data
+					.dispatch('lazy-blocks/block-data')
+					.updateBlockData({
+						code_frontend_html: `<style>@media (min-width:${breakpoint}px){.responsive{height:100vh}}@media (max-width:${breakpoint - 1}px){.responsive{height:50vh}}</style><div class="responsive" style="display:flow-root"><h2>Responsive preview</h2></div><div style="height:500px"></div>`,
+					}),
+			currentWidth - 100
+		);
+		await expect(
+			editor.canvas
+				.frameLocator('iframe[title="Block preview"]')
+				.getByRole('heading', { name: 'Responsive preview' })
+		).toBeVisible();
+		await expect
+			.poll(() => frame.evaluate((element) => element.style.height))
+			.toBe('100vh');
+		const size = page.viewportSize();
+		await page.setViewportSize({ ...size, width: size.width - 260 });
+		await expect
+			.poll(() => frame.evaluate((element) => element.clientHeight))
+			.toBe(1000);
+	});
 
 	test('renders the block in a frameless preview', async ({
 		page,

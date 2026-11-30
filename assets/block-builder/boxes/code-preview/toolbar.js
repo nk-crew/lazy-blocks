@@ -21,8 +21,12 @@ const alignmentIcon = (
 export default function PreviewToolbar({ data, updateData }) {
 	const align = data.supports_align;
 	const icon = renderBlockIconSetting(data, updateData, true);
-	const enabled = isEnabled(align);
-	const allowed = Array.isArray(align) ? align : ['wide', 'full'];
+	const allowed = Array.isArray(align)
+		? align.filter((value) => value !== 'none')
+		: isEnabled(align)
+			? Object.keys(alignOptions)
+			: [];
+	const enabled = allowed.length > 0;
 	const title = __('Alignment', 'lazy-blocks');
 
 	return (
@@ -47,16 +51,9 @@ export default function PreviewToolbar({ data, updateData }) {
 											const next = allowed.includes(name)
 												? allowed.filter(
 														(value) =>
-															value !== name &&
-															value !== 'none'
+															value !== name
 													)
-												: [
-														...allowed.filter(
-															(value) =>
-																value !== 'none'
-														),
-														name,
-													];
+												: [...allowed, name];
 											updateData({
 												supports_align: next.length
 													? next

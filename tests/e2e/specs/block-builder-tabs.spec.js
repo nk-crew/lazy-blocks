@@ -516,6 +516,50 @@ test.describe('block builder tabs', () => {
 		).toBeDisabled();
 	});
 
+	test('removes a saved editor stylesheet in Free', async ({
+		page,
+		editor,
+		admin,
+		requestUtils,
+	}) => {
+		const blockID = await createBlock({
+			requestUtils,
+			title: 'Test Saved Editor CSS',
+			slug: 'test-saved-editor-css',
+			code: '<p>Stylesheet preview</p>',
+		});
+		await requestUtils.rest({
+			path: '/lazy-blocks/v1/update-block-data',
+			method: 'POST',
+			data: {
+				post_id: blockID,
+				data: { style_editor: 'p { color: teal; }' },
+			},
+		});
+		await openBlockBuilder({ page, editor, admin, blockID });
+		const styleTab = page.getByRole('tab', {
+			name: 'editor.css',
+			exact: true,
+		});
+		await styleTab.click();
+		await editor.canvas
+			.getByRole('button', { name: 'File actions', exact: true })
+			.click();
+		page.once('dialog', (dialog) => dialog.accept());
+		await page
+			.getByRole('menuitem', { name: 'Remove editor.css', exact: true })
+			.click();
+		await expect(styleTab).toHaveCount(0);
+		expect(
+			await page.evaluate(
+				() =>
+					window.wp.data
+						.select('lazy-blocks/block-data')
+						.getBlockData().style_editor
+			)
+		).toBe('');
+	});
+
 	test('keeps a repeater expanded and restores focus to its child field', async ({
 		page,
 		editor,

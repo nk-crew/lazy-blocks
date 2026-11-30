@@ -450,9 +450,7 @@ export default function CustomCodeSettings(props) {
 		</DropdownMenu>
 	);
 	const fileActions =
-		tab === 'editor' ||
-		(tab === 'editor-style' &&
-			(isPro || (editorStyleAdded && !data.style_editor))) ? (
+		tab === 'editor' || tab === 'editor-style' ? (
 			<DropdownMenu
 				icon={
 					<SVG viewBox="0 0 24 24">

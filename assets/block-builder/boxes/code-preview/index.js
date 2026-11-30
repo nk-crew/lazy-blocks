@@ -131,13 +131,16 @@ function PreviewFrame({ html, styles }) {
 					}
 				};
 				const observer = new ResizeObserver(resize);
-				observer.observe(body);
-				view.addEventListener('resize', resize);
+				const fitViewport = () => {
+					observer.observe(body);
+					resize();
+				};
+				view.addEventListener('resize', fitViewport);
 				cleanup.current = () => {
 					observer.disconnect();
-					view.removeEventListener('resize', resize);
+					view.removeEventListener('resize', fitViewport);
 				};
-				resize();
+				fitViewport();
 			}}
 		/>
 	);
