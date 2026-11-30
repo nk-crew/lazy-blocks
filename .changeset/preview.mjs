@@ -1,7 +1,7 @@
-import { execFileSync } from 'node:child_process';
+import { execFileSync, execSync } from 'node:child_process';
 import { mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { dirname, join, relative } from 'node:path';
+import { basename, join, relative } from 'node:path';
 
 const hasNotes = readdirSync(new URL('.', import.meta.url)).some(
 	(name) => name.endsWith('.md') && name !== 'README.md'
@@ -11,31 +11,33 @@ if (!hasNotes) {
 	process.exit(0);
 }
 
-const temp = mkdtempSync(join(tmpdir(), 'changeset-preview-'));
+const isWindows = process.platform === 'win32';
+const temp = mkdtempSync(
+	join(isWindows ? process.cwd() : tmpdir(), 'changeset-preview-')
+);
 
 try {
 	const output = join(temp, 'status.json');
-	const npmCli = join(
-		dirname(process.execPath),
-		'node_modules/npm/bin/npm-cli.js'
-	);
-	const [command, ...npmArgs] =
-		process.platform === 'win32' ? [process.execPath, npmCli] : ['npm'];
-	execFileSync(
-		command,
-		[
-			...npmArgs,
-			'exec',
-			'--yes',
-			'--ignore-scripts',
-			'--package=@changesets/cli@2.29.8',
-			'--',
-			'changeset',
-			'status',
-			`--output=${relative(process.cwd(), output)}`,
-		],
-		{ stdio: ['ignore', 'inherit', 'inherit'] }
-	);
+	const outputPath = isWindows
+		? basename(temp) + '/status.json'
+		: relative(process.cwd(), output);
+	const args = [
+		'exec',
+		'--yes',
+		'--ignore-scripts',
+		'--package=@changesets/cli@2.29.8',
+		'--',
+		'changeset',
+		'status',
+		'--output=' + outputPath,
+	];
+	const options = { stdio: ['ignore', 'inherit', 'inherit'] };
+	if (isWindows) {
+		// cmd.exe needs the npm shim. Every argument is fixed or generated here.
+		execSync('npm ' + args.join(' '), options);
+	} else {
+		execFileSync('npm', args, options);
+	}
 
 	const { changesets } = JSON.parse(readFileSync(output, 'utf8'));
 	const notes = changesets
