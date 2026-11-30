@@ -41,10 +41,16 @@ export default function PostBlockBuilder() {
 		'title'
 	);
 
-	return <BlockBuilder title={postTitle} onTitleChange={setPostTitle} />;
+	return (
+		<BlockBuilder
+			title={postTitle}
+			onTitleChange={setPostTitle}
+			fileBacked={!!window.lazyblocksBlockBuilderData.file_editor}
+		/>
+	);
 }
 
-export function BlockBuilder({ title, onTitleChange, fileBacked = false }) {
+function BlockBuilder({ title, onTitleChange, fileBacked = false }) {
 	const [codeContext, setCodeContext] = useState('frontend');
 	const [setupWizardClosed, setSetupWizardClosed] = useState(false);
 
@@ -192,21 +198,8 @@ export function BlockBuilder({ title, onTitleChange, fileBacked = false }) {
 
 	return (
 		<>
-			{fileBacked ? null : (
-				<InspectorControls>{inspector}</InspectorControls>
-			)}
-			<StyleProviderWrapper>
-				{fileBacked ? (
-					<div className="lzb-file-builder-layout">
-						{editor}
-						<aside className="lzb-file-builder-inspector">
-							{inspector}
-						</aside>
-					</div>
-				) : (
-					editor
-				)}
-			</StyleProviderWrapper>
+			<InspectorControls>{inspector}</InspectorControls>
+			<StyleProviderWrapper>{editor}</StyleProviderWrapper>
 		</>
 	);
 }

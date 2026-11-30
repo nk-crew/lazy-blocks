@@ -239,34 +239,3 @@ html {
 		margin-bottom: 0 !important;
 	}
 }
-
-.lzb-file-builder-toolbar {
-	display: flex;
-	align-items: center;
-	justify-content: space-between;
-	gap: 12px;
-	margin-bottom: 12px;
-}
-
-.lzb-file-builder-layout {
-	display: grid;
-	grid-template-columns: minmax(0, 1fr) minmax(240px, 320px);
-	gap: 12px;
-	margin-top: 16px;
-
-	.lzb-block-builder,
-	.lzb-file-builder-inspector {
-		min-width: 0;
-		background: #fff;
-	}
-
-	.lzb-file-builder-inspector .lazyblocks-component-document-tabs .components-panel__header {
-		display: flex;
-	}
-}
-
-@media (max-width: 960px) {
-	.lzb-file-builder-layout {
-		grid-template-columns: minmax(0, 1fr);
-	}
-}

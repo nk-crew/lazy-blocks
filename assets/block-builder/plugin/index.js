@@ -10,6 +10,8 @@ import { doAction } from '@wordpress/hooks';
 import { __ } from '@wordpress/i18n';
 import { registerPlugin } from '@wordpress/plugins';
 
+import { fileEditor, hasFileBlockSettingsChanges } from '../file-editor';
+
 export default function UpdateEditor() {
 	const {
 		isSavingPost,
@@ -62,10 +64,26 @@ export default function UpdateEditor() {
 	const { editEntityRecord } = useDispatch('core');
 	const editorDispatch = useDispatch('core/editor');
 	const editPostDispatch = useDispatch('core/edit-post');
-	const { editPost } = editorDispatch;
+	const { editPost, lockPostSaving, lockPostAutosaving } = editorDispatch;
+
 	const switchEditorMode =
 		editorDispatch.switchEditorMode || editPostDispatch.switchEditorMode;
 	const { createErrorNotice, removeNotice } = useDispatch('core/notices');
+	useEffect(() => {
+		if (fileEditor) {
+			lockPostAutosaving('lazy-blocks-file');
+			if (!fileEditor.bundle.can_write) {
+				lockPostSaving('lazy-blocks-file');
+				createErrorNotice(
+					__('This block folder is read-only.', 'lazy-blocks'),
+					{
+						id: 'lazy-blocks-file-read-only',
+						isDismissible: false,
+					}
+				);
+			}
+		}
+	}, [createErrorNotice, lockPostSaving, lockPostAutosaving]);
 
 	/**
 	 * Force change gutenberg edit mode to Visual.
@@ -138,6 +156,17 @@ export default function UpdateEditor() {
 			return;
 		}
 
+		if (fileEditor) {
+			if (
+				!isSavingPost &&
+				fileEditor.bundle.can_write &&
+				hasFileBlockSettingsChanges(blockData)
+			) {
+				editPost({ edited: new Date() }, { undoIgnore: true });
+			}
+			return;
+		}
+
 		if (isSavingPost || isAutosavingPost || !defaultBlockData.current) {
 			defaultBlockData.current = JSON.stringify(blockData);
 			return;
@@ -167,7 +196,7 @@ export default function UpdateEditor() {
 		wasSavingPost.current = isSavingPost;
 		wasAutosavingPost.current = isAutosavingPost;
 
-		if (shouldUpdate) {
+		if (shouldUpdate && !fileEditor) {
 			lastSaveRequest.current += 1;
 			const saveRequest = lastSaveRequest.current;
 
@@ -203,7 +232,7 @@ export default function UpdateEditor() {
 		doAction('lzb.constructor.post-change', {
 			isSavingPost,
 			isAutosavingPost,
-			shouldUpdate,
+			shouldUpdate: shouldUpdate && !fileEditor,
 			blockData,
 			postId,
 		});
