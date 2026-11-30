@@ -173,17 +173,19 @@ class LazyBlocks_Block_Packages {
 				'single_output' => $single,
 				'show_preview'  => $item['code']['show_preview'] ?? 'always',
 			);
-			if ( isset( $item['supports']['customClassName'] ) ) {
-				$definition['supports']['classname'] = $item['supports']['customClassName'];
-				unset( $definition['supports']['customClassName'] );
-			}
-			foreach ( array( 'effects', 'position', 'spacings', 'frame', 'transform', 'customCSS', 'display', 'attributes' ) as $key ) {
-				if ( isset( $item['supports']['ghostkit'][ $key ] ) ) {
-					$manifest_key                            = 'ghostkit_' . ( 'customCSS' === $key ? 'custom_css' : $key );
-					$definition['supports'][ $manifest_key ] = $item['supports']['ghostkit'][ $key ];
+			if ( is_array( $definition['supports'] ?? null ) ) {
+				if ( isset( $item['supports']['customClassName'] ) ) {
+					$definition['supports']['classname'] = $item['supports']['customClassName'];
+					unset( $definition['supports']['customClassName'] );
 				}
+				foreach ( array( 'effects', 'position', 'spacings', 'frame', 'transform', 'customCSS', 'display', 'attributes' ) as $key ) {
+					if ( isset( $item['supports']['ghostkit'][ $key ] ) ) {
+						$manifest_key                            = 'ghostkit_' . ( 'customCSS' === $key ? 'custom_css' : $key );
+						$definition['supports'][ $manifest_key ] = $item['supports']['ghostkit'][ $key ];
+					}
+				}
+				unset( $definition['supports']['ghostkit'] );
 			}
-			unset( $definition['supports']['ghostkit'] );
 			$definition['condition_post_types'] = $item['condition'] ?? array();
 			unset( $definition['id'], $definition['edit_url'], $definition['style'], $definition['script'], $definition['condition'] );
 			$files[ $folder . LazyBlocks_File_Blocks::MANIFEST ] = wp_json_encode( $definition );

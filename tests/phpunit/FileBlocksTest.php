@@ -537,6 +537,13 @@ class FileBlocksTest extends WP_UnitTestCase {
 		$data = lazyblocks()->file_blocks()->get_editor_data( $package['definition'], $package['files'] );
 		$this->assertTrue( $data['supports_ghostkit_effects'] );
 		$this->assertTrue( $data['supports_ghostkit_custom_css'] );
+		$invalid = $service->from_legacy_json( array( array(
+			'title' => 'Malformed Legacy Block',
+			'slug' => 'lazyblock/malformed-legacy',
+			'supports' => 'none',
+		) ) );
+		$this->assertSame( 'lazy_blocks_invalid_file_definition', $invalid->get_error_code() );
+		$this->assertStringContainsString( 'supports', $invalid->get_error_message() );
 	}
 
 }

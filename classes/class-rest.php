@@ -453,7 +453,8 @@ class LazyBlocks_Rest extends WP_REST_Controller {
 			return $packages;
 		}
 
-		$result = $service->install( $packages, $request['theme'] );
+		$theme  = $request['theme'];
+		$result = $service->install( $packages, str_starts_with( $theme, 'theme:' ) ? $theme : 'theme:' . $theme );
 		return is_wp_error( $result ) ? $result : lazyblocks()->file_blocks()->open( array_key_first( $packages ) );
 	}
 

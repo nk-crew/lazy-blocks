@@ -81,7 +81,8 @@ class LazyBlocks_Blocks_List_Table extends WP_List_Table {
 		foreach ( lazyblocks()->file_blocks()->get_bundles() as $slug => $bundle ) {
 			$active   = $active_blocks[ $slug ] ?? null;
 			$site_key = 'site:' . ( $active['id'] ?? 0 );
-			if ( isset( $rows[ $site_key ] ) ) {
+			$site_row = $rows[ $site_key ] ?? null;
+			if ( $site_row && 'publish' === $site_row['status'] && $slug === $site_row['block']['slug'] ) {
 				$rows[ $site_key ]['conflict'] = true;
 				continue;
 			}
