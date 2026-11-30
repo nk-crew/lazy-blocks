@@ -1,6 +1,8 @@
 /**
  * WordPress dependencies
  */
+import { chmod, mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { basename, join, resolve } from 'node:path';
 import { expect, test } from '@wordpress/e2e-test-utils-playwright';
 import { publishBlockBuilder } from '../utils/block-builder';
 import { createBlock } from '../utils/create-block';
@@ -72,18 +74,60 @@ test.describe('block builder create block', () => {
 			slug: 'filtered-site-block',
 			code: '<p>Site block</p>',
 		});
-		await admin.visitAdminPage('edit.php?post_type=lazyblocks');
-		await page.getByLabel('Filter by storage').selectOption('site');
-		await page.getByRole('button', { name: 'Filter', exact: true }).click();
-		await expect(page).toHaveURL(/source=site/);
-		await expect(page.locator(`#post-${id} .toggle-row`)).toHaveCount(1);
-		await page.locator(`#post-${id} input[type="checkbox"]`).check();
-		await page
-			.locator('#bulk-action-selector-top')
-			.selectOption('deactivate');
-		await page.locator('#doaction').click();
-		await expect(page.locator(`#post-${id} .post-state`)).toHaveText(
-			'Inactive'
+		const filter = page.getByLabel('Filter by storage');
+		const source = page.locator('thead .column-source');
+		await admin.visitAdminPage(
+			'edit.php',
+			'post_type=lazyblocks&source=theme'
 		);
+		await expect(page.locator(`#post-${id}`)).toBeVisible();
+		await expect(filter).toHaveCount(0);
+		await expect(source).toHaveCount(0);
+
+		const blocks = resolve('tests/themes/empty-theme/blocks');
+		await mkdir(blocks, { recursive: true });
+		const directory = await mkdtemp(join(blocks, 'source-filter-'));
+		try {
+			await chmod(directory, 0o755);
+			const slug = `lazyblock/${basename(directory).toLowerCase()}`;
+			await writeFile(
+				join(directory, 'lazy-block.json'),
+				JSON.stringify({
+					version: 1,
+					slug,
+					title: 'Theme source sample',
+				})
+			);
+			await writeFile(
+				join(directory, 'block.html'),
+				'<p>Theme sample</p>'
+			);
+			await admin.visitAdminPage('edit.php', 'post_type=lazyblocks');
+			await expect(source).toBeVisible();
+			await expect(
+				page.getByRole('link', { name: 'Theme source sample' })
+			).toBeVisible();
+			await filter.selectOption('site');
+			await page
+				.getByRole('button', { name: 'Filter', exact: true })
+				.click();
+			await expect(page).toHaveURL(/source=site/);
+			await expect(
+				page.getByRole('link', { name: 'Theme source sample' })
+			).toHaveCount(0);
+			await expect(page.locator(`#post-${id} .toggle-row`)).toHaveCount(
+				1
+			);
+			await page.locator(`#post-${id} input[type="checkbox"]`).check();
+			await page
+				.locator('#bulk-action-selector-top')
+				.selectOption('deactivate');
+			await page.locator('#doaction').click();
+			await expect(page.locator(`#post-${id} .post-state`)).toHaveText(
+				'Inactive'
+			);
+		} finally {
+			await rm(directory, { recursive: true, force: true });
+		}
 	});
 });

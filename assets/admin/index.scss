@@ -111,30 +111,51 @@
 		}
 	}
 
-	.column-title strong {
+	.lzb-block-list-title {
 		display: flex;
-		align-items: center;
-		gap: 6px;
+		align-items: baseline;
+		gap: 8px;
+		overflow-wrap: anywhere;
 
-		svg {
-			flex: none;
-			width: 20px;
-			height: 20px;
+		> span:last-child {
+			min-width: 0;
 		}
+	}
+
+	.lzb-block-list-icon {
+		display: inline-grid;
+		flex: 0 0 18px;
+		place-items: center;
+		align-self: flex-start;
+		margin-block-start: 1px;
+
+		svg,
+		.dashicons {
+			width: 18px;
+			height: 18px;
+			font-size: 18px;
+		}
+	}
+
+	#posts-filter .column-slug code {
+		padding: 0;
+		color: #50575e;
+		background: transparent;
+		overflow-wrap: anywhere;
 	}
 
 	@media screen and (min-width: 783px) {
 		#posts-filter .wp-list-table {
 			.column-title {
-				width: 26%;
+				width: 30%;
 			}
 
 			.column-slug {
-				width: 23%;
+				width: 22%;
 			}
 
 			.column-source {
-				width: 19%;
+				width: 17%;
 			}
 
 			.column-category {

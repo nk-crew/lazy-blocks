@@ -28,9 +28,17 @@ class LazyBlocks_Blocks_List_Table extends WP_List_Table {
 	private $source = '';
 
 	/**
+	 * Whether file definitions are available on this site.
+	 *
+	 * @var bool
+	 */
+	private $has_file_sources = false;
+
+	/**
 	 * Initialize the Blocks list.
 	 */
 	public function __construct() {
+		$this->has_file_sources = ! empty( lazyblocks()->file_blocks()->get_bundles() );
 		parent::__construct(
 			array(
 				'singular' => 'block',
@@ -121,7 +129,7 @@ class LazyBlocks_Blocks_List_Table extends WP_List_Table {
 	 * @return array
 	 */
 	public function get_columns() {
-		return array(
+		$columns = array(
 			'cb'          => '<input type="checkbox" />',
 			'title'       => __( 'Title', 'lazy-blocks' ),
 			'slug'        => __( 'Slug', 'lazy-blocks' ),
@@ -129,6 +137,10 @@ class LazyBlocks_Blocks_List_Table extends WP_List_Table {
 			'category'    => __( 'Category', 'lazy-blocks' ),
 			'description' => __( 'Description', 'lazy-blocks' ),
 		);
+		if ( ! $this->has_file_sources ) {
+			unset( $columns['source'] );
+		}
+		return $columns;
 	}
 
 	/**
@@ -137,11 +149,15 @@ class LazyBlocks_Blocks_List_Table extends WP_List_Table {
 	 * @return array
 	 */
 	protected function get_sortable_columns() {
-		return array(
+		$columns = array(
 			'title'  => array( 'title', false ),
 			'slug'   => array( 'slug', false ),
 			'source' => array( 'source', false ),
 		);
+		if ( ! $this->has_file_sources ) {
+			unset( $columns['source'] );
+		}
+		return $columns;
 	}
 
 	/**
@@ -149,12 +165,15 @@ class LazyBlocks_Blocks_List_Table extends WP_List_Table {
 	 */
 	public function prepare_items() {
 		// phpcs:disable WordPress.Security.NonceVerification.Recommended -- Read-only list filters.
-		$this->source = isset( $_GET['source'] ) && is_string( $_GET['source'] ) ? sanitize_key( wp_unslash( $_GET['source'] ) ) : '';
+		$this->source = $this->has_file_sources && isset( $_GET['source'] ) && is_string( $_GET['source'] ) ? sanitize_key( wp_unslash( $_GET['source'] ) ) : '';
 		$search       = isset( $_GET['s'] ) && is_string( $_GET['s'] ) ? sanitize_text_field( wp_unslash( $_GET['s'] ) ) : '';
 		$status       = isset( $_GET['post_status'] ) && is_string( $_GET['post_status'] ) ? sanitize_key( wp_unslash( $_GET['post_status'] ) ) : '';
 		$column       = isset( $_GET['orderby'] ) && is_string( $_GET['orderby'] ) ? sanitize_key( wp_unslash( $_GET['orderby'] ) ) : 'title';
 		$order        = isset( $_GET['order'] ) && is_string( $_GET['order'] ) && 'desc' === sanitize_key( wp_unslash( $_GET['order'] ) ) ? -1 : 1;
 		// phpcs:enable WordPress.Security.NonceVerification.Recommended
+		if ( 'source' === $column && ! $this->has_file_sources ) {
+			$column = 'title';
+		}
 
 		$this->matching = array_values(
 			array_filter(
@@ -192,7 +211,7 @@ class LazyBlocks_Blocks_List_Table extends WP_List_Table {
 	 * @param string $which Part of the table navigation.
 	 */
 	protected function extra_tablenav( $which ) {
-		if ( 'top' !== $which ) {
+		if ( 'top' !== $which || ! $this->has_file_sources ) {
 			return;
 		}
 		$sources = array(
@@ -328,8 +347,13 @@ class LazyBlocks_Blocks_List_Table extends WP_List_Table {
 			$icon = '<span class="' . esc_attr( $icon ) . '" aria-hidden="true"></span>';
 		}
 		$label = in_array( $item['status'], array( 'publish', 'trash' ), true ) ? '' : ' <span class="post-state">' . esc_html__( 'Inactive', 'lazy-blocks' ) . '</span>';
-
-		return '<strong>' . $icon . $title . $label . '</strong><div class="lzb-mobile-source">' . $this->source_label( $item ) . '</div>';
+		$html  = '<strong class="lzb-block-list-title">' . ( $icon ? '<span class="lzb-block-list-icon" aria-hidden="true">' . $icon . '</span>' : '' ) . '<span>' . $title . $label . '</span></strong>';
+		if ( $this->has_file_sources ) {
+			$html .= '<div class="lzb-mobile-source">' . $this->source_label( $item ) . '</div>';
+		} elseif ( $item['conflict'] ) {
+			$html .= $this->source_conflict();
+		}
+		return $html;
 	}
 
 	/**
@@ -410,13 +434,22 @@ class LazyBlocks_Blocks_List_Table extends WP_List_Table {
 		if ( 'source' === $column ) {
 			$text = $this->source_label( $item );
 			if ( $item['conflict'] ) {
-				$text .= '<p class="description">' . esc_html__( 'Another definition uses this name.', 'lazy-blocks' ) . '</p>';
+				$text .= $this->source_conflict();
 			}
 			return $text;
 		}
 
 		$value = $item['block'][ $column ] ?? '';
 		return 'slug' === $column ? '<code>' . esc_html( $value ) . '</code>' : esc_html( $value );
+	}
+
+	/**
+	 * Explain why another definition is active.
+	 *
+	 * @return string
+	 */
+	private function source_conflict() {
+		return '<p class="description">' . esc_html__( 'Another definition uses this name.', 'lazy-blocks' ) . '</p>';
 	}
 
 	/**
