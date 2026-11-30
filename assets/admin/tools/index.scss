@@ -164,10 +164,14 @@
 	}
 }
 
+.lzb-import-destination-menu .components-popover__content {
+	min-inline-size: min(15rem, calc(100vw - 24px));
+	max-inline-size: min(22rem, calc(100vw - 24px));
+}
+
 .lzb-import-destination-menu .components-dropdown-menu__menu-item {
 	height: auto;
 	min-height: 40px;
-	max-inline-size: min(340px, calc(100vw - 24px));
 	white-space: normal;
 	overflow-wrap: anywhere;
 }
