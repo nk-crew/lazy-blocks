@@ -160,9 +160,9 @@ test('keeps the export menu accessible with Site and theme blocks selected', asy
 		await toggle.focus();
 		await page.keyboard.press('Enter');
 		await expect(format).toBeDisabled();
-		await expect(
-			page.getByRole('menuitem', { name: 'Export JSON' })
-		).toBeDisabled();
+		const firstFormat = page.getByRole('menuitem', { name: 'Export JSON' });
+		await expect(firstFormat).toBeDisabled();
+		await expect(firstFormat).toBeFocused();
 		await page.keyboard.press('Escape');
 		await expect(toggle).toBeFocused();
 		await page
