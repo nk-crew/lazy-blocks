@@ -80,7 +80,7 @@ export function getPreviewValues(controls = {}, samples = {}) {
 }
 
 function PreviewFrame({ html, styles }) {
-	const observer = useRef(null);
+	const cleanup = useRef(null);
 	const links = window.lazyblocksBlockBuilderData.preview_styles
 		.map((href) => `<link rel="stylesheet" href="${href}">`)
 		.join('');
@@ -90,16 +90,17 @@ function PreviewFrame({ html, styles }) {
 		html,body{height:auto;min-height:0;margin:0}body{display:flow-root;background:transparent}</style>
 		<body class="editor-styles-wrapper">${html}</body>`;
 
-	useEffect(() => () => observer.current?.disconnect(), []);
+	useEffect(() => () => cleanup.current?.(), []);
 
 	return (
 		<iframe
 			srcDoc={source}
 			title={__('Block preview', 'lazy-blocks')}
 			onLoad={({ currentTarget: frame }) => {
-				observer.current?.disconnect();
+				cleanup.current?.();
 				const body = frame.contentDocument?.body;
 				if (!body) return;
+				const view = frame.ownerDocument.defaultView;
 				frame.style.height = '100vh';
 				const resize = () => {
 					const viewportHeight = frame.clientHeight;
@@ -116,8 +117,7 @@ function PreviewFrame({ html, styles }) {
 						return;
 
 					// Probe over an editor viewport to distinguish CSS rounding from persistent feedback.
-					const editorViewport =
-						frame.ownerDocument.defaultView.innerHeight;
+					const editorViewport = view.innerHeight;
 					frame.style.height = `${fittedViewport + editorViewport}px`;
 					const probeViewport = frame.clientHeight;
 					if (
@@ -125,13 +125,18 @@ function PreviewFrame({ html, styles }) {
 						remainingHeight
 					) {
 						frame.style.height = '100vh';
-						observer.current?.disconnect();
+						observer.disconnect();
 					} else {
 						frame.style.height = `${fittedHeight}px`;
 					}
 				};
-				observer.current = new ResizeObserver(resize);
-				observer.current.observe(body);
+				const observer = new ResizeObserver(resize);
+				observer.observe(body);
+				view.addEventListener('resize', resize);
+				cleanup.current = () => {
+					observer.disconnect();
+					view.removeEventListener('resize', resize);
+				};
 				resize();
 			}}
 		/>

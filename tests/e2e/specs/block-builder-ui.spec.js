@@ -244,7 +244,7 @@ test.describe('block builder interface', () => {
 		admin,
 		requestUtils,
 	}) => {
-		const label = 'Available plans';
+		const label = 'Terms &amp; conditions';
 		const blockID = await createBlock({
 			requestUtils,
 			title: 'Test Empty Checkbox Choices',
@@ -265,9 +265,11 @@ test.describe('block builder interface', () => {
 		await openBlockBuilder({ page, editor, admin, blockID });
 
 		const inspector = page.locator('.lzb-block-builder-inspector');
-		const visibleLabel = inspector.getByText(label, { exact: true });
+		const visibleLabel = inspector.getByText('Terms & conditions', {
+			exact: true,
+		});
 		await expect(visibleLabel).toBeVisible();
-		await inspector.getByRole('button', { name: `Edit ${label}` }).click();
+		await inspector.getByRole('button', { name: /^Edit Terms/ }).click();
 		await expect(
 			inspector.getByRole('heading', { name: label })
 		).toBeVisible();
@@ -891,8 +893,69 @@ test.describe('block builder interface', () => {
 				}
 			);
 			expect([...new Set(heights)]).toEqual([viewport]);
+
+			const size = page.viewportSize();
+			await page.setViewportSize({ ...size, height: size.height + 150 });
+			await expect
+				.poll(() =>
+					frame.evaluate((element, initialViewport) => {
+						const height =
+							element.ownerDocument.defaultView.innerHeight;
+						return (
+							height > initialViewport &&
+							element.clientHeight === height
+						);
+					}, viewport)
+				)
+				.toBe(true);
 		});
 	}
+
+	test('refits a fixed-height preview when the editor viewport resizes', async ({
+		page,
+		editor,
+		admin,
+		requestUtils,
+	}) => {
+		const blockID = await createBlock({
+			requestUtils,
+			title: 'Test Preview Resize',
+			slug: 'test-preview-resize',
+			code: '<p>Initial preview</p>',
+			codeSingleOutput: true,
+		});
+		await openBlockBuilder({ page, editor, admin, blockID });
+
+		const frame = editor.canvas.locator('iframe[title="Block preview"]');
+		const readViewport = () =>
+			frame.evaluate(
+				(element) => element.ownerDocument.defaultView.innerHeight
+			);
+		const viewport = await readViewport();
+		await page.evaluate(
+			(height) =>
+				window.wp.data
+					.dispatch('lazy-blocks/block-data')
+					.updateBlockData({
+						code_frontend_html: `<div style="height:${height}px;display:flow-root"><h2>Fixed preview</h2></div>`,
+					}),
+			viewport
+		);
+		await expect(
+			editor.canvas
+				.frameLocator('iframe[title="Block preview"]')
+				.getByRole('heading', { name: 'Fixed preview' })
+		).toBeVisible();
+		await expect
+			.poll(() => frame.evaluate((element) => element.clientHeight))
+			.toBe(viewport);
+		const size = page.viewportSize();
+		await page.setViewportSize({ ...size, height: size.height + 150 });
+		await expect.poll(readViewport).toBeGreaterThan(viewport);
+		await expect
+			.poll(() => frame.evaluate((element) => element.clientHeight))
+			.toBe(viewport);
+	});
 
 	for (const [height, fittedHeight] of [
 		['50vh', 1000],

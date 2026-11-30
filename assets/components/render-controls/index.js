@@ -267,6 +267,13 @@ export default class RenderControls extends Component {
 			}
 		}
 
+		const formattedLabel = label ? (
+			// eslint-disable-next-line react/no-danger
+			<span dangerouslySetInnerHTML={{ __html: label }} />
+		) : (
+			false
+		);
+
 		// prepare control output
 		if (controlData.child_of || placementCheck) {
 			// prepare data for filter.
@@ -278,12 +285,7 @@ export default class RenderControls extends Component {
 					) : (
 						false
 					),
-					// eslint-disable-next-line react/no-danger
-					label: label ? (
-						<span dangerouslySetInnerHTML={{ __html: label }} />
-					) : (
-						false
-					),
+					label: formattedLabel,
 				},
 				placement,
 				childIndex,
@@ -396,28 +398,27 @@ export default class RenderControls extends Component {
 			}
 		}
 
-		return result;
+		const { controlId, controlFallback } = this.props;
+		return (
+			result ||
+			(controlFallback && uniqueId === controlId
+				? controlFallback(formattedLabel)
+				: false)
+		);
 	}
 
 	render() {
-		const {
-			placement,
-			group,
-			controlId,
-			controlFallback = null,
-		} = this.props;
+		const { placement, group, controlId } = this.props;
 		if (controlId) {
 			const control = this.props.lazyBlockData.controls[controlId];
 			if (!control || control.child_of) return null;
 
-			return (
-				this.renderControl(
-					this.normalizeControl(control),
-					placement,
-					controlId,
-					false,
-					normalizeControlGroup(group)
-				) || controlFallback
+			return this.renderControl(
+				this.normalizeControl(control),
+				placement,
+				controlId,
+				false,
+				normalizeControlGroup(group)
 			);
 		}
 		return this.renderControls(placement, group);

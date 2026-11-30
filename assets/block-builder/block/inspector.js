@@ -220,15 +220,15 @@ export default function BuilderInspector({
 						<RenderControls
 							{...renderProps}
 							controlId={id}
-							controlFallback={
+							controlFallback={(label) => (
 								<BaseControl
 									label={
-										control.label ||
+										label ||
 										control.name ||
 										getControlTypeData(control.type).label
 									}
 								/>
-							}
+							)}
 						/>
 					)
 				}
