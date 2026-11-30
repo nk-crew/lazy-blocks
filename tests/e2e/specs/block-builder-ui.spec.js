@@ -298,12 +298,15 @@ test.describe('block builder interface', () => {
 		const optionsBox = await options.boundingBox();
 		expect(optionsBox.x + optionsBox.width).toBeLessThan(inspectorBox.x);
 		await page.keyboard.press('Escape');
+		await expect(options).toHaveCount(0);
 		await expect(panel).toBeFocused();
+		await expect(panel).toHaveAttribute('aria-expanded', 'false');
 		await panel.press('Enter');
+		await expect(panel).toHaveAttribute('aria-expanded', 'true');
 		await options
 			.getByRole('checkbox', { name: 'Spacing', exact: true })
 			.click();
-		await expect(dimensions).toHaveCount(0);
+		await expect(panel).toHaveCount(0);
 		await expect(
 			inspector.getByRole('button', { name: 'Add Supports', exact: true })
 		).toBeFocused();
@@ -509,11 +512,17 @@ test.describe('block builder interface', () => {
 			(await firstLabel.boundingBox()).y
 		);
 
+		const previewBlock = inspector
+			.locator('.lzb-style-native [data-block]')
+			.first();
+		const previewId = await previewBlock.getAttribute('data-block');
 		await rows.nth(0).getByPlaceholder('Name').pressSequentially('outline');
 		await rows
 			.nth(0)
 			.getByPlaceholder('Label')
 			.pressSequentially('Outline');
+		await expect(previewBlock).toHaveAttribute('data-block', previewId);
+
 		await addButton.click();
 		await rows.nth(1).getByPlaceholder('Name').pressSequentially('solid');
 
@@ -548,6 +557,12 @@ test.describe('block builder interface', () => {
 			.getByText('Styles', { exact: true });
 		const tiles = inspector.locator('.block-editor-block-styles__item');
 		const solid = tiles.filter({ hasText: /^solid$/ });
+		await solid.hover();
+		const emptyPreview = page.locator(
+			'.block-editor-block-switcher__popover-preview'
+		);
+		await expect(emptyPreview).toBeAttached();
+		await expect(emptyPreview).not.toBeVisible();
 		await solid.click();
 		await expect(styledBlock).toHaveClass(/(?:^| )is-style-solid(?: |$)/);
 		await inspector

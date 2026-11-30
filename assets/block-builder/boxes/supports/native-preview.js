@@ -108,15 +108,20 @@ export function NativeInspectorEditor({
 			edit: PreviewBlock,
 			save: () => null,
 		});
-		const list = JSON.parse(registeredStyles);
-		for (const style of list) registerBlockStyle(name, style);
 		setBlock(createBlock(name, attributes.current));
-		return () => {
-			for (const { name: style } of list)
-				unregisterBlockStyle(name, style);
-			unregisterBlockType(name);
-		};
-	}, [config, name, registeredStyles]);
+		return () => unregisterBlockType(name);
+	}, [config, name]);
+
+	useEffect(() => {
+		const list = JSON.parse(registeredStyles);
+		if (!block || !list.length) return;
+		registerBlockStyle(name, list);
+		return () =>
+			unregisterBlockStyle(
+				name,
+				list.map(({ name: style }) => style)
+			);
+	}, [block, name, registeredStyles]);
 
 	const blocks = useMemo(() => (block ? [block] : []), [block]);
 	if (!block) return null;

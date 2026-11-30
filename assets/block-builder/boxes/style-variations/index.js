@@ -1,4 +1,5 @@
 import { BlockStyles } from '@wordpress/block-editor';
+import { Popover } from '@wordpress/components';
 import { useSelect } from '@wordpress/data';
 import { __ } from '@wordpress/i18n';
 import Choices from '../../../components/choices';
@@ -61,11 +62,14 @@ export default function StyleVariationsSettings({
 					}}
 				>
 					{(block) => (
-						<StyleTiles
-							block={block}
-							styles={registered}
-							onSelectStyle={onSelectStyle}
-						/>
+						<>
+							<StyleTiles
+								block={block}
+								styles={registered}
+								onSelectStyle={onSelectStyle}
+							/>
+							<Popover.Slot />
+						</>
 					)}
 				</NativeInspectorEditor>
 			</div>

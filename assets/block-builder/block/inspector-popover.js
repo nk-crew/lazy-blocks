@@ -78,7 +78,10 @@ export default function InspectorPopover({
 					aria-haspopup="dialog"
 					onClick={togglePopover}
 					onKeyDown={(event) => {
-						if (event.key !== 'Enter' && event.key !== ' ') return;
+						const activates =
+							event.key === 'Enter' || event.key === ' ';
+						const dismisses = event.key === 'Escape' && isOpen;
+						if (!activates && !dismisses) return;
 						event.preventDefault();
 						event.stopPropagation();
 						if (!event.repeat) togglePopover();
@@ -90,6 +93,13 @@ export default function InspectorPopover({
 					className="lzb-inspector-popover-content"
 					role="dialog"
 					aria-label={label}
+					onKeyDown={(event) => {
+						if (event.key !== 'Escape' || event.defaultPrevented)
+							return;
+						event.preventDefault();
+						event.stopPropagation();
+						onClose();
+					}}
 				>
 					{children(onClose)}
 				</div>

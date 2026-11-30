@@ -516,7 +516,8 @@ html {
 }
 
 // BlockStyles cannot disable hover previews for the builder's empty editor block.
-.post-type-lazyblocks .block-editor-block-styles__preview-panel {
+.lzb-style-native .block-editor-block-switcher__popover-preview,
+.lzb-style-native .block-editor-block-styles__preview-panel {
 	display: none;
 }
 
