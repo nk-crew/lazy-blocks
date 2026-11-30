@@ -43,6 +43,8 @@ export default function ControlsSettings({
 	group,
 	renderPreview,
 	onSelect,
+	expandedRepeaters,
+	onRepeaterToggle,
 }) {
 	const sensors = useSensors(useSensor(CustomPointerSensor));
 
@@ -145,6 +147,10 @@ export default function ControlsSettings({
 										<Control
 											{...value}
 											onSelect={onSelect}
+											repeaterExpanded={
+												expandedRepeaters?.[value.id]
+											}
+											onRepeaterToggle={onRepeaterToggle}
 											preview={
 												!childOf &&
 												renderPreview?.(

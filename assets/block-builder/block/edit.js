@@ -21,7 +21,10 @@ import PreviewErrorBoundary from '../../components/preview-error-boundary';
  */
 import StyleProviderWrapper from '../../components/select/style-provider';
 import CustomCodeSettings from '../boxes/code';
-import CodePreview, { getPreviewValues } from '../boxes/code-preview';
+import CodePreview, {
+	getPreviewValues,
+	retainPreviewSamples,
+} from '../boxes/code-preview';
 import ConditionSettings from '../boxes/condition';
 import ControlsSettings, { isControlInPlacement } from '../boxes/controls';
 import StyleVariationsSettings from '../boxes/style-variations';
@@ -57,10 +60,15 @@ export default function BlockBuilder({ clientId }) {
 	const [postTitle] = useEntityProp('postType', postType, 'title');
 	const controls = blockData?.controls;
 	const selectedExists = Boolean(controls?.[selected]);
+	const defaults = useMemo(() => getPreviewValues(controls), [controls]);
 	const values = useMemo(
 		() => getPreviewValues(controls, sampleValues),
 		[controls, sampleValues]
 	);
+
+	useEffect(() => {
+		setSampleValues((samples) => retainPreviewSamples(controls, samples));
+	}, [controls]);
 
 	useEffect(() => {
 		if (selectedExists) {
@@ -80,10 +88,35 @@ export default function BlockBuilder({ clientId }) {
 		setWorkspaceTab(view);
 		if (view === 'editor' || view === 'editor-style')
 			setCodeContext('editor');
-		if (view === 'frontend' || view === 'block-style')
+		if (
+			view === 'frontend' ||
+			view === 'block-style' ||
+			view === 'view-script'
+		)
 			setCodeContext('frontend');
 		if (view !== 'preview') setTesting(false);
 	}, []);
+
+	function updateSamples(changes) {
+		setSampleValues((previous) => {
+			const next = { ...previous };
+			for (const [id, control] of Object.entries(controls)) {
+				if (
+					!control.child_of &&
+					control.name &&
+					Object.hasOwn(changes, control.name)
+				) {
+					next[id] = {
+						name: control.name,
+						type: control.type,
+						multiple: control.multiple === 'true',
+						value: changes[control.name],
+					};
+				}
+			}
+			return next;
+		});
+	}
 
 	function exitTesting() {
 		setTesting(false);
@@ -172,13 +205,8 @@ export default function BlockBuilder({ clientId }) {
 							? () => setTesting(true)
 							: undefined
 					}
-					values={testing ? values : getPreviewValues(controls)}
-					onSampleChange={(changes) =>
-						setSampleValues((previous) => ({
-							...previous,
-							...changes,
-						}))
-					}
+					values={testing ? values : defaults}
+					onSampleChange={updateSamples}
 					onResetSamples={() => setSampleValues({})}
 					hasSamples={Boolean(Object.keys(sampleValues).length)}
 				/>

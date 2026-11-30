@@ -8,25 +8,55 @@ import { useEffect, useMemo, useRef, useState } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
 import { cloneDeep } from 'lodash';
 
+function getPreviewDefault(control) {
+	const { type, default: value } = control;
+	if (
+		(type === 'checkbox' || type === 'select') &&
+		control.multiple === 'true'
+	) {
+		if (Array.isArray(value)) return value;
+		return typeof value === 'string' && value ? value.split(',') : [];
+	}
+	if (type === 'checkbox' || type === 'toggle') {
+		return typeof value === 'boolean' ? value : control.checked === 'true';
+	}
+	if (['number', 'range'].includes(type) && value) return Number(value);
+	return value ?? '';
+}
+
+function matchesPreviewSample(control, sample) {
+	return (
+		sample &&
+		control?.name &&
+		!control.child_of &&
+		sample.name === control.name &&
+		sample.type === control.type &&
+		sample.multiple === (control.multiple === 'true')
+	);
+}
+
+export function retainPreviewSamples(controls, samples) {
+	const entries = Object.entries(samples);
+	const retained = entries.filter(([id, sample]) =>
+		matchesPreviewSample(controls?.[id], sample)
+	);
+	return retained.length === entries.length
+		? samples
+		: Object.fromEntries(retained);
+}
+
 export function getPreviewValues(controls = {}, samples = {}) {
 	return Object.fromEntries(
-		Object.values(controls || {})
-			.filter((control) => control.name && !control.child_of)
-			.map((control) => {
-				let value = control.default;
-				if (control.type === 'toggle')
-					value = control.checked === 'true';
-				if (['number', 'range'].includes(control.type) && value)
-					value = Number(value);
-				return [
-					control.name,
-					cloneDeep(
-						Object.hasOwn(samples, control.name)
-							? samples[control.name]
-							: (value ?? '')
-					),
-				];
-			})
+		Object.entries(controls || {})
+			.filter(([, control]) => control.name && !control.child_of)
+			.map(([id, control]) => [
+				control.name,
+				cloneDeep(
+					matchesPreviewSample(control, samples[id])
+						? samples[id].value
+						: getPreviewDefault(control)
+				),
+			])
 	);
 }
 

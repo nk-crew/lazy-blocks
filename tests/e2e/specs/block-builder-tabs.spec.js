@@ -149,6 +149,9 @@ test.describe('block builder tabs', () => {
 			.click();
 		await page.getByRole('tab', { name: 'Preview', exact: true }).click();
 		await expect(output.locator('figure')).toHaveText('Editor output');
+		await page.getByRole('tab', { name: 'view.js', exact: true }).click();
+		await page.getByRole('tab', { name: 'Preview', exact: true }).click();
+		await expect(output.locator('figure')).toHaveText('Published output');
 	});
 
 	test('uses temporary field values in Preview and restores the defaults', async ({
@@ -213,6 +216,223 @@ test.describe('block builder tabs', () => {
 			.getByRole('button', { name: 'Reset', exact: true })
 			.click();
 		await expect(output).toHaveText('Default message');
+	});
+
+	test('uses registered defaults for checkboxes and multiple selects', async ({
+		page,
+		editor,
+		admin,
+		requestUtils,
+	}) => {
+		const blockID = await createBlock({
+			requestUtils,
+			title: 'Test Typed Preview Defaults',
+			slug: 'test-typed-preview-defaults',
+			code: '<p>{{#if enabled}}Enabled{{else}}Disabled{{/if}}</p><ul>{{#each palette}}<li>{{this}}</li>{{/each}}</ul>',
+			codeSingleOutput: true,
+			controls: {
+				control_flag: {
+					type: 'checkbox',
+					name: 'enabled',
+					label: 'Flag',
+					alongside_text: 'Enable flag',
+					placement: 'inspector',
+					child_of: '',
+					checked: 'true',
+				},
+				control_palette: {
+					type: 'select',
+					name: 'palette',
+					label: 'Palette',
+					placement: 'inspector',
+					child_of: '',
+					multiple: 'true',
+					default: 'red,blue',
+					choices: [
+						{ label: 'Red', value: 'red' },
+						{ label: 'Blue', value: 'blue' },
+					],
+				},
+			},
+		});
+		await openBlockBuilder({ page, editor, admin, blockID });
+		const output = editor.canvas.frameLocator(
+			'iframe[title="Block preview"]'
+		);
+		await expect(
+			output.getByText('Enabled', { exact: true })
+		).toBeVisible();
+		await expect(output.locator('li')).toHaveText(['red', 'blue']);
+
+		const inspector = page.locator('.lzb-block-builder-inspector');
+		await inspector
+			.getByRole('button', { name: 'Test values', exact: true })
+			.click();
+		const flag = inspector.getByRole('checkbox', { name: 'Enable flag' });
+		await expect(flag).toBeChecked();
+		await expect(inspector.locator('select[multiple]')).toHaveValues([
+			'red',
+			'blue',
+		]);
+		await flag.uncheck();
+		await expect(
+			output.getByText('Disabled', { exact: true })
+		).toBeVisible();
+		await inspector
+			.getByRole('button', { name: 'Reset', exact: true })
+			.click();
+		await expect(flag).toBeChecked();
+		await expect(
+			output.getByText('Enabled', { exact: true })
+		).toBeVisible();
+	});
+
+	test('discards a test value after changing a checkbox to multiple', async ({
+		page,
+		editor,
+		admin,
+		requestUtils,
+	}) => {
+		const blockID = await createBlock({
+			requestUtils,
+			title: 'Test Checkbox Mode',
+			slug: 'test-checkbox-mode',
+			code: '<p>{{#if enabled}}Enabled{{else}}Disabled{{/if}}</p>',
+			codeSingleOutput: true,
+			controls: {
+				control_flag: {
+					type: 'checkbox',
+					name: 'enabled',
+					label: 'Flag',
+					alongside_text: 'Enable flag',
+					placement: 'inspector',
+					child_of: '',
+					checked: 'false',
+					multiple: 'false',
+					choices: [{ label: 'Choice one', value: 'one' }],
+				},
+			},
+		});
+		await openBlockBuilder({ page, editor, admin, blockID });
+		const inspector = page.locator('.lzb-block-builder-inspector');
+		const testValues = inspector.getByRole('button', {
+			name: 'Test values',
+			exact: true,
+		});
+		const back = inspector.getByRole('button', {
+			name: 'Block',
+			exact: true,
+		});
+		const flag = inspector.getByRole('checkbox', { name: 'Enable flag' });
+		const editFlag = inspector.getByRole('button', {
+			name: 'Edit Flag',
+			exact: true,
+		});
+		const multiple = inspector.locator('input#lzb-control-select-multiple');
+
+		await testValues.click();
+		await flag.check();
+		await back.click();
+		await editFlag.click();
+		await multiple.check();
+		await back.click();
+		await testValues.click();
+		await expect(
+			inspector.getByRole('checkbox', { name: 'Choice one' })
+		).not.toBeChecked();
+		await back.click();
+		await editFlag.click();
+		await multiple.uncheck();
+		await back.click();
+		await testValues.click();
+		await expect(flag).not.toBeChecked();
+	});
+
+	test('closes an empty optional editor stylesheet without saving an edit', async ({
+		page,
+		editor,
+		admin,
+		requestUtils,
+	}) => {
+		const blockID = await createBlock({
+			requestUtils,
+			title: 'Test Optional Editor Stylesheet',
+			slug: 'test-optional-editor-stylesheet',
+			code: '<p>Stylesheet preview</p>',
+			codeSingleOutput: true,
+		});
+		await openBlockBuilder({ page, editor, admin, blockID });
+		const add = page.getByRole('button', { name: 'Add to workspace' });
+		const styleTab = page.getByRole('tab', {
+			name: 'editor.css',
+			exact: true,
+		});
+		await add.click();
+		await page
+			.getByRole('menuitem', { name: 'editor.css', exact: true })
+			.click();
+		await expect(styleTab).toHaveAttribute('aria-selected', 'true');
+		await editor.canvas
+			.getByRole('button', { name: 'File actions', exact: true })
+			.click();
+		await page
+			.getByRole('menuitem', { name: 'Close editor.css', exact: true })
+			.click();
+		await expect(styleTab).toHaveCount(0);
+		await expect(
+			page.getByRole('tab', { name: 'block.css', exact: true })
+		).toHaveAttribute('aria-selected', 'true');
+		await expect(
+			page.getByRole('button', { name: 'Save', exact: true })
+		).toBeDisabled();
+	});
+
+	test('keeps a repeater expanded and restores focus to its child field', async ({
+		page,
+		editor,
+		admin,
+		requestUtils,
+	}) => {
+		const blockID = await createBlock({
+			requestUtils,
+			title: 'Test Repeater Focus',
+			slug: 'test-repeater-focus',
+			code: '<p>Repeater preview</p>',
+			codeSingleOutput: true,
+			controls: {
+				control_repeater: {
+					type: 'repeater',
+					name: 'rows',
+					label: 'Rows',
+					placement: 'inspector',
+					child_of: '',
+				},
+				control_child: {
+					type: 'text',
+					name: 'nested',
+					label: 'Nested field',
+					placement: 'inspector',
+					child_of: 'control_repeater',
+				},
+			},
+		});
+		await openBlockBuilder({ page, editor, admin, blockID });
+		const inspector = page.locator('.lzb-block-builder-inspector');
+		await inspector
+			.getByRole('button', { name: 'Show 1 Child Control', exact: true })
+			.click();
+		const child = inspector.getByRole('button', {
+			name: 'Nested field',
+			exact: true,
+		});
+		await child.click();
+		await expect(
+			inspector.getByRole('textbox', { name: 'Label', exact: true })
+		).toHaveValue('Nested field');
+		await inspector
+			.getByRole('button', { name: 'Block', exact: true })
+			.click();
+		await expect(child).toBeFocused();
 	});
 
 	test('keeps a new inspector control in the group that added it', async ({

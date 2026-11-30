@@ -66,6 +66,7 @@ export default function BuilderInspector({
 	const [editing, setEditing] = useState(false);
 	const [group, setGroup] = useState('settings');
 	const [openGroups, setOpenGroups] = useState({});
+	const [expandedRepeaters, setExpandedRepeaters] = useState({});
 	const backButton = useRef(null);
 	const root = useRef(null);
 	const returningControl = useRef(null);
@@ -116,6 +117,13 @@ export default function BuilderInspector({
 				?.querySelector('.lzb-block-builder-block-summary button')
 				?.focus()
 		);
+	}
+
+	function toggleRepeater(id) {
+		setExpandedRepeaters((previous) => ({
+			...previous,
+			[id]: !previous[id],
+		}));
 	}
 
 	function renderPanel(panel) {
@@ -175,6 +183,8 @@ export default function BuilderInspector({
 				data={data}
 				group={section}
 				placement={placement}
+				expandedRepeaters={expandedRepeaters}
+				onRepeaterToggle={toggleRepeater}
 				onSelect={(_, target) => {
 					selectionOrigin.current = target;
 				}}
@@ -236,9 +246,20 @@ export default function BuilderInspector({
 					{hasHidden ? (
 						<PanelBody
 							title={__('Hidden controls', 'lazy-blocks')}
-							initialOpen={false}
+							opened={Boolean(openGroups.hidden)}
+							onToggle={(hidden) =>
+								setOpenGroups((previous) => ({
+									...previous,
+									hidden,
+								}))
+							}
 						>
-							<ControlsSettings data={data} placement="nowhere" />
+							<ControlsSettings
+								data={data}
+								placement="nowhere"
+								expandedRepeaters={expandedRepeaters}
+								onRepeaterToggle={toggleRepeater}
+							/>
 						</PanelBody>
 					) : null}
 					{panels

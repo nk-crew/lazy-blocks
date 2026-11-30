@@ -446,7 +446,9 @@ export default function CustomCodeSettings(props) {
 		</DropdownMenu>
 	);
 	const fileActions =
-		tab === 'editor' || (tab === 'editor-style' && isPro) ? (
+		tab === 'editor' ||
+		(tab === 'editor-style' &&
+			(isPro || (editorStyleAdded && !data.style_editor))) ? (
 			<DropdownMenu
 				icon={
 					<SVG viewBox="0 0 24 24">
@@ -467,7 +469,9 @@ export default function CustomCodeSettings(props) {
 								},
 							}
 						: {
-								title: __('Remove editor.css', 'lazy-blocks'),
+								title: data.style_editor
+									? __('Remove editor.css', 'lazy-blocks')
+									: __('Close editor.css', 'lazy-blocks'),
 								onClick: () => {
 									if (
 										data.style_editor &&
@@ -479,7 +483,8 @@ export default function CustomCodeSettings(props) {
 										)
 									)
 										return;
-									updateData({ style_editor: '' });
+									if (data.style_editor)
+										updateData({ style_editor: '' });
 									setEditorStyleAdded(false);
 									setTab('block-style');
 								},

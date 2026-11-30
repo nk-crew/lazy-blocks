@@ -181,12 +181,12 @@ addFilter('lzb.editor.control.repeater.updateValue', 'lzb.editor', (value) => {
  * @return {JSX} - component return.
  */
 function ControlsRepeaterItem(props) {
-	const { printControls, id, controls } = props;
-	const [collapsedChilds, setCollapsedChilds] = useState(false);
-
-	function toggleCollapseChilds() {
-		setCollapsedChilds(!collapsedChilds);
-	}
+	const { printControls, id, controls, repeaterExpanded, onRepeaterToggle } =
+		props;
+	const [localExpanded, setLocalExpanded] = useState(false);
+	const expanded = onRepeaterToggle
+		? Boolean(repeaterExpanded)
+		: localExpanded;
 
 	// repeater child items count.
 	let childItemsNum = 0;
@@ -199,7 +199,7 @@ function ControlsRepeaterItem(props) {
 	});
 
 	let toggleText = __('Show Child Controls', 'lazy-blocks');
-	if (collapsedChilds) {
+	if (expanded) {
 		toggleText = __('Hide Child Controls', 'lazy-blocks');
 	} else if (childItemsNum) {
 		toggleText = sprintf(
@@ -216,18 +216,20 @@ function ControlsRepeaterItem(props) {
 
 	return (
 		<>
-			{/* biome-ignore lint/a11y/useButtonType: intentional opt-out kept from ESLint. */}
 			<button
+				type="button"
+				aria-expanded={expanded}
 				className={classnames(
 					'lzb-block-builder-controls-item-repeater-toggle',
-					collapsedChilds
+					expanded
 						? 'lzb-block-builder-controls-item-repeater-toggle-collapsed'
 						: ''
 				)}
 				onClick={(e) => {
 					e.stopPropagation();
 					e.preventDefault();
-					toggleCollapseChilds();
+					if (onRepeaterToggle) onRepeaterToggle(id);
+					else setLocalExpanded(!expanded);
 				}}
 			>
 				{toggleText}
@@ -244,7 +246,7 @@ function ControlsRepeaterItem(props) {
 					/>
 				</svg>
 			</button>
-			{collapsedChilds ? (
+			{expanded ? (
 				<div className="lzb-block-builder-controls-item-childs">
 					{printControls(id)}
 				</div>

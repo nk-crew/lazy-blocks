@@ -113,26 +113,21 @@ export default class RenderControls extends Component {
 		const { lazyBlockData } = this.props;
 		const result = {};
 
-		Object.keys(lazyBlockData.controls).forEach((k) => {
-			let control = lazyBlockData.controls[k];
-			const controlTypeData = getControlTypeData(control.type);
-
-			if (controlTypeData && controlTypeData.attributes) {
-				control = {
-					...cloneDeep(controlTypeData.attributes),
-					...control,
-				};
-			}
-
+		Object.entries(lazyBlockData.controls).forEach(([id, control]) => {
 			if (
 				(!childOf && !control.child_of) ||
 				(childOf && control.child_of === childOf)
 			) {
-				result[k] = control;
+				result[id] = this.normalizeControl(control);
 			}
 		});
 
 		return result;
+	}
+
+	normalizeControl(control) {
+		const defaults = getControlTypeData(control.type)?.attributes;
+		return defaults ? { ...cloneDeep(defaults), ...control } : control;
 	}
 
 	/**
@@ -407,10 +402,10 @@ export default class RenderControls extends Component {
 	render() {
 		const { placement, group, controlId } = this.props;
 		if (controlId) {
-			const control = this.getControls()[controlId];
-			return control
+			const control = this.props.lazyBlockData.controls[controlId];
+			return control && !control.child_of
 				? this.renderControl(
-						control,
+						this.normalizeControl(control),
 						placement,
 						controlId,
 						false,
