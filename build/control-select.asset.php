@@ -4,8 +4,9 @@
 		'react-dom',
 		'wp-components',
 		'wp-compose',
+		'wp-element',
 		'wp-hooks',
 		'wp-i18n'
 	),
-	'version' => '53dfdfc6cc278b611fce'
+	'version' => '466366e481f03ce92744'
 );

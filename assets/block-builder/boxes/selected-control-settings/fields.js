@@ -10,6 +10,7 @@ import OptionalSetting, {
 	OptionsPanel,
 } from '../../../components/control-option';
 import getControlTypeData from '../../../utils/get-control-type-data';
+import InspectorCard from '../../block/inspector-card';
 import SettingRow from '../../block/inspector-setting-row';
 import DefaultRow from './settings-rows/default';
 import RequiredRow from './settings-rows/required';
@@ -96,31 +97,10 @@ export default function ControlSettings({ rowProps, rows, renderRows }) {
 			? [['checked', __('Checked by default', 'lazy-blocks')]]
 			: []),
 	];
-	const getField = (key) => definition.find(([name]) => name === key);
-
-	function definitionRow(key, label, empty, layout) {
-		const entry = getField(key);
-		return entry ? (
-			<SettingRow
-				id={
-					key === 'label'
-						? 'lazyblocks-settings-row-label-trigger'
-						: undefined
-				}
-				label={label}
-				value={decodeEntities(data[key]) || empty}
-				layout={layout}
-				empty={!data[key]}
-				icon={
-					layout === 'title'
-						? getControlTypeData(data.type)?.icon
-						: undefined
-				}
-			>
-				{renderRows([entry])}
-			</SettingRow>
-		) : null;
-	}
+	const controlType = getControlTypeData(data.type);
+	const label = definition.filter(([key]) => key === 'label');
+	const name = definition.filter(([key]) => key === 'name');
+	const help = definition.filter(([key]) => key === 'help');
 
 	const showSavedChoices =
 		checkbox &&
@@ -136,32 +116,27 @@ export default function ControlSettings({ rowProps, rows, renderRows }) {
 					aria-label={__('Settings', 'lazy-blocks')}
 					className="lzb-hybrid-definition"
 				>
-					<div className="lzb-hybrid-summary">
-						{getField('label') ? (
-							definitionRow(
-								'label',
-								__('Label', 'lazy-blocks'),
-								__('(no label)', 'lazy-blocks'),
-								'title'
+					<InspectorCard
+						icon={
+							<span
+								aria-hidden="true"
+								dangerouslySetInnerHTML={{
+									__html: controlType?.icon,
+								}}
+							/>
+						}
+						title={
+							label.length ? (
+								renderRows(label)
+							) : (
+								<h2 className="block-editor-block-card__title lzb-block-builder-block-heading">
+									{controlType?.label}
+								</h2>
 							)
-						) : (
-							<div className="lzb-hybrid-definition-title">
-								<span
-									className="lzb-hybrid-control-icon"
-									aria-hidden="true"
-									dangerouslySetInnerHTML={{
-										__html: getControlTypeData(data.type)
-											?.icon,
-									}}
-								/>
-								<span>
-									{getControlTypeData(data.type)?.label}
-								</span>
-							</div>
-						)}
-						{renderRows(
-							definition.filter(([key]) => key === 'help')
-						)}
+						}
+						description={renderRows(help)}
+					/>
+					<div className="lzb-hybrid-summary">
 						{TypeRow ? (
 							<TypeRow
 								{...rowProps}
@@ -176,11 +151,17 @@ export default function ControlSettings({ rowProps, rows, renderRows }) {
 								)}
 							/>
 						) : null}
-						{definitionRow(
-							'name',
-							__('Name', 'lazy-blocks'),
-							__('Add name', 'lazy-blocks')
-						)}
+						{name.length ? (
+							<SettingRow
+								label={__('Name', 'lazy-blocks')}
+								value={
+									decodeEntities(data.name) ||
+									__('Add name', 'lazy-blocks')
+								}
+							>
+								{renderRows(name)}
+							</SettingRow>
+						) : null}
 						{rows.layout.length ? (
 							<SettingRow
 								label={__('Placement', 'lazy-blocks')}

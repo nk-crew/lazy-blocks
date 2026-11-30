@@ -42,9 +42,16 @@ export function useAddControl() {
 
 		// After the popover has closed and returned the focus to its toggle.
 		setTimeout(() => {
-			document
-				.getElementById('lazyblocks-settings-row-label-trigger')
-				?.focus();
+			const label = document.getElementById(
+				'lazyblocks-settings-row-label'
+			);
+			if (!label?.isContentEditable) return;
+			label.focus({ preventScroll: true });
+			const range = document.createRange();
+			range.selectNodeContents(label);
+			const selection = document.getSelection();
+			selection.removeAllRanges();
+			selection.addRange(range);
 		});
 	};
 }

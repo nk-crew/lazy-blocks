@@ -1,6 +1,8 @@
 /**
  * External dependencies.
  */
+import { escapeHTML } from '@wordpress/escape-html';
+import { decodeEntities } from '@wordpress/html-entities';
 import slugify from 'slugify';
 
 /**
@@ -32,12 +34,12 @@ export function markNewControl(id) {
  * @return {Object} Control data update.
  */
 export function getLabelUpdate(id, data, label) {
-	const result = { label };
+	const result = { label: escapeHTML(label) };
 
 	if (
 		newControlIds.has(id) &&
 		getControlTypeData(data.type).restrictions.name_settings &&
-		(data.name || '') === getControlName(data.label || '')
+		(data.name || '') === getControlName(decodeEntities(data.label || ''))
 	) {
 		result.name = getControlName(label);
 	}

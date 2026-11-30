@@ -97,7 +97,7 @@ export default function StyleVariationsSettings({
 				label={__('Style variation options', 'lazy-blocks')}
 			>
 				{() => (
-					<>
+					<div className="lzb-style-variations-fields">
 						<Choices
 							label={__('Styles', 'lazy-blocks')}
 							labelAddChoice={__(
@@ -117,7 +117,7 @@ export default function StyleVariationsSettings({
 								},
 							]}
 						/>
-					</>
+					</div>
 				)}
 			</InspectorPopover>
 		</section>

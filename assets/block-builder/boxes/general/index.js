@@ -32,6 +32,7 @@ import BlockSlugControl from '../../../components/block-slug';
 import IconPicker from '../../../components/icon-picker';
 import Select from '../../../components/select';
 import { isValidSlug } from '../../../utils/block-slug';
+import InspectorCard, { InspectorCardTitle } from '../../block/inspector-card';
 import {
 	InspectorPopoverContent,
 	useInspectorAnchor,
@@ -257,25 +258,20 @@ export function BlockCard({ data, updateData, editing, onEdit, actions }) {
 	);
 
 	return (
-		<div className="block-editor-block-card lzb-block-builder-block-summary">
-			<div className="lzb-block-builder-block-card-header">
-				<span className="block-editor-block-icon">{icon}</span>
-				<RichText
-					tagName="h2"
-					className="block-editor-block-card__title lzb-block-builder-block-heading"
+		<InspectorCard
+			icon={icon}
+			title={
+				<InspectorCardTitle
 					aria-label={__('Title', 'lazy-blocks')}
 					placeholder={__('(no title)', 'lazy-blocks')}
-					allowedFormats={[]}
-					disableLineBreaks
-					value={escapeHTML(title || '')}
-					onChange={(html) =>
-						setTitle(getTextContent(create({ html })))
-					}
+					value={title}
+					onChange={setTitle}
 					onBlur={maybeAddSlug}
 				/>
-				{actions}
-			</div>
-			{description}
+			}
+			description={description}
+			actions={actions}
+		>
 			<Button
 				className="lzb-block-builder-edit-toggle"
 				variant="secondary"
@@ -285,12 +281,19 @@ export function BlockCard({ data, updateData, editing, onEdit, actions }) {
 					? __('Exit block editing', 'lazy-blocks')
 					: __('Edit block', 'lazy-blocks')}
 			</Button>
-		</div>
+		</InspectorCard>
 	);
 }
 
 export default function GeneralSettings({ data, updateData }) {
 	const { slug, category, keywords } = data;
+	const categoryLabel = useSelect(
+		(select) =>
+			select('core/blocks')
+				.getCategories()
+				.find(({ slug: key }) => key === category)?.title,
+		[category]
+	);
 	const themes = fileEditor?.themes || [];
 	const existingFile = fileEditor && !themes.length;
 
@@ -329,63 +332,64 @@ export default function GeneralSettings({ data, updateData }) {
 
 	return (
 		<PanelBody title={__('General', 'lazy-blocks')}>
-			<div className="lzb-block-builder-control-group">
-				{settingsCategory}
-				<div className="lzb-hybrid-summary">
-					{existingFile ? (
-						<div className="lzb-hybrid-static">
-							<span>{__('Slug', 'lazy-blocks')}</span>
-							<code>{slug}</code>
-						</div>
-					) : null}
-					{(
-						existingFile
-							? settingsKeywords
-							: settingsSlug || settingsKeywords
-					) ? (
-						<SettingRow
-							heading={
-								existingFile
-									? undefined
-									: __('Registration', 'lazy-blocks')
-							}
-							label={
-								existingFile
-									? __('Keywords', 'lazy-blocks')
-									: __('Registration', 'lazy-blocks')
-							}
-							value={
-								existingFile
-									? keywords ||
-										__('Add keywords', 'lazy-blocks')
-									: slug || __('Set slug', 'lazy-blocks')
-							}
-						>
-							{existingFile ? null : settingsSlug}
-							{settingsKeywords}
-						</SettingRow>
-					) : null}
-					{themes.length ? (
-						<SettingRow
+			<div className="lzb-hybrid-summary">
+				{settingsCategory ? (
+					<SettingRow
+						label={__('Category', 'lazy-blocks')}
+						value={
+							categoryLabel ||
+							category ||
+							__('Select category', 'lazy-blocks')
+						}
+					>
+						{settingsCategory}
+					</SettingRow>
+				) : null}
+				{existingFile ? (
+					<div className="lzb-hybrid-static">
+						<span>{__('Slug', 'lazy-blocks')}</span>
+						<code>{slug}</code>
+					</div>
+				) : null}
+				{!existingFile && settingsSlug ? (
+					<SettingRow
+						label={__('Slug', 'lazy-blocks')}
+						value={slug || __('Set slug', 'lazy-blocks')}
+					>
+						{settingsSlug}
+					</SettingRow>
+				) : null}
+				{settingsKeywords ? (
+					<SettingRow
+						label={__('Keywords', 'lazy-blocks')}
+						value={
+							keywords?.split(',').join(', ') ||
+							__('Add keywords', 'lazy-blocks')
+						}
+					>
+						{settingsKeywords}
+					</SettingRow>
+				) : null}
+				{themes.length ? (
+					<SettingRow
+						label={__('Save block in', 'lazy-blocks')}
+						value={
+							destination?.label ||
+							__('Choose a theme', 'lazy-blocks')
+						}
+					>
+						<SelectControl
 							label={__('Save block in', 'lazy-blocks')}
-							value={
-								destination?.label ||
-								__('Choose a theme', 'lazy-blocks')
+							value={data.theme_destination}
+							options={themes}
+							onChange={(theme_destination) =>
+								updateData({ theme_destination })
 							}
-						>
-							<SelectControl
-								label={__('Save block in', 'lazy-blocks')}
-								value={data.theme_destination}
-								options={themes}
-								onChange={(theme_destination) =>
-									updateData({ theme_destination })
-								}
-								__next40pxDefaultSize
-								__nextHasNoMarginBottom
-							/>
-						</SettingRow>
-					) : null}
-				</div>
+							__next40pxDefaultSize
+							__nextHasNoMarginBottom
+						/>
+					</SettingRow>
+				) : null}
 			</div>
 		</PanelBody>
 	);

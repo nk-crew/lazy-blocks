@@ -468,7 +468,7 @@ html {
 	.lzb-block-builder-block-card-header {
 		display: grid;
 		grid-template-columns: 24px minmax(0, 1fr) auto;
-		align-items: center;
+		align-items: start;
 		min-width: 0;
 		gap: 8px;
 	}
@@ -476,6 +476,20 @@ html {
 	.lzb-block-builder-block-heading {
 		margin: 0;
 		min-width: 0;
+		padding-block: 2px;
+		line-height: 20px;
+		overflow-wrap: anywhere;
+	}
+
+	.lzb-block-builder-block-card-header .block-editor-block-icon svg {
+		display: block;
+		width: 24px;
+		height: 24px;
+	}
+
+	.lzb-block-builder-block-summary .lzb-control-help {
+		white-space: pre-wrap;
+		overflow-wrap: anywhere;
 	}
 
 	.lzb-block-builder-block-card-icon {
@@ -597,12 +611,8 @@ html {
 	}
 
 
-	&.lzb-style-variations-popover .components-base-control {
+	&.lzb-style-variations-popover .lzb-style-variations-fields {
 		padding: 16px;
-	}
-
-	&.lzb-style-variations-popover .components-base-control .components-base-control {
-		padding: 0;
 	}
 
 	.lzb-support-details {

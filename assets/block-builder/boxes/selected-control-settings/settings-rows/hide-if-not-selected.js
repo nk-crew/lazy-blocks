@@ -10,7 +10,7 @@ export default function HideIfNotSelectedRow(props) {
 
 	return (
 		<ToggleControl
-			label={__('Show only when this block is selected', 'lazy-blocks')}
+			label={__('Only when selected', 'lazy-blocks')}
 			help={__(
 				'Applies to the editor canvas. The field is also shown while a block inside this block is selected.',
 				'lazy-blocks'

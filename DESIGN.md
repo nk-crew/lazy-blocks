@@ -8,6 +8,8 @@ Use Gutenberg’s tab component for editor navigation. Keep its typography, colo
 
 Reuse the block inspector’s panel headers and style controls. Inspector options open beside the sidebar on desktop and remain visible in the viewport on narrow screens. Keep field gutters and vertical rhythm consistent inside and outside Advanced. Use a background change for row hover and reserve the focus ring for keyboard focus. Inspector setting rows have one full-width target. Hover and open popovers use the editor accent for both text columns on a transparent background.
 
+Block and control cards share one header component. Edit their titles and descriptions directly in the card. Keep draggable choice rows in one shared layout with handles beside the fields and a visible focus indicator inside the active field.
+
 ## WordPress admin
 
 WordPress admin lists follow the core list table layout. Use its heading actions, views, search placement, table navigation, and row actions. Place source filters in the same top toolbar as the bulk actions.

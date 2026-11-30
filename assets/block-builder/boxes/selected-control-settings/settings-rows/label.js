@@ -1,26 +1,16 @@
-/**
- * External dependencies.
- */
-
-import { PanelBody, TextControl } from '@wordpress/components';
-
-/**
- * WordPress dependencies.
- */
+import { decodeEntities } from '@wordpress/html-entities';
 import { __ } from '@wordpress/i18n';
 import slugify from 'slugify';
 
-/**
- * Internal dependencies.
- */
 import getControlTypeData from '../../../../utils/get-control-type-data';
+import { InspectorCardTitle } from '../../../block/inspector-card';
 import { getLabelUpdate } from '../../controls/control-types';
 
 export default function LabelRow(props) {
 	const { updateData, data, id } = props;
 
 	function generateUniqueName() {
-		const { label = '', name = '' } = data;
+		const { name = '' } = data;
 
 		if (!label || name) {
 			return;
@@ -35,34 +25,22 @@ export default function LabelRow(props) {
 		});
 	}
 
-	const { label = '', placeholder, alongside_text: alongsideText } = data;
+	const { placeholder, alongside_text: alongsideText } = data;
+	const label = decodeEntities(data.label || '');
 
 	const controlTypeData = getControlTypeData(data.type);
 	const allowNameUpdate = controlTypeData.restrictions.name_settings;
 
 	return (
-		<PanelBody>
-			<TextControl
-				id="lazyblocks-settings-row-label"
-				label={__('Label', 'lazy-blocks')}
-				help={__(
-					'This is the name which will appear on the block edit control',
-					'lazy-blocks'
-				)}
-				placeholder={
-					placeholder ||
-					alongsideText ||
-					__('(no label)', 'lazy-blocks')
-				}
-				value={label}
-				onChange={(value) =>
-					updateData(getLabelUpdate(id, data, value))
-				}
-				onFocus={(event) => event.currentTarget.select()}
-				onBlur={allowNameUpdate ? generateUniqueName : () => {}}
-				// eslint-disable-next-line jsx-a11y/no-autofocus
-				autoFocus
-			/>
-		</PanelBody>
+		<InspectorCardTitle
+			id="lazyblocks-settings-row-label"
+			aria-label={__('Label', 'lazy-blocks')}
+			placeholder={
+				placeholder || alongsideText || __('(no label)', 'lazy-blocks')
+			}
+			value={label}
+			onChange={(value) => updateData(getLabelUpdate(id, data, value))}
+			onBlur={allowNameUpdate ? generateUniqueName : undefined}
+		/>
 	);
 }

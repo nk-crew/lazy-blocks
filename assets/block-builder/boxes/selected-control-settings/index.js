@@ -28,10 +28,7 @@ const ToolsPanel = StableToolsPanel || __experimentalToolsPanel;
 const ToolsPanelItem = StableToolsPanelItem || __experimentalToolsPanelItem;
 
 const BEHAVIOR_LABELS = {
-	hide_if_not_selected: __(
-		'Show only when this block is selected',
-		'lazy-blocks'
-	),
+	hide_if_not_selected: __('Only when selected', 'lazy-blocks'),
 	translate: __('Translate with WPML', 'lazy-blocks'),
 	save_in_meta: __('Save in post meta', 'lazy-blocks'),
 };

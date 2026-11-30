@@ -75,13 +75,12 @@ test.describe('block builder interface', () => {
 		await search.fill('gal');
 		await page.keyboard.press('Enter');
 
-		await openSetting(page, 'Label');
 		const label = page.locator('#lazyblocks-settings-row-label');
 		await expect(label).toBeFocused();
-		await expect(label).toHaveValue('Gallery');
-		expect(
-			await label.evaluate((el) => [el.selectionStart, el.selectionEnd])
-		).toEqual([0, 'Gallery'.length]);
+		await expect(label).toHaveText('Gallery');
+		expect(await page.evaluate(() => getSelection().toString())).toBe(
+			'Gallery'
+		);
 
 		let control = await getSelectedControl(page);
 		expect(control.type).toBe('gallery');
@@ -90,7 +89,6 @@ test.describe('block builder interface', () => {
 
 		// Typing a label renames the new control.
 		await page.keyboard.type('Photos');
-		await page.keyboard.press('Escape');
 		await expect(settingRow(page, 'Name')).toHaveAccessibleName(
 			'Change Name: photos'
 		);
@@ -111,10 +109,8 @@ test.describe('block builder interface', () => {
 		await page.keyboard.press('ArrowRight');
 		await page.keyboard.press('Enter');
 
-		await openSetting(page, 'Label');
 		await expect(label).toBeFocused();
-		await expect(label).toHaveValue('Image');
-		await page.keyboard.press('Escape');
+		await expect(label).toHaveText('Image');
 		control = await getSelectedControl(page);
 		expect(control.type).toBe('image');
 
@@ -133,8 +129,8 @@ test.describe('block builder interface', () => {
 		});
 		await photos.focus();
 		await page.keyboard.press('ArrowDown');
-		await expect(settingRow(page, 'Label')).toHaveAccessibleName(
-			'Change Label: Image'
+		await expect(page.locator('#lazyblocks-settings-row-label')).toHaveText(
+			'Image'
 		);
 		await back.click();
 		await expect(
@@ -183,8 +179,8 @@ test.describe('block builder interface', () => {
 			'.lzb-block-builder-controls-item-settings'
 		);
 
-		await expect(settingRow(page, 'Label')).toHaveAccessibleName(
-			'Change Label: Title'
+		await expect(page.locator('#lazyblocks-settings-row-label')).toHaveText(
+			'Title'
 		);
 		await expect(settingRow(page, 'Type')).toHaveAccessibleName(
 			'Change Type: Text'
@@ -234,13 +230,13 @@ test.describe('block builder interface', () => {
 		await sidebar.getByRole('button', { name: 'Behavior options' }).click();
 		await page
 			.getByRole('menuitemcheckbox', {
-				name: 'Show only when this block is selected',
+				name: 'Only when selected',
 			})
 			.click();
 		await page.keyboard.press('Escape');
 		await sidebar
 			.getByRole('checkbox', {
-				name: 'Show only when this block is selected',
+				name: 'Only when selected',
 			})
 			.check();
 
@@ -426,9 +422,21 @@ test.describe('block builder interface', () => {
 				exact: true,
 			})
 			.click();
-		await expect(settingRow(page, 'Label')).toHaveAccessibleName(
-			'Change Label: Terms & conditions'
+		await expect(page.locator('#lazyblocks-settings-row-label')).toHaveText(
+			'Terms & conditions'
 		);
+		const labelInput = inspector.getByRole('textbox', {
+			name: 'Label',
+			exact: true,
+		});
+		await labelInput.fill('Terms & <conditions>');
+		await expect(labelInput).toHaveText('Terms & <conditions>');
+		await inspector
+			.getByRole('button', { name: 'Block', exact: true })
+			.click();
+		await expect(
+			inspector.getByText('Terms & <conditions>', { exact: true })
+		).toBeVisible();
 	});
 
 	test('adds native spacing controls and edits their registration options', async ({
@@ -532,19 +540,31 @@ test.describe('block builder interface', () => {
 		await inspector
 			.getByRole('tab', { name: 'Settings', exact: true })
 			.click();
-		await ghostPicker.click();
-		await ghostOptions
-			.getByRole('menuitemcheckbox', { name: 'Attributes', exact: true })
+		await expect(ghostPicker).toHaveCount(0);
+		await inspector
+			.getByRole('button', { name: 'Add Advanced', exact: true })
 			.click();
+		const advanced = page.getByRole('dialog', {
+			name: 'Add Advanced',
+			exact: true,
+		});
 		await expect(
-			ghostOptions.getByRole('menuitemcheckbox', {
-				name: 'Attributes',
-				exact: true,
-			})
-		).toBeChecked();
+			advanced.getByText('Ghost Kit', { exact: true })
+		).toBeVisible();
+		const attributes = advanced.getByRole('menuitemcheckbox', {
+			name: 'Attributes',
+			exact: true,
+		});
+		await attributes.click();
+		await expect(attributes).toBeChecked();
 		expect((await getBlockData(page)).supports_ghostkit_attributes).toBe(
 			true
 		);
+		await advanced.getByRole('menuitem', { name: 'Reset all' }).click();
+		expect((await getBlockData(page)).supports_ghostkit_attributes).toBe(
+			false
+		);
+		expect((await getBlockData(page)).supports_ghostkit_effects).toBe(true);
 	});
 
 	test('configures alignment in the preview toolbar and enables anchor in Advanced', async ({
@@ -828,10 +848,32 @@ test.describe('block builder interface', () => {
 			toolbarDivider
 		);
 
-		const registration = await openSetting(page, 'Registration');
-		await registration
-			.getByRole('textbox', { name: 'Slug' })
-			.fill('renamed-card');
+		const category = await openSetting(page, 'Category');
+		await expect(
+			category.getByText('Category', { exact: true })
+		).toBeVisible();
+		await expect(
+			category.getByRole('textbox', { name: 'Slug' })
+		).toHaveCount(0);
+		await category.getByRole('combobox').click();
+		await category
+			.getByRole('option', { name: 'Widgets', exact: true })
+			.click();
+		expect((await getBlockData(page)).category).toBe('widgets');
+		await page.keyboard.press('Escape');
+		const keywords = await openSetting(page, 'Keywords');
+		await expect(
+			keywords.getByText('Keywords', { exact: true })
+		).toBeVisible();
+		await expect(
+			keywords.getByRole('textbox', { name: 'Slug' })
+		).toHaveCount(0);
+		await keywords.getByRole('combobox').fill('sidebar');
+		await keywords.getByRole('combobox').press('Enter');
+		expect((await getBlockData(page)).keywords).toBe('sidebar');
+		await page.keyboard.press('Escape');
+		const slug = await openSetting(page, 'Slug');
+		await slug.getByRole('textbox', { name: 'Slug' }).fill('renamed-card');
 		await page.keyboard.press('Escape');
 		await inspector
 			.getByRole('button', { name: 'Exit block editing', exact: true })
@@ -889,9 +931,21 @@ test.describe('block builder interface', () => {
 		const firstLabel = rows.nth(0).getByPlaceholder('Label');
 		await expect(firstName).toBeVisible();
 		await expect(firstLabel).toBeVisible();
-		expect((await firstName.boundingBox()).y).toBeGreaterThan(
-			(await firstLabel.boundingBox()).y
-		);
+		const handle = rows
+			.first()
+			.locator(
+				'.lzb-block-builder-controls-item-settings-choices-item-handler'
+			);
+		const handleBox = await handle.boundingBox();
+		const labelBox = await firstLabel.boundingBox();
+		const nameBox = await firstName.boundingBox();
+		expect(labelBox.x).toBe(handleBox.x + handleBox.width);
+		expect(nameBox.x).toBe(labelBox.x + labelBox.width);
+		expect(nameBox.y).toBe(labelBox.y);
+		await expect(firstLabel).toHaveCSS('border-left-width', '0px');
+		await expect(firstName).toHaveCSS('border-top-width', '1px');
+		await firstLabel.focus();
+		await expect(firstLabel).toHaveCSS('outline-style', 'none');
 
 		const previewBlock = inspector
 			.locator('.lzb-style-native [data-block]')
@@ -919,13 +973,44 @@ test.describe('block builder interface', () => {
 			{ name: 'solid', label: '' },
 		]);
 
+		const moveFirstChoice = async () => {
+			await handle.focus();
+			const { y, height } = await handle.boundingBox();
+			await page.keyboard.press('Space', { delay: 80 });
+			await expect(handle).toHaveAttribute('aria-pressed', 'true');
+			await page.keyboard.press('ArrowDown');
+			await expect
+				.poll(async () => (await handle.boundingBox()).y)
+				.toBeGreaterThan(y + height / 2);
+		};
+		await moveFirstChoice();
+		await page.keyboard.press('Escape');
+		await expect(handle).not.toHaveAttribute('aria-pressed', 'true');
+		await expect(stylesPopover).toBeVisible();
+		await expect(rows.first().getByPlaceholder('Name')).toHaveValue(
+			'outline'
+		);
+
+		await moveFirstChoice();
+		await page.keyboard.press('Space');
+		await expect(rows.first().getByPlaceholder('Name')).toHaveValue(
+			'solid'
+		);
+		await expect(
+			rows.last().getByRole('button', { name: 'Reorder choice' })
+		).toBeFocused();
+		await expect(rows.last().getByPlaceholder('Name')).toHaveValue(
+			'outline'
+		);
+
 		await rows
-			.nth(0)
+			.last()
 			.locator(
 				'.lzb-block-builder-controls-item-settings-choices-item-remove'
 			)
 			.click();
 
+		await expect(addButton).toBeFocused();
 		await expect(rows).toHaveCount(1);
 		await expect(rows.nth(0).getByPlaceholder('Name')).toHaveValue('solid');
 		expect((await getBlockData(page)).styles).toEqual([
@@ -1030,16 +1115,16 @@ test.describe('block builder interface', () => {
 			exact: true,
 		});
 		const inspector = page.locator('.lzb-block-builder-inspector');
-		const label = settingRow(page, 'Label');
+		const label = page.locator('#lazyblocks-settings-row-label');
 		await control.click();
-		await expect(label).toHaveAccessibleName('Change Label: Content title');
+		await expect(label).toHaveText('Content title');
 		await inspector
 			.getByRole('button', { name: 'Close settings', exact: true })
 			.click();
 		await expect(inspector).toBeHidden();
 
 		await control.click();
-		await expect(label).toHaveAccessibleName('Change Label: Content title');
+		await expect(label).toHaveText('Content title');
 	});
 
 	for (const [description, trailingContent] of [

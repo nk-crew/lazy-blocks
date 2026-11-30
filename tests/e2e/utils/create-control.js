@@ -27,21 +27,19 @@ export async function createControl({
 			.click();
 	}
 
-	// Pick the type and open the new control’s label.
+	// Pick the type. The new control focuses its label.
 	await page
 		.getByRole('searchbox', { name: 'Search control types' })
 		.fill(type);
 	await page.getByRole('button', { name: type, exact: true }).click();
 
 	// Set label.
-	const labelDialog = await openSetting(page, 'Label');
-	const labelInput = labelDialog.getByRole('textbox', {
+	const labelInput = inspector.getByRole('textbox', {
 		name: 'Label',
 		exact: true,
 	});
 	await expect(labelInput).toBeFocused();
 	await labelInput.fill(label);
-	await page.keyboard.press('Escape');
 
 	// Set options
 	if (options && Array.isArray(options)) {

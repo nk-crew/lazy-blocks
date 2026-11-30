@@ -10,11 +10,15 @@ import SupportDetails from './details';
 
 export function SupportMenu({
 	items,
+	additionalGroup,
 	label,
 	onToggleSupport,
 	onReset,
 	isChecked,
 }) {
+	const groups = [{ label, items }];
+	if (additionalGroup) groups.push(additionalGroup);
+
 	return (
 		<InspectorPanel
 			label={label}
@@ -26,29 +30,34 @@ export function SupportMenu({
 				>
 					{(onClose) => (
 						<NavigableMenu role="menu" aria-label={label}>
-							<MenuGroup label={label}>
-								{[...items]
-									.sort((a, b) =>
-										a.label.localeCompare(b.label)
-									)
-									.map((support) => (
-										<MenuItem
-											key={support.key}
-											role="menuitemcheckbox"
-											isSelected={isChecked(support)}
-											icon={
-												isChecked(support)
-													? checkIcon
-													: null
-											}
-											onClick={() =>
-												onToggleSupport(support)
-											}
-										>
-											{support.label}
-										</MenuItem>
-									))}
-							</MenuGroup>
+							{groups.map((group) => (
+								<MenuGroup
+									key={group.label}
+									label={group.label}
+								>
+									{[...group.items]
+										.sort((a, b) =>
+											a.label.localeCompare(b.label)
+										)
+										.map((support) => (
+											<MenuItem
+												key={support.key}
+												role="menuitemcheckbox"
+												isSelected={isChecked(support)}
+												icon={
+													isChecked(support)
+														? checkIcon
+														: null
+												}
+												onClick={() =>
+													onToggleSupport(support)
+												}
+											>
+												{support.label}
+											</MenuItem>
+										))}
+								</MenuGroup>
+							))}
 							<MenuGroup>
 								<MenuItem
 									variant="tertiary"

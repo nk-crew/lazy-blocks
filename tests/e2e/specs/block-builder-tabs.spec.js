@@ -2,12 +2,7 @@
  * WordPress dependencies
  */
 import { expect, test } from '@wordpress/e2e-test-utils-playwright';
-import {
-	openBlockBuilder,
-	openSetting,
-	settingRow,
-	showOption,
-} from '../utils/block-builder';
+import { openBlockBuilder, showOption } from '../utils/block-builder';
 import { createBlock } from '../utils/create-block';
 import { removeAllBlocks } from '../utils/remove-all-blocks';
 
@@ -616,8 +611,8 @@ test.describe('block builder tabs', () => {
 			exact: true,
 		});
 		await child.click();
-		await expect(settingRow(page, 'Label')).toHaveAccessibleName(
-			'Change Label: Nested field'
+		await expect(page.locator('#lazyblocks-settings-row-label')).toHaveText(
+			'Nested field'
 		);
 		await inspector
 			.getByRole('button', { name: 'Block', exact: true })
@@ -671,11 +666,9 @@ test.describe('block builder tabs', () => {
 			.getByRole('searchbox', { name: 'Search control types' })
 			.fill('Text');
 		await page.getByRole('button', { name: 'Text', exact: true }).click();
-		const label = await openSetting(page, 'Label');
-		await label
+		await inspector
 			.getByRole('textbox', { name: 'Label', exact: true })
 			.fill('Second style');
-		await page.keyboard.press('Escape');
 		await inspector
 			.getByRole('button', { name: 'Block', exact: true })
 			.click();

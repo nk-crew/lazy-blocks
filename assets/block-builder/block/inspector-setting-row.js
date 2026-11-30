@@ -8,14 +8,9 @@ import { __, isRTL, sprintf } from '@wordpress/i18n';
 import { InspectorPopoverContent } from './inspector-popover';
 
 export default function SettingRow({
-	id,
 	label,
 	value,
-	heading,
 	contentClass = '',
-	layout = 'row',
-	icon,
-	empty = false,
 	children,
 }) {
 	const [anchor, setAnchor] = useState(null);
@@ -33,11 +28,10 @@ export default function SettingRow({
 				}}
 				renderToggle={({ isOpen, onToggle }) => (
 					<Button
-						id={id}
 						ref={toggle}
 						variant="tertiary"
 						size="compact"
-						className={`lzb-hybrid-row-button lzb-hybrid-row-${layout}`}
+						className="lzb-hybrid-row-button"
 						aria-label={sprintf(
 							__('Change %1$s: %2$s', 'lazy-blocks'),
 							label,
@@ -58,20 +52,10 @@ export default function SettingRow({
 							as="span"
 							className="editor-post-panel__row lzb-hybrid-row-columns"
 						>
-							{layout === 'title' ? (
-								<span
-									className="lzb-hybrid-control-icon"
-									aria-hidden="true"
-									dangerouslySetInnerHTML={{ __html: icon }}
-								/>
-							) : (
-								<span className="editor-post-panel__row-label">
-									{label}
-								</span>
-							)}
-							<span
-								className={`editor-post-panel__row-control lzb-hybrid-row-value${empty ? ' is-empty' : ''}`}
-							>
+							<span className="editor-post-panel__row-label">
+								{label}
+							</span>
+							<span className="editor-post-panel__row-control lzb-hybrid-row-value">
 								{value}
 							</span>
 						</HStack>
@@ -102,7 +86,6 @@ export default function SettingRow({
 								children(onClose)
 							) : (
 								<div className="lzb-hybrid-dialog lzb-block-builder-control-group">
-									{heading ? <h2>{heading}</h2> : null}
 									{children}
 								</div>
 							)}

@@ -158,13 +158,19 @@ export default function BuilderInspector({
 		updateData(changes);
 	}
 
-	function renderPanel(panel, section = group) {
+	const supportsPanel = panels.find(({ name }) => name === 'supports');
+	const ghostKitPanel = panels.find(
+		({ name }) => name === 'supports-ghost-kit'
+	);
+
+	function renderPanel(panel, section = group, props) {
 		const Component = panel.component;
 		const pane = (
 			<Component
 				data={data}
 				updateData={updatePanelData}
 				section={section}
+				{...props}
 				{...(panel.name === 'style-variations'
 					? { activeStyle, onSelectStyle }
 					: {})}
@@ -508,22 +514,17 @@ export default function BuilderInspector({
 							) : null}
 							{group === 'settings' && !testing ? (
 								<>
-									{panels
-										.filter(
-											({ name }) => name === 'supports'
-										)
-										.map((panel) =>
-											renderPanel(panel, 'advanced')
-										)}
+									{supportsPanel &&
+										renderPanel(supportsPanel, 'advanced', {
+											includeGhostKit:
+												Boolean(ghostKitPanel),
+										})}
 									{renderControls('advanced')}
-									{panels
-										.filter(
-											({ name }) =>
-												name === 'supports-ghost-kit'
-										)
-										.map((panel) =>
-											renderPanel(panel, 'advanced')
-										)}
+									{ghostKitPanel &&
+										renderPanel(ghostKitPanel, 'advanced', {
+											menuInAdvanced:
+												Boolean(supportsPanel),
+										})}
 								</>
 							) : null}
 						</>

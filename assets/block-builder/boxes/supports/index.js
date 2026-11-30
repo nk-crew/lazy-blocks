@@ -1,5 +1,6 @@
 import { Notice, TextControl } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
+import { advancedGhostKitSupports } from '../supports-ghost-kit';
 import { getInitialValue } from './details';
 import NativeSupportPreview from './native-preview';
 import { coreSupports, isEnabled } from './options';
@@ -15,12 +16,19 @@ const experimentalTypography = new Set([
 	'writingMode',
 ]);
 
-export default function SupportsSettings({ data, updateData, section }) {
+export default function SupportsSettings({
+	data,
+	updateData,
+	section,
+	includeGhostKit,
+}) {
 	const supports = coreSupports.filter(
 		(support) =>
 			(support.section || (support.panel ? 'styles' : 'settings')) ===
 			section
 	);
+	const ghostKit = includeGhostKit ? advancedGhostKitSupports : [];
+	const menuSupports = [...supports, ...ghostKit];
 	const value = (support) => {
 		const current = data[support.key] ?? support.defaultValue;
 		if (current === 'true') return true;
@@ -71,6 +79,14 @@ export default function SupportsSettings({ data, updateData, section }) {
 		>
 			<SupportMenu
 				items={supports}
+				additionalGroup={
+					ghostKit.length
+						? {
+								label: __('Ghost Kit', 'lazy-blocks'),
+								items: ghostKit,
+							}
+						: undefined
+				}
 				label={
 					section === 'advanced'
 						? __('Advanced', 'lazy-blocks')
@@ -78,11 +94,11 @@ export default function SupportsSettings({ data, updateData, section }) {
 				}
 				isChecked={(support) => isEnabled(value(support))}
 				onReset={
-					supports.some(changed)
+					menuSupports.some(changed)
 						? () =>
 								updateData(
 									Object.fromEntries(
-										supports.map(
+										menuSupports.map(
 											({ key, defaultValue }) => [
 												key,
 												defaultValue,

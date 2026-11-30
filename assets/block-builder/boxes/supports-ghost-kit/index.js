@@ -77,10 +77,15 @@ const GHOSTKIT_SUPPORTS = [
 	...support,
 }));
 
+export const advancedGhostKitSupports = GHOSTKIT_SUPPORTS.filter(
+	({ section }) => section === 'advanced'
+);
+
 export default function SupportsGhostKitSettings({
 	data,
 	updateData,
 	section = 'styles',
+	menuInAdvanced = false,
 }) {
 	const options = GHOSTKIT_SUPPORTS.filter(
 		(support) => support.section === section
@@ -94,38 +99,43 @@ export default function SupportsGhostKitSettings({
 
 	return (
 		<section className="lzb-block-builder-supports-ghost-kit">
-			<SupportMenu
-				items={options}
-				isChecked={(support) => enabled.includes(support)}
-				label={__('Ghost Kit supports', 'lazy-blocks')}
-				onReset={
-					enabled.length
-						? () =>
-								updateData({
-									...Object.fromEntries(
-										options.map(({ key }) => [key, false])
-									),
-									...(section === 'styles'
-										? {
-												supports_ghostkit_scroll_reveal: false,
-											}
-										: {}),
-								})
-						: undefined
-				}
-				onToggleSupport={(support) => {
-					const checked = enabled.includes(support);
-					updateData({
-						[support.key]: !checked,
-						...(support.legacyKey
-							? { [support.legacyKey]: false }
-							: {}),
-						...(support.needsClassName && !checked
-							? { supports_classname: true }
-							: {}),
-					});
-				}}
-			/>
+			{!menuInAdvanced ? (
+				<SupportMenu
+					items={options}
+					isChecked={(support) => enabled.includes(support)}
+					label={__('Ghost Kit supports', 'lazy-blocks')}
+					onReset={
+						enabled.length
+							? () =>
+									updateData({
+										...Object.fromEntries(
+											options.map(({ key }) => [
+												key,
+												false,
+											])
+										),
+										...(section === 'styles'
+											? {
+													supports_ghostkit_scroll_reveal: false,
+												}
+											: {}),
+									})
+							: undefined
+					}
+					onToggleSupport={(support) => {
+						const checked = enabled.includes(support);
+						updateData({
+							[support.key]: !checked,
+							...(support.legacyKey
+								? { [support.legacyKey]: false }
+								: {}),
+							...(support.needsClassName && !checked
+								? { supports_classname: true }
+								: {}),
+						});
+					}}
+				/>
+			) : null}
 			{options.map((support) => (
 				<SupportPanel
 					key={support.key}
