@@ -387,7 +387,7 @@ test.describe('block builder interface', () => {
 					type: 'checkbox',
 					name: 'plans',
 					label,
-					placement: 'inspector',
+					placement: 'both',
 					child_of: '',
 					multiple: 'true',
 					choices: [],
@@ -437,6 +437,26 @@ test.describe('block builder interface', () => {
 		await expect(
 			inspector.getByText('Terms & <conditions>', { exact: true })
 		).toBeVisible();
+		await page
+			.getByRole('tab', { name: 'Content Controls', exact: true })
+			.click();
+		const savedLabel = (await getBlockData(page)).controls.control_plans
+			.label;
+		expect(savedLabel).toContain('&lt;conditions');
+		const canvasLabel = editor.canvas.getByRole('button', {
+			name: 'Terms & <conditions>',
+			exact: true,
+		});
+		await canvasLabel.dblclick();
+		const canvasInput = editor.canvas.getByRole('textbox', {
+			name: 'Control label',
+		});
+		await expect(canvasInput).toHaveValue('Terms & <conditions>');
+		await canvasInput.press('Enter');
+		await expect(canvasLabel).toHaveText('Terms & <conditions>');
+		expect((await getBlockData(page)).controls.control_plans.label).toBe(
+			savedLabel
+		);
 	});
 
 	test('adds native spacing controls and edits their registration options', async ({
@@ -946,6 +966,10 @@ test.describe('block builder interface', () => {
 		await expect(firstName).toHaveCSS('border-top-width', '1px');
 		await firstLabel.focus();
 		await expect(firstLabel).toHaveCSS('outline-style', 'none');
+		await page.emulateMedia({ forcedColors: 'active' });
+		await expect(firstLabel).toHaveCSS('outline-width', '2px');
+		await expect(firstLabel).toHaveCSS('outline-offset', '-2px');
+		await page.emulateMedia({ forcedColors: 'none' });
 
 		const previewBlock = inspector
 			.locator('.lzb-style-native [data-block]')

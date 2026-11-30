@@ -17,6 +17,7 @@ import { useCopyToClipboard } from '@wordpress/compose';
 import { useDispatch, useSelect } from '@wordpress/data';
 import { useEffect, useRef, useState } from '@wordpress/element';
 import { applyFilters } from '@wordpress/hooks';
+import { decodeEntities } from '@wordpress/html-entities';
 import { __, sprintf } from '@wordpress/i18n';
 import { create, getTextContent } from '@wordpress/rich-text';
 /**
@@ -172,7 +173,7 @@ export default function Control(props) {
 	}
 
 	const {
-		label,
+		label: storedLabel,
 		name,
 		placeholder,
 		alongside_text,
@@ -182,6 +183,7 @@ export default function Control(props) {
 		required,
 	} = data;
 
+	const label = decodeEntities(storedLabel || '');
 	const controlTypeData = getControlTypeData(type);
 
 	let controlName = name;
@@ -313,9 +315,9 @@ export default function Control(props) {
 						aria-label={sprintf(
 							// translators: %s: control label.
 							__('Edit %s', 'lazy-blocks'),
-							(label &&
+							(storedLabel &&
 								getTextContent(
-									create({ html: label })
+									create({ html: storedLabel })
 								).trim()) ||
 								name ||
 								controlTypeData.label
@@ -344,7 +346,10 @@ export default function Control(props) {
 					autoFocus
 					onFocus={(e) => e.target.select()}
 					onBlur={(e) => {
-						if (!e.target.dataset.cancel) {
+						if (
+							!e.target.dataset.cancel &&
+							e.target.value !== label
+						) {
 							updateData(
 								getLabelUpdate(id, data, e.target.value)
 							);

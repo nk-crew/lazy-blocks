@@ -32,6 +32,7 @@ import { memo, useEffect, useRef } from '@wordpress/element';
 /**
  * WordPress dependencies.
  */
+import { decodeEntities } from '@wordpress/html-entities';
 import { __, sprintf } from '@wordpress/i18n';
 import { addCompleter } from 'ace-builds/src-noconflict/ext-language_tools';
 import { getBlockClassName } from '../../../../utils/block-slug';
@@ -65,7 +66,7 @@ const createControlsCompleter = (editorId, triggerChar, formatSuggestion) => {
 									meta: sprintf(
 										// translators: %1$s - control name.
 										__('Control "%1$s"', 'lazy-blocks'),
-										control.label
+										decodeEntities(control.label)
 									),
 								});
 							}
