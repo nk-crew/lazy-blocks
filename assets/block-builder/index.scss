@@ -693,6 +693,12 @@ html {
 		min-width: 0;
 		padding: 8px 16px;
 
+		.components-base-control__label,
+		.components-input-control__label,
+		.lazyblocks-component-base-control__label {
+			max-inline-size: calc(100% - 24px);
+		}
+
 		.components-base-control:last-child,
 		.lazyblocks-component-base-control:last-child {
 			margin-bottom: 0;

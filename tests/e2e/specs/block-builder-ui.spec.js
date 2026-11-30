@@ -407,7 +407,7 @@ test.describe('block builder interface', () => {
 				control_url: {
 					type: 'url',
 					name: 'url',
-					label: 'URL',
+					label: 'MaximumNumberOfColumnsForWideScreens',
 					placement: 'inspector',
 					child_of: '',
 				},
@@ -428,6 +428,24 @@ test.describe('block builder interface', () => {
 		const row = inspector.locator('[data-control-type="url"]');
 		await row.hover();
 		await expect(row).toHaveCSS('box-shadow', 'none');
+		const positions = await row.evaluate((element) => {
+			const label = element.querySelector(
+				'.lazyblocks-component-base-control__label'
+			);
+			const menu = element.querySelector(
+				'.lzb-block-builder-controls-item-buttons svg'
+			);
+			const range = document.createRange();
+			range.selectNodeContents(label);
+			return {
+				labelRight: Math.max(
+					...Array.from(range.getClientRects(), (rect) => rect.right)
+				),
+				menuLeft: menu.getBoundingClientRect().left,
+			};
+		});
+		expect(positions.labelRight).toBeLessThanOrEqual(positions.menuLeft);
+
 		const addControl = inspector.getByRole('button', {
 			name: 'Add control',
 			exact: true,
