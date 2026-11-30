@@ -303,8 +303,15 @@ function IconPickerList({
  * @return {JSX} - component render.
  */
 function IconPickerDropdown(props) {
-	const { onChange, value, label, className, renderToggle, popoverProps } =
-		props;
+	const {
+		onChange,
+		value,
+		label,
+		className,
+		renderToggle,
+		popoverProps,
+		renderContent,
+	} = props;
 
 	const [search, setSearch] = useState('');
 	const [hiddenCategories, setHiddenCategories] =
@@ -317,16 +324,19 @@ function IconPickerDropdown(props) {
 			renderToggle={renderToggle}
 			popoverProps={popoverProps}
 			focusOnMount={false}
-			renderContent={() => (
-				<IconPickerList
-					value={value}
-					onChange={onChange}
-					search={search}
-					setSearch={setSearch}
-					hiddenCategories={hiddenCategories}
-					setHiddenCategories={setHiddenCategories}
-				/>
-			)}
+			renderContent={({ onClose }) => {
+				const picker = (
+					<IconPickerList
+						value={value}
+						onChange={onChange}
+						search={search}
+						setSearch={setSearch}
+						hiddenCategories={hiddenCategories}
+						setHiddenCategories={setHiddenCategories}
+					/>
+				);
+				return renderContent ? renderContent(picker, onClose) : picker;
+			}}
 		/>
 	);
 

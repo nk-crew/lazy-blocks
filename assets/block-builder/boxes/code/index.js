@@ -29,7 +29,7 @@ import { getSlugWithNamespaceDash } from '../../../utils/block-slug';
  * Internal dependencies.
  */
 import CodeEditor from './component-react-ace';
-
+import visibilityIcons from './visibility-icons';
 import Workspace, { contentIcon, eyeIcon } from './workspace';
 
 const {
@@ -395,24 +395,11 @@ export default function CustomCodeSettings(props) {
 	const selectedVisibility =
 		visibility.find(({ value }) => value === data.code_show_preview) ||
 		visibility[0];
-	const visibilityIcon = (
-		<SVG viewBox="0 0 24 24">
-			{eyeIcon.props.children}
-			{selectedVisibility.value === 'never' ? (
-				<Path d="m4 3 17 17-1 1L3 4z" />
-			) : null}
-			{selectedVisibility.value === 'selected' ? (
-				<Path d="M4 4h4v1.5H5.5V8H4zm12 0h4v4h-1.5V5.5H16zM4 16h1.5v2.5H8V20H4zm14.5 0H20v4h-4v-1.5h2.5z" />
-			) : null}
-			{selectedVisibility.value === 'unselected' ? (
-				<Path d="M4 19h16v1.5H4z" />
-			) : null}
-		</SVG>
-	);
+
 	const settingsAdditional = (
 		<DropdownMenu
 			className="lzb-block-builder-visibility"
-			icon={visibilityIcon}
+			icon={visibilityIcons[selectedVisibility.value]}
 			label={sprintf(
 				// translators: %s: the current editor visibility setting.
 				__('Code Output in Editor: %s', 'lazy-blocks'),

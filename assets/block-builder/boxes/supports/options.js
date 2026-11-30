@@ -11,7 +11,7 @@ const spacingOptions = {
 	margin: __('Margin', 'lazy-blocks'),
 	blockGap: __('Block spacing', 'lazy-blocks'),
 };
-const alignOptions = {
+export const alignOptions = {
 	wide: __('Wide', 'lazy-blocks'),
 	full: __('Full width', 'lazy-blocks'),
 	left: __('Left', 'lazy-blocks'),
@@ -102,6 +102,7 @@ export const coreSupports = [
 	{
 		name: 'position',
 		label: __('Sticky Position', 'lazy-blocks'),
+		panel: 'position',
 		initial: { sticky: true },
 	},
 	{
@@ -132,15 +133,21 @@ export const coreSupports = [
 	},
 	{
 		name: 'align',
+		section: 'toolbar',
 		label: __('Alignment', 'lazy-blocks'),
 		options: alignOptions,
 		initial: ['wide', 'full'],
 		defaultValue: ['wide', 'full'],
 		off: ['none'],
 	},
-	{ name: 'anchor', label: __('HTML Anchor', 'lazy-blocks') },
+	{
+		name: 'anchor',
+		label: __('HTML Anchor', 'lazy-blocks'),
+		section: 'advanced',
+	},
 	{
 		name: 'classname',
+		section: 'advanced',
 		label: __('Additional CSS classes', 'lazy-blocks'),
 		wpKey: 'customClassName',
 		defaultValue: true,

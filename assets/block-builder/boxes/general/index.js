@@ -7,6 +7,7 @@ import './editor.scss';
  * WordPress dependencies.
  */
 
+import { RichText } from '@wordpress/block-editor';
 import {
 	BaseControl,
 	Button,
@@ -14,12 +15,13 @@ import {
 	PanelBody,
 	Path,
 	SVG,
-	TextareaControl,
 } from '@wordpress/components';
 import { useSelect } from '@wordpress/data';
-import { RawHTML } from '@wordpress/element';
+import { useRef } from '@wordpress/element';
+import { escapeHTML } from '@wordpress/escape-html';
 import { applyFilters } from '@wordpress/hooks';
 import { __ } from '@wordpress/i18n';
+import { create, getTextContent } from '@wordpress/rich-text';
 
 /**
  * Internal dependencies.
@@ -28,6 +30,11 @@ import BlockSlugControl from '../../../components/block-slug';
 import IconPicker from '../../../components/icon-picker';
 import Select from '../../../components/select';
 import { isValidSlug } from '../../../utils/block-slug';
+import {
+	InspectorPopoverContent,
+	useInspectorAnchor,
+} from '../../block/inspector-popover';
+import useTitleSettings from '../title';
 
 export const SlugSettingsControl = ({ value, onChange }) => {
 	const isSlugValid = !value || isValidSlug(value);
@@ -153,6 +160,9 @@ const defaultBlockIcon = (
 );
 
 export const IconSettingsControl = ({ value, onChange }) => {
+	const toggle = useRef(null);
+	const anchor = useInspectorAnchor(toggle);
+	const label = __('Change icon', 'lazy-blocks');
 	let preview = defaultBlockIcon;
 
 	if (/^dashicons/.test(value)) {
@@ -167,17 +177,25 @@ export const IconSettingsControl = ({ value, onChange }) => {
 			className="lazyblocks-component-icon-picker-wrapper"
 			value={value}
 			onChange={onChange}
-			// Same placement as the color and typography popovers of the block inspector.
 			popoverProps={{
-				placement: 'left-start',
-				offset: 36,
-				shift: true,
+				...anchor,
 				className: 'lzb-block-builder-block-icon-picker',
 			}}
+			renderContent={(picker, onClose) => (
+				<InspectorPopoverContent
+					label={label}
+					toggle={toggle}
+					onClose={onClose}
+				>
+					{picker}
+				</InspectorPopoverContent>
+			)}
 			renderToggle={({ isOpen, onToggle }) => (
 				<Button
+					ref={toggle}
+					size="small"
 					className="lzb-block-builder-block-card-icon"
-					label={__('Change icon', 'lazy-blocks')}
+					label={label}
 					showTooltip
 					aria-expanded={isOpen}
 					onClick={onToggle}
@@ -189,35 +207,57 @@ export const IconSettingsControl = ({ value, onChange }) => {
 	);
 };
 
-export function BlockCard({ data, title, editing, onEdit, actions }) {
-	let icon = defaultBlockIcon;
-	if (data.icon?.startsWith('dashicons')) {
-		icon = <span className={`dashicons ${data.icon}`} />;
-	} else if (data.icon) {
-		icon = <RawHTML>{data.icon}</RawHTML>;
-	}
+export function BlockCard({ data, updateData, editing, onEdit, actions }) {
+	const { title, setTitle, maybeAddSlug } = useTitleSettings(
+		data,
+		updateData
+	);
+	const settingsData = { data, updateData };
+	const icon = applyFilters(
+		'lzb.constructor.general-settings.icon',
+		<IconSettingsControl
+			value={data.icon}
+			onChange={(value) => updateData({ icon: value })}
+		/>,
+		settingsData
+	);
+	const description = applyFilters(
+		'lzb.constructor.general-settings.description',
+		<RichText
+			tagName="p"
+			className="block-editor-block-card__description"
+			aria-label={__('Description', 'lazy-blocks')}
+			placeholder={__('Add a description', 'lazy-blocks')}
+			allowedFormats={[]}
+			disableLineBreaks
+			value={escapeHTML(data.description || '')}
+			onChange={(html) =>
+				updateData({ description: getTextContent(create({ html })) })
+			}
+		/>,
+		settingsData
+	);
 
 	return (
 		<div className="block-editor-block-card lzb-block-builder-block-summary">
 			<div className="lzb-block-builder-block-card-header">
-				<h2 className="block-editor-block-card__title lzb-block-builder-block-heading">
-					<span
-						aria-hidden="true"
-						className="block-editor-block-icon"
-					>
-						{icon}
-					</span>
-					<span className="block-editor-block-card__name">
-						{title || __('(no title)', 'lazy-blocks')}
-					</span>
-				</h2>
+				<span className="block-editor-block-icon">{icon}</span>
+				<RichText
+					tagName="h2"
+					className="block-editor-block-card__title lzb-block-builder-block-heading"
+					aria-label={__('Title', 'lazy-blocks')}
+					placeholder={__('(no title)', 'lazy-blocks')}
+					allowedFormats={[]}
+					disableLineBreaks
+					value={escapeHTML(title || '')}
+					onChange={(html) =>
+						setTitle(getTextContent(create({ html })))
+					}
+					onBlur={maybeAddSlug}
+				/>
 				{actions}
 			</div>
-			{data.description ? (
-				<p className="block-editor-block-card__description">
-					{data.description}
-				</p>
-			) : null}
+			{description}
 			<Button
 				className="lzb-block-builder-edit-toggle"
 				variant="secondary"
@@ -231,8 +271,8 @@ export function BlockCard({ data, title, editing, onEdit, actions }) {
 	);
 }
 
-export default function GeneralSettings({ data, updateData, title }) {
-	const { slug, icon, category, description, keywords } = data;
+export default function GeneralSettings({ data, updateData }) {
+	const { slug, category, keywords } = data;
 
 	const settingsData = { data, updateData };
 
@@ -241,15 +281,6 @@ export default function GeneralSettings({ data, updateData, title }) {
 		<SlugSettingsControl
 			value={slug}
 			onChange={(value) => updateData({ slug: value })}
-		/>,
-		settingsData
-	);
-
-	const settingsIcon = applyFilters(
-		`lzb.constructor.general-settings.icon`,
-		<IconSettingsControl
-			value={icon}
-			onChange={(value) => updateData({ icon: value })}
 		/>,
 		settingsData
 	);
@@ -272,31 +303,12 @@ export default function GeneralSettings({ data, updateData, title }) {
 		settingsData
 	);
 
-	const settingsDescription = applyFilters(
-		`lzb.constructor.general-settings.description`,
-		<TextareaControl
-			label={__('Description', 'lazy-blocks')}
-			value={description}
-			onChange={(value) => updateData({ description: value })}
-			__nextHasNoMarginBottom
-		/>,
-		settingsData
-	);
-
 	return (
 		<PanelBody title={__('General', 'lazy-blocks')}>
 			<div className="lzb-block-builder-control-group">
-				{title}
 				{settingsSlug}
-				{settingsIcon ? (
-					<div className="lzb-block-builder-icon-field">
-						<span>{__('Icon', 'lazy-blocks')}</span>
-						{settingsIcon}
-					</div>
-				) : null}
 				{settingsCategory}
 				{settingsKeywords}
-				{settingsDescription}
 			</div>
 		</PanelBody>
 	);

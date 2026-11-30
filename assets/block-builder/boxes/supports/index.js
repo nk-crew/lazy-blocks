@@ -1,4 +1,4 @@
-import { Notice } from '@wordpress/components';
+import { Notice, TextControl } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
 import { getInitialValue } from './details';
 import NativeSupportPreview from './native-preview';
@@ -17,7 +17,9 @@ const experimentalTypography = new Set([
 
 export default function SupportsSettings({ data, updateData, section }) {
 	const supports = coreSupports.filter(
-		({ panel }) => Boolean(panel) === (section === 'styles')
+		(support) =>
+			(support.section || (support.panel ? 'styles' : 'settings')) ===
+			section
 	);
 	const value = (support) => {
 		const current = data[support.key] ?? support.defaultValue;
@@ -38,14 +40,15 @@ export default function SupportsSettings({ data, updateData, section }) {
 		return current !== fallback;
 	};
 	const enabled = supports.filter((support) => isEnabled(value(support)));
-	const visibleRows = section === 'styles' ? [] : supports.filter(changed);
+	const rowSupports = supports.filter((support) => !support.panel);
 	const groups = {};
 	const configuration = {};
 
-	for (const support of enabled) {
+	for (const support of supports) {
 		if (!support.panel) continue;
 		const current = value(support);
 		groups[support.panel] ??= [];
+		if (!isEnabled(current)) continue;
 		groups[support.panel].push(support);
 		configuration[support.wpKey || support.name] =
 			support.name === 'typography' &&
@@ -63,12 +66,13 @@ export default function SupportsSettings({ data, updateData, section }) {
 	}
 
 	return (
-		<section className="lzb-block-builder-supports">
+		<section
+			className={`lzb-block-builder-supports lzb-block-builder-supports--${section}`}
+		>
 			<SupportMenu
-				data={data}
-				updateData={updateData}
 				items={supports}
 				label={__('Supports', 'lazy-blocks')}
+				isChecked={(support) => isEnabled(value(support))}
 				onReset={
 					supports.some(changed)
 						? () =>
@@ -84,23 +88,56 @@ export default function SupportsSettings({ data, updateData, section }) {
 								)
 						: undefined
 				}
-				onAdd={(support) => {
-					if (!isEnabled(value(support)))
-						updateData({ [support.key]: getInitialValue(support) });
-				}}
+				onToggleSupport={(support) =>
+					updateData({
+						[support.key]: isEnabled(value(support))
+							? support.off
+							: getInitialValue(support),
+					})
+				}
 			/>
-			{visibleRows.map((support) => (
+			{rowSupports.map((support) => (
 				<SupportPanel
 					key={support.key}
 					label={support.label}
-					supports={[support]}
+					supports={
+						(
+							section === 'advanced'
+								? isEnabled(value(support))
+								: changed(support)
+						)
+							? [support]
+							: []
+					}
 					data={data}
 					updateData={updateData}
-				/>
+				>
+					{section === 'advanced' && isEnabled(value(support)) ? (
+						<TextControl
+							label={support.label}
+							help={
+								support.name === 'anchor'
+									? __(
+											'Enter a word or two without spaces to make a unique web address just for this block.',
+											'lazy-blocks'
+										)
+									: __(
+											'Separate multiple classes with spaces.',
+											'lazy-blocks'
+										)
+							}
+							value=""
+							readOnly
+							__next40pxDefaultSize
+							__nextHasNoMarginBottom
+						/>
+					) : null}
+				</SupportPanel>
 			))}
-			{Object.keys(groups).length ? (
+			{section === 'styles' ? (
 				<>
-					{data.code_output_method !== 'template' &&
+					{enabled.length > 0 &&
+					data.code_output_method !== 'template' &&
 					data.code_frontend_html &&
 					!/<\w+[^>]*\s+useBlockProps[^>]*>/.test(
 						data.code_frontend_html

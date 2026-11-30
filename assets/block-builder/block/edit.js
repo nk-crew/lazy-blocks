@@ -194,7 +194,6 @@ export default function BlockBuilder({ clientId }) {
 			<InspectorControls>
 				<BuilderInspector
 					data={blockData}
-					title={postTitle}
 					updateData={updateBlockData}
 					panels={panels}
 					selectionOrigin={selectionOrigin}
@@ -240,6 +239,7 @@ export default function BlockBuilder({ clientId }) {
 									attributes={values}
 									context={renderContext}
 									styleVariation={activeStyle}
+									updateData={updateBlockData}
 								/>
 							</PreviewErrorBoundary>
 						}

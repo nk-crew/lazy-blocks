@@ -7,6 +7,7 @@ import { useSelect } from '@wordpress/data';
 import { useEffect, useMemo, useRef, useState } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
 import { cloneDeep } from 'lodash';
+import PreviewToolbar from './toolbar';
 
 function getPreviewDefault(control) {
 	const { type, default: value } = control;
@@ -125,6 +126,7 @@ export default function CodePreview({
 	attributes,
 	context,
 	styleVariation,
+	updateData,
 }) {
 	const [output, setOutput] = useState({ loading: true });
 	const [retry, setRetry] = useState(0);
@@ -182,6 +184,10 @@ export default function CodePreview({
 
 	return (
 		<div className="lzb-block-builder-code-preview">
+			<PreviewToolbar
+				align={data.supports_align}
+				updateData={updateData}
+			/>
 			<div aria-busy={Boolean(output.loading)}>
 				{output.html ? (
 					<PreviewFrame html={output.html} styles={canvasStyles} />

@@ -18,7 +18,6 @@ import ControlsSettings, {
 } from '../boxes/controls';
 import GeneralSettings, { BlockCard } from '../boxes/general';
 import SelectedControlSettings from '../boxes/selected-control-settings';
-import TitleSettings from '../boxes/title';
 import { moreVertical } from './icons';
 import BuilderTabs from './tabs';
 
@@ -52,7 +51,6 @@ const noop = () => {};
 
 export default function BuilderInspector({
 	data,
-	title,
 	updateData,
 	panels,
 	selectionOrigin,
@@ -237,6 +235,7 @@ export default function BuilderInspector({
 				)}
 				<Button
 					icon={closeIcon}
+					size="small"
 					label={__('Close settings', 'lazy-blocks')}
 					onClick={closeEditorSidebar || closeGeneralSidebar}
 				/>
@@ -266,7 +265,7 @@ export default function BuilderInspector({
 					) : (
 						<BlockCard
 							data={data}
-							title={title}
+							updateData={updateData}
 							editing={editing}
 							onEdit={() => setEditing((previous) => !previous)}
 							actions={
@@ -277,7 +276,10 @@ export default function BuilderInspector({
 											'Block options',
 											'lazy-blocks'
 										)}
-										toggleProps={{ ref: testButton }}
+										toggleProps={{
+											ref: testButton,
+											size: 'small',
+										}}
 									>
 										{({ onClose }) => (
 											<MenuGroup>
@@ -305,12 +307,6 @@ export default function BuilderInspector({
 							<GeneralSettings
 								data={data}
 								updateData={updateData}
-								title={
-									<TitleSettings
-										data={data}
-										updateData={updateData}
-									/>
-								}
 							/>
 							{hasHidden ? (
 								<PanelBody
@@ -459,8 +455,12 @@ export default function BuilderInspector({
 													? panels
 															.filter(
 																({ name }) =>
-																	name ===
-																	'supports-ghost-kit'
+																	[
+																		'supports',
+																		'supports-ghost-kit',
+																	].includes(
+																		name
+																	)
 															)
 															.map((panel) =>
 																renderPanel(

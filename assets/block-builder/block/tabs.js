@@ -25,8 +25,46 @@ export default function BuilderTabs({
 		if (button?.getAttribute('aria-selected') === 'false') button.click();
 	}, [active, hidden, label, synchronize, tabs]);
 
+	useLayoutEffect(() => {
+		const list = root.current?.querySelector('[role="tablist"]');
+		if (!list) return;
+
+		function positionIndicator() {
+			const selected = list.querySelector('[aria-selected="true"]');
+			if (!selected) return;
+			const left =
+				selected.getBoundingClientRect().left -
+				list.getBoundingClientRect().left +
+				list.scrollLeft;
+			list.style.setProperty('--lzb-tab-left', `${left}px`);
+			list.style.setProperty(
+				'--lzb-tab-width',
+				`${selected.offsetWidth}px`
+			);
+		}
+
+		positionIndicator();
+		const selection = new MutationObserver(positionIndicator);
+		selection.observe(list, {
+			attributes: true,
+			attributeFilter: ['aria-selected'],
+			subtree: true,
+		});
+		const size = new ResizeObserver(positionIndicator);
+		size.observe(list);
+		for (const tab of list.children) size.observe(tab);
+		return () => {
+			selection.disconnect();
+			size.disconnect();
+		};
+	}, [hidden, tabs.length]);
+
 	return (
-		<div ref={root} className={className} hidden={hidden}>
+		<div
+			ref={root}
+			className={`lzb-builder-tabs ${className || ''}`}
+			hidden={hidden}
+		>
 			<TabPanel tabs={tabs} initialTabName={active} onSelect={onSelect}>
 				{children}
 			</TabPanel>

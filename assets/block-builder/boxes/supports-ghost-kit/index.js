@@ -1,6 +1,7 @@
+import { InspectorControls } from '@wordpress/block-editor';
 import { Notice } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
-import NativeSupportPreview from '../supports/native-preview';
+import { NativeInspectorEditor } from '../supports/native-preview';
 import { isEnabled } from '../supports/options';
 import { SupportMenu, SupportPanel } from '../supports/panels';
 
@@ -94,9 +95,8 @@ export default function SupportsGhostKitSettings({
 	return (
 		<section className="lzb-block-builder-supports-ghost-kit">
 			<SupportMenu
-				data={data}
-				updateData={updateData}
 				items={options}
+				isChecked={(support) => enabled.includes(support)}
 				label={__('Ghost Kit supports', 'lazy-blocks')}
 				onReset={
 					enabled.length
@@ -113,44 +113,46 @@ export default function SupportsGhostKitSettings({
 								})
 						: undefined
 				}
-				onAdd={(support) => {
-					if (!isEnabled(data[support.key])) {
-						updateData({
-							[support.key]: true,
-							...(support.needsClassName
-								? { supports_classname: true }
-								: {}),
-						});
-					}
+				onToggleSupport={(support) => {
+					const checked = enabled.includes(support);
+					updateData({
+						[support.key]: !checked,
+						...(support.legacyKey
+							? { [support.legacyKey]: false }
+							: {}),
+						...(support.needsClassName && !checked
+							? { supports_classname: true }
+							: {}),
+					});
 				}}
 			/>
-			{enabled.map((support) =>
-				window.GHOSTKIT ? (
-					<NativeSupportPreview
-						key={support.key}
-						configuration={{
-							ghostkit: Object.fromEntries(
-								GHOSTKIT_SUPPORTS.map(({ name }) => [
-									name,
-									name === support.name,
-								])
-							),
-							customClassName: isEnabled(data.supports_classname),
-						}}
-						groups={{ [section]: [support] }}
-						data={data}
-						updateData={updateData}
-					/>
-				) : (
-					<SupportPanel
-						key={support.key}
-						label={support.label}
-						supports={[support]}
-						data={data}
-						updateData={updateData}
-					/>
-				)
-			)}
+			{options.map((support) => (
+				<SupportPanel
+					key={support.key}
+					label={support.label}
+					supports={enabled.includes(support) ? [support] : []}
+					data={data}
+					updateData={updateData}
+				>
+					{enabled.includes(support) && window.GHOSTKIT ? (
+						<NativeInspectorEditor
+							configuration={{
+								ghostkit: Object.fromEntries(
+									GHOSTKIT_SUPPORTS.map(({ name }) => [
+										name,
+										name === support.name,
+									])
+								),
+								customClassName: isEnabled(
+									data.supports_classname
+								),
+							}}
+						>
+							{() => <InspectorControls.Slot group={section} />}
+						</NativeInspectorEditor>
+					) : null}
+				</SupportPanel>
+			))}
 			{enabled.length && !window.GHOSTKIT ? (
 				<Notice
 					className="lzb-block-builder-supports-hint"

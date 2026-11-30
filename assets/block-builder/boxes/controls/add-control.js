@@ -4,7 +4,7 @@
 import { Button, Dropdown, Path, SVG } from '@wordpress/components';
 import { useDispatch, useSelect } from '@wordpress/data';
 import { __ } from '@wordpress/i18n';
-
+import InspectorPopover from '../../block/inspector-popover';
 /**
  * Internal dependencies.
  */
@@ -72,46 +72,55 @@ export default function AddControl({
 	const addControl = useAddControl();
 	const inInspector = placement === 'inspector';
 
+	function renderPicker(onClose) {
+		return (
+			<ControlTypePicker
+				data={{ placement, child_of: childOf }}
+				onPick={(type) => {
+					onClose();
+					addControl(type, {
+						placement,
+						...(group ? { group } : {}),
+						child_of: childOf,
+					});
+				}}
+			/>
+		);
+	}
+
+	const pickerClass =
+		'lzb-control-type-picker-popover block-editor-inserter__popover is-quick';
+	if (inInspector) {
+		return (
+			<InspectorPopover
+				className="lzb-block-builder-controls-add lzb-inspector-controls-add"
+				contentClassName={pickerClass}
+				toggleClassName="lzb-block-builder-inspector-appender"
+				buttonText={label}
+				label={label}
+			>
+				{renderPicker}
+			</InspectorPopover>
+		);
+	}
+
 	return (
 		<Dropdown
-			className={
-				inInspector
-					? 'lzb-block-builder-controls-add lzb-inspector-controls-add'
-					: 'lzb-block-builder-controls-add'
-			}
-			contentClassName="lzb-control-type-picker-popover block-editor-inserter__popover is-quick"
+			className="lzb-block-builder-controls-add"
+			contentClassName={pickerClass}
 			popoverProps={{ placement: 'bottom-start' }}
 			renderToggle={({ isOpen, onToggle }) => (
 				<Button
-					className={
-						placement === 'inspector'
-							? 'lzb-block-builder-inspector-appender'
-							: 'lzb-block-builder-controls-item-appender'
-					}
-					__next40pxDefaultSize={inInspector}
-					icon={inInspector ? undefined : plusIcon}
+					className="lzb-block-builder-controls-item-appender"
+					icon={plusIcon}
 					label={label}
 					showTooltip
 					onClick={onToggle}
 					aria-expanded={isOpen}
-					aria-haspopup="true"
-				>
-					{placement === 'inspector' ? label : null}
-				</Button>
-			)}
-			renderContent={({ onClose }) => (
-				<ControlTypePicker
-					data={{ placement, child_of: childOf }}
-					onPick={(type) => {
-						onClose();
-						addControl(type, {
-							placement,
-							...(group ? { group } : {}),
-							child_of: childOf,
-						});
-					}}
+					aria-haspopup="dialog"
 				/>
 			)}
+			renderContent={({ onClose }) => renderPicker(onClose)}
 		/>
 	);
 }

@@ -1,5 +1,4 @@
 import { CheckboxControl, ToggleControl } from '@wordpress/components';
-import { useLayoutEffect, useRef } from '@wordpress/element';
 import { isEnabled } from './options';
 
 export function getInitialValue(support) {
@@ -13,16 +12,7 @@ export function getInitialValue(support) {
 	);
 }
 
-export default function SupportDetails({
-	support,
-	data,
-	updateData,
-	autoFocus,
-}) {
-	const root = useRef(null);
-	useLayoutEffect(() => {
-		if (autoFocus) root.current?.querySelector('input')?.focus();
-	}, [autoFocus]);
+export default function SupportDetails({ support, data, updateData }) {
 	const {
 		key,
 		label,
@@ -51,11 +41,12 @@ export default function SupportDetails({
 	}
 
 	return (
-		<div ref={root} className="lzb-support-details">
+		<div className="lzb-support-details">
 			<ToggleControl
 				label={label}
 				help={help}
 				checked={enabled}
+				__nextHasNoMarginBottom
 				onChange={(checked) =>
 					save(checked ? getInitialValue(support) : off)
 				}

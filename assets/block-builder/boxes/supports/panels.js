@@ -1,6 +1,7 @@
 import { MenuGroup, MenuItem, NavigableMenu } from '@wordpress/components';
 import { useRef, useState } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
+import { checkIcon } from '../../block/icons';
 import InspectorPopover, {
 	InspectorPanel,
 } from '../../block/inspector-popover';
@@ -10,13 +11,10 @@ import SupportDetails from './details';
 export function SupportMenu({
 	items,
 	label,
-	onAdd,
+	onToggleSupport,
 	onReset,
-	data,
-	updateData,
+	isChecked,
 }) {
-	const [selected, setSelected] = useState(null);
-
 	return (
 		<InspectorPanel
 			label={label}
@@ -25,57 +23,46 @@ export function SupportMenu({
 					label={sprintf(__('Add %s', 'lazy-blocks'), label)}
 					icon={plusIcon}
 					className="lzb-inspector-panel-action"
-					onToggle={(open) => {
-						if (!open) setSelected(null);
-					}}
 				>
-					{(onClose) =>
-						selected ? (
-							<>
-								<h2 className="lzb-inspector-popover-title">
-									{selected.label}
-								</h2>
-								<SupportDetails
-									support={selected}
-									autoFocus
-									data={data}
-									updateData={updateData}
-								/>
-							</>
-						) : (
-							<NavigableMenu role="menu" aria-label={label}>
-								<MenuGroup label={label}>
-									{[...items]
-										.sort((a, b) =>
-											a.label.localeCompare(b.label)
-										)
-										.map((support) => (
-											<MenuItem
-												key={support.key}
-												onClick={() => {
-													onAdd(support);
-													setSelected(support);
-												}}
-											>
-												{support.label}
-											</MenuItem>
-										))}
-								</MenuGroup>
-								<MenuGroup>
-									<MenuItem
-										variant="tertiary"
-										disabled={!onReset}
-										onClick={() => {
-											onReset();
-											onClose();
-										}}
-									>
-										{__('Reset all', 'lazy-blocks')}
-									</MenuItem>
-								</MenuGroup>
-							</NavigableMenu>
-						)
-					}
+					{(onClose) => (
+						<NavigableMenu role="menu" aria-label={label}>
+							<MenuGroup label={label}>
+								{[...items]
+									.sort((a, b) =>
+										a.label.localeCompare(b.label)
+									)
+									.map((support) => (
+										<MenuItem
+											key={support.key}
+											role="menuitemcheckbox"
+											isSelected={isChecked(support)}
+											icon={
+												isChecked(support)
+													? checkIcon
+													: null
+											}
+											onClick={() =>
+												onToggleSupport(support)
+											}
+										>
+											{support.label}
+										</MenuItem>
+									))}
+							</MenuGroup>
+							<MenuGroup>
+								<MenuItem
+									variant="tertiary"
+									disabled={!onReset}
+									onClick={() => {
+										onReset();
+										onClose();
+									}}
+								>
+									{__('Reset all', 'lazy-blocks')}
+								</MenuItem>
+							</MenuGroup>
+						</NavigableMenu>
+					)}
 				</InspectorPopover>
 			}
 		/>
@@ -83,27 +70,40 @@ export function SupportMenu({
 }
 
 export function SupportPanel({ label, supports, data, updateData, children }) {
+	const [shownSupports, setShownSupports] = useState(null);
 	const root = useRef(null);
 
 	function updatePanel(changes) {
 		const document = root.current.ownerDocument;
 		const focused = document.activeElement;
-		const menu = root.current
-			.closest('section')
-			?.querySelector('.lzb-inspector-panel-action button');
+		const offsets = [];
+		for (
+			let ancestor = root.current.parentElement;
+			ancestor;
+			ancestor = ancestor.parentElement
+		) {
+			if (ancestor.scrollTop)
+				offsets.push([ancestor, ancestor.scrollTop]);
+			if (ancestor.matches('.interface-interface-skeleton__sidebar'))
+				break;
+		}
 		updateData(changes);
 		requestAnimationFrame(() => {
-			if (focused?.isConnected) return;
-			if (root.current?.isConnected) {
-				root.current.querySelector('.lzb-support-toggle')?.focus();
-			} else {
-				menu?.focus();
-			}
+			for (const [ancestor, top] of offsets) ancestor.scrollTop = top;
+			if (!focused?.isConnected)
+				root.current
+					?.querySelector('.lzb-support-toggle')
+					?.focus({ preventScroll: true });
 		});
 	}
 
+	if (!supports.length && !shownSupports) return null;
+
 	return (
-		<div className="lzb-support-native-panel" ref={root}>
+		<div
+			className={`lzb-support-native-panel${supports.some(({ panel }) => panel === 'layout') ? ' lzb-support-native-layout' : ''}`}
+			ref={root}
+		>
 			{children ? (
 				<div
 					className="lzb-support-rendered"
@@ -120,11 +120,16 @@ export function SupportPanel({ label, supports, data, updateData, children }) {
 				label={sprintf(__('Configure %s', 'lazy-blocks'), label)}
 				className="lzb-support-entry-trigger"
 				toggleClassName="lzb-support-toggle"
+				onToggle={(open) => setShownSupports(open ? supports : null)}
 			>
 				{() => (
 					<>
-						<h2 className="lzb-inspector-popover-title">{label}</h2>
-						{supports.map((support) => (
+						{shownSupports?.length > 1 ? (
+							<h2 className="lzb-inspector-popover-title">
+								{label}
+							</h2>
+						) : null}
+						{shownSupports?.map((support) => (
 							<SupportDetails
 								key={support.key}
 								support={support}

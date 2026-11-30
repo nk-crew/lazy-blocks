@@ -2,7 +2,7 @@
 
 ## Block builder
 
-The active tab underline overlaps the panel's bottom divider. Keep both on the same horizontal edge in the workspace toolbar and the inspector, including when the workspace tabs scroll.
+The active tab underline overlaps the panel's bottom divider. Keep both on the same horizontal edge in the workspace toolbar and the inspector, including when the workspace tabs scroll. The 2 px indicator moves between active tabs with Gutenberg’s 200 ms ease-out timing. Hover fades in over 100 ms. Respect reduced motion.
 
 Use Gutenberg’s tab component for editor navigation. Keep its typography, colors, hover, and selection transition. Focus rings are visible for keyboard navigation. Keep workspace and inspector header dividers aligned across inspector modes.
 

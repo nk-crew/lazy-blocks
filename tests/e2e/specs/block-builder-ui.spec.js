@@ -258,21 +258,16 @@ test.describe('block builder interface', () => {
 		await inspector
 			.getByRole('button', { name: 'Add Supports', exact: true })
 			.click();
-		await page
-			.getByRole('menuitem', { name: 'Spacing', exact: true })
-			.click();
 		const addSupport = page.getByRole('dialog', {
 			name: 'Add Supports',
 			exact: true,
 		});
-		await addSupport
-			.getByRole('checkbox', { name: 'Block spacing', exact: true })
-			.check();
-		expect((await getBlockData(page)).supports_spacing).toEqual({
-			padding: true,
-			margin: true,
-			blockGap: true,
+		const spacing = addSupport.getByRole('menuitemcheckbox', {
+			name: 'Spacing',
+			exact: true,
 		});
+		await spacing.click();
+		await expect(spacing).toBeChecked();
 		await page.keyboard.press('Escape');
 
 		const dimensions = inspector.locator('.lzb-support-native-panel');
@@ -288,12 +283,14 @@ test.describe('block builder interface', () => {
 			name: 'Configure Dimensions',
 			exact: true,
 		});
-		await expect(
-			options.getByRole('checkbox', {
-				name: 'Block spacing',
-				exact: true,
-			})
-		).toBeChecked();
+		await options
+			.getByRole('checkbox', { name: 'Block spacing', exact: true })
+			.check();
+		expect((await getBlockData(page)).supports_spacing).toEqual({
+			padding: true,
+			margin: true,
+			blockGap: true,
+		});
 		const inspectorBox = await inspector.boundingBox();
 		const optionsBox = await options.boundingBox();
 		expect(optionsBox.x + optionsBox.width).toBeLessThan(inspectorBox.x);
@@ -306,10 +303,12 @@ test.describe('block builder interface', () => {
 		await options
 			.getByRole('checkbox', { name: 'Spacing', exact: true })
 			.click();
-		await expect(panel).toHaveCount(0);
 		await expect(
-			inspector.getByRole('button', { name: 'Add Supports', exact: true })
-		).toBeFocused();
+			options.getByRole('checkbox', { name: 'Spacing', exact: true })
+		).not.toBeChecked();
+		await page.mouse.click(180, 250);
+		await expect(options).toHaveCount(0);
+		await expect(panel).toHaveCount(0);
 		await expect(
 			inspector.getByRole('tab', { name: 'Styles', exact: true })
 		).toHaveAttribute('aria-selected', 'true');
@@ -325,10 +324,13 @@ test.describe('block builder interface', () => {
 		});
 		await ghostPicker.click();
 		await ghostOptions
-			.getByRole('menuitem', { name: 'Effects', exact: true })
+			.getByRole('menuitemcheckbox', { name: 'Effects', exact: true })
 			.click();
 		await expect(
-			ghostOptions.getByRole('checkbox', { name: 'Effects', exact: true })
+			ghostOptions.getByRole('menuitemcheckbox', {
+				name: 'Effects',
+				exact: true,
+			})
 		).toBeChecked();
 		expect((await getBlockData(page)).supports_ghostkit_effects).toBe(true);
 		await page.keyboard.press('Escape');
@@ -340,10 +342,10 @@ test.describe('block builder interface', () => {
 			.click();
 		await ghostPicker.click();
 		await ghostOptions
-			.getByRole('menuitem', { name: 'Attributes', exact: true })
+			.getByRole('menuitemcheckbox', { name: 'Attributes', exact: true })
 			.click();
 		await expect(
-			ghostOptions.getByRole('checkbox', {
+			ghostOptions.getByRole('menuitemcheckbox', {
 				name: 'Attributes',
 				exact: true,
 			})
@@ -351,6 +353,74 @@ test.describe('block builder interface', () => {
 		expect((await getBlockData(page)).supports_ghostkit_attributes).toBe(
 			true
 		);
+	});
+
+	test('configures alignment in the preview toolbar and enables anchor in Advanced', async ({
+		page,
+		editor,
+		admin,
+		requestUtils,
+	}) => {
+		const blockID = await createBlock({
+			requestUtils,
+			title: 'Test Block Tools',
+			slug: 'test-block-tools',
+			code: '<p>Block tools</p>',
+		});
+		await openBlockBuilder({ page, editor, admin, blockID });
+		const toolbar = editor.canvas.getByRole('toolbar', {
+			name: 'Block preview toolbar',
+		});
+		await toolbar
+			.getByRole('button', { name: 'Alignment', exact: true })
+			.click();
+		const alignment = page.getByRole('menuitemcheckbox', {
+			name: 'Left',
+			exact: true,
+		});
+		await alignment.click();
+		await expect(alignment).toBeChecked();
+		expect((await getBlockData(page)).supports_align).toContain('left');
+		await page
+			.getByRole('menuitemcheckbox', {
+				name: 'Disable alignment',
+				exact: true,
+			})
+			.click();
+		await expect(alignment).not.toBeChecked();
+		expect((await getBlockData(page)).supports_align).toEqual(['none']);
+		await page.keyboard.press('Escape');
+
+		const inspector = page.locator('.lzb-block-builder-inspector');
+		await inspector
+			.getByRole('button', { name: 'Advanced', exact: true })
+			.click();
+		const advanced = inspector.locator(
+			'.lzb-block-builder-supports--advanced'
+		);
+		await advanced
+			.getByRole('button', { name: 'Add Supports', exact: true })
+			.click();
+		const anchor = page.getByRole('menuitemcheckbox', {
+			name: 'HTML Anchor',
+			exact: true,
+		});
+		await anchor.click();
+		await expect(anchor).toBeChecked();
+		expect((await getBlockData(page)).supports_anchor).toBe(true);
+		await page.keyboard.press('Escape');
+		const panel = advanced.getByRole('button', {
+			name: 'Configure HTML Anchor',
+			exact: true,
+		});
+		await expect(panel).toBeVisible();
+		await panel.click();
+		await expect(
+			page.getByRole('dialog', {
+				name: 'Configure HTML Anchor',
+				exact: true,
+			})
+		).toBeVisible();
 	});
 
 	test('places inspector popovers on the canvas side in RTL', async ({
@@ -391,7 +461,7 @@ test.describe('block builder interface', () => {
 		expect(side.x + side.width).toBeLessThan(bounds.x);
 	});
 
-	test('edits the title and slug under Edit block', async ({
+	test('edits the block card inline and the slug under Edit block', async ({
 		page,
 		editor,
 		admin,
@@ -451,6 +521,18 @@ test.describe('block builder interface', () => {
 			exact: true,
 		});
 		await expect(addControl).toHaveCSS('border-top-style', 'dashed');
+		await addControl.click();
+		const picker = page.getByRole('dialog', {
+			name: 'Add control',
+			exact: true,
+		});
+		await expect(picker.getByRole('searchbox')).toBeVisible();
+		const pickerBox = await picker.boundingBox();
+		const inspectorBox = await inspector.boundingBox();
+		expect(pickerBox.x + pickerBox.width).toBeLessThan(inspectorBox.x);
+		await page.mouse.click(180, 250);
+		await expect(picker).toHaveCount(0);
+
 		const divider = (selector) =>
 			page
 				.locator(selector)
@@ -459,15 +541,32 @@ test.describe('block builder interface', () => {
 		expect(await divider('.lzb-block-builder-inspector-header')).toBe(
 			toolbarDivider
 		);
+		const title = inspector.getByRole('textbox', {
+			name: 'Title',
+			exact: true,
+		});
+		await title.fill('Renamed card');
+		await inspector.getByRole('button', { name: 'Change icon' }).click();
+		const icons = page.getByRole('dialog', { name: 'Change icon' });
+		await expect(
+			icons.getByRole('textbox', { name: 'Search Icon' })
+		).toBeVisible();
+		await page.mouse.click(180, 250);
+		await expect(icons).toHaveCount(0);
+
+		await inspector
+			.getByRole('textbox', { name: 'Description', exact: true })
+			.fill('Updated description');
+		expect((await getBlockData(page)).description).toBe(
+			'Updated description'
+		);
 		await inspector
 			.getByRole('button', { name: 'Edit block', exact: true })
 			.click();
 		expect(await divider('.lzb-block-builder-inspector-header')).toBe(
 			toolbarDivider
 		);
-		await inspector
-			.getByRole('textbox', { name: 'Title', exact: true })
-			.fill('Renamed card');
+
 		await inspector
 			.getByRole('textbox', { name: 'Slug' })
 			.fill('renamed-card');

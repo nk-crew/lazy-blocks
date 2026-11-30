@@ -37,18 +37,26 @@ const panelLabels = {
 	border: __('Border & Shadow', 'lazy-blocks'),
 	background: __('Background', 'lazy-blocks'),
 	layout: __('Layout', 'lazy-blocks'),
+	position: __('Position', 'lazy-blocks'),
+	styles: '',
+	advanced: '',
 };
 
 function PreviewPanels({ groups, data, updateData }) {
 	return Object.entries(groups).map(([group, supports]) => (
 		<SupportPanel
 			key={group}
-			label={panelLabels[group] || supports[0].label}
+			label={panelLabels[group] || supports[0]?.label}
 			supports={supports}
 			data={data}
 			updateData={updateData}
 		>
-			<InspectorControls.Slot group={group} label={panelLabels[group]} />
+			{supports.length > 0 ? (
+				<InspectorControls.Slot
+					group={group}
+					label={panelLabels[group]}
+				/>
+			) : null}
 		</SupportPanel>
 	));
 }

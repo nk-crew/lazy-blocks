@@ -5,7 +5,7 @@ import {
 	Dropdown,
 	ToolsPanel as StableToolsPanel,
 } from '@wordpress/components';
-import { useMemo, useRef } from '@wordpress/element';
+import { useEffect, useMemo, useRef } from '@wordpress/element';
 import { isRTL } from '@wordpress/i18n';
 
 const ToolsPanel = StableToolsPanel || __experimentalToolsPanel;
@@ -19,16 +19,7 @@ export function InspectorPanel({ label, children, action, className }) {
 	);
 }
 
-export default function InspectorPopover({
-	label,
-	children,
-	icon,
-	className,
-	toggleClassName,
-	contentClassName,
-	onToggle,
-}) {
-	const toggle = useRef(null);
+export function useInspectorAnchor(toggle) {
 	const rtl = isRTL();
 	const anchor = useMemo(
 		() => ({
@@ -54,22 +45,84 @@ export default function InspectorPopover({
 		[rtl]
 	);
 
+	return {
+		anchor,
+		placement: rtl ? 'right-start' : 'left-start',
+		offset: 16,
+		flip: true,
+		shift: true,
+	};
+}
+
+export function InspectorPopoverContent({ toggle, onClose, label, children }) {
+	const content = useRef(null);
+	useEffect(() => {
+		const document = content.current.ownerDocument;
+		function dismiss(event) {
+			const boundary =
+				content.current?.closest('.components-popover') ||
+				content.current;
+			if (
+				!boundary?.contains(event.target) &&
+				!toggle.current?.contains(event.target)
+			)
+				onClose();
+		}
+		const window = document.defaultView;
+		function dismissFrame() {
+			const target = document.activeElement;
+			if (target?.tagName === 'IFRAME') dismiss({ target });
+		}
+		document.addEventListener('pointerdown', dismiss, true);
+		window.addEventListener('blur', dismissFrame);
+		return () => {
+			document.removeEventListener('pointerdown', dismiss, true);
+			window.removeEventListener('blur', dismissFrame);
+		};
+	}, [onClose, toggle]);
+
+	return (
+		<div
+			ref={content}
+			className="lzb-inspector-popover-content"
+			role="dialog"
+			aria-label={label}
+			onKeyDown={(event) => {
+				if (event.key !== 'Escape' || event.defaultPrevented) return;
+				event.preventDefault();
+				event.stopPropagation();
+				onClose();
+			}}
+		>
+			{children}
+		</div>
+	);
+}
+
+export default function InspectorPopover({
+	label,
+	children,
+	icon,
+	className,
+	toggleClassName,
+	buttonText,
+	contentClassName,
+	onToggle,
+}) {
+	const toggle = useRef(null);
+	const popoverProps = useInspectorAnchor(toggle);
+
 	return (
 		<Dropdown
 			className={className}
 			contentClassName={`lzb-inspector-popover ${contentClassName || ''}`}
-			popoverProps={{
-				anchor,
-				placement: rtl ? 'right-start' : 'left-start',
-				offset: 16,
-				flip: true,
-				shift: true,
-			}}
+			popoverProps={popoverProps}
 			onToggle={onToggle}
 			renderToggle={({ isOpen, onToggle: togglePopover }) => (
 				<Button
 					ref={toggle}
-					size="small"
+					size={buttonText ? undefined : 'small'}
+					__next40pxDefaultSize={!!buttonText}
 					icon={icon}
 					className={toggleClassName}
 					label={label}
@@ -86,23 +139,18 @@ export default function InspectorPopover({
 						event.stopPropagation();
 						if (!event.repeat) togglePopover();
 					}}
-				/>
+				>
+					{buttonText}
+				</Button>
 			)}
 			renderContent={({ onClose }) => (
-				<div
-					className="lzb-inspector-popover-content"
-					role="dialog"
-					aria-label={label}
-					onKeyDown={(event) => {
-						if (event.key !== 'Escape' || event.defaultPrevented)
-							return;
-						event.preventDefault();
-						event.stopPropagation();
-						onClose();
-					}}
+				<InspectorPopoverContent
+					label={label}
+					toggle={toggle}
+					onClose={onClose}
 				>
 					{children(onClose)}
-				</div>
+				</InspectorPopoverContent>
 			)}
 		/>
 	);
