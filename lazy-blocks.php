@@ -290,6 +290,7 @@ if ( ! class_exists( 'LazyBlocks' ) ) :
 			require_once $this->plugin_path() . '/classes/class-handlebars.php';
 			require_once $this->plugin_path() . '/classes/class-blocks.php';
 			require_once $this->plugin_path() . '/classes/class-file-blocks.php';
+			require_once $this->plugin_path() . '/classes/class-block-packages.php';
 			require_once $this->plugin_path() . '/classes/class-templates.php';
 			require_once $this->plugin_path() . '/classes/class-tools.php';
 			require_once $this->plugin_path() . '/classes/class-rest.php';

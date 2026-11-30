@@ -2,4 +2,4 @@
 "lazy-blocks": minor
 ---
 
-Open and edit blocks stored in theme or plugin folders. Export existing blocks as ZIP bundles with their settings, templates, and assets.
+Manage Site, theme, and plugin blocks from the same Blocks list. Create blocks in a theme or move existing Site blocks while keeping their saved content. Export ZIP bundles with their settings and source files, and choose Site or an editable theme when importing.

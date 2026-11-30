@@ -15,7 +15,9 @@ function changedFields(data) {
 }
 
 export function hasFileBlockSettingsChanges(data) {
-	return Object.keys(changedFields(data)).some((key) => key !== 'title');
+	return Object.keys(changedFields(data)).some(
+		(key) => key !== 'title' && key !== 'theme_destination'
+	);
 }
 
 if (fileEditor) {
@@ -27,7 +29,7 @@ if (fileEditor) {
 		route: postRoute,
 	} = fileEditor;
 	const autosavesRoute = `${postRoute}/autosaves`;
-	const path = `/lazy-blocks/v1/file-blocks/${bundle.data.slug}`;
+	const filesRoute = '/lazy-blocks/v1/file-blocks';
 
 	// WordPress rebuilds the editor URL from the post ID and drops extra query parameters.
 	const editorUrl = new URL(window.location.href);
@@ -41,7 +43,11 @@ if (fileEditor) {
 				next.searchParams.get('post') === String(postId)
 			) {
 				next.searchParams.set('post_type', 'lazyblocks');
-				next.searchParams.set('lazyblocks_file', bundle.data.slug);
+				if (bundle.data.slug) {
+					next.searchParams.set('lazyblocks_file', bundle.data.slug);
+				} else {
+					next.searchParams.set('lazyblocks_new_theme', '1');
+				}
 				url = next.href;
 			}
 		}
@@ -110,7 +116,8 @@ if (fileEditor) {
 			...data,
 			title: options.data?.title ?? persisted.title,
 		};
-		const submitted = changedFields(changed);
+		const isNew = !bundle.data.slug;
+		const submitted = isNew ? changed : changedFields(changed);
 		if ('code_output_method' in submitted) {
 			submitted.code_frontend_html = data.code_frontend_html;
 			submitted.code_editor_html = data.code_editor_html;
@@ -118,11 +125,21 @@ if (fileEditor) {
 
 		if (Object.keys(submitted).length) {
 			const saved = await apiFetch({
-				path,
+				path: isNew ? filesRoute : `${filesRoute}/${bundle.data.slug}`,
 				method: 'POST',
-				data: { data: submitted, revision },
+				data: isNew
+					? { data: submitted, theme: submitted.theme_destination }
+					: { data: submitted, revision },
 			});
 			revision = saved.revision;
+			if (isNew) {
+				bundle.data.slug = saved.data.slug;
+				fileEditor.themes = [];
+				const next = new URL(window.location.href);
+				next.searchParams.delete('lazyblocks_new_theme');
+				next.searchParams.set('lazyblocks_file', saved.data.slug);
+				replaceState(window.history.state, '', next.href);
+			}
 			persisted = { ...saved.data, controls: { ...saved.data.controls } };
 			if (getBlockData() === data) {
 				dispatch('lazy-blocks/block-data').setBlockData(persisted);

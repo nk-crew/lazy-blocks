@@ -1993,7 +1993,7 @@ class LazyBlocks_Blocks {
 	 * @param string $code - user code string.
 	 * @param array  $attributes - block attributes.
 	 * @param array  $context - block context.
-	 * @param array|null $args Template arguments for a file-backed preview.
+	 * @param array|null $args Template arguments.
 	 *
 	 * @return string
 	 */
@@ -2257,12 +2257,12 @@ class LazyBlocks_Blocks {
 					if ( ! empty( $lzb_block_builder_preview ) && ! $this->is_allowed_unfiltered_html() ) {
 						return new WP_Error( 'lazy_block_cannot_execute_php', __( 'Not allowed to execute PHP code.', 'lazy-blocks' ) );
 					}
-					$args   = ! empty( $block['file_template_preview'] ) ? array(
+					$args   = array(
 						'attributes'      => $attributes,
 						'block'           => $block,
 						'render_location' => $render_location,
 						'context'         => $context,
-					) : null;
+					);
 					$result = $this->php_eval( $code[ $custom_render_name ], $attributes, $context, $args );
 
 					// Handlebars.

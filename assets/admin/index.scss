@@ -2,6 +2,96 @@
  * Admin pages.
  */
 .post-type-lazyblocks {
+	.lzb-list-add {
+		display: inline-flex;
+		align-items: stretch;
+		vertical-align: middle;
+
+		.page-title-action {
+			top: auto;
+		}
+	}
+
+	.lzb-list-menu {
+		position: relative;
+		margin-left: 3px;
+
+		summary.button {
+			display: flex;
+			align-items: center;
+			min-height: 100%;
+			padding: 0 4px;
+			cursor: pointer;
+
+			&::-webkit-details-marker {
+				display: none;
+			}
+		}
+	}
+
+	.lzb-list-menu-panel {
+		position: absolute;
+		z-index: 5;
+		top: calc(100% + 4px);
+		right: 0;
+		min-width: max-content;
+		background: #fff;
+		border: 1px solid #c3c4c7;
+		box-shadow: 0 1px 3px #0002;
+
+		a {
+			display: block;
+			padding: 8px 12px;
+			text-decoration: none;
+		}
+	}
+
+	.lzb-storage-filters {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 4px;
+		clear: both;
+		margin: 8px 0 0;
+
+		.search-box {
+			float: none;
+			margin: 0 0 0 auto;
+		}
+	}
+
+	.column-title strong {
+		display: flex;
+		align-items: center;
+		gap: 6px;
+
+		svg {
+			flex: none;
+			width: 20px;
+			height: 20px;
+		}
+	}
+
+	@media screen and (min-width: 783px) {
+		.lzb-storage-filters + form .wp-list-table {
+			.column-title {
+				width: 26%;
+			}
+
+			.column-slug {
+				width: 23%;
+			}
+
+			.column-source {
+				width: 19%;
+			}
+
+			.column-category {
+				width: 10%;
+			}
+		}
+	}
+
 	.lzb-admin-block-icon {
 		display: flex;
 		align-items: center;

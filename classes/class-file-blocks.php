@@ -67,6 +67,7 @@ class LazyBlocks_File_Blocks {
 		$this->plugin_directories[ $path ] = array(
 			'url'        => plugins_url( $relative ),
 			'capability' => 'edit_plugins',
+			'label'      => strtok( $relative, '/' ),
 		);
 		$this->bundles                     = null;
 		lazyblocks()->blocks()->clear_blocks_result_cache();
@@ -86,13 +87,7 @@ class LazyBlocks_File_Blocks {
 
 		$this->bundles = array();
 		$this->issues  = array();
-		$directories   = array(
-			get_stylesheet_directory() . '/blocks' => array(
-				'url'        => get_stylesheet_directory_uri() . '/blocks',
-				'capability' => 'edit_themes',
-			),
-		);
-		$directories  += $this->plugin_directories;
+		$directories   = array_column( $this->get_themes(), null, 'directory' ) + $this->plugin_directories;
 
 		foreach ( $directories as $directory => $source ) {
 			$root = realpath( $directory );
@@ -117,6 +112,11 @@ class LazyBlocks_File_Blocks {
 
 				$slug = $definition['slug'];
 				if ( isset( $this->bundles[ $slug ] ) ) {
+					if ( ! empty( $source['parent'] ) && ( $this->bundles[ $slug ]['theme'] ?? '' ) === get_stylesheet() ) {
+						$this->bundles[ $slug ]['overrides_parent'] = true;
+						continue;
+					}
+
 					$this->issues[] = sprintf(
 						/* translators: %s: block name. */
 						__( 'More than one folder defines the block %s.', 'lazy-blocks' ),
@@ -136,6 +136,45 @@ class LazyBlocks_File_Blocks {
 		}
 
 		return $this->bundles;
+	}
+
+	/**
+	 * Get theme block directories, in registration order.
+	 *
+	 * @return array
+	 */
+	public function get_themes() {
+		$themes = array();
+		$roots  = array(
+			array( get_stylesheet(), get_stylesheet_directory(), get_stylesheet_directory_uri(), false ),
+		);
+
+		if ( get_template() !== get_stylesheet() ) {
+			$roots[] = array( get_template(), get_template_directory(), get_template_directory_uri(), true );
+		}
+
+		foreach ( $roots as list( $stylesheet, $path, $uri, $parent ) ) {
+			$directory             = $path . '/blocks';
+			$themes[ $stylesheet ] = array(
+				'theme'      => $stylesheet,
+				'label'      => wp_get_theme( $stylesheet )->get( 'Name' ),
+				'directory'  => $directory,
+				'url'        => $uri . '/blocks',
+				'capability' => 'edit_themes',
+				'parent'     => $parent,
+				'writable'   => ! is_link( $directory ) && is_writable( is_dir( $directory ) ? $directory : $path ),
+			);
+		}
+
+		return $themes;
+	}
+
+	/**
+	 * Clear discovered definitions and the prepared runtime list.
+	 */
+	public function invalidate_discovery() {
+		$this->bundles = null;
+		lazyblocks()->blocks()->clear_blocks_result_cache();
 	}
 
 	/**
@@ -239,7 +278,7 @@ class LazyBlocks_File_Blocks {
 	 * @param string            $folder Block folder.
 	 * @return array|WP_Error
 	 */
-	private function decode_manifest( $content, $folder ) {
+	public function decode_manifest( $content, $folder ) {
 		$data = is_string( $content ) ? json_decode( $content, true ) : null;
 
 		$valid = $this->validate_manifest( $data );
@@ -480,17 +519,55 @@ class LazyBlocks_File_Blocks {
 	 * @param array $files File snapshot.
 	 * @return array
 	 */
-	private function get_editor_data( $definition, $files ) {
+	public function get_editor_data( $definition, $files ) {
 		$data         = $this->get_builder_data( $definition );
 		$source_files = $this->get_source_files( $data['code_output_method'] );
 		foreach ( $source_files as $key => $file ) {
-			$data[ $key ] = is_string( $files[ $file ] ) ? $files[ $file ] : '';
+			$data[ $key ] = $files[ $file ] ?? '';
+			if ( ! is_string( $data[ $key ] ) ) {
+				$data[ $key ] = '';
+			}
 		}
-		if ( ! is_string( $files[ $source_files['code_editor_html'] ] ) ) {
+		if ( ! is_string( $files[ $source_files['code_editor_html'] ] ?? null ) ) {
 			$data['code_single_output'] = true;
 		}
 
 		return $data;
+	}
+
+	/**
+	 * Build a new theme package from the standard builder fields.
+	 *
+	 * @param array $data Submitted builder data.
+	 * @return array
+	 */
+	public function build_package( $data ) {
+		$data = $this->filter_before_write( array(), $data );
+		$name = $data['slug'] ?? '';
+		if ( ! $name ) {
+			$name = sanitize_title( $data['title'] ?? '' );
+		}
+		$slug       = str_contains( $name, '/' ) ? $name : 'lazyblock/' . $name;
+		$definition = $this->merge_builder_data(
+			array(
+				'version' => self::VERSION,
+				'slug'    => $slug,
+			),
+			$data
+		);
+		$method     = $definition['code']['output_method'] ?? 'html';
+		$folder     = 'blocks/' . str_replace( '/', '-', $slug ) . '/';
+		$files      = array( $folder . self::MANIFEST => $this->encode_manifest( $definition ) );
+		foreach ( $this->get_source_files( $method ) as $key => $file ) {
+			if ( ! str_starts_with( $key, 'code_' ) && ! lazyblocks()->is_pro() ) {
+				continue;
+			}
+			if ( 'code_frontend_html' === $key || ! empty( $data[ $key ] ) || ( 'code_editor_html' === $key && false === ( $data['code_single_output'] ?? true ) ) ) {
+				$files[ $folder . $file ] = $data[ $key ] ?? '';
+			}
+		}
+
+		return $files;
 	}
 
 	/**
@@ -821,7 +898,7 @@ class LazyBlocks_File_Blocks {
 	 * @param string $name Display name of the template.
 	 * @return true|WP_Error
 	 */
-	private function check_php( $path, $name ) {
+	public function check_php( $path, $name ) {
 		$binary         = PHP_BINDIR . DIRECTORY_SEPARATOR . ( 'Windows' === PHP_OS_FAMILY ? 'php.exe' : 'php' );
 		$short_open_tag = filter_var( ini_get( 'short_open_tag' ), FILTER_VALIDATE_BOOLEAN ) ? '1' : '0';
 
@@ -923,6 +1000,40 @@ class LazyBlocks_File_Blocks {
 		$files[ $folder . '/' . self::MANIFEST ] = $this->encode_manifest( $definition );
 
 		return $files;
+	}
+
+	/**
+	 * Package the effective files for one registered definition.
+	 *
+	 * @param string $slug Full block name.
+	 * @return array|WP_Error
+	 */
+	public function get_bundle_files( $slug ) {
+		$bundle = $this->get_bundles()[ $slug ] ?? null;
+		if ( ! $bundle || ! current_user_can( $bundle['capability'] ) ) {
+			return new WP_Error( 'lazy_blocks_file_access', __( 'You are not allowed to export this block’s source files.', 'lazy-blocks' ) );
+		}
+
+		$snapshot   = $this->snapshot( $bundle );
+		$definition = $this->decode_manifest( $snapshot[ self::MANIFEST ], $bundle['folder'] );
+		if ( is_wp_error( $definition ) || $slug !== $definition['slug'] ) {
+			return $this->changed_on_disk();
+		}
+
+		$folder = 'blocks/' . str_replace( '/', '-', $slug ) . '/';
+		$result = array( $folder . self::MANIFEST => $snapshot[ self::MANIFEST ] );
+		foreach ( $this->get_source_files( $definition['code']['output_method'] ?? 'html' ) as $key => $file ) {
+			if ( false === $snapshot[ $file ] ) {
+				return new WP_Error( 'lazy_blocks_file_unreadable', __( 'A block source file could not be read.', 'lazy-blocks' ) );
+			}
+			if ( is_string( $snapshot[ $file ] ) ) {
+				$result[ $folder . $file ] = $snapshot[ $file ];
+			} elseif ( 'code_frontend_html' === $key ) {
+				$result[ $folder . $file ] = '';
+			}
+		}
+
+		return $result;
 	}
 	/**
 	 * Read a Theme Template source for an authorized export.

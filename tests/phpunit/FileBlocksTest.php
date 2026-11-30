@@ -315,4 +315,154 @@ class FileBlocksTest extends WP_UnitTestCase {
 		}
 	}
 
+	public function test_zip_can_import_to_site_with_its_slugs_and_fields_intact() {
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
+		lazyblocks()->blocks()->sync_role_caps();
+		$files = lazyblocks()->file_blocks()->build_package(
+			array(
+				'slug'               => 'site-import-test',
+				'title'              => 'Imported testimonial',
+				'controls'           => array( 'author' => array( 'name' => 'author', 'type' => 'text' ) ),
+				'supports_anchor'    => true,
+				'code_single_output' => true,
+				'code_frontend_html' => '<p>Imported {{author}}</p>',
+			)
+		);
+		$zip_path = wp_tempnam( 'lazy-blocks-export.zip' );
+		require_once ABSPATH . 'wp-admin/includes/class-pclzip.php';
+		$archive = new PclZip( $zip_path );
+		foreach ( $files as $name => $content ) {
+			$entries[] = array( PCLZIP_ATT_FILE_NAME => $name, PCLZIP_ATT_FILE_CONTENT => $content );
+		}
+		$this->assertNotEmpty( $archive->create( $entries ) );
+
+		try {
+			$service  = new LazyBlocks_Block_Packages();
+			$packages = $service->read_zip( $zip_path );
+			$this->assertIsArray( $packages, is_wp_error( $packages ) ? $packages->get_error_message() : '' );
+			$result = $service->install( $packages, 'site' );
+			$this->assertIsArray( $result, is_wp_error( $result ) ? $result->get_error_message() : '' );
+			$block = lazyblocks()->blocks()->get_block( 'lazyblock/site-import-test' );
+			$this->assertSame( 'publish', get_post_status( $result['lazyblock/site-import-test'] ) );
+			$this->assertSame( 'Imported testimonial', $block['title'] );
+			$this->assertSame( 'text', $block['controls']['author']['type'] );
+			$this->assertTrue( $block['supports']['anchor'] );
+			$this->assertSame( '<p>Imported {{author}}</p>', $block['code']['frontend_html'] );
+			$duplicate = $service->install( $packages, 'site' );
+			$this->assertSame( 'lzb_package_name_exists', $duplicate->get_error_code() );
+		} finally {
+			wp_delete_file( $zip_path );
+		}
+	}
+
+	public function test_moving_a_site_block_preserves_the_existing_post_and_rendering() {
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
+		lazyblocks()->blocks()->sync_role_caps();
+		$slug = 'lazyblock/move-to-theme-test';
+		$post = self::factory()->post->create_and_get(
+			array( 'post_type' => 'lazyblocks', 'post_status' => 'publish', 'post_title' => 'Move to theme test' )
+		);
+		update_post_meta( $post->ID, 'lazyblocks_slug', 'move-to-theme-test' );
+		update_post_meta( $post->ID, 'lazyblocks_code_frontend_html', '<p>Moved {{author}}</p>' );
+		update_post_meta( $post->ID, 'lazyblocks_controls', array( 'author' => array( 'name' => 'author', 'type' => 'text' ) ) );
+		$change_theme_path = fn() => $this->root;
+		add_filter( 'stylesheet_directory', $change_theme_path );
+		$files   = lazyblocks()->file_blocks();
+		$blocks  = lazyblocks()->blocks();
+		$folder  = $this->root . '/blocks/lazyblock-move-to-theme-test';
+		$content = '<!-- wp:lazyblock/move-to-theme-test {"author":"Reader"} /-->';
+
+		try {
+			$blocks->clear_blocks_cache();
+			$blocks->register_block_render();
+			$this->assertStringContainsString( '<p>Moved Reader</p>', do_blocks( $content ) );
+			$service  = new LazyBlocks_Block_Packages();
+			$packages = $service->group_files( $files->get_export_files( $post, $slug ) );
+			$result   = $service->install( $packages, get_stylesheet(), $post->ID );
+			$this->assertIsArray( $result, is_wp_error( $result ) ? $result->get_error_message() : '' );
+			$this->assertSame( 'draft', get_post_status( $post->ID ) );
+			$this->assertSame( $slug, get_post_meta( $post->ID, '_lazyblocks_theme_backup', true ) );
+			$this->assertSame( $folder, $files->get_bundles()[ $slug ]['folder'] );
+			unregister_block_type( $slug );
+			$this->assertTrue( $blocks->get_block( $slug )['file_backed'] );
+			$blocks->register_block_render();
+			$this->assertStringContainsString( '<p>Moved Reader</p>', do_blocks( $content ) );
+			file_put_contents( $folder . '/block.html', '<p>Edited in theme {{author}}</p>' );
+			wp_update_post( array( 'ID' => $post->ID, 'post_status' => 'publish' ) );
+			$this->assertSame( $post->ID, $blocks->get_block( $slug )['id'] );
+			$this->assertStringContainsString( '<p>Moved Reader</p>', do_blocks( $content ) );
+			$this->assertSame( '<p>Edited in theme {{author}}</p>', file_get_contents( $folder . '/block.html' ) );
+		} finally {
+			remove_filter( 'stylesheet_directory', $change_theme_path );
+			foreach ( glob( $folder . '/*' ) as $file ) {
+				wp_delete_file( $file );
+			}
+			if ( is_dir( $folder ) ) {
+				rmdir( $folder );
+				rmdir( dirname( $folder ) );
+			}
+			if ( WP_Block_Type_Registry::get_instance()->is_registered( $slug ) ) {
+				unregister_block_type( $slug );
+			}
+			$files->invalidate_discovery();
+		}
+	}
+
+	public function test_child_theme_bundle_overrides_parent_without_inheriting_its_files() {
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
+		lazyblocks()->blocks()->sync_role_caps();
+		$child = $this->root . '/child-theme';
+		$parent = $this->root . '/parent-theme';
+		wp_mkdir_p( $child );
+		wp_mkdir_p( $parent );
+		$filters = array(
+			'pre_option_stylesheet' => static fn() => 'child-theme',
+			'pre_option_template' => static fn() => 'parent-theme',
+			'stylesheet_directory' => static fn() => $child,
+			'template_directory' => static fn() => $parent,
+		);
+		foreach ( $filters as $hook => $filter ) {
+			add_filter( $hook, $filter );
+		}
+		$slug = 'lazyblock/shared-theme-banner';
+		$files = lazyblocks()->file_blocks();
+		$service = new LazyBlocks_Block_Packages();
+
+		try {
+			$this->assertSame( array( 'child-theme', 'parent-theme' ), array_keys( $files->get_themes() ) );
+			$package = $files->build_package( array( 'slug' => $slug, 'title' => 'Parent banner', 'code_frontend_html' => 'Parent template' ) );
+			$package[ 'blocks/lazyblock-shared-theme-banner/block.css' ] = '.banner { color: orange; }';
+			$result = $service->install( $service->group_files( $package ), 'parent-theme' );
+			$this->assertIsArray( $result, is_wp_error( $result ) ? $result->get_error_message() : '' );
+			$this->assertSame( 'Parent banner', $files->get_bundles()[ $slug ]['definition']['title'] );
+			$this->assertNotNull( $files->get_source_path( $files->get_bundles()[ $slug ], 'style_block' ) );
+
+			$package = $files->build_package( array( 'slug' => $slug, 'title' => 'Child banner', 'code_frontend_html' => 'Child template' ) );
+			$result = $service->install( $service->group_files( $package ), 'child-theme', 0, $slug );
+			$this->assertIsArray( $result, is_wp_error( $result ) ? $result->get_error_message() : '' );
+			$bundle = $files->get_bundles()[ $slug ];
+			$this->assertSame( 'child-theme', $bundle['theme'] );
+			$this->assertSame( 'Child banner', $bundle['definition']['title'] );
+			$this->assertSame( 'Child template', $files->open( $slug )['data']['code_frontend_html'] );
+			$this->assertNull( $files->get_source_path( $bundle, 'style_block' ) );
+			$this->assertSame( 'Parent template', file_get_contents( $parent . '/blocks/lazyblock-shared-theme-banner/block.html' ) );
+		} finally {
+			foreach ( $filters as $hook => $filter ) {
+				remove_filter( $hook, $filter );
+			}
+			foreach ( array( $child, $parent ) as $theme ) {
+				$folder = $theme . '/blocks/lazyblock-shared-theme-banner';
+				foreach ( glob( $folder . '/*' ) as $file ) {
+					wp_delete_file( $file );
+				}
+				if ( is_dir( $folder ) ) {
+					rmdir( $folder );
+					rmdir( dirname( $folder ) );
+				}
+				rmdir( $theme );
+			}
+			$files->invalidate_discovery();
+		}
+	}
+
 }

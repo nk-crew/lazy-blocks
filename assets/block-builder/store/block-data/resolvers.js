@@ -8,6 +8,9 @@ export function* getBlockData() {
 		return actions.setBlockData({
 			...data,
 			controls: { ...data.controls },
+			...(fileEditor.themes?.length
+				? { theme_destination: fileEditor.themes[0].value }
+				: {}),
 		});
 	}
 

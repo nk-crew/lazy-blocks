@@ -190,7 +190,11 @@ function BlockBuilder({ title, onTitleChange, fileBacked = false }) {
 				<CodePreview
 					data={blockData}
 					codeContext={codeContext}
-					fileBacked={fileBacked}
+					fileBacked={
+						fileBacked &&
+						!window.lazyblocksBlockBuilderData.file_editor.themes
+							?.length
+					}
 				/>
 			</PreviewErrorBoundary>
 		</div>

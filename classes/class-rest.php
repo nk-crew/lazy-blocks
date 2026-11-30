@@ -75,6 +75,26 @@ class LazyBlocks_Rest extends WP_REST_Controller {
 
 		register_rest_route(
 			$namespace,
+			'/file-blocks',
+			array(
+				'methods'             => WP_REST_Server::CREATABLE,
+				'callback'            => array( $this, 'create_file_block' ),
+				'permission_callback' => array( $this, 'file_block_permission' ),
+				'args'                => array(
+					'data'  => array(
+						'type'     => 'object',
+						'required' => true,
+					),
+					'theme' => array(
+						'type'     => 'string',
+						'required' => true,
+					),
+				),
+			)
+		);
+
+		register_rest_route(
+			$namespace,
 			'/file-blocks/(?P<slug>[a-z][a-z0-9-]*/[a-z][a-z0-9-]*)',
 			array(
 				array(
@@ -415,6 +435,29 @@ class LazyBlocks_Rest extends WP_REST_Controller {
 	}
 
 	/**
+	 * Save a new theme block.
+	 *
+	 * @param WP_REST_Request $request Request.
+	 * @return array|WP_Error
+	 */
+	public function create_file_block( $request ) {
+		$data = $request['data'];
+		if ( ! is_string( $data['title'] ?? null ) || '' === trim( $data['title'] ) || ( isset( $data['slug'] ) && ! is_string( $data['slug'] ) ) || ! in_array( $data['code_output_method'] ?? 'html', array( 'html', 'php' ), true ) || 'site' === $request['theme'] ) {
+			return new WP_Error( 'lzb_invalid_new_block', __( 'Enter a valid block name and choose a theme.', 'lazy-blocks' ), array( 'status' => 400 ) );
+		}
+
+		$files    = lazyblocks()->file_blocks()->build_package( $data );
+		$service  = new LazyBlocks_Block_Packages();
+		$packages = $service->group_files( $files );
+		if ( is_wp_error( $packages ) ) {
+			return $packages;
+		}
+
+		$result = $service->install( $packages, $request['theme'] );
+		return is_wp_error( $result ) ? $result : lazyblocks()->file_blocks()->open( array_key_first( $packages ) );
+	}
+
+	/**
 	 * Save a file block by its registered name.
 	 *
 	 * @param WP_REST_Request $request Request.
@@ -480,8 +523,7 @@ class LazyBlocks_Rest extends WP_REST_Controller {
 		$file_block = $request->get_param( 'file_block' );
 		$slug       = $block['slug'] ?? '';
 		if ( is_string( $file_block ) && $file_block === $slug && isset( lazyblocks()->file_blocks()->get_bundles()[ $file_block ] ) ) {
-			$block_data['slug']                  = $file_block;
-			$block_data['file_template_preview'] = true;
+			$block_data['slug'] = $file_block;
 		}
 
 		// Prepare standard lazyblock attributes.

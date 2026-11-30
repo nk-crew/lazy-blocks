@@ -20,17 +20,28 @@
 		border: 1px solid #ccd0d4;
 		border-radius: 4px;
 
-		.components-toggle-control__label {
-			padding-top: 3px;
-			margin-left: 0 !important;
-
-			> span {
-				margin-top: -3px;
-			}
+		.components-checkbox-control__label {
+			display: inline-flex;
+			align-items: center;
+			gap: 6px;
 		}
 
-		.components-toggle-control > .components-base-control__field > .components-flex {
-			align-items: start;
+		.components-checkbox-control__input-container {
+			align-self: center;
+		}
+
+		label[for="lzb-import-file"] {
+			display: block;
+			margin-bottom: 6px;
+		}
+
+		input[type="file"] {
+			display: block;
+			margin-bottom: 4px;
+		}
+
+		#lzb-import-file-formats {
+			margin-bottom: 12px;
 		}
 	}
 
@@ -65,35 +76,13 @@
 		font-weight: 600;
 	}
 
-	.components-toggle-control {
-		> .components-base-control__field {
-			display: flex;
-		}
+	.lzb-export-split {
+		display: inline-flex;
+		align-items: stretch;
 
-		.components-form-toggle {
-			padding-top: 3px;
-		}
-
-		.components-form-toggle__on,
-		.components-form-toggle__off {
-			display: none;
-		}
-
-		.components-toggle-control__label {
-			display: inline-flex;
-			align-items: flex-start;
-			margin-left: 5px;
-			word-break: break-word;
-
-			.dashicons,
-			svg {
-				display: flex;
-				align-items: center;
-				justify-content: center;
-				width: 24px;
-				height: 24px;
-				margin-right: 5px;
-			}
+		.components-button {
+			height: 100%;
+			min-width: 36px;
 		}
 	}
 }
