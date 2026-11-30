@@ -15,7 +15,9 @@ function getPreviewDefault(control) {
 		control.multiple === 'true'
 	) {
 		if (Array.isArray(value)) return value;
-		return typeof value === 'string' && value ? value.split(',') : [];
+		return typeof value === 'string' && value && value !== '0'
+			? value.split(',')
+			: [];
 	}
 	if (type === 'checkbox' || type === 'toggle') {
 		return typeof value === 'boolean' ? value : control.checked === 'true';
@@ -82,7 +84,17 @@ function PreviewFrame({ html, styles }) {
 				const body = frame.contentDocument?.body;
 				if (!body) return;
 				const resize = () => {
-					frame.style.height = `${Math.ceil(body.getBoundingClientRect().height)}px`;
+					const height = Math.ceil(
+						body.getBoundingClientRect().height
+					);
+					if (frame.offsetHeight === height) return;
+					frame.style.height = `${height}px`;
+					if (
+						frame.offsetHeight === height &&
+						Math.ceil(body.getBoundingClientRect().height) > height
+					) {
+						frame.style.height = '100vh';
+					}
 				};
 				resize();
 				observer.current = new ResizeObserver(resize);

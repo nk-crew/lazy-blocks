@@ -93,7 +93,7 @@ export default class RenderControls extends Component {
 		);
 
 		// Save post Meta.
-		if (control.save_in_meta === 'true') {
+		if (control.save_in_meta === 'true' && !this.props.isBuilderPreview) {
 			setMeta({ ...meta, [control.save_in_meta_name || name]: val });
 
 			// Save block attribute.

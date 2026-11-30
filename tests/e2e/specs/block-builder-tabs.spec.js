@@ -164,7 +164,7 @@ test.describe('block builder tabs', () => {
 			requestUtils,
 			title: 'Test Preview Values',
 			slug: 'test-preview-values',
-			code: '<h2>{{headline}}</h2>',
+			code: '<h2>{{headline}}</h2><p>{{secondary}}</p>',
 			codeSingleOutput: true,
 			controls: {
 				control_message: {
@@ -184,6 +184,15 @@ test.describe('block builder tabs', () => {
 					placement: 'inspector',
 					child_of: '',
 					default: 'Other message',
+				},
+				control_secondary: {
+					type: 'text',
+					name: 'secondary',
+					label: 'Secondary note',
+					placement: 'inspector',
+					child_of: '',
+					default: 'Second default',
+					save_in_meta: 'true',
 				},
 			},
 		});
@@ -212,6 +221,27 @@ test.describe('block builder tabs', () => {
 		await expect(
 			page.getByRole('button', { name: 'Save', exact: true })
 		).toBeDisabled();
+		const back = inspector.getByRole('button', {
+			name: 'Block',
+			exact: true,
+		});
+		await back.click();
+		await inspector
+			.getByRole('button', { name: 'Edit Secondary note', exact: true })
+			.click();
+		await inspector
+			.getByRole('textbox', { name: /Default Value/i })
+			.fill('Second changed');
+		await back.click();
+		await expect(
+			editor.canvas
+				.frameLocator('iframe[title="Block preview"]')
+				.getByText('Second changed', { exact: true })
+		).toBeVisible();
+		await expect(output).toHaveText('Sample message');
+		await inspector
+			.getByRole('button', { name: 'Test values', exact: true })
+			.click();
 		await inspector
 			.getByRole('button', { name: 'Reset', exact: true })
 			.click();
@@ -253,6 +283,16 @@ test.describe('block builder tabs', () => {
 						{ label: 'Blue', value: 'blue' },
 					],
 				},
+				control_zero: {
+					type: 'select',
+					name: 'zero',
+					label: 'Zero option',
+					placement: 'inspector',
+					child_of: '',
+					multiple: 'true',
+					default: '0',
+					choices: [{ label: 'Zero', value: '0' }],
+				},
 			},
 		});
 		await openBlockBuilder({ page, editor, admin, blockID });
@@ -270,10 +310,12 @@ test.describe('block builder tabs', () => {
 			.click();
 		const flag = inspector.getByRole('checkbox', { name: 'Enable flag' });
 		await expect(flag).toBeChecked();
-		await expect(inspector.locator('select[multiple]')).toHaveValues([
-			'red',
-			'blue',
-		]);
+		await expect(inspector.locator('select[multiple]').nth(0)).toHaveValues(
+			['red', 'blue']
+		);
+		await expect(inspector.locator('select[multiple]').nth(1)).toHaveValues(
+			[]
+		);
 		await flag.uncheck();
 		await expect(
 			output.getByText('Disabled', { exact: true })

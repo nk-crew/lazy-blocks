@@ -70,19 +70,14 @@ export default function BlockBuilder({ clientId }) {
 		setSampleValues((samples) => retainPreviewSamples(controls, samples));
 	}, [controls]);
 
+	const showControlSettings = useCallback(() => {
+		selectBlock(clientId);
+		(openEditorSidebar || openGeneralSidebar)?.('edit-post/block');
+	}, [clientId, selectBlock, openEditorSidebar, openGeneralSidebar]);
+
 	useEffect(() => {
-		if (selectedExists) {
-			selectBlock(clientId);
-			(openEditorSidebar || openGeneralSidebar)?.('edit-post/block');
-		}
-	}, [
-		selected,
-		selectedExists,
-		clientId,
-		selectBlock,
-		openEditorSidebar,
-		openGeneralSidebar,
-	]);
+		if (selectedExists) showControlSettings();
+	}, [selected, selectedExists, showControlSettings]);
 
 	const setWorkspace = useCallback((view) => {
 		setWorkspaceTab(view);
@@ -221,8 +216,10 @@ export default function BlockBuilder({ clientId }) {
 							hasContent ? (
 								<ControlsSettings
 									data={blockData}
-									onSelect={(_, target) => {
+									onSelect={(id, target) => {
 										selectionOrigin.current = target;
+										if (id === selected)
+											showControlSettings();
 									}}
 								/>
 							) : null

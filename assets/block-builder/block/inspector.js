@@ -159,20 +159,6 @@ export default function BuilderInspector({
 				])
 			),
 			setAttributes: testing ? onSampleChange : noop,
-			setMeta: testing
-				? (meta) =>
-						onSampleChange(
-							Object.fromEntries(
-								metaControls.map((control) => [
-									control.name,
-									meta[
-										control.save_in_meta_name ||
-											control.name
-									],
-								])
-							)
-						)
-				: noop,
 			isBuilderPreview: true,
 			isLazyBlockSelected: true,
 		};

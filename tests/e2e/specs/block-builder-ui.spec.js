@@ -402,7 +402,7 @@ test.describe('block builder interface', () => {
 		]);
 	});
 
-	test('renders the block in a frameless preview', async ({
+	test('reopens settings for the same content control after closing the sidebar', async ({
 		page,
 		editor,
 		admin,
@@ -410,9 +410,100 @@ test.describe('block builder interface', () => {
 	}) => {
 		const blockID = await createBlock({
 			requestUtils,
+			title: 'Test Reopen Inspector',
+			slug: 'test-reopen-inspector',
+			code: '<p>Settings preview</p>',
+			codeSingleOutput: true,
+			controls: {
+				control_title: {
+					type: 'text',
+					name: 'title',
+					label: 'Content title',
+					placement: 'content',
+					child_of: '',
+				},
+			},
+		});
+		await openBlockBuilder({ page, editor, admin, blockID });
+		await page
+			.getByRole('tab', { name: 'Content Controls', exact: true })
+			.click();
+		const control = editor.canvas.getByRole('button', {
+			name: 'Content title',
+			exact: true,
+		});
+		const inspector = page.locator('.lzb-block-builder-inspector');
+		const label = inspector.getByRole('textbox', {
+			name: 'Label',
+			exact: true,
+		});
+		await control.click();
+		await expect(label).toHaveValue('Content title');
+		await inspector
+			.getByRole('button', { name: 'Close settings', exact: true })
+			.click();
+		await expect(inspector).toBeHidden();
+
+		await control.click();
+		await expect(label).toHaveValue('Content title');
+	});
+
+	test('keeps the preview viewport stable for a full-height block', async ({
+		page,
+		editor,
+		admin,
+		requestUtils,
+	}) => {
+		const blockID = await createBlock({
+			requestUtils,
+			title: 'Test Full Height Preview',
+			slug: 'test-full-height-preview',
+			code: '<div style="height:100vh"><h2>Full-height content</h2></div><p>Trailing text</p>',
+			codeSingleOutput: true,
+		});
+		await openBlockBuilder({ page, editor, admin, blockID });
+		const frame = editor.canvas.locator('iframe[title="Block preview"]');
+		await expect(
+			editor.canvas
+				.frameLocator('iframe[title="Block preview"]')
+				.getByRole('heading', { name: 'Full-height content' })
+		).toBeVisible();
+		const { heights, viewport } = await frame.evaluate(async (element) => {
+			const view = element.ownerDocument.defaultView;
+			const heights = [];
+			for (let index = 0; index < 8; index++) {
+				await new Promise((resolve) =>
+					view.requestAnimationFrame(resolve)
+				);
+				heights.push(element.offsetHeight);
+			}
+			return { heights, viewport: view.innerHeight };
+		});
+		expect([...new Set(heights)]).toEqual([viewport]);
+	});
+
+	test('renders the block in a frameless preview', async ({
+		page,
+		editor,
+		admin,
+		requestUtils,
+	}) => {
+		await page.route(
+			/\/wp-admin\/css\/common(?:\.min)?\.css(?:\?|$)/,
+			async (route) => {
+				const response = await route.fetch();
+				await route.fulfill({
+					response,
+					body: `${await response.text()}\n.preview-styles-proof { letter-spacing: 2px; }`,
+				});
+			}
+		);
+
+		const blockID = await createBlock({
+			requestUtils,
 			title: 'Test Preview Styles Block',
 			slug: 'test-preview-styles-block',
-			code: '<p>Preview paragraph</p>',
+			code: '<p class="preview-styles-proof">Preview paragraph</p>',
 		});
 
 		await openBlockBuilder({ page, editor, admin, blockID });
@@ -421,6 +512,7 @@ test.describe('block builder interface', () => {
 			.frameLocator('iframe[title="Block preview"]')
 			.getByText('Preview paragraph');
 		await expect(paragraph).toBeVisible();
+		await expect(paragraph).toHaveCSS('letter-spacing', '2px');
 
 		const frame = editor.canvas.locator('iframe[title="Block preview"]');
 		await expect(frame).toHaveCSS('border-top-width', '0px');
