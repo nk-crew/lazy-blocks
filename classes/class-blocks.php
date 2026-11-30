@@ -1289,11 +1289,15 @@ class LazyBlocks_Blocks {
 		// prepare default control data.
 		$controls = $this->prepare_block_controls( $get_meta_value( 'lazyblocks_controls' ), $all_controls );
 
-		$align          = (array) $get_meta_value( 'lazyblocks_supports_align' );
-		$align_none_key = array_search( 'none', $align, true );
+		$align = $get_meta_value( 'lazyblocks_supports_align' );
 
-		if ( false !== $align_none_key ) {
-			unset( $align[ $align_none_key ] );
+		if ( ! is_bool( $align ) ) {
+			$align          = (array) $align;
+			$align_none_key = array_search( 'none', $align, true );
+
+			if ( false !== $align_none_key ) {
+				unset( $align[ $align_none_key ] );
+			}
 		}
 
 		$styles = (array) $get_meta_value( 'lazyblocks_styles' );

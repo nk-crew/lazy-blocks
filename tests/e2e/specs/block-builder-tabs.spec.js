@@ -522,6 +522,11 @@ test.describe('block builder tabs', () => {
 		admin,
 		requestUtils,
 	}) => {
+		test.skip(
+			Boolean(process.env.CORE),
+			'Free stylesheet actions without Pro'
+		);
+
 		const blockID = await createBlock({
 			requestUtils,
 			title: 'Test Saved Editor CSS',
