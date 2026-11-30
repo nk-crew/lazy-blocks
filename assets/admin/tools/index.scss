@@ -81,7 +81,7 @@
 		display: inline-flex;
 		align-items: stretch;
 
-		> .button {
+		> .components-button {
 			border-start-end-radius: 0;
 			border-end-end-radius: 0;
 		}
@@ -90,26 +90,15 @@
 			display: flex;
 		}
 
-		.components-button.button {
-			display: grid;
-			height: auto;
-			min-height: 0;
-			min-width: 32px;
-			place-items: center;
-			padding-block: 0;
-			padding-inline: 6px;
-			border-inline-start-color: transparent;
+		.components-dropdown-menu__toggle {
+			height: 100%;
+			border-inline-start: 1px solid rgb(255 255 255 / 30%);
 			border-start-start-radius: 0;
 			border-end-start-radius: 0;
-			line-height: 1;
+		}
 
-			.dashicons {
-				display: block;
-				width: 16px;
-				height: 16px;
-				font-size: 16px;
-				line-height: 1;
-			}
+		.components-button:focus-visible {
+			z-index: 1;
 		}
 	}
 

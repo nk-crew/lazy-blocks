@@ -14,6 +14,8 @@ export default function ImportForm({ themes, initialDestination, nonce }) {
 
 	function acceptFile(files) {
 		if (files.length !== 1 || !/\.(zip|json)$/i.test(files[0].name)) {
+			input.current.value = '';
+			setFile(null);
 			setError(__('Choose one ZIP or JSON file.', 'lazy-blocks'));
 			return false;
 		}
@@ -83,13 +85,10 @@ export default function ImportForm({ themes, initialDestination, nonce }) {
 					accept=".zip,.json"
 					hidden
 					onChange={(event) => {
-						if (
-							event.target.files.length &&
-							!acceptFile(event.target.files)
-						) {
-							event.target.value = '';
-							setFile(null);
-						} else if (!event.target.files.length) {
+						if (event.target.files.length) {
+							acceptFile(event.target.files);
+						} else {
+							setError('');
 							setFile(null);
 						}
 					}}

@@ -1,4 +1,7 @@
+import { chmod, mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { basename, join, resolve } from 'node:path';
 import { expect, test } from '@wordpress/e2e-test-utils-playwright';
+import { createBlock } from '../utils/create-block';
 import { removeAllBlocks } from '../utils/remove-all-blocks';
 
 test('chooses an import file with the keyboard and reports an unsupported file', async ({
@@ -34,6 +37,24 @@ test('chooses an import file with the keyboard and reports an unsupported file',
 			.filter({ hasText: 'Choose one ZIP or JSON file.' })
 	).toBeVisible();
 	await expect(submit).toBeDisabled();
+
+	await page.locator('#lzb-import-file').setInputFiles({
+		name: 'selected.json',
+		mimeType: 'application/json',
+		buffer: Buffer.from('[]'),
+	});
+	await expect(submit).toBeEnabled();
+	const invalidDrop = await page.evaluateHandle(() => {
+		const transfer = new DataTransfer();
+		transfer.items.add(new File(['Unsupported'], 'replacement.txt'));
+		return transfer;
+	});
+	await page.locator('.lzb-import-dropzone').dispatchEvent('drop', {
+		dataTransfer: invalidDrop,
+	});
+	await expect(submit).toBeDisabled();
+	await expect(page.locator('#lzb-import-file')).toHaveValue('');
+	await expect(page.locator('.lzb-import-file-name')).toBeEmpty();
 });
 
 test('drops a JSON file and imports it into Site', async ({
@@ -92,6 +113,69 @@ test('drops a JSON file and imports it into Site', async ({
 		});
 		expect(imported.map((block) => block.title.rendered)).toContain(title);
 	} finally {
+		await removeAllBlocks({ requestUtils });
+	}
+});
+
+test('keeps the export menu accessible with Site and theme blocks selected', async ({
+	admin,
+	page,
+	requestUtils,
+}) => {
+	const blocks = resolve('tests/themes/empty-theme/blocks');
+	await mkdir(blocks, { recursive: true });
+	const directory = await mkdtemp(join(blocks, 'export-formats-'));
+	try {
+		await createBlock({
+			requestUtils,
+			title: 'Site export sample',
+			slug: 'site-export-sample',
+			code: '<p>Site export sample</p>',
+		});
+		await chmod(directory, 0o755);
+		await writeFile(
+			join(directory, 'lazy-block.json'),
+			JSON.stringify({
+				version: 1,
+				title: 'Theme export sample',
+				slug: `lazyblock/${basename(directory).toLowerCase()}`,
+			})
+		);
+		await writeFile(
+			join(directory, 'block.html'),
+			'<p>Theme export sample</p>'
+		);
+		await admin.visitAdminPage(
+			'edit.php',
+			'post_type=lazyblocks&page=lazyblocks_tools'
+		);
+		const toggle = page.getByRole('button', {
+			name: 'More export formats',
+		});
+		const format = page.getByRole('menuitem', { name: 'Generate PHP' });
+		await expect(
+			page.getByRole('link', { name: 'Export Block', exact: true })
+		).toHaveAttribute('href', /lazyblocks_export_format=zip/);
+		await expect(toggle).toBeEnabled();
+		await toggle.focus();
+		await page.keyboard.press('Enter');
+		await expect(format).toBeDisabled();
+		await expect(
+			page.getByRole('menuitem', { name: 'Export JSON' })
+		).toBeDisabled();
+		await page.keyboard.press('Escape');
+		await expect(toggle).toBeFocused();
+		await page
+			.getByRole('checkbox', { name: 'Theme export sample', exact: true })
+			.uncheck();
+		await toggle.click();
+		await expect(format).toBeEnabled();
+		await format.click();
+		await expect(page.locator('.lzb-export-code textarea')).toHaveValue(
+			/Site export sample/
+		);
+	} finally {
+		await rm(directory, { recursive: true, force: true });
 		await removeAllBlocks({ requestUtils });
 	}
 });

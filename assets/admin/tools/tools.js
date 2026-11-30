@@ -4,8 +4,11 @@
  */
 
 import {
+	Button,
 	CheckboxControl,
 	DropdownMenu,
+	Path,
+	SVG,
 	TextareaControl,
 } from '@wordpress/components';
 import { useRef, useState } from '@wordpress/element';
@@ -18,6 +21,17 @@ import Copied from '../../components/copied';
 import ImportForm from './import-form';
 
 const { navigator, lazyblocksToolsData: data } = window;
+const chevronDown = (
+	<SVG
+		viewBox="0 0 24 24"
+		style={{ fill: 'none' }}
+		stroke="currentColor"
+		strokeWidth="1.5"
+		aria-hidden="true"
+	>
+		<Path d="M7 11L12 15L17 11" />
+	</SVG>
+);
 
 /**
  * Component
@@ -240,9 +254,10 @@ export default function Templates() {
 						{type === 'blocks' ? (
 							<>
 								<div className="lzb-export-split">
-									<a
-										className="button button-primary"
-										aria-disabled={nothingSelected}
+									<Button
+										variant="primary"
+										__next40pxDefaultSize
+										disabled={nothingSelected}
 										href={
 											nothingSelected
 												? undefined
@@ -250,23 +265,17 @@ export default function Templates() {
 										}
 									>
 										{__('Export Block', 'lazy-blocks')}
-									</a>
+									</Button>
 									<DropdownMenu
-										icon={
-											<span
-												className="dashicons dashicons-arrow-down-alt2"
-												aria-hidden="true"
-											/>
-										}
+										icon={chevronDown}
 										label={__(
 											'More export formats',
 											'lazy-blocks'
 										)}
 										toggleProps={{
-											className: 'button button-primary',
-											disabled:
-												nothingSelected ||
-												includesFiles,
+											variant: 'primary',
+											__next40pxDefaultSize: true,
+											disabled: nothingSelected,
 										}}
 										controls={[
 											{
@@ -274,6 +283,7 @@ export default function Templates() {
 													'Export JSON',
 													'lazy-blocks'
 												),
+												isDisabled: includesFiles,
 												onClick: () =>
 													window.location.assign(
 														getDownloadUrl(type)
@@ -284,6 +294,7 @@ export default function Templates() {
 													'Generate PHP',
 													'lazy-blocks'
 												),
+												isDisabled: includesFiles,
 												onClick: () =>
 													setShowBlocksPHP(true),
 											},
