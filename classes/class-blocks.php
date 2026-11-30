@@ -820,6 +820,10 @@ class LazyBlocks_Blocks {
 			$result = $default;
 		}
 
+		if ( in_array( $name, self::UNFILTERED_BLOCK_META_KEYS, true ) || in_array( $name, array( 'lazyblocks_style_block', 'lazyblocks_style_editor' ), true ) ) {
+			return $result;
+		}
+
 		if ( 'true' === $result ) {
 			$result = true;
 		} elseif ( 'false' === $result ) {
@@ -1857,7 +1861,7 @@ class LazyBlocks_Blocks {
 
 		$blocks = apply_filters( 'lzb/register_blocks', $blocks );
 		foreach ( $blocks as &$block ) {
-			if ( ! empty( $block['file_backed'] ) ) {
+			if ( ! empty( $block['file_backed'] ) || 'php' === ( $block['code']['output_method'] ?? '' ) ) {
 				unset( $block['code']['frontend_html'], $block['code']['editor_html'] );
 			}
 		}

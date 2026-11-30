@@ -824,7 +824,17 @@ class LazyBlocks_Tools {
 			}
 			foreach ( array_unique( $file_names ) as $slug ) {
 				if ( empty( $registry->get_block( $slug )['file_backed'] ) ) {
-					continue;
+					wp_die(
+						esc_html(
+							sprintf(
+								/* translators: %s: full block name. */
+								__( 'The selected file block %s is no longer available for export.', 'lazy-blocks' ),
+								$slug
+							)
+						),
+						'',
+						array( 'response' => 404 )
+					);
 				}
 				$block = $this->get_file_export_block( $slug );
 				if ( is_wp_error( $block ) ) {

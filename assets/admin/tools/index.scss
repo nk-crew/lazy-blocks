@@ -136,10 +136,13 @@
 
 	.lzb-import-actions {
 		display: flex;
-		flex-wrap: wrap;
 		align-items: center;
 		gap: 8px;
 		margin-block-start: 12px;
+
+		> .components-button {
+			flex: none;
+		}
 
 		.components-dropdown {
 			min-inline-size: 0;
@@ -150,10 +153,23 @@
 			max-inline-size: 100%;
 			height: auto;
 			min-height: 40px;
-			white-space: normal;
 			text-align: start;
 		}
+
+		.lzb-import-destination-label {
+			overflow: hidden;
+			text-overflow: ellipsis;
+			white-space: nowrap;
+		}
 	}
+}
+
+.lzb-import-destination-menu .components-dropdown-menu__menu-item {
+	height: auto;
+	min-height: 40px;
+	max-inline-size: min(340px, calc(100vw - 24px));
+	white-space: normal;
+	overflow-wrap: anywhere;
 }
 
 .lzb-import-destination-menu .lzb-import-option {

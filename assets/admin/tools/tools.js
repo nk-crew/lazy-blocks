@@ -210,7 +210,9 @@ export default function Templates() {
 					))}
 				</fieldset>
 
-				{showStates[`show${typeLabel}PHP`] ? (
+				{showStates[`show${typeLabel}PHP`] &&
+				!exportError &&
+				!nothingSelected ? (
 					<>
 						<div className="lzb-export-textarea">
 							<TextareaControl

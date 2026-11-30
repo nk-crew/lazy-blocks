@@ -34,15 +34,19 @@ test('chooses an import file with the keyboard and reports an unsupported file',
 			name: /Site.*Available with any theme/,
 		})
 	).toBeChecked();
-	await expect(
-		page.getByRole('menuitemradio', { name: /Theme:.*blocks folder/ })
-	).toBeVisible();
-	await page
-		.getByRole('menuitemradio', { name: /Theme:.*blocks folder/ })
-		.click();
+	const theme = page.getByRole('menuitemradio', {
+		name: /Theme: Empty theme for tests.*blocks folder/,
+	});
+	await expect(theme).toBeVisible();
+	await theme.click();
 	await expect(
 		page.locator('input[name="lzb_import_destination"]')
-	).toHaveValue(/^theme:/);
+	).toHaveValue('theme:empty-theme');
+	await expect(
+		page.getByRole('button', {
+			name: /Import destination, Theme: Empty theme for tests/,
+		})
+	).toContainText('Empty theme for tests');
 	await expect(submit).toBeDisabled();
 
 	const select = page.getByRole('button', {

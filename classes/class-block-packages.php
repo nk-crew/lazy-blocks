@@ -151,8 +151,9 @@ class LazyBlocks_Block_Packages {
 				return new WP_Error( 'lzb_duplicate_package', __( 'Two blocks in the export would use the same folder.', 'lazy-blocks' ) );
 			}
 			$files[ $folder . 'block.' . $method ] = $item['code']['frontend_html'] ?? '';
-			if ( ! $single ) {
-				$files[ $folder . 'editor.' . $method ] = $item['code']['editor_html'] ?? '';
+			$editor_source                         = $item['code']['editor_html'] ?? '';
+			if ( ! $single || '' !== $editor_source ) {
+				$files[ $folder . 'editor.' . $method ] = $editor_source;
 			}
 			foreach ( array(
 				'block.css'  => $item['style']['block'] ?? '',

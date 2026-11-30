@@ -53,10 +53,11 @@ class FileBlocksTest extends WP_UnitTestCase {
 	public function test_json_export_keeps_file_templates_styles_and_scripts_inline() {
 		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
 		$definition = json_decode( file_get_contents( $this->folder . '/lazy-block.json' ), true );
-		$definition['code'] = array( 'output_method' => 'php' );
+		$definition['code'] = array( 'output_method' => 'php', 'single_output' => true );
 		file_put_contents( $this->folder . '/lazy-block.json', wp_json_encode( $definition ) );
 		$source = '<?php echo "<p>Keep  literal spacing</p>";';
 		file_put_contents( $this->folder . '/block.php', $source );
+		file_put_contents( $this->folder . '/editor.php', 'false' );
 		file_put_contents( $this->folder . '/block.css', 'p { color: black; }' );
 		file_put_contents( $this->folder . '/view.js', 'console.log("Demo");' );
 		add_filter( 'lzb/export_json/die', '__return_false' );
@@ -71,8 +72,19 @@ class FileBlocksTest extends WP_UnitTestCase {
 		$block = json_decode( $export, true )[0];
 		$this->assertSame( $this->name, $block['slug'] );
 		$this->assertSame( $source, $block['code']['frontend_html'] );
+		$this->assertSame( 'false', $block['code']['editor_html'] );
 		$this->assertSame( 'p { color: black; }', $block['style']['block'] );
 		$this->assertSame( 'console.log("Demo");', $block['script']['view'] );
+		$packages = ( new LazyBlocks_Block_Packages() )->from_legacy_json( array( $block ) );
+		$this->assertSame( 'false', $packages[ $this->name ]['files']['editor.php'] );
+		lazyblocks()->blocks()->sync_role_caps();
+		$copy = $block;
+		$copy['slug'] = 'lazyblock/json-source-copy';
+		unset( $copy['style'], $copy['script'] );
+		$service = new LazyBlocks_Block_Packages();
+		$installed = $service->install( $service->from_legacy_json( array( $copy ) ), 'site' );
+		$this->assertIsArray( $installed );
+		$this->assertSame( 'false', lazyblocks()->blocks()->get_meta_boxes( $installed[ $copy['slug'] ] )['lazyblocks_code_editor_html'] );
 		$php = lazyblocks()->tools()->get_block_php_string_code( $block );
 		$this->assertStringContainsString( $source, $php );
 		$this->assertStringNotContainsString( 'file_backed', $php );
@@ -85,9 +97,21 @@ class FileBlocksTest extends WP_UnitTestCase {
 				'<p>Keep  literal spacing</p>',
 				$blocks->render_callback( array(), null, null, 'frontend', $registered )
 			);
+			wp_set_current_user( self::factory()->user->create( array( 'role' => 'contributor' ) ) );
+			$blocks->register_block();
+			$script = wp_scripts()->get_data( 'lazyblocks-editor', 'data' );
+			$this->assertStringContainsString( 'file-backed-testimonial', $script );
+			$this->assertStringNotContainsString( 'Keep  literal spacing', $script );
 		} finally {
 			lazyblocks()->blocks()->remove_block( $this->name );
 		}
+	}
+
+	public function test_json_export_reports_a_file_block_that_disappeared() {
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
+		$this->expectException( WPDieException::class );
+		$this->expectExceptionMessage( 'lazyblock/missing-file-block is no longer available' );
+		lazyblocks()->tools()->export_json( array(), 'blocks', array( 'lazyblock/missing-file-block' ) );
 	}
 
 	public function test_file_editor_saves_sources_and_rejects_an_outdated_revision() {

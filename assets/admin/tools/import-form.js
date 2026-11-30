@@ -135,7 +135,6 @@ export default function ImportForm({ themes, initialDestination, nonce }) {
 				{themes.length ? (
 					<DropdownMenu
 						icon={chevronDown}
-						text={selected.label}
 						label={sprintf(
 							/* translators: %s: current import destination. */
 							__('Import destination, %s', 'lazy-blocks'),
@@ -145,6 +144,11 @@ export default function ImportForm({ themes, initialDestination, nonce }) {
 							variant: 'secondary',
 							__next40pxDefaultSize: true,
 							iconPosition: 'right',
+							children: (
+								<span className="lzb-import-destination-label">
+									{selected.label}
+								</span>
+							),
 						}}
 						popoverProps={{
 							className: 'lzb-import-destination-menu',
