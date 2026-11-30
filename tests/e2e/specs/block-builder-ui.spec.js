@@ -482,6 +482,31 @@ test.describe('block builder interface', () => {
 		expect([...new Set(heights)]).toEqual([viewport]);
 	});
 
+	test('continues auto-sizing when a viewport-height block converges', async ({
+		page,
+		editor,
+		admin,
+		requestUtils,
+	}) => {
+		const blockID = await createBlock({
+			requestUtils,
+			title: 'Test Converging Preview',
+			slug: 'test-converging-preview',
+			code: '<div style="height:50vh;display:flow-root"><h2>Half-height content</h2></div><div style="height:500px">Trailing content</div>',
+			codeSingleOutput: true,
+		});
+		await openBlockBuilder({ page, editor, admin, blockID });
+		const frame = editor.canvas.locator('iframe[title="Block preview"]');
+		await expect(
+			editor.canvas
+				.frameLocator('iframe[title="Block preview"]')
+				.getByRole('heading', { name: 'Half-height content' })
+		).toBeVisible();
+		await expect
+			.poll(() => frame.evaluate((element) => element.clientHeight))
+			.toBe(1000);
+	});
+
 	test('renders the block in a frameless preview', async ({
 		page,
 		editor,

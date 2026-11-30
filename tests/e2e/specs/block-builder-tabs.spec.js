@@ -310,12 +310,12 @@ test.describe('block builder tabs', () => {
 			.click();
 		const flag = inspector.getByRole('checkbox', { name: 'Enable flag' });
 		await expect(flag).toBeChecked();
-		await expect(inspector.locator('select[multiple]').nth(0)).toHaveValues(
-			['red', 'blue']
-		);
-		await expect(inspector.locator('select[multiple]').nth(1)).toHaveValues(
-			[]
-		);
+		await expect(
+			inspector.getByRole('listbox', { name: 'Palette', exact: true })
+		).toHaveValues(['red', 'blue']);
+		await expect(
+			inspector.getByRole('listbox', { name: 'Zero option', exact: true })
+		).toHaveValues([]);
 		await flag.uncheck();
 		await expect(
 			output.getByText('Disabled', { exact: true })

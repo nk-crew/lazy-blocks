@@ -84,14 +84,16 @@ function PreviewFrame({ html, styles }) {
 				const body = frame.contentDocument?.body;
 				if (!body) return;
 				const resize = () => {
-					const height = Math.ceil(
-						body.getBoundingClientRect().height
-					);
-					if (frame.offsetHeight === height) return;
-					frame.style.height = `${height}px`;
+					const viewportHeight = frame.clientHeight;
+					const contentHeight = body.getBoundingClientRect().height;
+					const fittedHeight = Math.ceil(contentHeight);
+					if (viewportHeight === fittedHeight) return;
+					frame.style.height = `${fittedHeight}px`;
+					const viewportGrowth = frame.clientHeight - viewportHeight;
 					if (
-						frame.offsetHeight === height &&
-						Math.ceil(body.getBoundingClientRect().height) > height
+						viewportGrowth > 0 &&
+						body.getBoundingClientRect().height - contentHeight >=
+							viewportGrowth
 					) {
 						frame.style.height = '100vh';
 					}
