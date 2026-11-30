@@ -576,9 +576,11 @@ test.describe('block builder interface', () => {
 		const tiles = inspector.locator('.block-editor-block-styles__item');
 		const solid = tiles.filter({ hasText: /^solid$/ });
 		await solid.hover();
-		const emptyPreview = page.locator(
-			'.block-editor-block-switcher__popover-preview'
-		);
+		const emptyPreview = inspector
+			.locator('.lzb-style-native')
+			.locator(
+				'.block-editor-block-switcher__popover-preview, .block-editor-block-styles__preview-panel'
+			);
 		await expect(emptyPreview).toBeAttached();
 		await expect(emptyPreview).not.toBeVisible();
 		await solid.click();
@@ -596,6 +598,8 @@ test.describe('block builder interface', () => {
 				)
 			)
 		).toHaveCount(1);
+		const defaultTile = tiles.filter({ hasText: /^Default$/ });
+		await defaultTile.click();
 		const styleOptions = inspector.getByRole('button', {
 			name: 'Style variation options',
 		});
@@ -604,6 +608,16 @@ test.describe('block builder interface', () => {
 		await rows.nth(1).getByPlaceholder('Name').fill('default');
 		await rows.nth(1).getByPlaceholder('Label').fill('Theme default');
 		await page.keyboard.press('Escape');
+		await expect(
+			defaultTile.and(
+				inspector.locator(
+					'[aria-checked="true"], [aria-current="true"]'
+				)
+			)
+		).toHaveCount(1);
+		await expect(styledBlock).not.toHaveClass(
+			/(?:^| )is-style-default(?: |$)/
+		);
 		await tiles.filter({ hasText: /^Theme default$/ }).click();
 		await expect(styledBlock).toHaveClass(/(?:^| )is-style-default(?: |$)/);
 		await tiles.filter({ hasText: /^Default$/ }).click();

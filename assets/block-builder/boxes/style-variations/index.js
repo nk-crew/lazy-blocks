@@ -1,6 +1,7 @@
 import { BlockStyles } from '@wordpress/block-editor';
 import { Popover } from '@wordpress/components';
-import { useSelect } from '@wordpress/data';
+import { useDispatch, useSelect } from '@wordpress/data';
+import { useLayoutEffect } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
 import Choices from '../../../components/choices';
 import { moreVertical } from '../../block/icons';
@@ -9,9 +10,23 @@ import InspectorPopover, {
 } from '../../block/inspector-popover';
 import { NativeInspectorEditor } from '../supports/native-preview';
 
-function StyleTiles({ block, onSelectStyle, styles }) {
+function StyleTiles({ block, activeStyle, unstyled, onSelectStyle, styles }) {
 	const { clientId } = block;
 	const { getBlockAttributes } = useSelect('core/block-editor');
+	const { updateBlockAttributes } = useDispatch('core/block-editor');
+
+	useLayoutEffect(() => {
+		const attributes = getBlockAttributes(clientId);
+		const className = `is-style-${activeStyle || unstyled}`;
+		if (attributes && attributes.className !== className)
+			updateBlockAttributes(clientId, { className });
+	}, [
+		activeStyle,
+		clientId,
+		getBlockAttributes,
+		unstyled,
+		updateBlockAttributes,
+	]);
 
 	return (
 		<BlockStyles
@@ -65,6 +80,8 @@ export default function StyleVariationsSettings({
 						<>
 							<StyleTiles
 								block={block}
+								activeStyle={activeStyle}
+								unstyled={unstyled}
 								styles={registered}
 								onSelectStyle={onSelectStyle}
 							/>
