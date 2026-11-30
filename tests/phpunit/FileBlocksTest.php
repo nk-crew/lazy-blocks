@@ -41,7 +41,7 @@ class FileBlocksTest extends WP_UnitTestCase {
 		$script = wp_scripts()->get_data( 'lazyblocks-editor', 'data' );
 
 		$this->assertStringContainsString( 'file-backed-testimonial', $script );
-		$this->assertStringNotContainsString( '<p>From disk: {{author}}', $script );
+		$this->assertStringNotContainsString( 'From disk: {{author}}', $script );
 
 		$this->assertStringContainsString(
 			'<p>From disk: Alex</p>',
@@ -256,6 +256,18 @@ class FileBlocksTest extends WP_UnitTestCase {
 		$saved = $files->save( $this->name, array( 'code_single_output' => false ), $opened['revision'] );
 		$this->assertFalse( $saved['data']['code_single_output'] );
 		$this->assertSame( '', file_get_contents( $this->folder . '/editor.html' ) );
+
+		$updated = $files->save(
+			$this->name,
+			array(
+				'code_output_method' => 'php',
+				'code_frontend_html' => '<p>PHP output</p>',
+				'code_editor_html' => '',
+			),
+			$saved['revision']
+		);
+		$this->assertFalse( $updated['data']['code_single_output'] );
+		$this->assertSame( '', file_get_contents( $this->folder . '/editor.php' ) );
 	}
 
 	public function test_file_change_during_write_filters_is_preserved() {

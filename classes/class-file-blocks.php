@@ -620,7 +620,8 @@ class LazyBlocks_File_Blocks {
 				return $this->changed_on_disk();
 			}
 
-			$data       = $this->filter_before_write( $original_definition, $files, $data );
+			$stored     = $this->get_editor_data( $original_definition, $files );
+			$data       = $this->filter_before_write( $stored, $data );
 			$definition = $this->merge_builder_data( $original_definition, $data );
 			$valid      = $this->validate_manifest( $definition );
 			if ( is_wp_error( $valid ) ) {
@@ -628,10 +629,11 @@ class LazyBlocks_File_Blocks {
 				return $valid;
 			}
 
-			$method  = $definition['code']['output_method'] ?? 'html';
-			$changes = array();
+			$method        = $definition['code']['output_method'] ?? 'html';
+			$single_output = $data['code_single_output'] ?? $stored['code_single_output'];
+			$changes       = array();
 			foreach ( $this->get_source_files( $method ) as $key => $file ) {
-				$empty_editor = 'code_editor_html' === $key && false === ( $data['code_single_output'] ?? null ) && null === $files[ $file ];
+				$empty_editor = 'code_editor_html' === $key && false === $single_output && null === $files[ $file ];
 				if ( $empty_editor && ! isset( $data[ $key ] ) ) {
 					$data[ $key ] = '';
 				}
@@ -675,14 +677,13 @@ class LazyBlocks_File_Blocks {
 	/**
 	 * Run the same extension write policy as other block edits.
 	 *
-	 * @param array $definition Stored definition.
-	 * @param array $files File snapshot.
+	 * @param array $stored_data Stored builder fields.
 	 * @param array $changes Submitted builder fields.
 	 * @return array
 	 */
-	private function filter_before_write( $definition, $files, $changes ) {
+	private function filter_before_write( $stored_data, $changes ) {
 		$stored = array();
-		foreach ( $this->get_editor_data( $definition, $files ) as $key => $value ) {
+		foreach ( $stored_data as $key => $value ) {
 			$stored[ 'lazyblocks_' . $key ] = $value;
 		}
 
