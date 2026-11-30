@@ -39,16 +39,17 @@ class LazyBlocks_Blocks_List_Table extends WP_List_Table {
 	 * @return array
 	 */
 	private function rows() {
-		$posts   = get_posts(
+		$posts         = get_posts(
 			array(
 				'post_type'      => 'lazyblocks',
 				'post_status'    => array( 'publish', 'draft', 'pending', 'private', 'future', 'trash' ),
 				'posts_per_page' => -1,
 			)
 		);
-		$rows    = array();
-		$backups = array();
-		$blocks  = lazyblocks()->blocks();
+		$rows          = array();
+		$backups       = array();
+		$blocks        = lazyblocks()->blocks();
+		$active_blocks = array_column( $blocks->get_blocks(), null, 'slug' );
 		foreach ( $posts as $post ) {
 			if ( ! current_user_can( 'edit_post', $post->ID ) ) {
 				continue;
@@ -57,44 +58,48 @@ class LazyBlocks_Blocks_List_Table extends WP_List_Table {
 			$block   = $blocks->marshal_block_data_with_controls( $post->ID, $post->post_title );
 			$backup  = get_post_meta( $post->ID, '_lazyblocks_theme_backup', true );
 			$slug    = $block['slug'];
-			$restore = 'draft' === $post->post_status && $backup ? $post->ID : 0;
+			$restore = 'draft' === $post->post_status && $slug === $backup ? $post->ID : 0;
 			if ( $restore ) {
 				$backups[ $slug ] = $restore;
 			}
 
-			$key = 'trash' === $post->post_status || 'lazyblock/' === $slug ? 'site:' . $post->ID : $slug;
-			$row = array(
-				'key'         => 'site:' . $post->ID,
+			$key          = 'site:' . $post->ID;
+			$active       = $active_blocks[ $slug ] ?? null;
+			$conflict     = $active && ( $active['id'] ?? null ) !== $post->ID;
+			$rows[ $key ] = array(
+				'key'         => $key,
 				'source'      => 'site',
 				'label'       => __( 'Site', 'lazy-blocks' ),
-				'status'      => $post->post_status,
+				'status'      => 'publish' === $post->post_status && $conflict ? 'draft' : $post->post_status,
 				'block'       => $block,
 				'post'        => $post,
 				'backup'      => $restore,
-				'conflict'    => false,
+				'conflict'    => $conflict && 'trash' !== $post->post_status,
 			);
-			if ( ! isset( $rows[ $key ] ) || ( 'publish' === $row['status'] && 'publish' !== $rows[ $key ]['status'] ) ) {
-				$rows[ $key ] = $row;
-			}
 		}
 
 		foreach ( lazyblocks()->file_blocks()->get_bundles() as $slug => $bundle ) {
-			$active = $blocks->get_block( $slug );
-			if ( isset( $rows[ $slug ] ) && 'publish' === $rows[ $slug ]['status'] ) {
-				$rows[ $slug ]['conflict'] = true;
+			$active   = $active_blocks[ $slug ] ?? null;
+			$site_key = 'site:' . ( $active['id'] ?? 0 );
+			if ( isset( $rows[ $site_key ] ) ) {
+				$rows[ $site_key ]['conflict'] = true;
 				continue;
 			}
+			$backup = $backups[ $slug ] ?? 0;
+			if ( $backup && ! empty( $active['file_backed'] ) ) {
+				unset( $rows[ 'site:' . $backup ] );
+			}
 
-			$block         = $active && ! empty( $active['file_backed'] ) ? $active : $bundle['definition'];
-			$block['icon'] = $blocks->prepare_block_icon( $bundle['definition']['icon'] ?? '' );
-			$rows[ $slug ] = array(
+			$block                   = $active && ! empty( $active['file_backed'] ) ? $active : $bundle['definition'];
+			$block['icon']           = $blocks->prepare_block_icon( $bundle['definition']['icon'] ?? '' );
+			$rows[ 'file:' . $slug ] = array(
 				'key'      => 'file:' . $slug,
 				'source'   => isset( $bundle['theme'] ) ? 'theme' : 'plugin',
 				'label'    => $bundle['label'],
 				'status'   => ! empty( $active['file_backed'] ) ? 'publish' : 'draft',
 				'block'    => $block,
 				'bundle'   => $bundle,
-				'backup'   => $backups[ $slug ] ?? 0,
+				'backup'   => $backup,
 				'conflict' => $bundle['duplicate'] || empty( $active['file_backed'] ),
 			);
 		}
@@ -271,7 +276,7 @@ class LazyBlocks_Blocks_List_Table extends WP_List_Table {
 		$title   = $item['block']['title'] ? $item['block']['title'] : __( '(no title)', 'lazy-blocks' );
 		$actions = array();
 		$post    = $item['post'] ?? null;
-		$url     = $post ? get_edit_post_link( $post->ID, 'raw' ) : self::editor_url( $slug );
+		$url     = $post ? get_edit_post_link( $post->ID, 'raw' ) : lazyblocks()->file_blocks()->get_editor_url( $slug );
 		if ( $post ) {
 			if ( 'trash' === $post->post_status ) {
 				$actions['untrash'] = '<a href="' . esc_url(
@@ -326,8 +331,7 @@ class LazyBlocks_Blocks_List_Table extends WP_List_Table {
 		}
 		$label = in_array( $item['status'], array( 'publish', 'trash' ), true ) ? '' : ' <span class="post-state">' . esc_html__( 'Inactive', 'lazy-blocks' ) . '</span>';
 
-		$toggle = '<button type="button" class="toggle-row"><span class="screen-reader-text">' . esc_html__( 'Show more details', 'lazy-blocks' ) . '</span></button>';
-		return '<strong>' . $icon . $title . $label . '</strong>' . $this->row_actions( $actions ) . $toggle;
+		return '<strong>' . $icon . $title . $label . '</strong>' . $this->row_actions( $actions );
 	}
 
 	/**
@@ -381,22 +385,5 @@ class LazyBlocks_Blocks_List_Table extends WP_List_Table {
 	 */
 	public static function list_url() {
 		return admin_url( 'edit.php?post_type=lazyblocks' );
-	}
-
-	/**
-	 * Link to the standard editor for a file block.
-	 *
-	 * @param string $slug Full block name.
-	 * @return string
-	 */
-	public static function editor_url( $slug ) {
-		return add_query_arg(
-			array(
-				'post_type'       => 'lazyblocks',
-				'action'          => 'edit',
-				'lazyblocks_file' => rawurlencode( $slug ),
-			),
-			admin_url( 'post.php' )
-		);
 	}
 }

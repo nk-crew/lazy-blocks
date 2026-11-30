@@ -279,7 +279,7 @@ class LazyBlocks_Tools {
 			foreach ( $file_blocks->get_themes() as $theme ) {
 				if ( $theme['writable'] ) {
 					$data['themes'][] = array(
-						'value' => $theme['theme'],
+						'value' => 'theme:' . $theme['theme'],
 						'label' => sprintf(
 							/* translators: %s: theme name. */
 							__( 'Theme: %s', 'lazy-blocks' ),

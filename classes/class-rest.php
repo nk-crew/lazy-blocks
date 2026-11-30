@@ -448,7 +448,7 @@ class LazyBlocks_Rest extends WP_REST_Controller {
 
 		$files    = lazyblocks()->file_blocks()->build_package( $data );
 		$service  = new LazyBlocks_Block_Packages();
-		$packages = $service->group_files( $files );
+		$packages = $service->group_files( $files, false );
 		if ( is_wp_error( $packages ) ) {
 			return $packages;
 		}

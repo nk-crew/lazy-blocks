@@ -86,13 +86,23 @@ class LazyBlocks_Block_Packages {
 	 * Read the manifest and sources of each package.
 	 *
 	 * @param array $files Contents keyed by ZIP path.
+	 * @param bool  $portable Whether the inputs must travel without a source directory.
 	 * @return array|WP_Error
 	 */
-	public function group_files( $files ) {
+	public function group_files( $files, $portable = true ) {
 		$folders = array();
 		foreach ( $files as $path => $content ) {
 			if ( ! $this->is_package_path( $path ) ) {
 				return new WP_Error( 'lzb_invalid_package', __( 'The package contains an unsupported file.', 'lazy-blocks' ) );
+			}
+			if ( ! is_string( $content ) ) {
+				return new WP_Error( 'lzb_invalid_source', __( 'A block source file has invalid contents.', 'lazy-blocks' ) );
+			}
+			if ( $portable && str_ends_with( $path, '.php' ) ) {
+				$supported = lazyblocks()->file_blocks()->check_portable_php( $content );
+				if ( is_wp_error( $supported ) ) {
+					return $supported;
+				}
 			}
 			$folders[ dirname( $path ) ][ basename( $path ) ] = $content;
 		}
@@ -167,6 +177,13 @@ class LazyBlocks_Block_Packages {
 				$definition['supports']['classname'] = $item['supports']['customClassName'];
 				unset( $definition['supports']['customClassName'] );
 			}
+			foreach ( array( 'effects', 'position', 'spacings', 'frame', 'transform', 'customCSS', 'display', 'attributes' ) as $key ) {
+				if ( isset( $item['supports']['ghostkit'][ $key ] ) ) {
+					$manifest_key                            = 'ghostkit_' . ( 'customCSS' === $key ? 'custom_css' : $key );
+					$definition['supports'][ $manifest_key ] = $item['supports']['ghostkit'][ $key ];
+				}
+			}
+			unset( $definition['supports']['ghostkit'] );
 			$definition['condition_post_types'] = $item['condition'] ?? array();
 			unset( $definition['id'], $definition['edit_url'], $definition['style'], $definition['script'], $definition['condition'] );
 			$files[ $folder . LazyBlocks_File_Blocks::MANIFEST ] = wp_json_encode( $definition );
@@ -179,7 +196,7 @@ class LazyBlocks_Block_Packages {
 	 * Install packages in the chosen storage.
 	 *
 	 * @param array  $packages Validated block packages.
-	 * @param string $destination Site or a theme stylesheet.
+	 * @param string $destination Site or a theme-prefixed stylesheet.
 	 * @param int    $moving Current Site source during a move.
 	 * @param string $overriding Parent-only definition selected for a child override.
 	 * @return array|WP_Error New post IDs or theme folders.
@@ -190,8 +207,9 @@ class LazyBlocks_Block_Packages {
 			return new WP_Error( 'lzb_import_denied', __( 'You do not have permission to install block source files.', 'lazy-blocks' ) );
 		}
 
-		$site  = 'site' === $destination;
-		$theme = lazyblocks()->file_blocks()->get_themes()[ $destination ] ?? null;
+		$site       = 'site' === $destination;
+		$stylesheet = str_starts_with( $destination, 'theme:' ) ? substr( $destination, 6 ) : '';
+		$theme      = lazyblocks()->file_blocks()->get_themes()[ $stylesheet ] ?? null;
 		if ( ! $site && ( ! $theme || ! $theme['writable'] || ! current_user_can( 'edit_themes' ) ) ) {
 			return new WP_Error( 'lzb_theme_read_only', __( 'The selected theme cannot be edited.', 'lazy-blocks' ) );
 		}
@@ -212,7 +230,7 @@ class LazyBlocks_Block_Packages {
 		try {
 			lazyblocks()->file_blocks()->invalidate_discovery();
 			$bundles = lazyblocks()->file_blocks()->get_bundles();
-			if ( $overriding && ( $site || get_stylesheet() !== $destination || empty( $bundles[ $overriding ]['parent'] ) || $bundles[ $overriding ]['duplicate'] || empty( $blocks->get_block( $overriding )['file_backed'] ) ) ) {
+			if ( $overriding && ( $site || get_stylesheet() !== $stylesheet || empty( $bundles[ $overriding ]['parent'] ) || $bundles[ $overriding ]['duplicate'] || empty( $blocks->get_block( $overriding )['file_backed'] ) ) ) {
 				return new WP_Error( 'lzb_override_unavailable', __( 'This block cannot be customized in the child theme.', 'lazy-blocks' ) );
 			}
 			$existing = array_column(
@@ -228,7 +246,7 @@ class LazyBlocks_Block_Packages {
 				if ( is_wp_error( $check ) ) {
 					return $check;
 				}
-				if ( in_array( $slug, $existing, true ) || ( ! $moving && $overriding !== $slug && WP_Block_Type_Registry::get_instance()->is_registered( $slug ) ) || $this->has_site_definition( $slug, $moving ) ) {
+				if ( in_array( $slug, $existing, true ) || ( ! $moving && $overriding !== $slug && WP_Block_Type_Registry::get_instance()->is_registered( $slug ) ) || $this->has_site_definition( $slug, $moving, $overriding === $slug ) ) {
 					return new WP_Error(
 						'lzb_package_name_exists',
 						sprintf(
@@ -252,7 +270,7 @@ class LazyBlocks_Block_Packages {
 				lazyblocks()->file_blocks()->invalidate_discovery();
 				$slug       = array_key_first( $packages );
 				$discovered = lazyblocks()->file_blocks()->get_bundles()[ $slug ]['folder'] ?? null;
-				if ( $created[ $slug ] !== $discovered ) {
+				if ( realpath( $created[ $slug ] ) !== $discovered ) {
 					return new WP_Error( 'lzb_move_theme_failed', __( 'The theme copy could not be read. The Site block is still active.', 'lazy-blocks' ) );
 				}
 				$saved = wp_update_post(
@@ -301,15 +319,16 @@ class LazyBlocks_Block_Packages {
 	 *
 	 * @param string $slug Full block name.
 	 * @param int    $except Post being moved.
+	 * @param bool   $allow_backup Whether a recovery copy may already exist.
 	 * @return bool
 	 */
-	private function has_site_definition( $slug, $except ) {
+	private function has_site_definition( $slug, $except, $allow_backup ) {
 		$short = str_starts_with( $slug, 'lazyblock/' ) ? substr( $slug, strlen( 'lazyblock/' ) ) : $slug;
-		return (bool) get_posts(
+		$posts = get_posts(
 			array(
 				'post_type'      => 'lazyblocks',
 				'post_status'    => array( 'publish', 'draft', 'pending', 'private', 'future' ),
-				'posts_per_page' => 1,
+				'posts_per_page' => $allow_backup ? -1 : 1,
 				'fields'         => 'ids',
 				'post__not_in'   => $except ? array( $except ) : array(),
 				'meta_key'       => 'lazyblocks_slug',
@@ -317,6 +336,12 @@ class LazyBlocks_Block_Packages {
 				'meta_compare'   => 'IN',
 			)
 		);
+		foreach ( $posts as $id ) {
+			if ( ! $allow_backup || 'draft' !== get_post_status( $id ) || get_post_meta( $id, '_lazyblocks_theme_backup', true ) !== $slug ) {
+				return true;
+			}
+		}
+		return false;
 	}
 
 	/**
@@ -342,19 +367,10 @@ class LazyBlocks_Block_Packages {
 		}
 
 		foreach ( $package['files'] as $name => $source ) {
-			if ( ! is_string( $source ) ) {
-				return new WP_Error( 'lzb_invalid_source', __( 'A block source file has invalid contents.', 'lazy-blocks' ) );
-			}
 			if ( ! str_ends_with( $name, '.php' ) ) {
 				continue;
 			}
-			if ( $site ) {
-				foreach ( token_get_all( $source ) as $token ) {
-					if ( is_array( $token ) && in_array( $token[0], array( T_DIR, T_FILE, T_INCLUDE, T_INCLUDE_ONCE, T_REQUIRE, T_REQUIRE_ONCE ), true ) ) {
-						return new WP_Error( 'lzb_site_php_incompatible', __( 'This PHP template depends on its source files. Choose a theme to preserve the file layout.', 'lazy-blocks' ) );
-					}
-				}
-			}
+			require_once ABSPATH . 'wp-admin/includes/file.php';
 			$temporary = wp_tempnam( $name );
 			if ( ! $temporary ) {
 				return new WP_Error( 'lzb_package_temp', __( 'Could not stage a PHP template for validation.', 'lazy-blocks' ) );

@@ -3,6 +3,7 @@
  */
 import { expect, test } from '@wordpress/e2e-test-utils-playwright';
 import { publishBlockBuilder } from '../utils/block-builder';
+import { createBlock } from '../utils/create-block';
 import { createNewPost } from '../utils/create-new-post';
 import { removeAllBlocks } from '../utils/remove-all-blocks';
 
@@ -58,5 +59,30 @@ test.describe('block builder create block', () => {
 		await admin.visitAdminPage('edit.php?post_type=lazyblocks');
 
 		await expect(page.locator(`#post-${postID}`)).toBeVisible();
+	});
+
+	test('runs bulk actions after filtering the Site blocks', async ({
+		admin,
+		page,
+		requestUtils,
+	}) => {
+		const id = await createBlock({
+			requestUtils,
+			title: 'Filtered Site block',
+			slug: 'filtered-site-block',
+			code: '<p>Site block</p>',
+		});
+		await admin.visitAdminPage('edit.php?post_type=lazyblocks');
+		await page.getByLabel('Filter by storage').selectOption('site');
+		await page.getByRole('button', { name: 'Filter', exact: true }).click();
+		await expect(page).toHaveURL(/source=site/);
+		await page.locator(`#post-${id} input[type="checkbox"]`).check();
+		await page
+			.locator('#bulk-action-selector-top')
+			.selectOption('deactivate');
+		await page.locator('#doaction').click();
+		await expect(page.locator(`#post-${id} .post-state`)).toHaveText(
+			'Inactive'
+		);
 	});
 });

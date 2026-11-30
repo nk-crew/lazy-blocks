@@ -196,7 +196,7 @@ class LazyBlocks_Admin {
 			'themes'  => array_values(
 				array_map(
 					static fn( $theme ) => array(
-						'value' => $theme['theme'],
+						'value' => 'theme:' . $theme['theme'],
 						'label' => $theme['label'] . ' / blocks',
 					),
 					$themes
@@ -312,7 +312,7 @@ class LazyBlocks_Admin {
 				<?php submit_button( __( 'Filter', 'lazy-blocks' ), 'secondary', 'filter_action', false ); ?>
 				<?php $table->search_box( __( 'Search Blocks', 'lazy-blocks' ), 'lazyblocks' ); ?>
 			</form>
-			<form method="post">
+			<form method="post" action="<?php echo esc_url( remove_query_arg( 'filter_action' ) ); ?>">
 				<?php $table->display(); ?>
 			</form>
 		</div>
@@ -442,7 +442,7 @@ class LazyBlocks_Admin {
 						<label for="lzb-storage-theme"><?php esc_html_e( 'Destination', 'lazy-blocks' ); ?></label>
 						<select name="lzb_theme" id="lzb-storage-theme">
 							<?php foreach ( $themes as $theme ) : ?>
-								<option value="<?php echo esc_attr( $theme['theme'] ); ?>"><?php echo esc_html( $theme['label'] . ' / blocks' ); ?></option>
+								<option value="<?php echo esc_attr( 'theme:' . $theme['theme'] ); ?>"><?php echo esc_html( $theme['label'] . ' / blocks' ); ?></option>
 							<?php endforeach; ?>
 						</select>
 					<?php endif; ?>
@@ -502,7 +502,7 @@ class LazyBlocks_Admin {
 			return new WP_Error( 'lzb_theme_required', __( 'Choose a writable theme.', 'lazy-blocks' ) );
 		}
 		$result = $service->install( $packages, $theme, $post ? $post->ID : 0, 'customize' === $workflow ? $key : '' );
-		return is_wp_error( $result ) ? $result : LazyBlocks_Blocks_List_Table::editor_url( array_key_first( $packages ) );
+		return is_wp_error( $result ) ? $result : $file_blocks->get_editor_url( array_key_first( $packages ) );
 	}
 
 	/**

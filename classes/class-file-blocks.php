@@ -413,6 +413,7 @@ class LazyBlocks_File_Blocks {
 			$block['slug']        = $slug;
 			$block['title']       = $definition['title'];
 			$block['file_backed'] = true;
+			$block['edit_url']    = current_user_can( 'edit_lazyblocks' ) ? $this->get_editor_url( $slug ) : null;
 			$blocks[]             = $block;
 		}
 
@@ -975,8 +976,14 @@ class LazyBlocks_File_Blocks {
 				$content = $data[ $key ];
 			}
 
-			$required = 'code_frontend_html' === $key || ( ! $is_template && 'code_editor_html' === $key && empty( $data['code_single_output'] ) );
+			$required = 'code_frontend_html' === $key || ( 'code_editor_html' === $key && ( $is_template || empty( $data['code_single_output'] ) ) );
 			if ( is_string( $content ) && ( '' !== $content || $required ) ) {
+				if ( str_ends_with( $file, '.php' ) ) {
+					$portable = $this->check_portable_php( $content );
+					if ( is_wp_error( $portable ) ) {
+						return $portable;
+					}
+				}
 				$files[ $folder . '/' . $file ] = $content;
 			}
 		}
@@ -1027,6 +1034,12 @@ class LazyBlocks_File_Blocks {
 				return new WP_Error( 'lazy_blocks_file_unreadable', __( 'A block source file could not be read.', 'lazy-blocks' ) );
 			}
 			if ( is_string( $snapshot[ $file ] ) ) {
+				if ( str_ends_with( $file, '.php' ) ) {
+					$portable = $this->check_portable_php( $snapshot[ $file ] );
+					if ( is_wp_error( $portable ) ) {
+						return $portable;
+					}
+				}
 				$result[ $folder . $file ] = $snapshot[ $file ];
 			} elseif ( 'code_frontend_html' === $key ) {
 				$result[ $folder . $file ] = '';
@@ -1034,6 +1047,38 @@ class LazyBlocks_File_Blocks {
 		}
 
 		return $result;
+	}
+
+	/**
+	 * Verify that a PHP template can travel without its directory.
+	 *
+	 * @param string $source Template source.
+	 * @return true|WP_Error
+	 */
+	public function check_portable_php( $source ) {
+		foreach ( token_get_all( $source ) as $token ) {
+			if ( is_array( $token ) && in_array( $token[0], array( T_DIR, T_FILE, T_INCLUDE, T_INCLUDE_ONCE, T_REQUIRE, T_REQUIRE_ONCE ), true ) ) {
+				return new WP_Error( 'lzb_template_not_portable', __( 'This PHP template uses its file location or loads other PHP files. Copy the files as part of the theme or plugin project.', 'lazy-blocks' ) );
+			}
+		}
+		return true;
+	}
+
+	/**
+	 * Link to the standard editor for a file block.
+	 *
+	 * @param string $slug Full block name.
+	 * @return string
+	 */
+	public function get_editor_url( $slug ) {
+		return add_query_arg(
+			array(
+				'post_type'       => 'lazyblocks',
+				'action'          => 'edit',
+				'lazyblocks_file' => rawurlencode( $slug ),
+			),
+			admin_url( 'post.php' )
+		);
 	}
 	/**
 	 * Read a Theme Template source for an authorized export.
