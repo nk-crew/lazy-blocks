@@ -28,11 +28,11 @@ $items_gap: 8px;
 	border: 1px solid #ddd;
 	transition: 0.15s border-color ease-in-out, 0.15s box-shadow ease-in-out;
 
-	.lzb-block-builder-controls-item-wrap:first-child & {
+	.lzb-block-builder-controls-item-wrap:first-child &:not(.lzb-block-builder-controls-item-preview) {
 		border-top-left-radius: 4px;
 		border-top-right-radius: 4px;
 	}
-	.lzb-block-builder-controls-item-wrap:last-child & {
+	.lzb-block-builder-controls-item-wrap:last-child &:not(.lzb-block-builder-controls-item-preview) {
 		border-bottom-left-radius: 4px;
 		border-bottom-right-radius: 4px;
 	}
@@ -253,8 +253,6 @@ $items_gap: 8px;
 	display: flex;
 	justify-content: center;
 	padding: 24px;
-	border: 1px dashed #ccc;
-	border-radius: 2px;
 
 	.lzb-block-builder-controls-add {
 		margin-top: 0;

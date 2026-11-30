@@ -6,13 +6,9 @@ import {
 	Path,
 	SVG,
 } from '@wordpress/components';
-import {
-	createPortal,
-	useLayoutEffect,
-	useRef,
-	useState,
-} from '@wordpress/element';
+import { createPortal, useLayoutEffect, useState } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
+import BuilderTabs from '../../block/tabs';
 import { plusIcon, useAddControl } from '../controls/add-control';
 import ControlTypePicker from '../controls/type-picker';
 
@@ -43,7 +39,7 @@ function WorkspaceAppender({ additions, onAddContent }) {
 			contentClassName={
 				choosingType
 					? 'lzb-control-type-picker-popover block-editor-inserter__popover is-quick'
-					: undefined
+					: 'lzb-workspace-add-menu'
 			}
 			popoverProps={{ placement: 'bottom-end', shift: true }}
 			onToggle={(open) => {
@@ -109,7 +105,6 @@ export default function Workspace({
 	children,
 }) {
 	const [host, setHost] = useState(null);
-	const rail = useRef(null);
 
 	useLayoutEffect(() => {
 		const canvas = document.querySelector(
@@ -123,64 +118,26 @@ export default function Workspace({
 		return () => toolbar.remove();
 	}, []);
 
-	useLayoutEffect(() => {
-		const container = rail.current;
-		if (!container) return;
-		function reveal() {
-			const current = container.querySelector('[aria-selected="true"]');
-			if (!current) return;
-			const viewport = container.getBoundingClientRect();
-			const tab = current.getBoundingClientRect();
-			if (tab.right > viewport.right)
-				container.scrollLeft += tab.right - viewport.right;
-			if (tab.left < viewport.left)
-				container.scrollLeft -= viewport.left - tab.left;
-		}
-		reveal();
-		const observer = new ResizeObserver(reveal);
-		observer.observe(container);
-		return () => observer.disconnect();
-	}, [active, host, tabs.length]);
-
 	const toolbar = (
 		<div className="lzb-workspace-tools">
-			<div
+			<BuilderTabs
 				className="lzb-workspace-tabs"
-				ref={rail}
-				role="tablist"
-				aria-label={__('Workspace', 'lazy-blocks')}
-				onKeyDown={(event) => {
-					const index = tabs.findIndex(({ name }) => name === active);
-					const next = {
-						ArrowLeft: (index + tabs.length - 1) % tabs.length,
-						ArrowRight: (index + 1) % tabs.length,
-						Home: 0,
-						End: tabs.length - 1,
-					}[event.key];
-					if (next === undefined) return;
-					event.preventDefault();
-					event.stopPropagation();
-					onSelect(tabs[next].name);
-					rail.current
-						.querySelectorAll('[role="tab"]')
-						[next]?.focus({ preventScroll: true });
-				}}
-			>
-				{tabs.map(({ name, label, icon }) => (
-					<Button
-						key={name}
-						role="tab"
-						aria-selected={name === active}
-						tabIndex={name === active ? 0 : -1}
-						onClick={() => onSelect(name)}
-					>
+				synchronize
+				label={__('Workspace', 'lazy-blocks')}
+				active={active}
+				onSelect={onSelect}
+				tabs={tabs.map(({ name, label, icon }) => ({
+					name,
+					title: (
 						<span className="lzb-workspace-tab-label">
 							{icon}
 							{label}
 						</span>
-					</Button>
-				))}
-			</div>
+					),
+				}))}
+			>
+				{() => null}
+			</BuilderTabs>
 			<WorkspaceAppender
 				additions={additions}
 				onAddContent={() => onSelect('content')}

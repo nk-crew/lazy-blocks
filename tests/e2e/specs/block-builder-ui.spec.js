@@ -194,8 +194,8 @@ test.describe('block builder interface', () => {
 			sidebar.getByRole('heading', { name: 'Behavior' })
 		).toBeVisible();
 		await expect(
-			sidebar.getByRole('radio', { name: 'Inspector', exact: true })
-		).toBeVisible();
+			sidebar.getByRole('combobox', { name: 'Placement', exact: true })
+		).toHaveValue('content');
 		await expect(sidebar).not.toContainText('Lazy Blocks Pro');
 
 		// Behavior shows the toggles in use, the menu adds the others.
@@ -216,8 +216,9 @@ test.describe('block builder interface', () => {
 		let control = await getSelectedControl(page);
 		expect(control.hide_if_not_selected).toBe('true');
 
-		// Placement as a segmented control.
-		await sidebar.getByRole('radio', { name: 'Both', exact: true }).click();
+		await sidebar
+			.getByRole('combobox', { name: 'Placement', exact: true })
+			.selectOption('both');
 		control = await getSelectedControl(page);
 		expect(control.placement).toBe('both');
 
@@ -237,7 +238,7 @@ test.describe('block builder interface', () => {
 		expect(control.name).toBe('title');
 	});
 
-	test('shows changed supports only and resets them', async ({
+	test('adds native spacing controls and edits their registration options', async ({
 		page,
 		editor,
 		admin,
@@ -247,57 +248,86 @@ test.describe('block builder interface', () => {
 			requestUtils,
 			title: 'Test Supports Block',
 			slug: 'test-supports-block',
-			code: '<p>Supports</p>',
+			code: '<div useBlockProps>Supports</div>',
 		});
-
 		await openBlockBuilder({ page, editor, admin, blockID });
-
-		const supports = page.locator('.lzb-block-builder-supports');
-
-		// All supports use their defaults, so no toggle is shown.
-		await expect(supports.getByRole('checkbox')).toHaveCount(0);
-
-		await supports
-			.getByRole('button', { name: 'Supports options' })
+		const inspector = page.locator('.lzb-block-builder-inspector');
+		await inspector
+			.getByRole('tab', { name: 'Styles', exact: true })
 			.click();
-
-		// The menu lists the supports A-Z.
-		const menuLabels = await page
-			.getByRole('menuitemcheckbox')
-			.allTextContents();
-		expect(menuLabels.length).toBeGreaterThan(1);
-		expect(menuLabels).toEqual(
-			[...menuLabels].sort((a, b) => a.localeCompare(b))
-		);
-
-		await page.getByRole('menuitemcheckbox', { name: 'Anchor' }).click();
-		await page.keyboard.press('Escape');
-
-		await supports.getByRole('checkbox', { name: 'Anchor' }).check();
-		expect((await getBlockData(page)).supports_anchor).toBe(true);
-
-		await supports
-			.getByRole('button', { name: 'Supports options' })
+		await inspector
+			.getByRole('button', { name: 'Add Supports', exact: true })
 			.click();
-		await page.getByRole('menuitem', { name: 'Reset all' }).click();
-		await page.keyboard.press('Escape');
-
-		expect((await getBlockData(page)).supports_anchor).toBe(false);
-		await expect(supports.getByRole('checkbox')).toHaveCount(0);
-
-		// Ghost Kit supports work the same way.
 		await page
-			.getByRole('button', { name: 'Edit block', exact: true })
+			.getByRole('menuitem', { name: 'Spacing', exact: true })
 			.click();
-		const ghostKit = page.locator('.lzb-block-builder-supports-ghost-kit');
-		await expect(ghostKit.getByRole('checkbox')).toHaveCount(0);
-		await ghostKit
-			.getByRole('button', { name: 'Supports Ghost Kit options' })
+		await inspector
+			.getByRole('checkbox', { name: 'Block spacing', exact: true })
+			.check();
+		expect((await getBlockData(page)).supports_spacing).toEqual({
+			padding: true,
+			margin: true,
+			blockGap: true,
+		});
+		await inspector
+			.getByRole('button', { name: 'Block', exact: true })
 			.click();
-		await page.getByRole('menuitemcheckbox', { name: 'Effects' }).click();
-		await page.keyboard.press('Escape');
-		await ghostKit.getByRole('checkbox', { name: 'Effects' }).check();
+		const dimensions = inspector.locator('.lzb-support-native-panel');
+		await expect(
+			dimensions.locator('.components-tools-panel-header')
+		).toContainText('Dimensions');
+		await expect(
+			dimensions.getByText('Padding', { exact: true })
+		).toBeVisible();
+		await dimensions
+			.getByRole('button', { name: 'Configure Spacing', exact: true })
+			.click();
+		await inspector
+			.getByRole('checkbox', { name: 'Spacing', exact: true })
+			.uncheck();
+		await inspector
+			.getByRole('button', { name: 'Block', exact: true })
+			.click();
+		await expect(dimensions).toHaveCount(0);
+		expect((await getBlockData(page)).supports_spacing).toBe(false);
+
+		await inspector
+			.getByRole('button', {
+				name: 'Add Ghost Kit supports',
+				exact: true,
+			})
+			.click();
+		await page
+			.getByRole('menuitem', { name: 'Effects', exact: true })
+			.click();
+		await expect(
+			inspector.getByRole('checkbox', { name: 'Effects', exact: true })
+		).toBeChecked();
 		expect((await getBlockData(page)).supports_ghostkit_effects).toBe(true);
+		await inspector
+			.getByRole('button', { name: 'Block', exact: true })
+			.click();
+		await inspector
+			.getByRole('tab', { name: 'Settings', exact: true })
+			.click();
+		await inspector
+			.getByRole('button', { name: 'Advanced', exact: true })
+			.click();
+		await inspector
+			.getByRole('button', {
+				name: 'Add Ghost Kit supports',
+				exact: true,
+			})
+			.click();
+		await page
+			.getByRole('menuitem', { name: 'Attributes', exact: true })
+			.click();
+		await expect(
+			inspector.getByRole('checkbox', { name: 'Attributes', exact: true })
+		).toBeChecked();
+		expect((await getBlockData(page)).supports_ghostkit_attributes).toBe(
+			true
+		);
 	});
 
 	test('edits the title and slug under Edit block', async ({
@@ -312,6 +342,15 @@ test.describe('block builder interface', () => {
 			slug: 'test-card-block',
 			description: 'Card description',
 			code: '<p>Card</p>',
+			controls: {
+				control_url: {
+					type: 'url',
+					name: 'url',
+					label: 'URL',
+					placement: 'inspector',
+					child_of: '',
+				},
+			},
 		});
 
 		await openBlockBuilder({ page, editor, admin, blockID });
@@ -320,9 +359,25 @@ test.describe('block builder interface', () => {
 		await expect(
 			inspector.locator('.lzb-block-builder-block-summary')
 		).toContainText('Card description');
+		const url = inspector.locator('.block-editor-link-control');
+		await expect(url.locator('input')).toBeVisible();
+		expect(
+			await url.evaluate((field) => field.scrollWidth - field.clientWidth)
+		).toBe(0);
+		const divider = (selector) =>
+			page
+				.locator(selector)
+				.evaluate((element) => element.getBoundingClientRect().bottom);
+		const toolbarDivider = await divider('.lzb-workspace-toolbar');
+		expect(await divider('.lzb-block-builder-inspector-header')).toBe(
+			toolbarDivider
+		);
 		await inspector
 			.getByRole('button', { name: 'Edit block', exact: true })
 			.click();
+		expect(await divider('.lzb-block-builder-inspector-header')).toBe(
+			toolbarDivider
+		);
 		await inspector
 			.getByRole('textbox', { name: 'Title', exact: true })
 			.fill('Renamed card');
@@ -330,7 +385,7 @@ test.describe('block builder interface', () => {
 			.getByRole('textbox', { name: 'Slug' })
 			.fill('renamed-card');
 		await inspector
-			.getByRole('button', { name: 'Block', exact: true })
+			.getByRole('button', { name: 'Exit block editing', exact: true })
 			.click();
 		await expect(
 			inspector.locator('.lzb-block-builder-block-summary')
@@ -348,16 +403,23 @@ test.describe('block builder interface', () => {
 			requestUtils,
 			title: 'Test Style Variations Block',
 			slug: 'test-style-variations-block',
-			code: '<p>Styles</p>',
+			code: '<p useBlockProps>Styles</p>',
 		});
 
 		await openBlockBuilder({ page, editor, admin, blockID });
 
-		await page
-			.getByRole('button', { name: 'Edit block', exact: true })
+		const inspector = page.locator('.lzb-block-builder-inspector');
+		await inspector
+			.getByRole('tab', { name: 'Styles', exact: true })
+			.click();
+		await inspector
+			.getByRole('button', { name: 'Style variation options' })
 			.click();
 		await page
-			.getByRole('button', { name: 'Style Variations', exact: true })
+			.getByRole('menuitem', {
+				name: 'Manage style variations',
+				exact: true,
+			})
 			.click();
 		const addButton = page.getByRole('button', {
 			name: '+ Add Style Variation',
@@ -400,6 +462,23 @@ test.describe('block builder interface', () => {
 		expect((await getBlockData(page)).styles).toEqual([
 			{ name: 'solid', label: '' },
 		]);
+		await page
+			.getByRole('dialog', { name: 'Style Variations' })
+			.getByRole('button', { name: 'Close', exact: true })
+			.click();
+		const styledBlock = editor.canvas
+			.frameLocator('iframe[title="Block preview"]')
+			.getByText('Styles', { exact: true });
+		await inspector
+			.getByRole('button', { name: 'solid', exact: true })
+			.click();
+		await expect(styledBlock).toHaveClass(/(?:^| )is-style-solid(?: |$)/);
+		await inspector
+			.getByRole('button', { name: 'Default', exact: true })
+			.click();
+		await expect(styledBlock).not.toHaveClass(
+			/(?:^| )is-style-solid(?: |$)/
+		);
 	});
 
 	test('reopens settings for the same content control after closing the sidebar', async ({

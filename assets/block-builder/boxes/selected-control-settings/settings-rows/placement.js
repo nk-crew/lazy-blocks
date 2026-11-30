@@ -2,25 +2,13 @@
  * WordPress dependencies.
  */
 
-import {
-	// eslint-disable-next-line @wordpress/no-unsafe-wp-apis
-	__experimentalToggleGroupControl,
-	// eslint-disable-next-line @wordpress/no-unsafe-wp-apis
-	__experimentalToggleGroupControlOption,
-	ToggleGroupControl as StableToggleGroupControl,
-	ToggleGroupControlOption as StableToggleGroupControlOption,
-} from '@wordpress/components';
+import { SelectControl } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
 
 /**
  * Internal dependencies.
  */
 import getControlTypeData from '../../../../utils/get-control-type-data';
-
-const ToggleGroupControl =
-	StableToggleGroupControl || __experimentalToggleGroupControl;
-const ToggleGroupControlOption =
-	StableToggleGroupControlOption || __experimentalToggleGroupControlOption;
 
 export default function PlacementRow(props) {
 	const { updateData, data } = props;
@@ -68,24 +56,18 @@ export default function PlacementRow(props) {
 			label: __('Hidden', 'lazy-blocks'),
 			allow: true,
 		},
-	].filter((option) => option.allow || option.value === placement);
+	]
+		.filter((option) => option.allow || option.value === placement)
+		.map(({ value, label }) => ({ value, label }));
 
 	return (
-		<ToggleGroupControl
+		<SelectControl
 			label={__('Placement', 'lazy-blocks')}
 			value={placement}
+			options={options}
 			onChange={(value) => updateData({ placement: value })}
-			isBlock
-			isAdaptiveWidth
+			__next40pxDefaultSize
 			__nextHasNoMarginBottom
-		>
-			{options.map((option) => (
-				<ToggleGroupControlOption
-					key={option.value}
-					value={option.value}
-					label={option.label}
-				/>
-			))}
-		</ToggleGroupControl>
+		/>
 	);
 }

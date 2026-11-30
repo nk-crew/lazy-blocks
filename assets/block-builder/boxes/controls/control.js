@@ -256,10 +256,13 @@ export default function Control(props) {
 	let controlsItem = (
 		<div {...controlsItemAttributes}>
 			<div className="lzb-block-builder-controls-item-icon">
-				{/* eslint-disable-next-line react/no-danger */}
-				<span
-					dangerouslySetInnerHTML={{ __html: controlTypeData.icon }}
-				/>
+				{!preview ? (
+					<span
+						dangerouslySetInnerHTML={{
+							__html: controlTypeData.icon,
+						}}
+					/>
+				) : null}
 				<span
 					className="lzb-block-builder-controls-item-handler"
 					{...attributes}

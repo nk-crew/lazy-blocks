@@ -1,35 +1,13 @@
-/* eslint-disable indent */
-/**
- * WordPress dependencies.
- */
-
-import {
-	// eslint-disable-next-line @wordpress/no-unsafe-wp-apis
-	__experimentalToolsPanel,
-	// eslint-disable-next-line @wordpress/no-unsafe-wp-apis
-	__experimentalToolsPanelItem,
-	BaseControl,
-	Button,
-	Notice,
-	ToolsPanel as StableToolsPanel,
-	ToolsPanelItem as StableToolsPanelItem,
-	ToggleControl,
-} from '@wordpress/components';
-import { useEffect } from '@wordpress/element';
+import { Notice } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
+import { SupportMenu, SupportRow } from '../supports';
+import NativeSupportPreview from '../supports/native-preview';
+import { isEnabled } from '../supports/options';
 
-/**
- * Internal dependencies.
- */
-import { sortByLabel } from '../supports';
-
-const ToolsPanel = StableToolsPanel || __experimentalToolsPanel;
-const ToolsPanelItem = StableToolsPanelItem || __experimentalToolsPanelItem;
-
-// `needsClassName` supports turn on the Class Name support with them.
 const GHOSTKIT_SUPPORTS = [
 	{
 		key: 'supports_ghostkit_effects',
+		legacyKey: 'supports_ghostkit_scroll_reveal',
 		label: __('Effects', 'lazy-blocks'),
 		help: __(
 			'Add visual effects, reveal, scroll animations, etc.',
@@ -80,137 +58,107 @@ const GHOSTKIT_SUPPORTS = [
 	},
 	{
 		key: 'supports_ghostkit_attributes',
+		section: 'advanced',
 		label: __('Attributes', 'lazy-blocks'),
 		help: __(
 			'Insert custom HTML attributes with custom content.',
 			'lazy-blocks'
 		),
 	},
-];
+].map((support) => ({
+	name: support.key
+		.replace('supports_ghostkit_', '')
+		.replace('custom_css', 'customCSS'),
+	initial: true,
+	off: false,
+	defaultValue: false,
+	section: 'styles',
+	...support,
+}));
 
-function isEnabled(value) {
-	return !!value && value !== 'false';
-}
-
-export default function SupportsGhostKitSettings(props) {
-	const { data, updateData } = props;
-
-	const {
-		supports_classname: supportsClassname,
-
-		supports_ghostkit_position: supportsGktPosition,
-		supports_ghostkit_spacings: supportsGktSpacings,
-		supports_ghostkit_frame: supportsGktFrame,
-		supports_ghostkit_transform: supportsGktTransform,
-		supports_ghostkit_custom_css: supportsGktCustomCSS,
-		supports_ghostkit_display: supportsGktDisplay,
-		supports_ghostkit_attributes: supportsGktAttributes,
-
-		// Deprecated.
-		supports_ghostkit_scroll_reveal: supportsGktScrollReveal,
-	} = data;
-
-	// Migrate old attribute.
-	useEffect(() => {
-		if (typeof supportsGktScrollReveal !== 'undefined') {
-			updateData({
-				supports_ghostkit_scroll_reveal: undefined,
-				supports_ghostkit_effects: supportsGktScrollReveal,
-			});
-		}
-	}, [supportsGktScrollReveal, updateData]);
+export default function SupportsGhostKitSettings({
+	data,
+	updateData,
+	onConfigure,
+	section = 'styles',
+}) {
+	const options = GHOSTKIT_SUPPORTS.filter(
+		(support) => support.section === section
+	);
+	const enabled = options.filter(
+		({ key }) =>
+			isEnabled(data[key]) ||
+			(key === 'supports_ghostkit_effects' &&
+				isEnabled(data.supports_ghostkit_scroll_reveal))
+	);
+	const configuration = {
+		ghostkit: Object.fromEntries(
+			GHOSTKIT_SUPPORTS.map(({ name, key }) => [
+				name,
+				enabled.some((support) => support.key === key),
+			])
+		),
+		customClassName: isEnabled(data.supports_classname),
+	};
 
 	return (
-		<ToolsPanel
-			className="lzb-block-builder-supports-ghost-kit"
-			label={__('Supports Ghost Kit', 'lazy-blocks')}
-			resetAll={() => {
-				const reset = {};
-				GHOSTKIT_SUPPORTS.forEach(({ key }) => {
-					reset[key] = false;
-				});
-				updateData(reset);
-			}}
-		>
-			{!window.GHOSTKIT ? (
-				<BaseControl>
-					<Notice
-						isDismissible={false}
-						className="lzb-block-builder-notice"
-					>
-						<p>
-							{__(
-								'To see these settings in your block, you have to install Ghost Kit plugin.',
-								'lazy-blocks'
-							)}
-						</p>
-						<Button
-							variant="primary"
-							size="small"
-							href="https://wordpress.org/plugins/ghostkit/"
-							target="_blank"
-							rel="noopener noreferrer"
-						>
-							{__('Read More', 'lazy-blocks')}
-						</Button>
-					</Notice>
-				</BaseControl>
-			) : null}
-
-			{(supportsGktPosition ||
-				supportsGktSpacings ||
-				supportsGktDisplay ||
-				supportsGktFrame ||
-				supportsGktTransform ||
-				supportsGktCustomCSS ||
-				supportsGktAttributes) &&
-			!supportsClassname ? (
-				<BaseControl>
-					<Notice
-						status="error"
-						isDismissible={false}
-						className="lzb-block-builder-notice"
-					>
-						<p>
-							{__(
-								'"Class Name" support is required to use the following settings.',
-								'lazy-blocks'
-							)}
-						</p>
-					</Notice>
-				</BaseControl>
-			) : null}
-
-			{sortByLabel(
-				GHOSTKIT_SUPPORTS.map(
-					({ key, label, help, needsClassName }) => (
-						<ToolsPanelItem
-							key={key}
-							label={label}
-							hasValue={() => isEnabled(data[key])}
-							onDeselect={() => updateData({ [key]: false })}
-						>
-							<ToggleControl
-								label={label}
-								help={help}
-								checked={isEnabled(data[key])}
-								onChange={(value) =>
-									updateData(
-										needsClassName
-											? {
-													[key]: value,
-													supports_classname:
-														value ||
-														supportsClassname,
-												}
-											: { [key]: value }
-									)
-								}
-							/>
-						</ToolsPanelItem>
-					)
-				)
+		<section className="lzb-block-builder-supports-ghost-kit">
+			<SupportMenu
+				items={options}
+				label={__('Ghost Kit supports', 'lazy-blocks')}
+				onReset={
+					enabled.length
+						? () =>
+								updateData({
+									...Object.fromEntries(
+										options.map(({ key }) => [key, false])
+									),
+									...(section === 'styles'
+										? {
+												supports_ghostkit_scroll_reveal: false,
+											}
+										: {}),
+								})
+						: undefined
+				}
+				onConfigure={(support, keyboard) => {
+					if (!isEnabled(data[support.key])) {
+						updateData({
+							[support.key]: true,
+							...(support.needsClassName
+								? { supports_classname: true }
+								: {}),
+						});
+					}
+					onConfigure(support, keyboard);
+				}}
+			/>
+			{enabled.length && window.GHOSTKIT ? (
+				<NativeSupportPreview
+					configuration={configuration}
+					groups={{ [section]: enabled }}
+					onConfigure={onConfigure}
+				/>
+			) : (
+				enabled.map((support) => (
+					<SupportRow
+						key={support.key}
+						support={support}
+						onConfigure={onConfigure}
+					/>
+				))
 			)}
-		</ToolsPanel>
+			{enabled.length && !window.GHOSTKIT ? (
+				<Notice
+					className="lzb-block-builder-supports-hint"
+					isDismissible={false}
+				>
+					{__(
+						'Activate Ghost Kit to see these controls in the editor.',
+						'lazy-blocks'
+					)}
+				</Notice>
+			) : null}
+		</section>
 	);
 }

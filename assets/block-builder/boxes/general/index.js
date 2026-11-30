@@ -189,7 +189,7 @@ export const IconSettingsControl = ({ value, onChange }) => {
 	);
 };
 
-export function BlockCard({ data, title, onEdit }) {
+export function BlockCard({ data, title, editing, onEdit, actions }) {
 	let icon = defaultBlockIcon;
 	if (data.icon?.startsWith('dashicons')) {
 		icon = <span className={`dashicons ${data.icon}`} />;
@@ -199,21 +199,33 @@ export function BlockCard({ data, title, onEdit }) {
 
 	return (
 		<div className="block-editor-block-card lzb-block-builder-block-summary">
-			<h2 className="block-editor-block-card__title lzb-block-builder-block-heading">
-				<span aria-hidden="true" className="block-editor-block-icon">
-					{icon}
-				</span>
-				<span className="block-editor-block-card__name">
-					{title || __('(no title)', 'lazy-blocks')}
-				</span>
-			</h2>
+			<div className="lzb-block-builder-block-card-header">
+				<h2 className="block-editor-block-card__title lzb-block-builder-block-heading">
+					<span
+						aria-hidden="true"
+						className="block-editor-block-icon"
+					>
+						{icon}
+					</span>
+					<span className="block-editor-block-card__name">
+						{title || __('(no title)', 'lazy-blocks')}
+					</span>
+				</h2>
+				{actions}
+			</div>
 			{data.description ? (
 				<p className="block-editor-block-card__description">
 					{data.description}
 				</p>
 			) : null}
-			<Button variant="secondary" onClick={onEdit}>
-				{__('Edit block', 'lazy-blocks')}
+			<Button
+				className="lzb-block-builder-edit-toggle"
+				variant="secondary"
+				onClick={onEdit}
+			>
+				{editing
+					? __('Exit block editing', 'lazy-blocks')
+					: __('Edit block', 'lazy-blocks')}
 			</Button>
 		</div>
 	);

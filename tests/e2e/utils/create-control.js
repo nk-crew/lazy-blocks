@@ -54,10 +54,9 @@ export async function createControl({
 		await page.locator('#lazyblocks-control-checkbox-checked').check();
 	}
 
-	// Set placement
-	if (placement === 'content') {
-		await page.getByRole('radio', { name: 'Content', exact: true }).click();
-	} else if (placement === 'both') {
-		await page.getByRole('radio', { name: 'Both', exact: true }).click();
+	if (placement === 'content' || placement === 'both') {
+		await page
+			.getByRole('combobox', { name: 'Placement', exact: true })
+			.selectOption(placement);
 	}
 }

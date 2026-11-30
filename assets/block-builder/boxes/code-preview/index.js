@@ -120,7 +120,12 @@ function PreviewFrame({ html, styles }) {
 	);
 }
 
-export default function CodePreview({ data, attributes, context }) {
+export default function CodePreview({
+	data,
+	attributes,
+	context,
+	styleVariation,
+}) {
 	const [output, setOutput] = useState({ loading: true });
 	const [retry, setRetry] = useState(0);
 	const themeStyles = useSelect(
@@ -148,7 +153,7 @@ export default function CodePreview({ data, attributes, context }) {
 				const result = await apiFetch({
 					path: '/lazy-blocks/v1/block-builder-preview',
 					method: 'POST',
-					data: { context, attributes, block: data },
+					data: { context, attributes, block: data, styleVariation },
 					signal: request.signal,
 				});
 				if (!request.signal.aborted)
@@ -173,7 +178,7 @@ export default function CodePreview({ data, attributes, context }) {
 			clearTimeout(timer);
 			request.abort();
 		};
-	}, [data, attributes, context, retry]);
+	}, [data, attributes, context, retry, styleVariation]);
 
 	return (
 		<div className="lzb-block-builder-code-preview">

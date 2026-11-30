@@ -40,6 +40,7 @@ export default function BlockBuilder({ clientId }) {
 	const [workspaceTab, setWorkspaceTab] = useState('preview');
 	const [setupWizardClosed, setSetupWizardClosed] = useState(false);
 	const [testing, setTesting] = useState(false);
+	const [styleSelection, setStyleSelection] = useState('');
 	const [sampleValues, setSampleValues] = useState({});
 	const selectionOrigin = useRef(null);
 	const testButton = useRef(null);
@@ -59,6 +60,11 @@ export default function BlockBuilder({ clientId }) {
 		useDispatch('core/editor');
 	const [postTitle] = useEntityProp('postType', postType, 'title');
 	const controls = blockData?.controls;
+	const activeStyle = blockData?.styles?.some(
+		({ name }) => name === styleSelection
+	)
+		? styleSelection
+		: '';
 	const selectedExists = Boolean(controls?.[selected]);
 	const defaults = useMemo(() => getPreviewValues(controls), [controls]);
 	const values = useMemo(
@@ -145,6 +151,7 @@ export default function BlockBuilder({ clientId }) {
 			title: __('Style Variations', 'lazy-blocks'),
 			component: StyleVariationsSettings,
 			initialOpen: false,
+			hasPanelBody: false,
 		},
 		{
 			name: 'supports',
@@ -204,6 +211,8 @@ export default function BlockBuilder({ clientId }) {
 					onSampleChange={updateSamples}
 					onResetSamples={() => setSampleValues({})}
 					hasSamples={Boolean(Object.keys(sampleValues).length)}
+					activeStyle={activeStyle}
+					onSelectStyle={setStyleSelection}
 				/>
 			</InspectorControls>
 			<StyleProviderWrapper>
@@ -230,6 +239,7 @@ export default function BlockBuilder({ clientId }) {
 									data={blockData}
 									attributes={values}
 									context={renderContext}
+									styleVariation={activeStyle}
 								/>
 							</PreviewErrorBoundary>
 						}

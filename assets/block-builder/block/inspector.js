@@ -1,6 +1,19 @@
-import { Button, PanelBody, Path, SVG } from '@wordpress/components';
+import {
+	Button,
+	DropdownMenu,
+	MenuGroup,
+	MenuItem,
+	PanelBody,
+	Path,
+	SVG,
+} from '@wordpress/components';
 import { useDispatch, useSelect } from '@wordpress/data';
-import { useLayoutEffect, useRef, useState } from '@wordpress/element';
+import {
+	useEffect,
+	useLayoutEffect,
+	useRef,
+	useState,
+} from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
 import ProNotice from '../../components/pro-notice';
 import RenderControls from '../../components/render-controls';
@@ -10,7 +23,10 @@ import ControlsSettings, {
 } from '../boxes/controls';
 import GeneralSettings, { BlockCard } from '../boxes/general';
 import SelectedControlSettings from '../boxes/selected-control-settings';
+import { SupportDetails } from '../boxes/supports';
 import TitleSettings from '../boxes/title';
+import { moreVertical } from './icons';
+import BuilderTabs from './tabs';
 
 const backIcon = (
 	<SVG viewBox="0 0 24 24">
@@ -54,6 +70,8 @@ export default function BuilderInspector({
 	onSampleChange,
 	onResetSamples,
 	hasSamples,
+	activeStyle,
+	onSelectStyle,
 }) {
 	const selected = useSelect(
 		(select) => select('lazy-blocks/block-data').getSelectedControlId(),
@@ -64,6 +82,8 @@ export default function BuilderInspector({
 	const { closeGeneralSidebar: closeEditorSidebar } =
 		useDispatch('core/editor');
 	const [editing, setEditing] = useState(false);
+	const [support, setSupport] = useState(null);
+	const supportKeyboard = useRef(false);
 	const [group, setGroup] = useState('settings');
 	const [openGroups, setOpenGroups] = useState({});
 	const [expandedRepeaters, setExpandedRepeaters] = useState({});
@@ -80,6 +100,10 @@ export default function BuilderInspector({
 			!control.child_of && isControlInPlacement(control, 'inspector')
 	);
 
+	useEffect(() => {
+		if (isControl || testing) setSupport(null);
+	}, [isControl, testing]);
+
 	useLayoutEffect(() => {
 		if (!isControl && returningControl.current) {
 			const id = returningControl.current;
@@ -94,14 +118,31 @@ export default function BuilderInspector({
 			selectionOrigin.current = null;
 		} else if (
 			testing ||
-			editing ||
-			(isControl && selectionOrigin.current?.isConnected)
+			(support && supportKeyboard.current) ||
+			(isControl && selectionOrigin.current?.matches(':focus-visible'))
 		) {
 			backButton.current?.focus();
 		}
-	}, [editing, isControl, selected, selectionOrigin, testing]);
+	}, [editing, isControl, selected, selectionOrigin, support, testing]);
 
 	function goBack() {
+		if (support) {
+			setSupport(null);
+			const panel = support.key.startsWith('supports_ghostkit_')
+				? '.lzb-block-builder-supports-ghost-kit'
+				: '.lzb-block-builder-supports';
+			requestAnimationFrame(() => {
+				const target =
+					root.current?.querySelector(
+						`[data-support-key="${support.key}"]`
+					) ||
+					root.current?.querySelector(
+						`${panel} .lzb-support-header button`
+					);
+				target?.focus();
+			});
+			return;
+		}
 		if (testing) {
 			onExitTesting();
 			return;
@@ -112,11 +153,6 @@ export default function BuilderInspector({
 			return;
 		}
 		setEditing(false);
-		requestAnimationFrame(() =>
-			root.current
-				?.querySelector('.lzb-block-builder-block-summary button')
-				?.focus()
-		);
 	}
 
 	function toggleRepeater(id) {
@@ -126,9 +162,24 @@ export default function BuilderInspector({
 		}));
 	}
 
-	function renderPanel(panel) {
+	function configureSupport(item, keyboard) {
+		supportKeyboard.current = keyboard;
+		setSupport(item);
+	}
+
+	function renderPanel(panel, section = group) {
 		const Component = panel.component;
-		const pane = <Component data={data} updateData={updateData} />;
+		const pane = (
+			<Component
+				data={data}
+				updateData={updateData}
+				section={section}
+				onConfigure={configureSupport}
+				{...(panel.name === 'style-variations'
+					? { activeStyle, onSelectStyle }
+					: {})}
+			/>
+		);
 		return panel.hasPanelBody === false ? (
 			<div key={panel.name}>{pane}</div>
 		) : (
@@ -183,7 +234,9 @@ export default function BuilderInspector({
 		);
 	}
 
-	const showDetails = !testing && (editing || isControl);
+	const showDetails = !testing && (isControl || support);
+	const hideGroups = Boolean(showDetails || (!testing && editing));
+	const blockLabel = __('Block', 'lazy-blocks');
 	return (
 		<div
 			ref={root}
@@ -192,7 +245,7 @@ export default function BuilderInspector({
 				if (
 					event.key === 'Escape' &&
 					!event.defaultPrevented &&
-					(showDetails || testing) &&
+					(showDetails || testing || editing) &&
 					root.current.contains(event.target)
 				) {
 					event.stopPropagation();
@@ -202,11 +255,21 @@ export default function BuilderInspector({
 		>
 			<div className="lzb-block-builder-inspector-header">
 				{showDetails || testing ? (
-					<Button ref={backButton} icon={backIcon} onClick={goBack}>
+					<Button
+						className="lzb-block-builder-inspector-back"
+						ref={backButton}
+						icon={backIcon}
+						onClick={goBack}
+					>
 						{__('Block', 'lazy-blocks')}
 					</Button>
 				) : (
-					<span>{__('Block', 'lazy-blocks')}</span>
+					<BuilderTabs
+						label={blockLabel}
+						tabs={[{ name: 'block', title: blockLabel }]}
+					>
+						{() => null}
+					</BuilderTabs>
 				)}
 				<Button
 					icon={closeIcon}
@@ -217,42 +280,12 @@ export default function BuilderInspector({
 			{!testing && isControl ? (
 				<SelectedControlSettings key={selected} />
 			) : null}
-			{!testing && !isControl && editing ? (
-				<>
-					<GeneralSettings
-						data={data}
-						updateData={updateData}
-						title={
-							<TitleSettings
-								data={data}
-								updateData={updateData}
-							/>
-						}
-					/>
-					{hasHidden ? (
-						<PanelBody
-							title={__('Hidden controls', 'lazy-blocks')}
-							opened={Boolean(openGroups.hidden)}
-							onToggle={(hidden) =>
-								setOpenGroups((previous) => ({
-									...previous,
-									hidden,
-								}))
-							}
-						>
-							<ControlsSettings
-								data={data}
-								placement="nowhere"
-								expandedRepeaters={expandedRepeaters}
-								onRepeaterToggle={toggleRepeater}
-							/>
-						</PanelBody>
-					) : null}
-					{panels
-						.filter(({ name }) => name !== 'supports')
-						.map(renderPanel)}
-					<ProNotice />
-				</>
+			{support ? (
+				<SupportDetails
+					support={support}
+					data={data}
+					updateData={updateData}
+				/>
 			) : null}
 			{!showDetails ? (
 				<>
@@ -277,91 +310,208 @@ export default function BuilderInspector({
 						<BlockCard
 							data={data}
 							title={title}
-							onEdit={() => setEditing(true)}
+							editing={editing}
+							onEdit={() => setEditing((previous) => !previous)}
+							actions={
+								onStartTesting && !editing ? (
+									<DropdownMenu
+										icon={moreVertical}
+										label={__(
+											'Block options',
+											'lazy-blocks'
+										)}
+										toggleProps={{ ref: testButton }}
+									>
+										{({ onClose }) => (
+											<MenuGroup>
+												<MenuItem
+													onClick={() => {
+														onClose();
+														onStartTesting();
+													}}
+												>
+													{__(
+														'Test values',
+														'lazy-blocks'
+													)}
+												</MenuItem>
+											</MenuGroup>
+										)}
+									</DropdownMenu>
+								) : null
+							}
 						/>
 					)}
-					<div
-						className="lzb-block-builder-inspector-groups"
-						role="group"
-						aria-label={__('Inspector groups', 'lazy-blocks')}
-					>
-						<Button
-							icon={settingsIcon}
-							label={__('Settings', 'lazy-blocks')}
-							aria-pressed={group === 'settings'}
-							onClick={() => setGroup('settings')}
-						/>
-						<Button
-							icon={stylesIcon}
-							label={__('Styles', 'lazy-blocks')}
-							aria-pressed={group === 'styles'}
-							onClick={() => setGroup('styles')}
-						/>
-					</div>
-					{testing &&
-					group === 'settings' &&
-					Object.values(data.controls).some(
-						(control) =>
-							!control.child_of &&
-							isControlInPlacement(control, 'content')
-					) ? (
-						<PanelBody
-							title={__('Content Controls', 'lazy-blocks')}
-							initialOpen={false}
-						>
-							{renderControls('settings', 'content')}
-						</PanelBody>
-					) : null}
-					{renderControls(group)}
-					{!testing && group === 'settings'
-						? panels
-								.filter(({ name }) => name === 'supports')
-								.map(renderPanel)
-						: null}
-					{group === 'settings'
-						? [
-								['content', __('Content', 'lazy-blocks')],
-								['list', __('List View', 'lazy-blocks')],
-								['advanced', __('Advanced', 'lazy-blocks')],
-							]
-								.filter(([section]) =>
-									inspectorControls.some(
-										(control) =>
-											getInspectorGroup(control) ===
-											section
-									)
+
+					{!testing && editing ? (
+						<>
+							<GeneralSettings
+								data={data}
+								updateData={updateData}
+								title={
+									<TitleSettings
+										data={data}
+										updateData={updateData}
+									/>
+								}
+							/>
+							{hasHidden ? (
+								<PanelBody
+									title={__('Hidden controls', 'lazy-blocks')}
+									opened={Boolean(openGroups.hidden)}
+									onToggle={(hidden) =>
+										setOpenGroups((previous) => ({
+											...previous,
+											hidden,
+										}))
+									}
+								>
+									<ControlsSettings
+										data={data}
+										placement="nowhere"
+										expandedRepeaters={expandedRepeaters}
+										onRepeaterToggle={toggleRepeater}
+									/>
+								</PanelBody>
+							) : null}
+							{panels
+								.filter(
+									({ name }) =>
+										![
+											'supports',
+											'supports-ghost-kit',
+											'style-variations',
+										].includes(name)
 								)
-								.map(([section, label]) => (
-									<PanelBody
-										key={section}
-										title={label}
-										opened={Boolean(openGroups[section])}
-										onToggle={(opened) =>
-											setOpenGroups((previous) => ({
-												...previous,
-												[section]: opened,
-											}))
-										}
-									>
-										{openGroups[section]
-											? renderControls(section)
-											: null}
-									</PanelBody>
-								))
-						: null}
-					{!testing && onStartTesting ? (
-						<div className="lzb-block-builder-preview-actions">
-							<Button
-								ref={testButton}
-								variant="tertiary"
-								onClick={onStartTesting}
-							>
-								{__('Test values', 'lazy-blocks')}
-							</Button>
-						</div>
+								.map((panel) => renderPanel(panel))}
+							<ProNotice />
+						</>
 					) : null}
 				</>
 			) : null}
+			<BuilderTabs
+				hidden={hideGroups}
+				className="lzb-block-builder-inspector-groups"
+				label={__('Inspector groups', 'lazy-blocks')}
+				active={group}
+				onSelect={(nextGroup) => {
+					if (!hideGroups) setGroup(nextGroup);
+				}}
+				tabs={[
+					{
+						name: 'settings',
+						title: __('Settings', 'lazy-blocks'),
+						icon: settingsIcon,
+					},
+					{
+						name: 'styles',
+						title: __('Styles', 'lazy-blocks'),
+						icon: stylesIcon,
+					},
+				]}
+			>
+				{() =>
+					!hideGroups ? (
+						<>
+							{testing &&
+							group === 'settings' &&
+							Object.values(data.controls).some(
+								(control) =>
+									!control.child_of &&
+									isControlInPlacement(control, 'content')
+							) ? (
+								<PanelBody
+									title={__(
+										'Content Controls',
+										'lazy-blocks'
+									)}
+									initialOpen={false}
+								>
+									{renderControls('settings', 'content')}
+								</PanelBody>
+							) : null}
+							{renderControls(group)}
+							{!testing
+								? panels
+										.filter(
+											({ name }) =>
+												name === 'supports' ||
+												(group === 'styles' &&
+													[
+														'style-variations',
+														'supports-ghost-kit',
+													].includes(name))
+										)
+										.map((panel) => renderPanel(panel))
+								: null}
+							{group === 'settings'
+								? [
+										[
+											'content',
+											__('Content', 'lazy-blocks'),
+										],
+										[
+											'list',
+											__('List View', 'lazy-blocks'),
+										],
+										[
+											'advanced',
+											__('Advanced', 'lazy-blocks'),
+										],
+									]
+										.filter(
+											([section]) =>
+												(!testing &&
+													section === 'advanced') ||
+												inspectorControls.some(
+													(control) =>
+														getInspectorGroup(
+															control
+														) === section
+												)
+										)
+										.map(([section, label]) => (
+											<PanelBody
+												key={section}
+												title={label}
+												opened={Boolean(
+													openGroups[section]
+												)}
+												onToggle={(opened) =>
+													setOpenGroups(
+														(previous) => ({
+															...previous,
+															[section]: opened,
+														})
+													)
+												}
+											>
+												{openGroups[section]
+													? renderControls(section)
+													: null}
+												{!testing &&
+												section === 'advanced' &&
+												openGroups[section]
+													? panels
+															.filter(
+																({ name }) =>
+																	name ===
+																	'supports-ghost-kit'
+															)
+															.map((panel) =>
+																renderPanel(
+																	panel,
+																	section
+																)
+															)
+													: null}
+											</PanelBody>
+										))
+								: null}
+						</>
+					) : null
+				}
+			</BuilderTabs>
 		</div>
 	);
 }
