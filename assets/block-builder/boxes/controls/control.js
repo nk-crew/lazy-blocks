@@ -23,20 +23,14 @@ import { __, sprintf } from '@wordpress/i18n';
  */
 import classnames from 'classnames/dedupe';
 import { merge } from 'lodash';
-
 /**
  * Internal dependencies.
  */
 import getControlTypeData from '../../../utils/get-control-type-data';
+import { moreVertical } from '../../block/icons';
 import { getLabelUpdate } from './control-types';
 
 const { navigator } = window;
-
-const moreIcon = (
-	<SVG xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
-		<Path d="M13 19h-2v-2h2v2zm0-6h-2v-2h2v2zm0-6h-2V5h2v2z" />
-	</SVG>
-);
 
 const copyIcon = (
 	<SVG xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
@@ -413,7 +407,7 @@ export default function Control(props) {
 			) : null}
 			<div className="lzb-block-builder-controls-item-buttons">
 				<DropdownMenu
-					icon={moreIcon}
+					icon={moreVertical}
 					label={__('Control actions', 'lazy-blocks')}
 					toggleProps={{ size: 'small' }}
 					popoverProps={{ placement: 'bottom-end' }}

@@ -112,8 +112,9 @@ const SortableItem = (props) => {
 					/>
 				</svg>
 			</div>
-			{/* biome-ignore lint/a11y/useButtonType: intentional opt-out kept from ESLint. */}
 			<button
+				type="button"
+				aria-label={__('Remove choice', 'lazy-blocks')}
 				className="lzb-block-builder-controls-item-settings-choices-item-remove"
 				onClick={() => props.removeChoice()}
 			>

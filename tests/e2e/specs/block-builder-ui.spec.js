@@ -261,7 +261,11 @@ test.describe('block builder interface', () => {
 		await page
 			.getByRole('menuitem', { name: 'Spacing', exact: true })
 			.click();
-		await inspector
+		const addSupport = page.getByRole('dialog', {
+			name: 'Add Supports',
+			exact: true,
+		});
+		await addSupport
 			.getByRole('checkbox', { name: 'Block spacing', exact: true })
 			.check();
 		expect((await getBlockData(page)).supports_spacing).toEqual({
@@ -269,65 +273,119 @@ test.describe('block builder interface', () => {
 			margin: true,
 			blockGap: true,
 		});
-		await inspector
-			.getByRole('button', { name: 'Block', exact: true })
-			.click();
+		await page.keyboard.press('Escape');
+
 		const dimensions = inspector.locator('.lzb-support-native-panel');
-		await expect(
-			dimensions.locator('.components-tools-panel-header')
-		).toContainText('Dimensions');
 		await expect(
 			dimensions.getByText('Padding', { exact: true })
 		).toBeVisible();
-		await dimensions
-			.getByRole('button', { name: 'Configure Spacing', exact: true })
-			.click();
-		await inspector
-			.getByRole('checkbox', { name: 'Spacing', exact: true })
-			.uncheck();
-		await inspector
-			.getByRole('button', { name: 'Block', exact: true })
-			.click();
-		await expect(dimensions).toHaveCount(0);
-		expect((await getBlockData(page)).supports_spacing).toBe(false);
-
-		await inspector
-			.getByRole('button', {
-				name: 'Add Ghost Kit supports',
+		const panel = dimensions.getByRole('button', {
+			name: 'Configure Dimensions',
+			exact: true,
+		});
+		await panel.click();
+		const options = page.getByRole('dialog', {
+			name: 'Configure Dimensions',
+			exact: true,
+		});
+		await expect(
+			options.getByRole('checkbox', {
+				name: 'Block spacing',
 				exact: true,
 			})
+		).toBeChecked();
+		const inspectorBox = await inspector.boundingBox();
+		const optionsBox = await options.boundingBox();
+		expect(optionsBox.x + optionsBox.width).toBeLessThan(inspectorBox.x);
+		await page.keyboard.press('Escape');
+		await expect(panel).toBeFocused();
+		await panel.press('Enter');
+		await options
+			.getByRole('checkbox', { name: 'Spacing', exact: true })
 			.click();
-		await page
+		await expect(dimensions).toHaveCount(0);
+		await expect(
+			inspector.getByRole('button', { name: 'Add Supports', exact: true })
+		).toBeFocused();
+		await expect(
+			inspector.getByRole('tab', { name: 'Styles', exact: true })
+		).toHaveAttribute('aria-selected', 'true');
+		expect((await getBlockData(page)).supports_spacing).toBe(false);
+
+		const ghostPicker = inspector.getByRole('button', {
+			name: 'Add Ghost Kit supports',
+			exact: true,
+		});
+		const ghostOptions = page.getByRole('dialog', {
+			name: 'Add Ghost Kit supports',
+			exact: true,
+		});
+		await ghostPicker.click();
+		await ghostOptions
 			.getByRole('menuitem', { name: 'Effects', exact: true })
 			.click();
 		await expect(
-			inspector.getByRole('checkbox', { name: 'Effects', exact: true })
+			ghostOptions.getByRole('checkbox', { name: 'Effects', exact: true })
 		).toBeChecked();
 		expect((await getBlockData(page)).supports_ghostkit_effects).toBe(true);
-		await inspector
-			.getByRole('button', { name: 'Block', exact: true })
-			.click();
+		await page.keyboard.press('Escape');
 		await inspector
 			.getByRole('tab', { name: 'Settings', exact: true })
 			.click();
 		await inspector
 			.getByRole('button', { name: 'Advanced', exact: true })
 			.click();
-		await inspector
-			.getByRole('button', {
-				name: 'Add Ghost Kit supports',
-				exact: true,
-			})
-			.click();
-		await page
+		await ghostPicker.click();
+		await ghostOptions
 			.getByRole('menuitem', { name: 'Attributes', exact: true })
 			.click();
 		await expect(
-			inspector.getByRole('checkbox', { name: 'Attributes', exact: true })
+			ghostOptions.getByRole('checkbox', {
+				name: 'Attributes',
+				exact: true,
+			})
 		).toBeChecked();
 		expect((await getBlockData(page)).supports_ghostkit_attributes).toBe(
 			true
 		);
+	});
+
+	test('places inspector popovers on the canvas side in RTL', async ({
+		page,
+		editor,
+		admin,
+		requestUtils,
+	}) => {
+		const blockID = await createBlock({
+			requestUtils,
+			title: 'RTL Inspector',
+			slug: 'test-rtl-inspector',
+			code: '<p>RTL</p>',
+		});
+		await openBlockBuilder({ page, editor, admin, blockID });
+		await page.evaluate(() => {
+			document.documentElement.dir = 'rtl';
+			document.body.dir = 'rtl';
+			window.wp.i18n.setLocaleData({
+				'text direction\u0004ltr': ['rtl'],
+			});
+		});
+		const sidebar = page.locator('.lzb-block-builder-inspector');
+		await sidebar.getByRole('tab', { name: 'Styles', exact: true }).click();
+		await sidebar
+			.getByRole('button', {
+				name: 'Style variation options',
+				exact: true,
+			})
+			.click();
+		const popover = page.getByRole('dialog', {
+			name: 'Style variation options',
+			exact: true,
+		});
+		await expect(popover).toBeVisible();
+		const side = await sidebar.boundingBox();
+		const bounds = await popover.boundingBox();
+		expect(side.x + side.width).toBeLessThan(bounds.x);
 	});
 
 	test('edits the title and slug under Edit block', async ({
@@ -364,6 +422,14 @@ test.describe('block builder interface', () => {
 		expect(
 			await url.evaluate((field) => field.scrollWidth - field.clientWidth)
 		).toBe(0);
+		const row = inspector.locator('[data-control-type="url"]');
+		await row.hover();
+		await expect(row).toHaveCSS('box-shadow', 'none');
+		const addControl = inspector.getByRole('button', {
+			name: 'Add control',
+			exact: true,
+		});
+		await expect(addControl).toHaveCSS('border-top-style', 'dashed');
 		const divider = (selector) =>
 			page
 				.locator(selector)
@@ -415,21 +481,34 @@ test.describe('block builder interface', () => {
 		await inspector
 			.getByRole('button', { name: 'Style variation options' })
 			.click();
-		await page
-			.getByRole('menuitem', {
-				name: 'Manage style variations',
-				exact: true,
-			})
-			.click();
-		const addButton = page.getByRole('button', {
-			name: '+ Add Style Variation',
+		const stylesPopover = page.getByRole('dialog', {
+			name: 'Style variation options',
 		});
-		const rows = page.locator(
+		const addButton = stylesPopover.getByRole('button', {
+			name: 'Add style variation',
+		});
+		const rows = stylesPopover.locator(
 			'.lzb-block-builder-controls-item-settings-choices-item'
 		);
+		await expect(addButton).toBeVisible();
+		const panelY = await inspector
+			.locator('.lzb-block-builder-variations')
+			.evaluate((element) => element.getBoundingClientRect().top);
+		const controlsY = await inspector
+			.locator('.lzb-block-builder-controls-inspector')
+			.evaluate((element) => element.getBoundingClientRect().top);
+		expect(panelY).toBeLessThan(controlsY);
 
 		// Type key by key: every keystroke must reach the input, not only the store.
 		await addButton.click();
+		const firstName = rows.nth(0).getByPlaceholder('Name');
+		const firstLabel = rows.nth(0).getByPlaceholder('Label');
+		await expect(firstName).toBeVisible();
+		await expect(firstLabel).toBeVisible();
+		expect((await firstName.boundingBox()).y).toBe(
+			(await firstLabel.boundingBox()).y
+		);
+
 		await rows.nth(0).getByPlaceholder('Name').pressSequentially('outline');
 		await rows
 			.nth(0)
@@ -462,22 +541,41 @@ test.describe('block builder interface', () => {
 		expect((await getBlockData(page)).styles).toEqual([
 			{ name: 'solid', label: '' },
 		]);
-		await page
-			.getByRole('dialog', { name: 'Style Variations' })
-			.getByRole('button', { name: 'Close', exact: true })
-			.click();
+		await page.keyboard.press('Escape');
+		await expect(stylesPopover).toHaveCount(0);
 		const styledBlock = editor.canvas
 			.frameLocator('iframe[title="Block preview"]')
 			.getByText('Styles', { exact: true });
-		await inspector
-			.getByRole('button', { name: 'solid', exact: true })
-			.click();
+		const tiles = inspector.locator('.block-editor-block-styles__item');
+		const solid = tiles.filter({ hasText: /^solid$/ });
+		await solid.click();
 		await expect(styledBlock).toHaveClass(/(?:^| )is-style-solid(?: |$)/);
 		await inspector
-			.getByRole('button', { name: 'Default', exact: true })
+			.getByRole('tab', { name: 'Settings', exact: true })
 			.click();
+		await inspector
+			.getByRole('tab', { name: 'Styles', exact: true })
+			.click();
+		await expect(
+			solid.and(
+				inspector.locator(
+					'[aria-checked="true"], [aria-current="true"]'
+				)
+			)
+		).toHaveCount(1);
+		const styleOptions = inspector.getByRole('button', {
+			name: 'Style variation options',
+		});
+		await styleOptions.click();
+		await addButton.click();
+		await rows.nth(1).getByPlaceholder('Name').fill('default');
+		await rows.nth(1).getByPlaceholder('Label').fill('Theme default');
+		await page.keyboard.press('Escape');
+		await tiles.filter({ hasText: /^Theme default$/ }).click();
+		await expect(styledBlock).toHaveClass(/(?:^| )is-style-default(?: |$)/);
+		await tiles.filter({ hasText: /^Default$/ }).click();
 		await expect(styledBlock).not.toHaveClass(
-			/(?:^| )is-style-solid(?: |$)/
+			/(?:^| )is-style-default(?: |$)/
 		);
 	});
 

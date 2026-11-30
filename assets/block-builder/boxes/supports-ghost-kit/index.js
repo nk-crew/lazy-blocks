@@ -1,8 +1,8 @@
 import { Notice } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
-import { SupportMenu, SupportRow } from '../supports';
 import NativeSupportPreview from '../supports/native-preview';
 import { isEnabled } from '../supports/options';
+import { SupportMenu, SupportPanel } from '../supports/panels';
 
 const GHOSTKIT_SUPPORTS = [
 	{
@@ -79,7 +79,6 @@ const GHOSTKIT_SUPPORTS = [
 export default function SupportsGhostKitSettings({
 	data,
 	updateData,
-	onConfigure,
 	section = 'styles',
 }) {
 	const options = GHOSTKIT_SUPPORTS.filter(
@@ -91,19 +90,12 @@ export default function SupportsGhostKitSettings({
 			(key === 'supports_ghostkit_effects' &&
 				isEnabled(data.supports_ghostkit_scroll_reveal))
 	);
-	const configuration = {
-		ghostkit: Object.fromEntries(
-			GHOSTKIT_SUPPORTS.map(({ name, key }) => [
-				name,
-				enabled.some((support) => support.key === key),
-			])
-		),
-		customClassName: isEnabled(data.supports_classname),
-	};
 
 	return (
 		<section className="lzb-block-builder-supports-ghost-kit">
 			<SupportMenu
+				data={data}
+				updateData={updateData}
 				items={options}
 				label={__('Ghost Kit supports', 'lazy-blocks')}
 				onReset={
@@ -121,7 +113,7 @@ export default function SupportsGhostKitSettings({
 								})
 						: undefined
 				}
-				onConfigure={(support, keyboard) => {
+				onAdd={(support) => {
 					if (!isEnabled(data[support.key])) {
 						updateData({
 							[support.key]: true,
@@ -130,23 +122,34 @@ export default function SupportsGhostKitSettings({
 								: {}),
 						});
 					}
-					onConfigure(support, keyboard);
 				}}
 			/>
-			{enabled.length && window.GHOSTKIT ? (
-				<NativeSupportPreview
-					configuration={configuration}
-					groups={{ [section]: enabled }}
-					onConfigure={onConfigure}
-				/>
-			) : (
-				enabled.map((support) => (
-					<SupportRow
+			{enabled.map((support) =>
+				window.GHOSTKIT ? (
+					<NativeSupportPreview
 						key={support.key}
-						support={support}
-						onConfigure={onConfigure}
+						configuration={{
+							ghostkit: Object.fromEntries(
+								GHOSTKIT_SUPPORTS.map(({ name }) => [
+									name,
+									name === support.name,
+								])
+							),
+							customClassName: isEnabled(data.supports_classname),
+						}}
+						groups={{ [section]: [support] }}
+						data={data}
+						updateData={updateData}
 					/>
-				))
+				) : (
+					<SupportPanel
+						key={support.key}
+						label={support.label}
+						supports={[support]}
+						data={data}
+						updateData={updateData}
+					/>
+				)
 			)}
 			{enabled.length && !window.GHOSTKIT ? (
 				<Notice

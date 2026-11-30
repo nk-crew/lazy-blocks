@@ -8,12 +8,7 @@ import {
 	SVG,
 } from '@wordpress/components';
 import { useDispatch, useSelect } from '@wordpress/data';
-import {
-	useEffect,
-	useLayoutEffect,
-	useRef,
-	useState,
-} from '@wordpress/element';
+import { useLayoutEffect, useRef, useState } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
 import ProNotice from '../../components/pro-notice';
 import RenderControls from '../../components/render-controls';
@@ -23,7 +18,6 @@ import ControlsSettings, {
 } from '../boxes/controls';
 import GeneralSettings, { BlockCard } from '../boxes/general';
 import SelectedControlSettings from '../boxes/selected-control-settings';
-import { SupportDetails } from '../boxes/supports';
 import TitleSettings from '../boxes/title';
 import { moreVertical } from './icons';
 import BuilderTabs from './tabs';
@@ -82,8 +76,6 @@ export default function BuilderInspector({
 	const { closeGeneralSidebar: closeEditorSidebar } =
 		useDispatch('core/editor');
 	const [editing, setEditing] = useState(false);
-	const [support, setSupport] = useState(null);
-	const supportKeyboard = useRef(false);
 	const [group, setGroup] = useState('settings');
 	const [openGroups, setOpenGroups] = useState({});
 	const [expandedRepeaters, setExpandedRepeaters] = useState({});
@@ -100,10 +92,6 @@ export default function BuilderInspector({
 			!control.child_of && isControlInPlacement(control, 'inspector')
 	);
 
-	useEffect(() => {
-		if (isControl || testing) setSupport(null);
-	}, [isControl, testing]);
-
 	useLayoutEffect(() => {
 		if (!isControl && returningControl.current) {
 			const id = returningControl.current;
@@ -118,31 +106,13 @@ export default function BuilderInspector({
 			selectionOrigin.current = null;
 		} else if (
 			testing ||
-			(support && supportKeyboard.current) ||
 			(isControl && selectionOrigin.current?.matches(':focus-visible'))
 		) {
 			backButton.current?.focus();
 		}
-	}, [editing, isControl, selected, selectionOrigin, support, testing]);
+	}, [editing, isControl, selected, selectionOrigin, testing]);
 
 	function goBack() {
-		if (support) {
-			setSupport(null);
-			const panel = support.key.startsWith('supports_ghostkit_')
-				? '.lzb-block-builder-supports-ghost-kit'
-				: '.lzb-block-builder-supports';
-			requestAnimationFrame(() => {
-				const target =
-					root.current?.querySelector(
-						`[data-support-key="${support.key}"]`
-					) ||
-					root.current?.querySelector(
-						`${panel} .lzb-support-header button`
-					);
-				target?.focus();
-			});
-			return;
-		}
 		if (testing) {
 			onExitTesting();
 			return;
@@ -162,11 +132,6 @@ export default function BuilderInspector({
 		}));
 	}
 
-	function configureSupport(item, keyboard) {
-		supportKeyboard.current = keyboard;
-		setSupport(item);
-	}
-
 	function renderPanel(panel, section = group) {
 		const Component = panel.component;
 		const pane = (
@@ -174,7 +139,6 @@ export default function BuilderInspector({
 				data={data}
 				updateData={updateData}
 				section={section}
-				onConfigure={configureSupport}
 				{...(panel.name === 'style-variations'
 					? { activeStyle, onSelectStyle }
 					: {})}
@@ -234,7 +198,7 @@ export default function BuilderInspector({
 		);
 	}
 
-	const showDetails = !testing && (isControl || support);
+	const showDetails = !testing && isControl;
 	const hideGroups = Boolean(showDetails || (!testing && editing));
 	const blockLabel = __('Block', 'lazy-blocks');
 	return (
@@ -279,13 +243,6 @@ export default function BuilderInspector({
 			</div>
 			{!testing && isControl ? (
 				<SelectedControlSettings key={selected} />
-			) : null}
-			{support ? (
-				<SupportDetails
-					support={support}
-					data={data}
-					updateData={updateData}
-				/>
 			) : null}
 			{!showDetails ? (
 				<>
@@ -430,6 +387,14 @@ export default function BuilderInspector({
 									{renderControls('settings', 'content')}
 								</PanelBody>
 							) : null}
+							{!testing && group === 'styles'
+								? panels
+										.filter(
+											({ name }) =>
+												name === 'style-variations'
+										)
+										.map((panel) => renderPanel(panel))
+								: null}
 							{renderControls(group)}
 							{!testing
 								? panels
@@ -437,10 +402,8 @@ export default function BuilderInspector({
 											({ name }) =>
 												name === 'supports' ||
 												(group === 'styles' &&
-													[
-														'style-variations',
-														'supports-ghost-kit',
-													].includes(name))
+													name ===
+														'supports-ghost-kit')
 										)
 										.map((panel) => renderPanel(panel))
 								: null}
@@ -473,6 +436,7 @@ export default function BuilderInspector({
 										.map(([section, label]) => (
 											<PanelBody
 												key={section}
+												className="lzb-block-builder-inspector-group"
 												title={label}
 												opened={Boolean(
 													openGroups[section]

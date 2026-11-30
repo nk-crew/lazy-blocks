@@ -70,10 +70,15 @@ export default function AddControl({
 	label = __('Add control', 'lazy-blocks'),
 }) {
 	const addControl = useAddControl();
+	const inInspector = placement === 'inspector';
 
 	return (
 		<Dropdown
-			className="lzb-block-builder-controls-add"
+			className={
+				inInspector
+					? 'lzb-block-builder-controls-add lzb-inspector-controls-add'
+					: 'lzb-block-builder-controls-add'
+			}
 			contentClassName="lzb-control-type-picker-popover block-editor-inserter__popover is-quick"
 			popoverProps={{ placement: 'bottom-start' }}
 			renderToggle={({ isOpen, onToggle }) => (
@@ -83,10 +88,8 @@ export default function AddControl({
 							? 'lzb-block-builder-inspector-appender'
 							: 'lzb-block-builder-controls-item-appender'
 					}
-					variant={
-						placement === 'inspector' ? 'secondary' : undefined
-					}
-					icon={plusIcon}
+					__next40pxDefaultSize={inInspector}
+					icon={inInspector ? undefined : plusIcon}
 					label={label}
 					showTooltip
 					onClick={onToggle}
