@@ -1,7 +1,7 @@
 import { execFileSync } from 'node:child_process';
 import { mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join, relative } from 'node:path';
+import { dirname, join, relative } from 'node:path';
 
 const hasNotes = readdirSync(new URL('.', import.meta.url)).some(
 	(name) => name.endsWith('.md') && name !== 'README.md'
@@ -15,9 +15,16 @@ const temp = mkdtempSync(join(tmpdir(), 'changeset-preview-'));
 
 try {
 	const output = join(temp, 'status.json');
+	const npmCli = join(
+		dirname(process.execPath),
+		'node_modules/npm/bin/npm-cli.js'
+	);
+	const [command, ...npmArgs] =
+		process.platform === 'win32' ? [process.execPath, npmCli] : ['npm'];
 	execFileSync(
-		'npm',
+		command,
 		[
+			...npmArgs,
 			'exec',
 			'--yes',
 			'--ignore-scripts',
