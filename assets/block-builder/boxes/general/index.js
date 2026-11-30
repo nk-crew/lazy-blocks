@@ -14,7 +14,9 @@ import {
 	Notice,
 	PanelBody,
 	Path,
+	SelectControl,
 	SVG,
+	ToolbarButton,
 } from '@wordpress/components';
 import { useSelect } from '@wordpress/data';
 import { useRef } from '@wordpress/element';
@@ -34,6 +36,7 @@ import {
 	InspectorPopoverContent,
 	useInspectorAnchor,
 } from '../../block/inspector-popover';
+import { fileEditor } from '../../file-editor';
 import useTitleSettings from '../title';
 
 export const SlugSettingsControl = ({ value, onChange }) => {
@@ -159,10 +162,11 @@ const defaultBlockIcon = (
 	</SVG>
 );
 
-export const IconSettingsControl = ({ value, onChange }) => {
+export const IconSettingsControl = ({ value, onChange, toolbar = false }) => {
 	const toggle = useRef(null);
 	const anchor = useInspectorAnchor(toggle);
 	const label = __('Change icon', 'lazy-blocks');
+	const Trigger = toolbar ? ToolbarButton : Button;
 	let preview = defaultBlockIcon;
 
 	if (/^dashicons/.test(value)) {
@@ -178,7 +182,13 @@ export const IconSettingsControl = ({ value, onChange }) => {
 			value={value}
 			onChange={onChange}
 			popoverProps={{
-				...anchor,
+				...(toolbar
+					? {
+							placement: 'bottom-start',
+							shift: true,
+							focusOnMount: 'firstElement',
+						}
+					: anchor),
 				className: 'lzb-block-builder-block-icon-picker',
 			}}
 			renderContent={(picker, onClose) => (
@@ -191,9 +201,9 @@ export const IconSettingsControl = ({ value, onChange }) => {
 				</InspectorPopoverContent>
 			)}
 			renderToggle={({ isOpen, onToggle }) => (
-				<Button
+				<Trigger
 					ref={toggle}
-					size="small"
+					size={toolbar ? undefined : 'small'}
 					className="lzb-block-builder-block-card-icon"
 					label={label}
 					showTooltip
@@ -201,7 +211,7 @@ export const IconSettingsControl = ({ value, onChange }) => {
 					onClick={onToggle}
 				>
 					{preview}
-				</Button>
+				</Trigger>
 			)}
 		/>
 	);
@@ -273,6 +283,8 @@ export function BlockCard({ data, updateData, editing, onEdit, actions }) {
 
 export default function GeneralSettings({ data, updateData }) {
 	const { slug, category, keywords } = data;
+	const themes = fileEditor?.themes || [];
+	const existingFile = fileEditor && !themes.length;
 
 	const settingsData = { data, updateData };
 
@@ -306,9 +318,20 @@ export default function GeneralSettings({ data, updateData }) {
 	return (
 		<PanelBody title={__('General', 'lazy-blocks')}>
 			<div className="lzb-block-builder-control-group">
-				{settingsSlug}
+				{existingFile ? <code>{slug}</code> : settingsSlug}
 				{settingsCategory}
 				{settingsKeywords}
+				{themes.length ? (
+					<SelectControl
+						label={__('Save block in', 'lazy-blocks')}
+						value={data.theme_destination}
+						options={themes}
+						onChange={(theme_destination) =>
+							updateData({ theme_destination })
+						}
+						__nextHasNoMarginBottom
+					/>
+				) : null}
 			</div>
 		</PanelBody>
 	);

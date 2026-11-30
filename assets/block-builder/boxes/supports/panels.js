@@ -76,20 +76,9 @@ export function SupportPanel({ label, supports, data, updateData, children }) {
 	function updatePanel(changes) {
 		const document = root.current.ownerDocument;
 		const focused = document.activeElement;
-		const offsets = [];
-		for (
-			let ancestor = root.current.parentElement;
-			ancestor;
-			ancestor = ancestor.parentElement
-		) {
-			if (ancestor.scrollTop)
-				offsets.push([ancestor, ancestor.scrollTop]);
-			if (ancestor.matches('.interface-interface-skeleton__sidebar'))
-				break;
-		}
+
 		updateData(changes);
 		requestAnimationFrame(() => {
-			for (const [ancestor, top] of offsets) ancestor.scrollTop = top;
 			if (!focused?.isConnected)
 				root.current
 					?.querySelector('.lzb-support-toggle')
@@ -98,6 +87,7 @@ export function SupportPanel({ label, supports, data, updateData, children }) {
 	}
 
 	if (!supports.length && !shownSupports) return null;
+	const configurable = supports.filter(({ options }) => Boolean(options));
 
 	return (
 		<div
@@ -116,30 +106,34 @@ export function SupportPanel({ label, supports, data, updateData, children }) {
 				</div>
 			) : null}
 			<InspectorPanel className="lzb-support-fallback" label={label} />
-			<InspectorPopover
-				label={sprintf(__('Configure %s', 'lazy-blocks'), label)}
-				className="lzb-support-entry-trigger"
-				toggleClassName="lzb-support-toggle"
-				onToggle={(open) => setShownSupports(open ? supports : null)}
-			>
-				{() => (
-					<>
-						{shownSupports?.length > 1 ? (
-							<h2 className="lzb-inspector-popover-title">
-								{label}
-							</h2>
-						) : null}
-						{shownSupports?.map((support) => (
-							<SupportDetails
-								key={support.key}
-								support={support}
-								data={data}
-								updateData={updatePanel}
-							/>
-						))}
-					</>
-				)}
-			</InspectorPopover>
+			{configurable.length || shownSupports ? (
+				<InspectorPopover
+					label={sprintf(__('Configure %s', 'lazy-blocks'), label)}
+					className="lzb-support-entry-trigger"
+					toggleClassName="lzb-support-toggle"
+					onToggle={(open) =>
+						setShownSupports(open ? configurable : null)
+					}
+				>
+					{() => (
+						<>
+							{shownSupports?.length > 1 ? (
+								<h2 className="lzb-inspector-popover-title">
+									{label}
+								</h2>
+							) : null}
+							{shownSupports?.map((support) => (
+								<SupportDetails
+									key={support.key}
+									support={support}
+									data={data}
+									updateData={updatePanel}
+								/>
+							))}
+						</>
+					)}
+				</InspectorPopover>
+			) : null}
 		</div>
 	);
 }

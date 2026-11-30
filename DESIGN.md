@@ -2,8 +2,18 @@
 
 ## Block builder
 
-The active tab underline overlaps the panel's bottom divider. Keep both on the same horizontal edge in the workspace toolbar and the inspector, including when the workspace tabs scroll. The 2 px indicator moves between active tabs with Gutenberg’s 200 ms ease-out timing. Hover fades in over 100 ms. Respect reduced motion.
+The active tab underline overlaps the panel's bottom divider. Keep both on the same horizontal edge in the workspace toolbar and the inspector, including when the workspace tabs scroll. The 2 px indicator moves between active tabs with Gutenberg’s 200 ms ease-out timing. Hover fades in over 100 ms. Respect reduced motion. Check both visible pixels in the rendered inspector. An adjacent panel can cover part of the indicator.
 
 Use Gutenberg’s tab component for editor navigation. Keep its typography, colors, hover, and selection transition. Focus rings are visible for keyboard navigation. Keep workspace and inspector header dividers aligned across inspector modes.
 
 Reuse the block inspector’s panel headers and style controls. Inspector options open beside the sidebar on desktop and remain visible in the viewport on narrow screens. Keep field gutters and vertical rhythm consistent inside and outside Advanced. Use a background change for row hover and reserve the focus ring for keyboard focus.
+
+## WordPress admin
+
+WordPress admin lists follow the core list table layout. Use its heading actions, views, search placement, table navigation, and row actions. Place source filters in the same top toolbar as the bulk actions.
+
+Both halves of a split action should use the same WordPress button component and size. Check icon alignment, the open menu, and keyboard focus at desktop and narrow widths.
+
+Keep admin forms in one native section per task. Use the WordPress Media Library pattern for file selection and size native selects to their options.
+
+Block definitions use the standard WordPress editor. Add controls and panels inside its existing canvas, inspector, and toolbar.

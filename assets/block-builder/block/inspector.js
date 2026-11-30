@@ -18,6 +18,7 @@ import ControlsSettings, {
 } from '../boxes/controls';
 import GeneralSettings, { BlockCard } from '../boxes/general';
 import SelectedControlSettings from '../boxes/selected-control-settings';
+import { fileEditor } from '../file-editor';
 import { moreVertical } from './icons';
 import BuilderTabs from './tabs';
 
@@ -73,13 +74,16 @@ export default function BuilderInspector({
 	const { closeGeneralSidebar } = useDispatch('core/edit-post');
 	const { closeGeneralSidebar: closeEditorSidebar } =
 		useDispatch('core/editor');
-	const [editing, setEditing] = useState(false);
+	const [editing, setEditing] = useState(() =>
+		Boolean(fileEditor?.themes?.length)
+	);
 	const [group, setGroup] = useState('settings');
 	const [openGroups, setOpenGroups] = useState({});
 	const [expandedRepeaters, setExpandedRepeaters] = useState({});
 	const backButton = useRef(null);
 	const root = useRef(null);
 	const returningControl = useRef(null);
+	const scrollBeforeUpdate = useRef(null);
 	const isControl = Boolean(data.controls[selected]);
 	const hasHidden = Object.values(data.controls).some(
 		(control) =>
@@ -130,12 +134,34 @@ export default function BuilderInspector({
 		}));
 	}
 
+	useLayoutEffect(() => {
+		const positions = scrollBeforeUpdate.current;
+		scrollBeforeUpdate.current = null;
+		if (!positions) return;
+		for (const [element, top] of positions) element.scrollTop = top;
+	}, [data]);
+
+	function updatePanelData(changes) {
+		const positions = [];
+		for (
+			let element = root.current?.parentElement;
+			element;
+			element = element.parentElement
+		) {
+			if (element.scrollTop) positions.push([element, element.scrollTop]);
+			if (element.matches('.interface-interface-skeleton__sidebar'))
+				break;
+		}
+		scrollBeforeUpdate.current = positions;
+		updateData(changes);
+	}
+
 	function renderPanel(panel, section = group) {
 		const Component = panel.component;
 		const pane = (
 			<Component
 				data={data}
-				updateData={updateData}
+				updateData={updatePanelData}
 				section={section}
 				{...(panel.name === 'style-variations'
 					? { activeStyle, onSelectStyle }

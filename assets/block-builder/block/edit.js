@@ -32,6 +32,7 @@ import SupportsSettings from '../boxes/supports';
 import SupportsGhostKitSettings from '../boxes/supports-ghost-kit';
 import Wizard from '../boxes/wizard';
 
+import { fileEditor } from '../file-editor';
 import BuilderInspector from './inspector';
 import '../../components/tab-panel';
 
@@ -133,6 +134,7 @@ export default function BlockBuilder({ clientId }) {
 	}
 
 	const isSetupWizard =
+		!fileEditor &&
 		!postTitle &&
 		!blockData.slug &&
 		!blockData.icon &&
@@ -220,6 +222,7 @@ export default function BlockBuilder({ clientId }) {
 						data={blockData}
 						updateData={updateBlockData}
 						onTabChange={setWorkspace}
+						fileBacked={!!fileEditor}
 						content={
 							hasContent ? (
 								<ControlsSettings
@@ -239,6 +242,9 @@ export default function BlockBuilder({ clientId }) {
 									attributes={values}
 									context={renderContext}
 									styleVariation={activeStyle}
+									fileBacked={Boolean(
+										fileEditor && !fileEditor.themes?.length
+									)}
 									updateData={updateBlockData}
 								/>
 							</PreviewErrorBoundary>

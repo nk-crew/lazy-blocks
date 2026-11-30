@@ -98,11 +98,8 @@ export default function StyleVariationsSettings({
 			>
 				{() => (
 					<>
-						<h2 className="lzb-inspector-popover-title">
-							{__('Styles', 'lazy-blocks')}
-						</h2>
 						<Choices
-							label={null}
+							label={__('Styles', 'lazy-blocks')}
 							labelAddChoice={__(
 								'Add style variation',
 								'lazy-blocks'
@@ -111,12 +108,12 @@ export default function StyleVariationsSettings({
 							onChange={(val) => updateData({ styles: val })}
 							options={[
 								{
-									name: 'name',
-									label: __('Name', 'lazy-blocks'),
-								},
-								{
 									name: 'label',
 									label: __('Label', 'lazy-blocks'),
+								},
+								{
+									name: 'name',
+									label: __('Name', 'lazy-blocks'),
 								},
 							]}
 						/>

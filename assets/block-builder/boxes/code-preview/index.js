@@ -126,6 +126,7 @@ export default function CodePreview({
 	attributes,
 	context,
 	styleVariation,
+	fileBacked = false,
 	updateData,
 }) {
 	const [output, setOutput] = useState({ loading: true });
@@ -155,11 +156,23 @@ export default function CodePreview({
 				const result = await apiFetch({
 					path: '/lazy-blocks/v1/block-builder-preview',
 					method: 'POST',
-					data: { context, attributes, block: data, styleVariation },
+					data: {
+						context,
+						attributes,
+						block: data,
+						styleVariation,
+						file_block: fileBacked ? data.slug : undefined,
+					},
 					signal: request.signal,
 				});
-				if (!request.signal.aborted)
-					setOutput({ html: result.response });
+				if (!request.signal.aborted) {
+					if (!result.error) setOutput({ html: result.response });
+					else if (
+						result.error_code === 'lazy_block_no_render_callback'
+					)
+						setOutput({});
+					else setOutput({ error: result.response });
+				}
 			} catch (error) {
 				if (request.signal.aborted) return;
 				setOutput(
@@ -180,12 +193,13 @@ export default function CodePreview({
 			clearTimeout(timer);
 			request.abort();
 		};
-	}, [data, attributes, context, retry, styleVariation]);
+	}, [data, attributes, context, retry, styleVariation, fileBacked]);
 
 	return (
 		<div className="lzb-block-builder-code-preview">
 			<PreviewToolbar
 				align={data.supports_align}
+				icon={data.icon}
 				updateData={updateData}
 			/>
 			<div aria-busy={Boolean(output.loading)}>

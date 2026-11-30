@@ -1,3 +1,12 @@
+import {
+	chmod,
+	mkdir,
+	mkdtemp,
+	readFile,
+	rm,
+	writeFile,
+} from 'node:fs/promises';
+import { basename, join, resolve } from 'node:path';
 /**
  * WordPress dependencies
  */
@@ -247,4 +256,110 @@ test.describe('block builder unsaved changes', () => {
 			)
 		).toBeNull();
 	});
+});
+
+test('a file block uses the native editor and Save writes the files', async ({
+	page,
+	admin,
+	editor,
+	requestUtils,
+}) => {
+	const blocks = resolve('tests/themes/empty-theme/blocks');
+	await mkdir(blocks, { recursive: true });
+	const directory = await mkdtemp(join(blocks, 'lazyblock-file-editor-'));
+	const slug =
+		'lazyblock/' +
+		basename(directory).slice('lazyblock-'.length).toLowerCase();
+	const title = 'Native File Block';
+	const manifest = join(directory, 'lazy-block.json');
+	const template = join(directory, 'block.html');
+
+	try {
+		await chmod(directory, 0o777);
+		await writeFile(manifest, JSON.stringify({ version: 1, slug, title }));
+		await writeFile(template, '<p>Original</p>');
+		await chmod(manifest, 0o666);
+		await chmod(template, 0o666);
+
+		await admin.visitAdminPage('edit.php', 'post_type=lazyblocks');
+		await page.getByRole('link', { name: title, exact: true }).click();
+		await expect(
+			page.locator('#editor.block-editor__container')
+		).toBeVisible();
+		await editor.setPreferences('core', { welcomeGuide: false });
+		await editor.setPreferences('core/edit-post', { welcomeGuide: false });
+		await expect(
+			page.getByRole('tab', { name: 'Preview', exact: true })
+		).toBeVisible();
+		await expect(
+			page.locator('.components-modal__screen-overlay')
+		).toHaveCount(0);
+
+		const preview = editor.canvas.frameLocator(
+			'iframe[title="Block preview"]'
+		);
+		await expect(
+			preview.getByText('Original', { exact: true })
+		).toBeVisible();
+		const save = page.getByRole('button', { name: 'Save', exact: true });
+		await expect(save).toBeDisabled();
+		await page.evaluate(() =>
+			window.wp.data
+				.dispatch('core/edit-post')
+				.openGeneralSidebar('edit-post/block')
+		);
+		const nameField = page
+			.locator('.lzb-block-builder-block-summary')
+			.getByRole('textbox', { name: 'Title', exact: true });
+		await nameField.fill('Saved File Block');
+		await page.evaluate(() =>
+			window.wp.data.dispatch('lazy-blocks/block-data').updateBlockData({
+				code_frontend_html: '<p>Saved through WordPress</p>',
+			})
+		);
+		const waitForFileSave = () =>
+			page.waitForResponse((response) => {
+				const url = new URL(response.url());
+				const route =
+					url.searchParams.get('rest_route') || url.pathname;
+				return (
+					response.request().method() === 'POST' &&
+					route.endsWith(`/file-blocks/${slug}`)
+				);
+			});
+		const written = waitForFileSave();
+		await save.click();
+		expect((await written).status()).toBe(200);
+		await expect(save).toBeDisabled();
+		expect(JSON.parse(await readFile(manifest, 'utf8')).title).toBe(
+			'Saved File Block'
+		);
+		expect(await readFile(template, 'utf8')).toBe(
+			'<p>Saved through WordPress</p>'
+		);
+		expect(
+			await requestUtils.rest({
+				path: '/wp/v2/lazyblocks',
+				params: { search: 'Saved File Block' },
+			})
+		).toEqual([]);
+
+		await page.reload();
+		await expect(nameField).toHaveText('Saved File Block');
+
+		await writeFile(template, '<p>Written outside WordPress</p>');
+		await nameField.fill('Conflicting Edit');
+		const rejected = waitForFileSave();
+		await save.click();
+		expect((await rejected).status()).toBe(409);
+		await expect(nameField).toHaveText('Conflicting Edit');
+		expect(JSON.parse(await readFile(manifest, 'utf8')).title).toBe(
+			'Saved File Block'
+		);
+		expect(await readFile(template, 'utf8')).toBe(
+			'<p>Written outside WordPress</p>'
+		);
+	} finally {
+		await rm(directory, { recursive: true, force: true });
+	}
 });

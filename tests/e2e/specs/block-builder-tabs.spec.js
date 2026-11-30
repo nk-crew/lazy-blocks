@@ -98,11 +98,11 @@ test.describe('block builder tabs', () => {
 			await code.evaluate((element) => element.env.editor.getValue())
 		).toBe('');
 		const visibility = editor.canvas.getByRole('button', {
-			name: /Code Output in Editor/,
+			name: /Preview in editor/,
 		});
 		await visibility.click();
 		await page
-			.getByRole('menuitemradio', { name: 'Hidden', exact: true })
+			.getByRole('menuitemradio', { name: 'Never', exact: true })
 			.click();
 		await expect(
 			workspace.getByRole('tab', { name: 'editor.html' })

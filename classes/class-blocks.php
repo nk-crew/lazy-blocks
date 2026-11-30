@@ -820,6 +820,10 @@ class LazyBlocks_Blocks {
 			$result = $default;
 		}
 
+		if ( in_array( $name, self::UNFILTERED_BLOCK_META_KEYS, true ) || in_array( $name, array( 'lazyblocks_style_block', 'lazyblocks_style_editor' ), true ) ) {
+			return $result;
+		}
+
 		if ( 'true' === $result ) {
 			$result = true;
 		} elseif ( 'false' === $result ) {
@@ -1159,6 +1163,20 @@ class LazyBlocks_Blocks {
 	}
 
 	/**
+	 * Compare block titles in the default order of the admin lists.
+	 *
+	 * @param string $title_a First title.
+	 * @param string $title_b Second title.
+	 * @param string $key_a First storage key.
+	 * @param string $key_b Second storage key.
+	 * @return int
+	 */
+	public static function compare_admin_block_titles( $title_a, $title_b, $key_a, $key_b ) {
+		$order = strnatcasecmp( $title_a, $title_b );
+		return 0 !== $order ? $order : strcmp( $key_a, $key_b );
+	}
+
+	/**
 	 * Remove block.
 	 *
 	 * @param string $block_slug - block slug.
@@ -1458,6 +1476,10 @@ class LazyBlocks_Blocks {
 			}
 		}
 
+		if ( ! $db_only ) {
+			$result = array_merge( $result, lazyblocks()->file_blocks()->get_runtime_blocks() );
+		}
+
 		// unique only.
 		if ( ! $keep_duplicates ) {
 			$unique_result = array();
@@ -1501,7 +1523,7 @@ class LazyBlocks_Blocks {
 	/**
 	 * Clear prepared blocks list cache for the current request.
 	 */
-	private function clear_blocks_result_cache() {
+	public function clear_blocks_result_cache() {
 		$this->blocks_result_cache = array();
 		++$this->blocks_result_cache_generation;
 	}
@@ -1837,12 +1859,20 @@ class LazyBlocks_Blocks {
 		// enqueue block js.
 		LazyBlocks_Assets::register_script( 'lazyblocks-editor', 'build/editor' );
 
+		$blocks = apply_filters( 'lzb/register_blocks', $blocks );
+		foreach ( $blocks as &$block ) {
+			if ( ! empty( $block['file_backed'] ) || 'php' === ( $block['code']['output_method'] ?? '' ) ) {
+				unset( $block['code']['frontend_html'], $block['code']['editor_html'] );
+			}
+		}
+		unset( $block );
+
 		// additional data for block js.
 		wp_localize_script(
 			'lazyblocks-editor',
 			'lazyblocksGutenberg',
 			array(
-				'blocks'             => apply_filters( 'lzb/register_blocks', $blocks ),
+				'blocks'             => $blocks,
 				'controls'           => lazyblocks()->controls()->get_controls(),
 				'allowed_mime_types' => get_allowed_mime_types(),
 			)
@@ -1981,11 +2011,16 @@ class LazyBlocks_Blocks {
 	 * @param string $code - user code string.
 	 * @param array  $attributes - block attributes.
 	 * @param array  $context - block context.
+	 * @param array|null $args Template arguments.
 	 *
 	 * @return string
 	 */
 	// phpcs:disable
-	public function php_eval( $code, $attributes, $context ) {
+	public function php_eval( $code, $attributes, $context, $args = null ) {
+		if ( null !== $args ) {
+			$block           = $args['block'];
+			$render_location = $args['render_location'];
+		}
 		ob_start();
 
 		eval( '?>' . $code );
@@ -2001,6 +2036,10 @@ class LazyBlocks_Blocks {
 		$blocks = $this->get_blocks();
 
 		foreach ( $blocks as $block ) {
+			if ( ! empty( $block['file_backed'] ) && WP_Block_Type_Registry::get_instance()->is_registered( $block['slug'] ) ) {
+				continue;
+			}
+
 			// Check if slug valid.
 			$name_after_slug = explode( '/', $block['slug'] );
 			$name_after_slug = isset( $name_after_slug[1] ) ? $name_after_slug[1] : '';
@@ -2038,9 +2077,13 @@ class LazyBlocks_Blocks {
 			);
 
 			$data = apply_filters( 'lzb/register_block_type_data', $data, $block );
+			$data = lazyblocks()->file_blocks()->prepare_assets( $data, $block );
 
 			// Register block type.
-			register_block_type( $block['slug'], $data );
+			$type = register_block_type( $block['slug'], $data );
+			if ( $type && ! empty( $block['file_backed'] ) ) {
+				lazyblocks()->file_blocks()->remember_registration( $type );
+			}
 
 			// Register meta.
 			$meta_attributes = $this->prepare_block_meta_attributes( $block['controls'], '', $block );
@@ -2160,7 +2203,35 @@ class LazyBlocks_Blocks {
 			$code = $block['code'];
 
 			// Theme template file.
-			if ( isset( $code['output_method'] ) && 'template' === $code['output_method'] ) {
+			if ( ! empty( $block['file_backed'] ) && 'php' === $code['output_method'] ) {
+				$bundle = lazyblocks()->file_blocks()->get_bundles()[ $block['slug'] ];
+				$source = lazyblocks()->file_blocks()->get_source_path( $bundle, 'code_' . $render_location . '_html' );
+				if ( 'frontend' === $render_location || ! $source || ! empty( $code['single_output'] ) ) {
+					$source = lazyblocks()->file_blocks()->get_source_path( $bundle, 'code_frontend_html' );
+				}
+
+				if ( $source ) {
+					// phpcs:ignore VariableAnalysis.CodeAnalysis.VariableAnalysis.UnusedVariable -- The included PHP template can read $args.
+					$args = array(
+						'attributes'      => $attributes,
+						'block'           => $block,
+						'render_location' => $render_location,
+						'context'         => $context,
+					);
+					ob_start();
+					try {
+						include $source;
+						$result = ob_get_contents();
+					} catch ( Throwable $error ) {
+						if ( WP_DEBUG ) {
+							// phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
+							error_log( sprintf( 'Lazy Blocks: Could not render %s: %s', $block['slug'], $error->getMessage() ) );
+						}
+					} finally {
+						ob_end_clean();
+					}
+				}
+			} elseif ( isset( $code['output_method'] ) && 'template' === $code['output_method'] ) {
 				ob_start();
 				$template_slug        = str_replace( '/', '-', $block ? $block['slug'] : $attributes['lazyblock']['slug'] );
 				$template_path_editor = '/blocks/' . $template_slug . '/editor.php';
@@ -2204,7 +2275,13 @@ class LazyBlocks_Blocks {
 					if ( ! empty( $lzb_block_builder_preview ) && ! $this->is_allowed_unfiltered_html() ) {
 						return new WP_Error( 'lazy_block_cannot_execute_php', __( 'Not allowed to execute PHP code.', 'lazy-blocks' ) );
 					}
-					$result = $this->php_eval( $code[ $custom_render_name ], $attributes, $context );
+					$args   = array(
+						'attributes'      => $attributes,
+						'block'           => $block,
+						'render_location' => $render_location,
+						'context'         => $context,
+					);
+					$result = $this->php_eval( $code[ $custom_render_name ], $attributes, $context, $args );
 
 					// Handlebars.
 				} else {
@@ -2546,6 +2623,20 @@ class LazyBlocks_Blocks {
 			extract( $args );
 		}
 
+		$template = $this->resolve_template_path( $template_name, $args );
+
+		if ( file_exists( $template ) ) {
+			include $template;
+		}
+	}
+	/**
+	 * Resolve the PHP source used by a Theme Template.
+	 *
+	 * @param string $template_name Template path relative to the theme.
+	 * @param array  $args Render arguments.
+	 * @return string Template path.
+	 */
+	public function resolve_template_path( $template_name, $args ) {
 		// template in theme folder.
 		$template = locate_template( array( $template_name ) );
 
@@ -2569,8 +2660,6 @@ class LazyBlocks_Blocks {
 			}
 		);
 
-		if ( file_exists( $template ) ) {
-			include $template;
-		}
+		return $template;
 	}
 }

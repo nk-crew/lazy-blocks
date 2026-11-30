@@ -25,6 +25,7 @@ import classnames from 'classnames/dedupe';
 import Box from '../../../components/box';
 import Select from '../../../components/select';
 import { getSlugWithNamespaceDash } from '../../../utils/block-slug';
+import { checkIcon } from '../../block/icons';
 /**
  * Internal dependencies.
  */
@@ -201,7 +202,14 @@ function addIconToFilename(filename) {
 }
 
 export default function CustomCodeSettings(props) {
-	const { data, updateData, onTabChange, preview, content } = props;
+	const {
+		data,
+		updateData,
+		onTabChange,
+		preview,
+		content,
+		fileBacked = false,
+	} = props;
 
 	const [showInfo, setShowInfo] = useState(false);
 	const [editorStyleAdded, setEditorStyleAdded] = useState(false);
@@ -223,7 +231,7 @@ export default function CustomCodeSettings(props) {
 		: [
 				{
 					name: 'frontend',
-					label: `${unifiedCode ? 'block' : 'frontend'}.${data.code_output_method}`,
+					label: `${unifiedCode || fileBacked ? 'block' : 'frontend'}.${data.code_output_method}`,
 				},
 				...(!unifiedCode
 					? [{ name: 'editor', label: editorFile }]
@@ -331,7 +339,13 @@ export default function CustomCodeSettings(props) {
 				value={outputMethodOpts.find(
 					(option) => option.value === data.code_output_method
 				)}
-				options={outputMethodOpts}
+				options={
+					fileBacked
+						? outputMethodOpts.filter(
+								({ value }) => value !== 'template'
+							)
+						: outputMethodOpts
+				}
 				onChange={({ value }) => {
 					updateData({ code_output_method: value });
 				}}
@@ -381,16 +395,16 @@ export default function CustomCodeSettings(props) {
 	);
 
 	const visibility = [
-		{ value: 'always', label: __('Always Visible', 'lazy-blocks') },
+		{ value: 'always', label: __('Always', 'lazy-blocks') },
 		{
 			value: 'selected',
-			label: __('Visible only when Selected', 'lazy-blocks'),
+			label: __('Only when selected', 'lazy-blocks'),
 		},
 		{
 			value: 'unselected',
-			label: __('Visible only when Not Selected', 'lazy-blocks'),
+			label: __('Only when not selected', 'lazy-blocks'),
 		},
-		{ value: 'never', label: __('Hidden', 'lazy-blocks') },
+		{ value: 'never', label: __('Never', 'lazy-blocks') },
 	];
 	const selectedVisibility =
 		visibility.find(({ value }) => value === data.code_show_preview) ||
@@ -402,7 +416,7 @@ export default function CustomCodeSettings(props) {
 			icon={visibilityIcons[selectedVisibility.value]}
 			label={sprintf(
 				// translators: %s: the current editor visibility setting.
-				__('Code Output in Editor: %s', 'lazy-blocks'),
+				__('Preview in editor: %s', 'lazy-blocks'),
 				selectedVisibility.label
 			)}
 			popoverProps={{ placement: 'bottom-end' }}
@@ -410,14 +424,17 @@ export default function CustomCodeSettings(props) {
 			{({ onClose }) =>
 				applyFilters(
 					'lzb.constructor.code-settings.additional',
-					<MenuGroup
-						label={__('Code Output in Editor', 'lazy-blocks')}
-					>
+					<MenuGroup label={__('Preview in editor', 'lazy-blocks')}>
 						{visibility.map(({ value, label }) => (
 							<MenuItem
 								key={value}
 								role="menuitemradio"
 								isSelected={selectedVisibility.value === value}
+								icon={
+									selectedVisibility.value === value
+										? checkIcon
+										: null
+								}
 								onClick={() => {
 									updateData({ code_show_preview: value });
 									onClose();

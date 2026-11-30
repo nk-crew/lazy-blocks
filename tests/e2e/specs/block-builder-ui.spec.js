@@ -306,7 +306,9 @@ test.describe('block builder interface', () => {
 		await expect(
 			options.getByRole('checkbox', { name: 'Spacing', exact: true })
 		).not.toBeChecked();
-		await page.mouse.click(180, 250);
+		await page.locator('.lzb-workspace-toolbar').click({
+			position: { x: 4, y: 5 },
+		});
 		await expect(options).toHaveCount(0);
 		await expect(panel).toHaveCount(0);
 		await expect(
@@ -371,6 +373,26 @@ test.describe('block builder interface', () => {
 		const toolbar = editor.canvas.getByRole('toolbar', {
 			name: 'Block preview toolbar',
 		});
+		await page.evaluate(() =>
+			window.wp.data.dispatch('lazy-blocks/block-data').updateBlockData({
+				icon: 'dashicons-megaphone',
+			})
+		);
+		const icon = toolbar.getByRole('button', { name: 'Change icon' });
+		const dashicon = icon.locator('.dashicons-megaphone');
+		expect(
+			await dashicon.evaluate(
+				(element) => getComputedStyle(element, '::before').content
+			)
+		).toBe('""');
+		await icon.click();
+		const icons = page.getByRole('dialog', { name: 'Change icon' });
+		await expect(
+			icons.getByRole('textbox', { name: 'Search Icon' })
+		).toBeFocused();
+		await page.keyboard.press('Escape');
+		await expect(icons).toHaveCount(0);
+
 		await toolbar
 			.getByRole('button', { name: 'Alignment', exact: true })
 			.click();
@@ -409,18 +431,12 @@ test.describe('block builder interface', () => {
 		await expect(anchor).toBeChecked();
 		expect((await getBlockData(page)).supports_anchor).toBe(true);
 		await page.keyboard.press('Escape');
-		const panel = advanced.getByRole('button', {
-			name: 'Configure HTML Anchor',
-			exact: true,
-		});
-		await expect(panel).toBeVisible();
-		await panel.click();
 		await expect(
-			page.getByRole('dialog', {
-				name: 'Configure HTML Anchor',
-				exact: true,
-			})
-		).toBeVisible();
+			advanced.locator('.lzb-support-rendered input')
+		).toHaveCount(2);
+		await expect(
+			advanced.getByRole('button', { name: 'Configure HTML Anchor' })
+		).toHaveCount(0);
 	});
 
 	test('places inspector popovers on the canvas side in RTL', async ({
@@ -530,7 +546,9 @@ test.describe('block builder interface', () => {
 		const pickerBox = await picker.boundingBox();
 		const inspectorBox = await inspector.boundingBox();
 		expect(pickerBox.x + pickerBox.width).toBeLessThan(inspectorBox.x);
-		await page.mouse.click(180, 250);
+		await page.locator('.lzb-workspace-toolbar').click({
+			position: { x: 4, y: 5 },
+		});
 		await expect(picker).toHaveCount(0);
 
 		const divider = (selector) =>
@@ -551,7 +569,9 @@ test.describe('block builder interface', () => {
 		await expect(
 			icons.getByRole('textbox', { name: 'Search Icon' })
 		).toBeVisible();
-		await page.mouse.click(180, 250);
+		await page.locator('.lzb-workspace-toolbar').click({
+			position: { x: 4, y: 5 },
+		});
 		await expect(icons).toHaveCount(0);
 
 		await inspector
@@ -625,7 +645,7 @@ test.describe('block builder interface', () => {
 		const firstLabel = rows.nth(0).getByPlaceholder('Label');
 		await expect(firstName).toBeVisible();
 		await expect(firstLabel).toBeVisible();
-		expect((await firstName.boundingBox()).y).toBe(
+		expect((await firstName.boundingBox()).y).toBeGreaterThan(
 			(await firstLabel.boundingBox()).y
 		);
 

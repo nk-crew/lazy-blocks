@@ -351,9 +351,11 @@ html {
 .lzb-builder-tabs {
 	.components-tab-panel__tabs {
 		position: relative;
+		z-index: 1;
 
 		&::after {
 			position: absolute;
+			z-index: 1;
 			bottom: 0;
 			left: 0;
 			width: var(--lzb-tab-width, 0);
@@ -535,8 +537,7 @@ html {
 	.lzb-support-native-panel {
 		position: relative;
 
-		&:hover,
-		&:focus-within {
+		&:has(.lzb-support-toggle):is(:hover, :focus-within) {
 			background: rgba(var(--wp-admin-theme-color--rgb), 0.05);
 		}
 	}
@@ -595,15 +596,19 @@ html {
 		text-transform: uppercase;
 	}
 
-	.lzb-support-details,
-	.lzb-block-builder-controls-item-settings-choices {
-		padding: 0 16px 16px;
+
+	&.lzb-style-variations-popover .components-base-control {
+		padding: 16px;
+	}
+
+	&.lzb-style-variations-popover .components-base-control .components-base-control {
+		padding: 0;
 	}
 
 	.lzb-support-details {
 		display: grid;
 		gap: 8px;
-		padding-top: 16px;
+		padding: 16px;
 
 		.components-toggle-control .components-base-control__field {
 			flex-direction: row-reverse;
@@ -629,52 +634,6 @@ html {
 		border-top: 1px solid #ddd;
 	}
 
-	&.lzb-style-variations-popover .lzb-block-builder-controls-item-settings-choices .lzb-block-builder-controls-item-settings-choices-item {
-		display: grid;
-		grid-template-columns: 28px minmax(0, 1fr) minmax(0, 1fr) 28px;
-		gap: 8px;
-		align-items: center;
-		margin: 0 0 8px;
-
-		> .components-base-control {
-			min-width: 0;
-			padding: 0;
-			margin: 0;
-
-			input,
-			+ .components-base-control input {
-				border: 1px solid #949494;
-				border-radius: 2px;
-			}
-		}
-
-		.lzb-block-builder-controls-item-settings-choices-item-handler,
-		.lzb-block-builder-controls-item-settings-choices-item-remove {
-			position: static;
-			width: 24px;
-			height: 24px;
-			margin: 0;
-			color: #1e1e1e;
-			background: transparent;
-			border: 0;
-			border-radius: 2px;
-			opacity: 1;
-
-			svg {
-				width: 20px;
-				height: 20px;
-			}
-
-			&:hover {
-				background: #f0f0f0;
-			}
-		}
-
-		.lzb-block-builder-controls-item-settings-choices-item-handler {
-			justify-content: center;
-			order: -1;
-		}
-	}
 }
 
 .lzb-support-native-layout {

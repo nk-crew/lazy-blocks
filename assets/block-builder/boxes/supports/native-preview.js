@@ -68,7 +68,7 @@ function SelectPreviewBlock({ id, children }) {
 	);
 	const { selectBlock } = useDispatch('core/block-editor');
 	useEffect(() => {
-		if (loaded) selectBlock(id);
+		if (loaded) selectBlock(id, null);
 	}, [id, loaded, selectBlock]);
 
 	return (
