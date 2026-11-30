@@ -89,18 +89,32 @@ function PreviewFrame({ html, styles }) {
 					const fittedHeight = Math.ceil(contentHeight);
 					if (viewportHeight === fittedHeight) return;
 					frame.style.height = `${fittedHeight}px`;
-					const viewportGrowth = frame.clientHeight - viewportHeight;
+					const fittedViewport = frame.clientHeight;
+					if (fittedViewport <= viewportHeight) return;
+
+					const remainingHeight =
+						body.getBoundingClientRect().height - fittedViewport;
+					if (remainingHeight < contentHeight - viewportHeight)
+						return;
+
+					// Probe over an editor viewport to distinguish CSS rounding from persistent feedback.
+					const editorViewport =
+						frame.ownerDocument.defaultView.innerHeight;
+					frame.style.height = `${fittedViewport + editorViewport}px`;
+					const probeViewport = frame.clientHeight;
 					if (
-						viewportGrowth > 0 &&
-						body.getBoundingClientRect().height - contentHeight >=
-							viewportGrowth
+						body.getBoundingClientRect().height - probeViewport >=
+						remainingHeight
 					) {
 						frame.style.height = '100vh';
+						observer.current?.disconnect();
+					} else {
+						frame.style.height = `${fittedHeight}px`;
 					}
 				};
-				resize();
 				observer.current = new ResizeObserver(resize);
 				observer.current.observe(body);
+				resize();
 			}}
 		/>
 	);
