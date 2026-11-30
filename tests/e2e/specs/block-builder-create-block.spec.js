@@ -76,6 +76,7 @@ test.describe('block builder create block', () => {
 		await page.getByLabel('Filter by storage').selectOption('site');
 		await page.getByRole('button', { name: 'Filter', exact: true }).click();
 		await expect(page).toHaveURL(/source=site/);
+		await expect(page.locator(`#post-${id} .toggle-row`)).toHaveCount(1);
 		await page.locator(`#post-${id} input[type="checkbox"]`).check();
 		await page
 			.locator('#bulk-action-selector-top')

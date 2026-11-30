@@ -61,6 +61,11 @@ const newConfig = {
 
 			// SCSS.
 			'admin-style': resolve(process.cwd(), 'assets/admin', 'index.scss'),
+			'admin-blocks': resolve(
+				process.cwd(),
+				'assets/admin/blocks',
+				'index.js'
+			),
 			'block-builder-astra-style': resolve(
 				process.cwd(),
 				'assets/block-builder/3rd',

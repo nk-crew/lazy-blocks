@@ -246,7 +246,6 @@ class LazyBlocks_Admin {
 
 		// phpcs:disable WordPress.Security.NonceVerification.Recommended -- Reads list filters or opens a confirmation screen.
 		$workflow = isset( $_GET['lzb_storage'] ) && is_string( $_GET['lzb_storage'] ) ? sanitize_key( wp_unslash( $_GET['lzb_storage'] ) ) : '';
-		$source   = isset( $_GET['source'] ) && is_string( $_GET['source'] ) ? sanitize_key( wp_unslash( $_GET['source'] ) ) : '';
 		$status   = isset( $_GET['post_status'] ) && is_string( $_GET['post_status'] ) ? sanitize_key( wp_unslash( $_GET['post_status'] ) ) : '';
 		// phpcs:enable WordPress.Security.NonceVerification.Recommended
 		if ( in_array( $workflow, array( 'move', 'restore', 'customize' ), true ) ) {
@@ -263,7 +262,7 @@ class LazyBlocks_Admin {
 			)
 		);
 		$table->prepare_items();
-		$add_theme_url = add_query_arg(
+		$add_theme_url       = add_query_arg(
 			array(
 				'post_type'            => 'lazyblocks',
 				'action'               => 'edit',
@@ -271,48 +270,38 @@ class LazyBlocks_Admin {
 			),
 			admin_url( 'post.php' )
 		);
+		$can_add_theme_block = (bool) $this->writable_themes();
+		if ( $can_add_theme_block ) {
+			LazyBlocks_Assets::enqueue_script( 'lazyblocks-admin-blocks', 'build/admin-blocks' );
+		}
 		require ABSPATH . 'wp-admin/admin-header.php';
 		?>
 		<div class="wrap">
 			<h1 class="wp-heading-inline"><?php esc_html_e( 'Blocks', 'lazy-blocks' ); ?></h1>
-			<?php if ( current_user_can( 'edit_lazyblocks' ) ) : ?>
+			<?php if ( $can_add_theme_block ) : ?>
 				<div class="lzb-list-add">
 					<a class="page-title-action" href="<?php echo esc_url( admin_url( 'post-new.php?post_type=lazyblocks' ) ); ?>"><?php esc_html_e( 'Add Block', 'lazy-blocks' ); ?></a>
-					<?php if ( $this->writable_themes() ) : ?>
-						<details class="lzb-list-menu">
-							<summary class="button" aria-label="<?php esc_attr_e( 'More ways to add blocks', 'lazy-blocks' ); ?>"><span class="dashicons dashicons-arrow-down-alt2" aria-hidden="true"></span></summary>
-							<div class="lzb-list-menu-panel">
-								<a href="<?php echo esc_url( $add_theme_url ); ?>"><?php esc_html_e( 'Add Theme Block…', 'lazy-blocks' ); ?></a>
-							</div>
-						</details>
-					<?php endif; ?>
+					<details class="lzb-list-menu">
+						<summary class="page-title-action" aria-label="<?php esc_attr_e( 'More ways to add blocks', 'lazy-blocks' ); ?>"><span class="dashicons dashicons-arrow-down-alt2" aria-hidden="true"></span></summary>
+						<div class="lzb-list-menu-panel">
+							<a href="<?php echo esc_url( $add_theme_url ); ?>"><?php esc_html_e( 'Add Theme Block…', 'lazy-blocks' ); ?></a>
+						</div>
+					</details>
 				</div>
+			<?php else : ?>
+				<a class="page-title-action" href="<?php echo esc_url( admin_url( 'post-new.php?post_type=lazyblocks' ) ); ?>"><?php esc_html_e( 'Add Block', 'lazy-blocks' ); ?></a>
 			<?php endif; ?>
 			<hr class="wp-header-end">
 			<?php foreach ( lazyblocks()->file_blocks()->get_issues() as $issue ) : ?>
 				<div class="notice notice-warning"><p><?php echo esc_html( $issue ); ?></p></div>
 			<?php endforeach; ?>
 			<?php $table->views(); ?>
-			<form method="get" action="<?php echo esc_url( admin_url( 'edit.php' ) ); ?>" class="lzb-storage-filters">
+			<form id="lzb-block-filters" method="get" action="<?php echo esc_url( admin_url( 'edit.php' ) ); ?>">
 				<input type="hidden" name="post_type" value="lazyblocks">
 				<input type="hidden" name="post_status" value="<?php echo esc_attr( $status ); ?>">
-				<label class="screen-reader-text" for="lzb-storage-filter"><?php esc_html_e( 'Filter by storage', 'lazy-blocks' ); ?></label>
-				<select name="source" id="lzb-storage-filter">
-					<option value=""><?php esc_html_e( 'All storage types', 'lazy-blocks' ); ?></option>
-					<?php
-					foreach ( array(
-						'site'   => __( 'Site', 'lazy-blocks' ),
-						'theme'  => __( 'Theme', 'lazy-blocks' ),
-						'plugin' => __( 'Plugin', 'lazy-blocks' ),
-					) as $key => $label ) :
-						?>
-						<option value="<?php echo esc_attr( $key ); ?>" <?php selected( $source, $key ); ?>><?php echo esc_html( $label ); ?></option>
-					<?php endforeach; ?>
-				</select>
-				<?php submit_button( __( 'Filter', 'lazy-blocks' ), 'secondary', 'filter_action', false ); ?>
 				<?php $table->search_box( __( 'Search Blocks', 'lazy-blocks' ), 'lazyblocks' ); ?>
 			</form>
-			<form method="post" action="<?php echo esc_url( remove_query_arg( 'filter_action' ) ); ?>">
+			<form id="posts-filter" method="post" action="<?php echo esc_url( remove_query_arg( 'filter_action' ) ); ?>">
 				<?php $table->display(); ?>
 			</form>
 		</div>

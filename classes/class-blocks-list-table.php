@@ -21,6 +21,13 @@ class LazyBlocks_Blocks_List_Table extends WP_List_Table {
 	private $matching = array();
 
 	/**
+	 * Selected storage filter.
+	 *
+	 * @var string
+	 */
+	private $source = '';
+
+	/**
 	 * Initialize the Blocks list.
 	 */
 	public function __construct() {
@@ -142,19 +149,19 @@ class LazyBlocks_Blocks_List_Table extends WP_List_Table {
 	 */
 	public function prepare_items() {
 		// phpcs:disable WordPress.Security.NonceVerification.Recommended -- Read-only list filters.
-		$source = isset( $_GET['source'] ) && is_string( $_GET['source'] ) ? sanitize_key( wp_unslash( $_GET['source'] ) ) : '';
-		$search = isset( $_GET['s'] ) && is_string( $_GET['s'] ) ? sanitize_text_field( wp_unslash( $_GET['s'] ) ) : '';
-		$status = isset( $_GET['post_status'] ) && is_string( $_GET['post_status'] ) ? sanitize_key( wp_unslash( $_GET['post_status'] ) ) : '';
-		$column = isset( $_GET['orderby'] ) && is_string( $_GET['orderby'] ) ? sanitize_key( wp_unslash( $_GET['orderby'] ) ) : 'title';
-		$order  = isset( $_GET['order'] ) && is_string( $_GET['order'] ) && 'desc' === sanitize_key( wp_unslash( $_GET['order'] ) ) ? -1 : 1;
+		$this->source = isset( $_GET['source'] ) && is_string( $_GET['source'] ) ? sanitize_key( wp_unslash( $_GET['source'] ) ) : '';
+		$search       = isset( $_GET['s'] ) && is_string( $_GET['s'] ) ? sanitize_text_field( wp_unslash( $_GET['s'] ) ) : '';
+		$status       = isset( $_GET['post_status'] ) && is_string( $_GET['post_status'] ) ? sanitize_key( wp_unslash( $_GET['post_status'] ) ) : '';
+		$column       = isset( $_GET['orderby'] ) && is_string( $_GET['orderby'] ) ? sanitize_key( wp_unslash( $_GET['orderby'] ) ) : 'title';
+		$order        = isset( $_GET['order'] ) && is_string( $_GET['order'] ) && 'desc' === sanitize_key( wp_unslash( $_GET['order'] ) ) ? -1 : 1;
 		// phpcs:enable WordPress.Security.NonceVerification.Recommended
 
 		$this->matching = array_values(
 			array_filter(
 				$this->rows(),
-				static function ( $row ) use ( $source, $search ) {
+				function ( $row ) use ( $search ) {
 					$text = implode( ' ', array( $row['block']['title'] ?? '', $row['block']['slug'], $row['label'], $row['block']['description'] ?? '' ) );
-					return ( ! $source || $source === $row['source'] ) && ( ! $search || false !== stripos( $text, $search ) );
+					return ( ! $this->source || $this->source === $row['source'] ) && ( ! $search || false !== stripos( $text, $search ) );
 				}
 			)
 		);
@@ -177,6 +184,45 @@ class LazyBlocks_Blocks_List_Table extends WP_List_Table {
 			)
 		);
 		$this->items = array_slice( $rows, ( $this->get_pagenum() - 1 ) * $page_size, $page_size );
+	}
+
+	/**
+	 * Place the storage filter alongside the native bulk controls.
+	 *
+	 * @param string $which Part of the table navigation.
+	 */
+	protected function extra_tablenav( $which ) {
+		if ( 'top' !== $which ) {
+			return;
+		}
+		$sources = array(
+			''       => __( 'All sources', 'lazy-blocks' ),
+			'site'   => __( 'Site', 'lazy-blocks' ),
+			'theme'  => __( 'Theme', 'lazy-blocks' ),
+			'plugin' => __( 'Plugin', 'lazy-blocks' ),
+		);
+		?>
+		<div class="alignleft actions lzb-storage-filter">
+			<label class="screen-reader-text" for="lzb-storage-filter"><?php esc_html_e( 'Filter by storage', 'lazy-blocks' ); ?></label>
+			<select name="source" id="lzb-storage-filter" form="lzb-block-filters">
+				<?php foreach ( $sources as $key => $label ) : ?>
+					<option value="<?php echo esc_attr( $key ); ?>" <?php selected( $this->source, $key ); ?>><?php echo esc_html( $label ); ?></option>
+				<?php endforeach; ?>
+			</select>
+			<?php
+			submit_button(
+				__( 'Filter', 'lazy-blocks' ),
+				'',
+				'filter_action',
+				false,
+				array(
+					'id'   => 'post-query-submit',
+					'form' => 'lzb-block-filters',
+				)
+			);
+			?>
+		</div>
+		<?php
 	}
 
 	/**
@@ -267,17 +313,42 @@ class LazyBlocks_Blocks_List_Table extends WP_List_Table {
 	}
 
 	/**
-	 * Render the name and row actions.
+	 * Render the block name.
 	 *
 	 * @param array $item Block row.
 	 * @return string
 	 */
 	public function column_title( $item ) {
+		$title = $item['block']['title'] ? $item['block']['title'] : __( '(no title)', 'lazy-blocks' );
+		$post  = $item['post'] ?? null;
+		$url   = $post ? get_edit_post_link( $post->ID, 'raw' ) : lazyblocks()->file_blocks()->get_editor_url( $item['block']['slug'] );
+		$title = $url && 'trash' !== $item['status'] ? '<a class="row-title" href="' . esc_url( $url ) . '">' . esc_html( $title ) . '</a>' : esc_html( $title );
+		$icon  = $item['block']['icon'] ?? '';
+		if ( str_starts_with( $icon, 'dashicons' ) ) {
+			$icon = '<span class="' . esc_attr( $icon ) . '" aria-hidden="true"></span>';
+		}
+		$label = in_array( $item['status'], array( 'publish', 'trash' ), true ) ? '' : ' <span class="post-state">' . esc_html__( 'Inactive', 'lazy-blocks' ) . '</span>';
+
+		return '<strong>' . $icon . $title . $label . '</strong><div class="lzb-mobile-source">' . $this->source_label( $item ) . '</div>';
+	}
+
+	/**
+	 * Render primary row actions through the native list table callback.
+	 *
+	 * @param array  $item Block row.
+	 * @param string $column_name Column being rendered.
+	 * @param string $primary Primary column.
+	 * @return string
+	 */
+	protected function handle_row_actions( $item, $column_name, $primary ) {
+		if ( $column_name !== $primary ) {
+			return '';
+		}
+
 		$slug    = $item['block']['slug'];
-		$title   = $item['block']['title'] ? $item['block']['title'] : __( '(no title)', 'lazy-blocks' );
-		$actions = array();
 		$post    = $item['post'] ?? null;
 		$url     = $post ? get_edit_post_link( $post->ID, 'raw' ) : lazyblocks()->file_blocks()->get_editor_url( $slug );
+		$actions = array();
 		if ( $post ) {
 			if ( 'trash' === $post->post_status ) {
 				$actions['untrash'] = '<a href="' . esc_url(
@@ -325,14 +396,7 @@ class LazyBlocks_Blocks_List_Table extends WP_List_Table {
 			$actions['restore_site'] = $this->action_link( 'restore', $item['backup'], __( 'Restore Site Version…', 'lazy-blocks' ) );
 		}
 
-		$title = $url && 'trash' !== $item['status'] ? '<a class="row-title" href="' . esc_url( $url ) . '">' . esc_html( $title ) . '</a>' : esc_html( $title );
-		$icon  = $item['block']['icon'] ?? '';
-		if ( str_starts_with( $icon, 'dashicons' ) ) {
-			$icon = '<span class="' . esc_attr( $icon ) . '" aria-hidden="true"></span>';
-		}
-		$label = in_array( $item['status'], array( 'publish', 'trash' ), true ) ? '' : ' <span class="post-state">' . esc_html__( 'Inactive', 'lazy-blocks' ) . '</span>';
-
-		return '<strong>' . $icon . $title . $label . '</strong>' . $this->row_actions( $actions );
+		return $this->row_actions( $actions );
 	}
 
 	/**
@@ -344,12 +408,7 @@ class LazyBlocks_Blocks_List_Table extends WP_List_Table {
 	 */
 	public function column_default( $item, $column ) {
 		if ( 'source' === $column ) {
-			$icons = array(
-				'site'   => 'dashicons-admin-site-alt3',
-				'theme'  => 'dashicons-admin-appearance',
-				'plugin' => 'dashicons-admin-plugins',
-			);
-			$text  = '<span class="dashicons ' . esc_attr( $icons[ $item['source'] ] ) . '" aria-hidden="true"></span> ' . esc_html( $item['label'] );
+			$text = $this->source_label( $item );
 			if ( $item['conflict'] ) {
 				$text .= '<p class="description">' . esc_html__( 'Another definition uses this name.', 'lazy-blocks' ) . '</p>';
 			}
@@ -358,6 +417,21 @@ class LazyBlocks_Blocks_List_Table extends WP_List_Table {
 
 		$value = $item['block'][ $column ] ?? '';
 		return 'slug' === $column ? '<code>' . esc_html( $value ) . '</code>' : esc_html( $value );
+	}
+
+	/**
+	 * Render the source label for a block.
+	 *
+	 * @param array $item Block row.
+	 * @return string
+	 */
+	private function source_label( $item ) {
+		$icons = array(
+			'site'   => 'dashicons-admin-site-alt3',
+			'theme'  => 'dashicons-admin-appearance',
+			'plugin' => 'dashicons-admin-plugins',
+		);
+		return '<span class="lzb-block-source"><span class="dashicons ' . esc_attr( $icons[ $item['source'] ] ) . '" aria-hidden="true"></span>' . esc_html( $item['label'] ) . '</span>';
 	}
 
 	/**
