@@ -69,6 +69,7 @@ class LazyBlocks_File_Blocks {
 			'capability' => 'edit_plugins',
 		);
 		$this->bundles                     = null;
+		lazyblocks()->blocks()->clear_blocks_result_cache();
 
 		return true;
 	}
@@ -192,9 +193,10 @@ class LazyBlocks_File_Blocks {
 						'type'       => 'object',
 						'required'   => array( 'type', 'name' ),
 						'properties' => array(
-							'type'     => array( 'type' => 'string' ),
-							'name'     => array( 'type' => 'string' ),
-							'child_of' => array( 'type' => 'string' ),
+							'type'              => array( 'type' => 'string' ),
+							'name'              => array( 'type' => 'string' ),
+							'child_of'          => array( 'type' => 'string' ),
+							'save_in_meta_name' => array( 'type' => 'string' ),
 						),
 					),
 				),
@@ -432,7 +434,7 @@ class LazyBlocks_File_Blocks {
 			} else {
 				wp_register_style( $handle, $url, array(), $version );
 			}
-			$data[ $field ][] = $handle;
+			$data[ $field ] = array_merge( (array) ( $data[ $field ] ?? array() ), array( $handle ) );
 		}
 
 		return $data;
@@ -455,10 +457,11 @@ class LazyBlocks_File_Blocks {
 			return $this->changed_on_disk();
 		}
 
-		$data              = $this->get_builder_data( $definition );
-		$can_access_source = current_user_can( $bundle['capability'] );
-		foreach ( $this->get_source_files( $data['code_output_method'] ) as $key => $file ) {
-			$data[ $key ] = $can_access_source ? ( $files[ $file ] ?? '' ) : '';
+		$data = $this->get_editor_data( $definition, $files );
+		if ( ! current_user_can( $bundle['capability'] ) ) {
+			foreach ( array_keys( $this->get_source_files( $data['code_output_method'] ) ) as $key ) {
+				$data[ $key ] = '';
+			}
 		}
 
 		return array(
@@ -468,6 +471,26 @@ class LazyBlocks_File_Blocks {
 			'folder'    => basename( $bundle['folder'] ),
 			'source'    => 'edit_themes' === $bundle['capability'] ? __( 'Theme files', 'lazy-blocks' ) : __( 'Plugin files', 'lazy-blocks' ),
 		);
+	}
+
+	/**
+	 * Build the editor settings from one manifest and its source files.
+	 *
+	 * @param array $definition Block definition.
+	 * @param array $files File snapshot.
+	 * @return array
+	 */
+	private function get_editor_data( $definition, $files ) {
+		$data         = $this->get_builder_data( $definition );
+		$source_files = $this->get_source_files( $data['code_output_method'] );
+		foreach ( $source_files as $key => $file ) {
+			$data[ $key ] = is_string( $files[ $file ] ) ? $files[ $file ] : '';
+		}
+		if ( ! is_string( $files[ $source_files['code_editor_html'] ] ) ) {
+			$data['code_single_output'] = true;
+		}
+
+		return $data;
 	}
 
 	/**
@@ -597,7 +620,7 @@ class LazyBlocks_File_Blocks {
 				return $this->changed_on_disk();
 			}
 
-			$data       = $this->filter_before_write( $original_definition, $data );
+			$data       = $this->filter_before_write( $original_definition, $files, $data );
 			$definition = $this->merge_builder_data( $original_definition, $data );
 			$valid      = $this->validate_manifest( $definition );
 			if ( is_wp_error( $valid ) ) {
@@ -608,7 +631,11 @@ class LazyBlocks_File_Blocks {
 			$method  = $definition['code']['output_method'] ?? 'html';
 			$changes = array();
 			foreach ( $this->get_source_files( $method ) as $key => $file ) {
-				if ( ! array_key_exists( $key, $data ) || ! is_string( $data[ $key ] ) || ( $files[ $file ] ?? '' ) === $data[ $key ] ) {
+				$empty_editor = 'code_editor_html' === $key && false === ( $data['code_single_output'] ?? null ) && null === $files[ $file ];
+				if ( $empty_editor && ! isset( $data[ $key ] ) ) {
+					$data[ $key ] = '';
+				}
+				if ( ! array_key_exists( $key, $data ) || ! is_string( $data[ $key ] ) || ( ! $empty_editor && ( $files[ $file ] ?? '' ) === $data[ $key ] ) ) {
 					continue;
 				}
 
@@ -623,7 +650,7 @@ class LazyBlocks_File_Blocks {
 				$changes[ self::MANIFEST ] = $this->encode_manifest( $definition );
 			}
 
-			$saved = $this->write_files( $bundle['folder'], $files, $changes );
+			$saved = $this->write_files( $bundle, $files, $changes );
 			if ( is_wp_error( $saved ) ) {
 				return $saved;
 			}
@@ -649,12 +676,13 @@ class LazyBlocks_File_Blocks {
 	 * Run the same extension write policy as other block edits.
 	 *
 	 * @param array $definition Stored definition.
+	 * @param array $files File snapshot.
 	 * @param array $changes Submitted builder fields.
 	 * @return array
 	 */
-	private function filter_before_write( $definition, $changes ) {
+	private function filter_before_write( $definition, $files, $changes ) {
 		$stored = array();
-		foreach ( $this->get_builder_data( $definition ) as $key => $value ) {
+		foreach ( $this->get_editor_data( $definition, $files ) as $key => $value ) {
 			$stored[ 'lazyblocks_' . $key ] = $value;
 		}
 
@@ -702,12 +730,13 @@ class LazyBlocks_File_Blocks {
 	/**
 	 * Replace changed files, restoring the previous contents if replacement fails.
 	 *
-	 * @param string $folder Block folder.
-	 * @param array  $original File contents read before saving.
-	 * @param array  $changes New file contents keyed by filename.
+	 * @param array $bundle Block bundle.
+	 * @param array $original File contents read before saving.
+	 * @param array $changes New file contents keyed by filename.
 	 * @return true|WP_Error
 	 */
-	private function write_files( $folder, $original, $changes ) {
+	private function write_files( $bundle, $original, $changes ) {
+		$folder  = $bundle['folder'];
 		$staged  = array();
 		$backups = array();
 		$applied = array();
@@ -749,6 +778,12 @@ class LazyBlocks_File_Blocks {
 				if ( isset( $backups[ $file ] ) && ! chmod( $backups[ $file ], $mode ) ) {
 					return $error;
 				}
+			}
+
+			clearstatcache();
+			$current = $this->snapshot( $bundle );
+			if ( $original !== $current ) {
+				return $this->changed_on_disk();
 			}
 
 			foreach ( $staged as $file => $temp ) {

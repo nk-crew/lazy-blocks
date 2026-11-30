@@ -33,8 +33,15 @@ class FileBlocksTest extends WP_UnitTestCase {
 		parent::tear_down();
 	}
 
-	public function test_definition_from_plugin_folder_renders_and_stays_out_of_the_database() {
-		lazyblocks()->blocks()->register_block_render();
+	public function test_file_template_renders_without_exposing_source_in_editor_assets() {
+		$blocks = lazyblocks()->blocks();
+		$blocks->register_block_render();
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'contributor' ) ) );
+		$blocks->register_block();
+		$script = wp_scripts()->get_data( 'lazyblocks-editor', 'data' );
+
+		$this->assertStringContainsString( 'file-backed-testimonial', $script );
+		$this->assertStringNotContainsString( '<p>From disk: {{author}}', $script );
 
 		$this->assertStringContainsString(
 			'<p>From disk: Alex</p>',
@@ -187,12 +194,12 @@ class FileBlocksTest extends WP_UnitTestCase {
 		$request->set_body_params(
 			array(
 				'context' => 'frontend',
-				'attributes' => array(),
+				'attributes' => array( 'author' => 'Author in preview' ),
 				'file_block' => $this->name,
 				'block' => array(
 					'slug' => $this->name,
-					'code_output_method' => 'html',
-					'code_frontend_html' => '<div useBlockProps>Preview</div>',
+					'code_output_method' => 'php',
+					'code_frontend_html' => '<div useBlockProps><?php echo esc_html( $args["attributes"]["author"] ); ?></div>',
 				),
 			)
 		);
@@ -200,6 +207,100 @@ class FileBlocksTest extends WP_UnitTestCase {
 		$response = rest_do_request( $request );
 		$this->assertSame( 200, $response->get_status() );
 		$this->assertStringContainsString( 'wp-block-lazyblock-file-backed-testimonial', $response->get_data()['response'] );
+		$this->assertStringContainsString( 'Author in preview', $response->get_data()['response'] );
+	}
+
+	public function test_cannot_register_a_manifest_with_a_non_string_meta_key() {
+		$manifest = $this->folder . '/lazy-block.json';
+		$definition = json_decode( file_get_contents( $manifest ), true );
+		$definition['controls']['author']['save_in_meta'] = 'true';
+		$definition['controls']['author']['save_in_meta_name'] = array( 'author' );
+		file_put_contents( $manifest, wp_json_encode( $definition ) );
+
+		$files = lazyblocks()->file_blocks();
+		$this->assertArrayNotHasKey( $this->name, $files->get_bundles() );
+		$this->assertStringContainsString( 'save_in_meta_name', implode( ' ', $files->get_issues() ) );
+	}
+
+	public function test_file_write_filter_can_keep_the_stored_template() {
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
+		lazyblocks()->blocks()->sync_role_caps();
+		$files = lazyblocks()->file_blocks();
+		$opened = $files->open( $this->name );
+		$keep_template = static function ( $proposed, $stored ) {
+			$proposed['lazyblocks_code_frontend_html'] = $stored['lazyblocks_code_frontend_html'];
+			return $proposed;
+		};
+		add_filter( 'lzb/block_data_before_write', $keep_template, 10, 2 );
+
+		try {
+			$saved = $files->save(
+				$this->name,
+				array( 'title' => 'Updated', 'code_frontend_html' => '<p>Rejected by filter</p>' ),
+				$opened['revision']
+			);
+			$this->assertSame( 'Updated', $saved['data']['title'] );
+			$this->assertSame( '<p>From disk: {{author}}</p>', file_get_contents( $this->folder . '/block.html' ) );
+		} finally {
+			remove_filter( 'lzb/block_data_before_write', $keep_template );
+		}
+	}
+
+	public function test_missing_editor_template_uses_frontend_until_split_is_saved() {
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
+		lazyblocks()->blocks()->sync_role_caps();
+		$files = lazyblocks()->file_blocks();
+		$opened = $files->open( $this->name );
+		$this->assertTrue( $opened['data']['code_single_output'] );
+
+		$saved = $files->save( $this->name, array( 'code_single_output' => false ), $opened['revision'] );
+		$this->assertFalse( $saved['data']['code_single_output'] );
+		$this->assertSame( '', file_get_contents( $this->folder . '/editor.html' ) );
+	}
+
+	public function test_file_change_during_write_filters_is_preserved() {
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
+		lazyblocks()->blocks()->sync_role_caps();
+		$files = lazyblocks()->file_blocks();
+		$opened = $files->open( $this->name );
+		$path = $this->folder . '/block.html';
+		$edit_on_disk = static function ( $proposed ) use ( $path ) {
+			file_put_contents( $path, '<p>External edit</p>' );
+			return $proposed;
+		};
+		add_filter( 'lzb/block_data_before_write', $edit_on_disk );
+
+		try {
+			$error = $files->save(
+				$this->name,
+				array( 'title' => 'Conflicting', 'code_frontend_html' => '<p>WordPress edit</p>' ),
+				$opened['revision']
+			);
+			$this->assertSame( 409, $error->get_error_data()['status'] );
+			$this->assertSame( '<p>External edit</p>', file_get_contents( $path ) );
+			$this->assertSame( 'From disk', $files->open( $this->name )['data']['title'] );
+		} finally {
+			remove_filter( 'lzb/block_data_before_write', $edit_on_disk );
+		}
+	}
+
+	public function test_adding_a_plugin_directory_refreshes_the_prepared_blocks() {
+		$directory = $this->root . '/late-bundles';
+		$folder = $directory . '/new-block';
+		wp_mkdir_p( $folder );
+		$manifest = $folder . '/lazy-block.json';
+		file_put_contents( $manifest, '{"version":1,"slug":"lazyblock/late-bundle","title":"Registered late"}' );
+
+		try {
+			$blocks = lazyblocks()->blocks();
+			$this->assertNull( $blocks->get_block( 'lazyblock/late-bundle' ) );
+			$this->assertTrue( lazyblocks()->file_blocks()->add_plugin_directory( $directory ) );
+			$this->assertSame( 'Registered late', $blocks->get_block( 'lazyblock/late-bundle' )['title'] );
+		} finally {
+			wp_delete_file( $manifest );
+			rmdir( $folder );
+			rmdir( $directory );
+		}
 	}
 
 }

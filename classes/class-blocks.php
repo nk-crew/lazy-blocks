@@ -1505,7 +1505,7 @@ class LazyBlocks_Blocks {
 	/**
 	 * Clear prepared blocks list cache for the current request.
 	 */
-	private function clear_blocks_result_cache() {
+	public function clear_blocks_result_cache() {
 		$this->blocks_result_cache = array();
 		++$this->blocks_result_cache_generation;
 	}
@@ -1841,12 +1841,20 @@ class LazyBlocks_Blocks {
 		// enqueue block js.
 		LazyBlocks_Assets::register_script( 'lazyblocks-editor', 'build/editor' );
 
+		$blocks = apply_filters( 'lzb/register_blocks', $blocks );
+		foreach ( $blocks as &$block ) {
+			if ( ! empty( $block['file_backed'] ) ) {
+				unset( $block['code']['frontend_html'], $block['code']['editor_html'] );
+			}
+		}
+		unset( $block );
+
 		// additional data for block js.
 		wp_localize_script(
 			'lazyblocks-editor',
 			'lazyblocksGutenberg',
 			array(
-				'blocks'             => apply_filters( 'lzb/register_blocks', $blocks ),
+				'blocks'             => $blocks,
 				'controls'           => lazyblocks()->controls()->get_controls(),
 				'allowed_mime_types' => get_allowed_mime_types(),
 			)
@@ -1985,11 +1993,16 @@ class LazyBlocks_Blocks {
 	 * @param string $code - user code string.
 	 * @param array  $attributes - block attributes.
 	 * @param array  $context - block context.
+	 * @param array|null $args Template arguments for a file-backed preview.
 	 *
 	 * @return string
 	 */
 	// phpcs:disable
-	public function php_eval( $code, $attributes, $context ) {
+	public function php_eval( $code, $attributes, $context, $args = null ) {
+		if ( null !== $args ) {
+			$block           = $args['block'];
+			$render_location = $args['render_location'];
+		}
 		ob_start();
 
 		eval( '?>' . $code );
@@ -2244,7 +2257,13 @@ class LazyBlocks_Blocks {
 					if ( ! empty( $lzb_block_builder_preview ) && ! $this->is_allowed_unfiltered_html() ) {
 						return new WP_Error( 'lazy_block_cannot_execute_php', __( 'Not allowed to execute PHP code.', 'lazy-blocks' ) );
 					}
-					$result = $this->php_eval( $code[ $custom_render_name ], $attributes, $context );
+					$args   = ! empty( $block['file_template_preview'] ) ? array(
+						'attributes'      => $attributes,
+						'block'           => $block,
+						'render_location' => $render_location,
+						'context'         => $context,
+					) : null;
+					$result = $this->php_eval( $code[ $custom_render_name ], $attributes, $context, $args );
 
 					// Handlebars.
 				} else {
