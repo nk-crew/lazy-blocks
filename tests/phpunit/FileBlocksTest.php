@@ -80,6 +80,7 @@ class FileBlocksTest extends WP_UnitTestCase {
 		lazyblocks()->blocks()->sync_role_caps();
 		$copy = $block;
 		$copy['slug'] = 'lazyblock/json-source-copy';
+		$copy['code']['editor_html'] = false;
 		unset( $copy['style'], $copy['script'] );
 		$service = new LazyBlocks_Block_Packages();
 		$installed = $service->install( $service->from_legacy_json( array( $copy ) ), 'site' );

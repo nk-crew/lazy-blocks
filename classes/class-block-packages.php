@@ -134,7 +134,8 @@ class LazyBlocks_Block_Packages {
 	 * @return array|WP_Error
 	 */
 	public function from_legacy_json( $items ) {
-		$files = array();
+		$files         = array();
+		$legacy_source = static fn( $value ) => is_bool( $value ) ? ( $value ? 'true' : 'false' ) : $value;
 		foreach ( $items as $item ) {
 			if ( ! is_array( $item ) ) {
 				return new WP_Error( 'lzb_invalid_package', __( 'The file contains an invalid block definition.', 'lazy-blocks' ) );
@@ -150,8 +151,8 @@ class LazyBlocks_Block_Packages {
 			if ( isset( $files[ $folder . LazyBlocks_File_Blocks::MANIFEST ] ) ) {
 				return new WP_Error( 'lzb_duplicate_package', __( 'Two blocks in the export would use the same folder.', 'lazy-blocks' ) );
 			}
-			$files[ $folder . 'block.' . $method ] = $item['code']['frontend_html'] ?? '';
-			$editor_source                         = $item['code']['editor_html'] ?? '';
+			$files[ $folder . 'block.' . $method ] = $legacy_source( $item['code']['frontend_html'] ?? '' );
+			$editor_source                         = $legacy_source( $item['code']['editor_html'] ?? '' );
 			if ( ! $single || '' !== $editor_source ) {
 				$files[ $folder . 'editor.' . $method ] = $editor_source;
 			}
@@ -160,6 +161,7 @@ class LazyBlocks_Block_Packages {
 				'editor.css' => $item['style']['editor'] ?? '',
 				'view.js'    => $item['script']['view'] ?? '',
 			) as $file => $source ) {
+				$source = $legacy_source( $source );
 				if ( '' !== $source ) {
 					$files[ $folder . $file ] = $source;
 				}
