@@ -272,6 +272,7 @@ class LazyBlocks_Admin {
 		);
 		$can_add_theme_block = (bool) $this->writable_themes();
 		if ( $can_add_theme_block ) {
+			LazyBlocks_Assets::enqueue_runtime();
 			LazyBlocks_Assets::enqueue_script( 'lazyblocks-admin-blocks', 'build/admin-blocks' );
 		}
 		require ABSPATH . 'wp-admin/admin-header.php';

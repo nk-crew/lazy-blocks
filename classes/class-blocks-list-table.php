@@ -396,7 +396,7 @@ class LazyBlocks_Blocks_List_Table extends WP_List_Table {
 			$actions['restore_site'] = $this->action_link( 'restore', $item['backup'], __( 'Restore Site Version…', 'lazy-blocks' ) );
 		}
 
-		return $this->row_actions( $actions );
+		return $actions ? $this->row_actions( $actions ) : parent::handle_row_actions( $item, $column_name, $primary );
 	}
 
 	/**
