@@ -10,6 +10,7 @@ import {
 	Dropdown,
 	G,
 	Path,
+	SearchControl,
 	Spinner,
 	SVG,
 	TextControl,
@@ -79,7 +80,7 @@ function useIcons() {
 	return state;
 }
 
-function Icon({ svg, onClick, active }) {
+function Icon({ svg, onClick, active, label }) {
 	return (
 		<IconPicker.Preview
 			className={classnames(
@@ -87,6 +88,8 @@ function Icon({ svg, onClick, active }) {
 				active ? 'lazyblocks-component-icon-picker-button-active' : ''
 			)}
 			onClick={onClick}
+			ariaLabel={label}
+			pressed={active}
 			svg={svg}
 		/>
 	);
@@ -94,7 +97,10 @@ function Icon({ svg, onClick, active }) {
 
 const hiddenIconCategories = {};
 
-function CategoryToggle({ categoryName, showCategory, onToggle }) {
+function CategoryToggle({ categoryName, showCategory, onToggle, compact }) {
+	if (compact) {
+		return <div className="lzb-hybrid-icon-category">{categoryName}</div>;
+	}
 	return (
 		// Used PanelBody https://github.com/WordPress/gutenberg/blob/master/packages/components/src/panel/body.js.
 		<div
@@ -155,6 +161,7 @@ function CategoryToggle({ categoryName, showCategory, onToggle }) {
 }
 
 function IconPickerList({
+	compact,
 	value,
 	onChange,
 	search,
@@ -162,6 +169,7 @@ function IconPickerList({
 	hiddenCategories,
 	setHiddenCategories,
 }) {
+	const SearchField = compact ? SearchControl : TextControl;
 	const [limit, setLimit] = useState(ICONS_BATCH);
 	const scrollRef = useRef();
 
@@ -186,7 +194,7 @@ function IconPickerList({
 		}
 
 		const showCategory =
-			typeof hiddenCategories[categoryName] !== 'undefined'
+			!compact && typeof hiddenCategories[categoryName] !== 'undefined'
 				? hiddenCategories[categoryName]
 				: true;
 		let visibleNames = [];
@@ -228,7 +236,13 @@ function IconPickerList({
 				onScroll={maybeLoadMore}
 			>
 				<div className="lazyblocks-component-icon-picker-list-wrap">
-					<TextControl
+					<SearchField
+						className={
+							compact
+								? 'block-editor-inserter__search'
+								: undefined
+						}
+						__nextHasNoMarginBottom
 						label={__('Search Icon', 'lazy-blocks')}
 						value={search}
 						onChange={(searchVal) => {
@@ -242,6 +256,7 @@ function IconPickerList({
 						({ categoryName, showCategory, visibleNames }) => (
 							<div key={categoryName}>
 								<CategoryToggle
+									compact={compact}
 									categoryName={categoryName}
 									showCategory={showCategory}
 									onToggle={() => {
@@ -269,6 +284,7 @@ function IconPickerList({
 																icon === value
 															}
 															svg={icon}
+															label={iconName}
 															onClick={() => {
 																onChange(icon);
 															}}
@@ -304,6 +320,7 @@ function IconPickerList({
  */
 function IconPickerDropdown(props) {
 	const {
+		compact = false,
 		onChange,
 		value,
 		label,
@@ -327,6 +344,7 @@ function IconPickerDropdown(props) {
 			renderContent={({ onClose }) => {
 				const picker = (
 					<IconPickerList
+						compact={compact}
 						value={value}
 						onChange={onChange}
 						search={search}
@@ -379,7 +397,14 @@ IconPicker.Dropdown = IconPickerDropdown;
 
 // preview icon.
 IconPicker.Preview = (props) => {
-	const { onClick, className, svg, alwaysRender = false } = props;
+	const {
+		onClick,
+		className,
+		svg,
+		ariaLabel,
+		pressed,
+		alwaysRender = false,
+	} = props;
 
 	let result = '';
 
@@ -407,6 +432,8 @@ IconPicker.Preview = (props) => {
 				}
 			}}
 			role="button"
+			aria-label={ariaLabel}
+			aria-pressed={pressed}
 			tabIndex={0}
 		>
 			{result}

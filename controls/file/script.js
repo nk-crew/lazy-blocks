@@ -1,3 +1,4 @@
+import OptionalSetting from '../../assets/components/control-option';
 /* eslint-disable no-param-reassign */
 /* eslint-disable indent */
 /**
@@ -95,47 +96,55 @@ addFilter(
 		}));
 
 		return (
-			<PanelBody>
-				<BaseControl
-					id="lazyblocks-control-file-mime-types"
-					label={__('Allowed Mime Types', 'lazy-blocks')}
-					help={__(
-						'If nothing selected, all file types will be allowed to use.',
-						'lazy-blocks'
-					)}
-				>
-					<Select
-						isMulti
-						options={options}
-						value={(() => {
-							if (
-								data.allowed_mime_types &&
-								Array.isArray(data.allowed_mime_types)
-							) {
-								const result = data.allowed_mime_types.map(
-									(val) => ({
-										value: val,
-										label: val,
-									})
-								);
-								return result;
-							}
-							return [];
-						})()}
-						onChange={(value) => {
-							const result = [];
+			<OptionalSetting
+				enabled={props.optionsPanel}
+				data={data}
+				updateData={updateData}
+				label={__('Allowed file types', 'lazy-blocks')}
+				initial={{ allowed_mime_types: [] }}
+			>
+				<PanelBody>
+					<BaseControl
+						id="lazyblocks-control-file-mime-types"
+						label={__('Allowed Mime Types', 'lazy-blocks')}
+						help={__(
+							'If nothing selected, all file types will be allowed to use.',
+							'lazy-blocks'
+						)}
+					>
+						<Select
+							isMulti
+							options={options}
+							value={(() => {
+								if (
+									data.allowed_mime_types &&
+									Array.isArray(data.allowed_mime_types)
+								) {
+									const result = data.allowed_mime_types.map(
+										(val) => ({
+											value: val,
+											label: val,
+										})
+									);
+									return result;
+								}
+								return [];
+							})()}
+							onChange={(value) => {
+								const result = [];
 
-							if (value) {
-								value.forEach((optionData) => {
-									result.push(optionData.value);
-								});
-							}
+								if (value) {
+									value.forEach((optionData) => {
+										result.push(optionData.value);
+									});
+								}
 
-							updateData({ allowed_mime_types: result });
-						}}
-					/>
-				</BaseControl>
-			</PanelBody>
+								updateData({ allowed_mime_types: result });
+							}}
+						/>
+					</BaseControl>
+				</PanelBody>
+			</OptionalSetting>
 		);
 	}
 );

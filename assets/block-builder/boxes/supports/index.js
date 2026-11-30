@@ -71,7 +71,11 @@ export default function SupportsSettings({ data, updateData, section }) {
 		>
 			<SupportMenu
 				items={supports}
-				label={__('Supports', 'lazy-blocks')}
+				label={
+					section === 'advanced'
+						? __('Advanced', 'lazy-blocks')
+						: __('Supports', 'lazy-blocks')
+				}
 				isChecked={(support) => isEnabled(value(support))}
 				onReset={
 					supports.some(changed)

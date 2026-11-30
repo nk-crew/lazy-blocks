@@ -461,21 +461,14 @@ export default function BuilderInspector({
 											'list',
 											__('List View', 'lazy-blocks'),
 										],
-										[
-											'advanced',
-											__('Advanced', 'lazy-blocks'),
-										],
 									]
-										.filter(
-											([section]) =>
-												(!testing &&
-													section === 'advanced') ||
-												inspectorControls.some(
-													(control) =>
-														getInspectorGroup(
-															control
-														) === section
-												)
+										.filter(([section]) =>
+											inspectorControls.some(
+												(control) =>
+													getInspectorGroup(
+														control
+													) === section
+											)
 										)
 										.map(([section, label]) => (
 											<PanelBody
@@ -497,29 +490,42 @@ export default function BuilderInspector({
 												{openGroups[section]
 													? renderControls(section)
 													: null}
-												{!testing &&
-												section === 'advanced' &&
-												openGroups[section]
-													? panels
-															.filter(
-																({ name }) =>
-																	[
-																		'supports',
-																		'supports-ghost-kit',
-																	].includes(
-																		name
-																	)
-															)
-															.map((panel) =>
-																renderPanel(
-																	panel,
-																	section
-																)
-															)
-													: null}
 											</PanelBody>
 										))
 								: null}
+							{group === 'settings' &&
+							testing &&
+							inspectorControls.some(
+								(control) =>
+									getInspectorGroup(control) === 'advanced'
+							) ? (
+								<PanelBody
+									title={__('Advanced', 'lazy-blocks')}
+									initialOpen={false}
+								>
+									{renderControls('advanced')}
+								</PanelBody>
+							) : null}
+							{group === 'settings' && !testing ? (
+								<>
+									{panels
+										.filter(
+											({ name }) => name === 'supports'
+										)
+										.map((panel) =>
+											renderPanel(panel, 'advanced')
+										)}
+									{renderControls('advanced')}
+									{panels
+										.filter(
+											({ name }) =>
+												name === 'supports-ghost-kit'
+										)
+										.map((panel) =>
+											renderPanel(panel, 'advanced')
+										)}
+								</>
+							) : null}
 						</>
 					) : null
 				}

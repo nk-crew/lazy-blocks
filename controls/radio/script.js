@@ -60,6 +60,7 @@ addFilter(
 	'lzb.constructor.control.radio.settings',
 	'lzb.constructor',
 	(render, props) => {
+		if (props.optionsPanel) return render;
 		const { updateData, data } = props;
 		const { choices } = data;
 

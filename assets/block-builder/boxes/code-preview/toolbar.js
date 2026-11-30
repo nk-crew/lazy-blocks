@@ -12,12 +12,6 @@ import { checkIcon } from '../../block/icons';
 import { renderBlockIconSetting } from '../general';
 import { alignOptions, isEnabled } from '../supports/options';
 
-const alignmentIcon = (
-	<SVG viewBox="0 0 24 24">
-		<Path d="M4 5h16v1.5H4zm3 4h10v6H7zm-3 8.5h16V19H4z" />
-	</SVG>
-);
-
 export default function PreviewToolbar({ data, updateData }) {
 	const align = data.supports_align;
 	const icon = renderBlockIconSetting(data, updateData, true);
@@ -28,6 +22,11 @@ export default function PreviewToolbar({ data, updateData }) {
 			: [];
 	const enabled = allowed.length > 0;
 	const title = __('Alignment', 'lazy-blocks');
+	const alignmentIcon = (
+		<SVG viewBox="0 0 24 24" opacity={enabled ? 1 : 0.45}>
+			<Path d="M4 5h16v1.5H4zm3 4h10v6H7zm-3 8.5h16V19H4z" />
+		</SVG>
+	);
 
 	return (
 		<Toolbar
@@ -44,8 +43,11 @@ export default function PreviewToolbar({ data, updateData }) {
 									<MenuItem
 										key={name}
 										role="menuitemcheckbox"
-										isSelected={
-											enabled && allowed.includes(name)
+										isSelected={allowed.includes(name)}
+										icon={
+											allowed.includes(name)
+												? checkIcon
+												: undefined
 										}
 										onClick={() => {
 											const next = allowed.includes(name)
@@ -69,12 +71,9 @@ export default function PreviewToolbar({ data, updateData }) {
 								role="menuitemcheckbox"
 								isSelected={!enabled}
 								icon={!enabled ? checkIcon : null}
+								disabled={!enabled}
 								onClick={() =>
-									updateData({
-										supports_align: enabled
-											? ['none']
-											: ['wide', 'full'],
-									})
+									updateData({ supports_align: ['none'] })
 								}
 							>
 								{__('Disable alignment', 'lazy-blocks')}

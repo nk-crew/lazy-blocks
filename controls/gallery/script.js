@@ -1,3 +1,4 @@
+import OptionalSetting from '../../assets/components/control-option';
 /* eslint-disable no-param-reassign */
 /**
  * WordPress dependencies.
@@ -93,42 +94,50 @@ function AdditionalAttributes(props) {
 	const { updateData, data } = props;
 
 	return (
-		<PanelBody>
-			<BaseControl
-				id="lazyblocks-control-gallery-preview-grid"
-				label={__('Preview Grid', 'lazy-blocks')}
-				help={__(
-					'Images which do not fit the grid are replaced with a counter. Leave the columns empty to fit the control width.',
-					'lazy-blocks'
-				)}
-			>
-				<div className="lzb-block-builder-controls-item-settings-grid">
-					<TextControl
-						type="number"
-						label={__('Columns', 'lazy-blocks')}
-						placeholder={__('Auto', 'lazy-blocks')}
-						min={1}
-						max={MAX_PREVIEW_COLUMNS}
-						value={data.preview_columns}
-						onChange={(value) =>
-							updateData({ preview_columns: value })
-						}
-					/>
-					<span aria-hidden="true">×</span>
-					<TextControl
-						type="number"
-						label={__('Rows', 'lazy-blocks')}
-						placeholder={DEFAULT_PREVIEW_ROWS}
-						min={1}
-						max={MAX_PREVIEW_ROWS}
-						value={data.preview_rows}
-						onChange={(value) =>
-							updateData({ preview_rows: value })
-						}
-					/>
-				</div>
-			</BaseControl>
-		</PanelBody>
+		<OptionalSetting
+			enabled={props.optionsPanel}
+			data={data}
+			updateData={updateData}
+			label={__('Preview grid', 'lazy-blocks')}
+			initial={{ preview_rows: '', preview_columns: '' }}
+		>
+			<PanelBody>
+				<BaseControl
+					id="lazyblocks-control-gallery-preview-grid"
+					label={__('Preview Grid', 'lazy-blocks')}
+					help={__(
+						'Images which do not fit the grid are replaced with a counter. Leave the columns empty to fit the control width.',
+						'lazy-blocks'
+					)}
+				>
+					<div className="lzb-block-builder-controls-item-settings-grid">
+						<TextControl
+							type="number"
+							label={__('Columns', 'lazy-blocks')}
+							placeholder={__('Auto', 'lazy-blocks')}
+							min={1}
+							max={MAX_PREVIEW_COLUMNS}
+							value={data.preview_columns}
+							onChange={(value) =>
+								updateData({ preview_columns: value })
+							}
+						/>
+						<span aria-hidden="true">×</span>
+						<TextControl
+							type="number"
+							label={__('Rows', 'lazy-blocks')}
+							placeholder={DEFAULT_PREVIEW_ROWS}
+							min={1}
+							max={MAX_PREVIEW_ROWS}
+							value={data.preview_rows}
+							onChange={(value) =>
+								updateData({ preview_rows: value })
+							}
+						/>
+					</div>
+				</BaseControl>
+			</PanelBody>
+		</OptionalSetting>
 	);
 }
 

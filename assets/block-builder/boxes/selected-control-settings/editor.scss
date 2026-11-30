@@ -1,63 +1,5 @@
 @import "../../../variables";
 
-// header of the selected control.
-.lzb-block-builder-control-card {
-	display: flex;
-	gap: 12px;
-	align-items: flex-start;
-	padding: 16px;
-	border-bottom: 1px solid #e0e0e0;
-
-	.lzb-block-builder-control-card-icon {
-		display: flex;
-		flex-shrink: 0;
-		padding-top: 2px;
-
-		svg {
-			width: 24px;
-			height: 24px;
-			fill: none;
-		}
-	}
-
-	.lzb-block-builder-control-card-content {
-		flex: 1;
-		min-width: 0;
-	}
-
-	.lzb-block-builder-control-card-title {
-		margin: 0;
-		overflow: hidden;
-		font-size: 13px;
-		font-weight: 500;
-		line-height: 24px;
-		color: #1e1e1e;
-		text-overflow: ellipsis;
-		white-space: nowrap;
-	}
-
-	.lzb-block-builder-control-card-type,
-	.components-button.lzb-block-builder-control-type-toggle {
-		font-size: 13px;
-		color: #757575;
-	}
-
-	.components-button.lzb-block-builder-control-type-toggle {
-		height: 24px;
-		padding: 0;
-		margin-left: -2px;
-
-		&:hover {
-			color: var(--wp-admin-theme-color);
-		}
-
-		svg {
-			width: 18px;
-			height: 18px;
-		}
-	}
-}
-
 // rows inside a group render their own untitled panels, flatten them.
 .lzb-block-builder-control-group {
 	display: flex;
@@ -255,5 +197,228 @@
 
 	.lzb-block-builder-controls-item-settings-choices-item:hover .lzb-block-builder-controls-item-settings-choices-item-remove {
 		opacity: 1;
+	}
+}
+
+.lzb-hybrid-summary {
+	display: grid;
+	gap: 0;
+	min-width: 0;
+}
+
+.lzb-hybrid-row > .components-dropdown {
+	display: block;
+}
+
+.lzb-hybrid-row .lzb-hybrid-row-button.components-button {
+	display: block;
+	min-width: 0;
+	height: 32px;
+	margin-inline: -4px;
+	width: calc(100% + 8px);
+	padding-inline: 4px;
+	border-radius: 2px;
+	text-align: start;
+	color: #1e1e1e;
+
+	&:hover,
+	&[aria-expanded="true"] {
+		background: transparent;
+
+		.editor-post-panel__row-label,
+		.lzb-hybrid-row-value {
+			color: var(--wp-components-color-accent, var(--wp-admin-theme-color, #3858e9));
+		}
+	}
+}
+
+.lzb-hybrid-row .lzb-hybrid-row-columns.editor-post-panel__row,
+.lzb-hybrid-static {
+	display: grid;
+	grid-template-columns: minmax(0, 40%) minmax(0, 1fr);
+	gap: 8px;
+	min-width: 0;
+	margin: 0;
+	padding: 0;
+	align-items: center;
+}
+
+.lzb-hybrid-row .editor-post-panel__row-label,
+.lzb-hybrid-row .lzb-hybrid-row-value,
+.lzb-hybrid-static > span,
+.lzb-hybrid-static > code {
+	display: block;
+	width: auto;
+	min-width: 0;
+	margin: 0;
+	padding: 0;
+	line-height: 20px;
+	overflow: hidden;
+	white-space: nowrap;
+	text-overflow: ellipsis;
+}
+
+.lzb-hybrid-row .editor-post-panel__row-label,
+.lzb-hybrid-static > span {
+	color: #757575;
+	font-weight: 400;
+}
+
+.lzb-hybrid-row .lzb-hybrid-row-value {
+	font-weight: 600;
+}
+
+.lzb-hybrid-popover > .components-popover__content {
+	box-sizing: border-box;
+	width: min(320px, calc(100vw - 32px));
+	padding: 0;
+	overflow-x: hidden !important;
+}
+
+.lzb-hybrid-dialog {
+	box-sizing: border-box;
+	min-width: 0;
+	padding: 16px;
+}
+
+.lzb-hybrid-dialog h2 {
+	margin: 0;
+	font-size: 13px;
+}
+
+.lzb-hybrid-meta-description {
+	margin: 0 0 12px;
+	color: #757575;
+}
+
+.lzb-hybrid-dialog .lzb-block-builder-controls-item-settings-choices {
+	.lzb-block-builder-controls-item-settings-choices-item {
+		display: grid;
+		grid-template-columns: 20px minmax(0, 1fr) minmax(0, 1fr) 24px;
+		align-items: stretch;
+		min-width: 0;
+		width: 100%;
+		margin: 0 0 8px;
+	}
+
+	.lzb-block-builder-controls-item-settings-choices-item > .components-base-control {
+		grid-row: 1;
+		grid-column: 2;
+		min-width: 0;
+		margin: 0;
+		padding: 0;
+	}
+
+	.lzb-block-builder-controls-item-settings-choices-item > .components-base-control + .components-base-control {
+		grid-column: 3;
+	}
+
+	.lzb-block-builder-controls-item-settings-choices-item-handler {
+		position: static;
+		grid-area: 1 / 1;
+		width: auto;
+	}
+
+	.lzb-block-builder-controls-item-settings-choices-item > .components-base-control input {
+		border: 1px solid #949494;
+		border-radius: 0;
+
+		&:focus {
+			border-color: var(--wp-admin-theme-color, #3858e9);
+			box-shadow: inset 0 0 0 1px var(--wp-admin-theme-color, #3858e9);
+			outline: none;
+		}
+	}
+
+	.lzb-block-builder-controls-item-settings-choices-item > .components-base-control + .components-base-control input {
+		border-inline-start: 0;
+		border-start-end-radius: 2px;
+		border-end-end-radius: 2px;
+	}
+
+	.lzb-block-builder-controls-item-settings-choices-item-remove {
+		position: static;
+		grid-area: 1 / 4;
+		justify-self: end;
+		align-self: center;
+		margin: 0;
+	}
+
+	.lzb-block-builder-controls-item-settings-choices-item:focus-within .lzb-block-builder-controls-item-settings-choices-item-remove {
+		opacity: 1;
+	}
+}
+
+.lzb-hybrid-definition {
+	padding: 12px 16px 16px;
+	border-bottom: 1px solid #ddd;
+}
+
+.lzb-hybrid-row .lzb-hybrid-row-title.components-button {
+	height: auto;
+	min-height: 40px;
+	margin-bottom: 8px;
+
+	.lzb-hybrid-row-columns {
+		grid-template-columns: 24px minmax(0, 1fr);
+		align-items: start;
+	}
+
+	.lzb-hybrid-control-icon {
+		margin-block-start: -2px;
+	}
+
+	.lzb-hybrid-row-value {
+		overflow: visible;
+		white-space: normal;
+		overflow-wrap: anywhere;
+	}
+}
+
+.lzb-hybrid-definition-title {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	font-weight: 600;
+	min-height: 40px;
+}
+
+.lzb-hybrid-control-icon,
+.lzb-hybrid-control-icon svg {
+	display: block;
+	width: 24px;
+	height: 24px;
+}
+
+.lzb-hybrid-definition .lzb-hybrid-control-icon svg {
+	fill: none;
+}
+
+.lzb-hybrid-row-value.is-empty {
+	color: #757575;
+}
+
+.lzb-hybrid-definition .lzb-control-help {
+	margin: 0 0 12px;
+	white-space: pre-wrap;
+	overflow-wrap: anywhere;
+}
+
+.lzb-hybrid-option-fields {
+	display: flex;
+	flex-direction: column;
+	grid-column: 1 / -1;
+	gap: 12px;
+	min-width: 0;
+}
+
+.lzb-hybrid-options-panel .lzb-hybrid-optional {
+	min-width: 0;
+}
+
+.lzb-hybrid-popover .lzb-hybrid-dialog .lzb-block-builder-controls-item-settings-choices {
+	.lzb-block-builder-controls-item-settings-choices-item > .components-base-control + .components-base-control input {
+		border-block-start: 1px solid #949494;
+		border-block-end: 1px solid #949494;
 	}
 }

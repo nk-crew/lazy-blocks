@@ -13,9 +13,10 @@
 		'wp-element',
 		'wp-escape-html',
 		'wp-hooks',
+		'wp-html-entities',
 		'wp-i18n',
 		'wp-plugins',
 		'wp-rich-text'
 	),
-	'version' => '906fbdbb382eb2fabd9a'
+	'version' => 'af85d042ae668263eab4'
 );

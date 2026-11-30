@@ -83,6 +83,7 @@ addFilter(
 	'lzb.constructor.control.select.settings',
 	'lzb.constructor',
 	(render, props) => {
+		if (props.optionsPanel) return render;
 		const { updateData, data } = props;
 		const { choices } = data;
 

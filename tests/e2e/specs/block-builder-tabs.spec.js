@@ -2,7 +2,12 @@
  * WordPress dependencies
  */
 import { expect, test } from '@wordpress/e2e-test-utils-playwright';
-import { openBlockBuilder } from '../utils/block-builder';
+import {
+	openBlockBuilder,
+	openSetting,
+	settingRow,
+	showOption,
+} from '../utils/block-builder';
 import { createBlock } from '../utils/create-block';
 import { removeAllBlocks } from '../utils/remove-all-blocks';
 
@@ -377,12 +382,16 @@ test.describe('block builder tabs', () => {
 			name: 'Edit Flag',
 			exact: true,
 		});
-		const multiple = inspector.locator('input#lzb-control-select-multiple');
+		const multiple = inspector.getByRole('checkbox', {
+			name: 'Multiple',
+			exact: true,
+		});
 
 		await openTestValues();
 		await flag.check();
 		await back.click();
 		await editFlag.click();
+		await showOption(page, 'Multiple');
 		await multiple.check();
 		await back.click();
 		await openTestValues();
@@ -462,7 +471,10 @@ test.describe('block builder tabs', () => {
 		await inspector
 			.getByRole('button', { name: 'Nested flag', exact: true })
 			.click();
-		await inspector.locator('input#lzb-control-select-multiple').check();
+		await showOption(page, 'Multiple');
+		await inspector
+			.getByRole('checkbox', { name: 'Multiple', exact: true })
+			.check();
 		await back.click();
 		await openTestValues();
 		await expect(
@@ -604,9 +616,9 @@ test.describe('block builder tabs', () => {
 			exact: true,
 		});
 		await child.click();
-		await expect(
-			inspector.getByRole('textbox', { name: 'Label', exact: true })
-		).toHaveValue('Nested field');
+		await expect(settingRow(page, 'Label')).toHaveAccessibleName(
+			'Change Label: Nested field'
+		);
 		await inspector
 			.getByRole('button', { name: 'Block', exact: true })
 			.click();
@@ -659,9 +671,11 @@ test.describe('block builder tabs', () => {
 			.getByRole('searchbox', { name: 'Search control types' })
 			.fill('Text');
 		await page.getByRole('button', { name: 'Text', exact: true }).click();
-		await inspector
+		const label = await openSetting(page, 'Label');
+		await label
 			.getByRole('textbox', { name: 'Label', exact: true })
 			.fill('Second style');
+		await page.keyboard.press('Escape');
 		await inspector
 			.getByRole('button', { name: 'Block', exact: true })
 			.click();
@@ -674,11 +688,6 @@ test.describe('block builder tabs', () => {
 		await expect(
 			inspector.getByRole('button', { name: 'Edit Second style' })
 		).toHaveCount(0);
-		const advanced = inspector.getByRole('button', {
-			name: 'Advanced',
-			exact: true,
-		});
-		await advanced.click();
 		const field = inspector.getByRole('button', {
 			name: 'Edit Advanced field',
 		});

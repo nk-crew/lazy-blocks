@@ -1,3 +1,4 @@
+import OptionalSetting from '../../assets/components/control-option';
 /**
  * WordPress dependencies.
  */
@@ -69,33 +70,51 @@ addFilter(
 
 		return (
 			<>
-				<PanelBody>
-					<TextControl
-						label={__('Placeholder', 'lazy-blocks')}
-						value={data.placeholder}
-						onChange={(value) => updateData({ placeholder: value })}
-					/>
-				</PanelBody>
-				<PanelBody>
-					<TextControl
-						label={__('Characters Limit', 'lazy-blocks')}
-						help={__(
-							'Maximum number of characters allowed. Leave blank to no limit.',
-							'lazy-blocks'
-						)}
-						value={
-							data.characters_limit
-								? parseInt(data.characters_limit, 10)
-								: ''
-						}
-						type="number"
-						min={0}
-						max={524288}
-						onChange={(value) =>
-							updateData({ characters_limit: `${value}` })
-						}
-					/>
-				</PanelBody>
+				<OptionalSetting
+					enabled={props.optionsPanel}
+					data={data}
+					updateData={updateData}
+					label={__('Placeholder', 'lazy-blocks')}
+					initial={{ placeholder: '' }}
+				>
+					<PanelBody>
+						<TextControl
+							label={__('Placeholder', 'lazy-blocks')}
+							value={data.placeholder}
+							onChange={(value) =>
+								updateData({ placeholder: value })
+							}
+						/>
+					</PanelBody>
+				</OptionalSetting>
+				<OptionalSetting
+					enabled={props.optionsPanel}
+					data={data}
+					updateData={updateData}
+					label={__('Character limit', 'lazy-blocks')}
+					initial={{ characters_limit: '' }}
+				>
+					<PanelBody>
+						<TextControl
+							label={__('Characters Limit', 'lazy-blocks')}
+							help={__(
+								'Maximum number of characters allowed. Leave blank to no limit.',
+								'lazy-blocks'
+							)}
+							value={
+								data.characters_limit
+									? parseInt(data.characters_limit, 10)
+									: ''
+							}
+							type="number"
+							min={0}
+							max={524288}
+							onChange={(value) =>
+								updateData({ characters_limit: `${value}` })
+							}
+						/>
+					</PanelBody>
+				</OptionalSetting>
 			</>
 		);
 	}

@@ -2,7 +2,12 @@
  * WordPress dependencies
  */
 import { expect, test } from '@wordpress/e2e-test-utils-playwright';
-import { openBlockBuilder } from '../utils/block-builder';
+import {
+	openBlockBuilder,
+	openSetting,
+	settingRow,
+	showOption,
+} from '../utils/block-builder';
 import { createBlock } from '../utils/create-block';
 import { removeAllBlocks } from '../utils/remove-all-blocks';
 
@@ -39,7 +44,14 @@ test.describe('block builder interface', () => {
 		await openBlockBuilder({ page, editor, admin, blockID });
 
 		// An empty list shows only the add button.
-		const emptyState = page.locator('.lzb-block-builder-controls-empty');
+		const emptyState = page
+			.locator('.lzb-block-builder-controls-empty')
+			.filter({
+				has: page.getByRole('button', {
+					name: 'Add control',
+					exact: true,
+				}),
+			});
 		await expect(emptyState).toHaveText('Add control');
 		await emptyState
 			.getByRole('button', { name: 'Add control', exact: true })
@@ -63,6 +75,7 @@ test.describe('block builder interface', () => {
 		await search.fill('gal');
 		await page.keyboard.press('Enter');
 
+		await openSetting(page, 'Label');
 		const label = page.locator('#lazyblocks-settings-row-label');
 		await expect(label).toBeFocused();
 		await expect(label).toHaveValue('Gallery');
@@ -77,9 +90,10 @@ test.describe('block builder interface', () => {
 
 		// Typing a label renames the new control.
 		await page.keyboard.type('Photos');
-		await expect(
-			page.getByRole('textbox', { name: 'Name', exact: true })
-		).toHaveValue('photos');
+		await page.keyboard.press('Escape');
+		await expect(settingRow(page, 'Name')).toHaveAccessibleName(
+			'Change Name: photos'
+		);
 		const inspector = page.locator('.lzb-block-builder-inspector');
 		const back = inspector.getByRole('button', {
 			name: 'Block',
@@ -97,8 +111,10 @@ test.describe('block builder interface', () => {
 		await page.keyboard.press('ArrowRight');
 		await page.keyboard.press('Enter');
 
+		await openSetting(page, 'Label');
 		await expect(label).toBeFocused();
 		await expect(label).toHaveValue('Image');
+		await page.keyboard.press('Escape');
 		control = await getSelectedControl(page);
 		expect(control.type).toBe('image');
 
@@ -117,7 +133,9 @@ test.describe('block builder interface', () => {
 		});
 		await photos.focus();
 		await page.keyboard.press('ArrowDown');
-		await expect(label).toHaveValue('Image');
+		await expect(settingRow(page, 'Label')).toHaveAccessibleName(
+			'Change Label: Image'
+		);
 		await back.click();
 		await expect(
 			inspector.getByRole('button', { name: 'Edit Image', exact: true })
@@ -165,10 +183,12 @@ test.describe('block builder interface', () => {
 			'.lzb-block-builder-controls-item-settings'
 		);
 
-		// Header: label and type.
-		const header = sidebar.locator('.lzb-block-builder-control-card');
-		await expect(header.getByRole('heading')).toHaveText('Title');
-		await expect(header.locator('code')).toHaveCount(0);
+		await expect(settingRow(page, 'Label')).toHaveAccessibleName(
+			'Change Label: Title'
+		);
+		await expect(settingRow(page, 'Type')).toHaveAccessibleName(
+			'Change Type: Text'
+		);
 
 		// The name in the list copies itself and shows a check for a second.
 		const copyName = editor.canvas.getByRole('button', {
@@ -183,19 +203,28 @@ test.describe('block builder interface', () => {
 		).toBe('title');
 		await expect(copyName).toBeVisible({ timeout: 3000 });
 
-		// Three groups instead of a panel per setting.
 		await expect(
-			sidebar.getByRole('button', { name: 'Settings', exact: true })
+			sidebar.getByRole('region', { name: 'Settings' })
 		).toBeVisible();
 		await expect(
-			sidebar.getByRole('button', { name: 'Layout', exact: true })
+			sidebar.getByRole('heading', { name: 'Options & values' })
 		).toBeVisible();
 		await expect(
 			sidebar.getByRole('heading', { name: 'Behavior' })
 		).toBeVisible();
-		await expect(
-			sidebar.getByRole('combobox', { name: 'Placement', exact: true })
-		).toHaveValue('content');
+		await expect(settingRow(page, 'Placement')).toHaveAccessibleName(
+			/Content/
+		);
+		const help = sidebar.getByRole('textbox', { name: 'Help text' });
+		await expect(help).toBeVisible();
+		await help.fill('First line');
+		await help.press('End');
+		await help.press('Shift+Enter');
+		await page.keyboard.insertText('Second line');
+		await expect
+			.poll(async () => (await getSelectedControl(page)).help)
+			.toBe('First line\nSecond line');
+
 		await expect(sidebar).not.toContainText('Lazy Blocks Pro');
 
 		// Behavior shows the toggles in use, the menu adds the others.
@@ -205,25 +234,28 @@ test.describe('block builder interface', () => {
 		await sidebar.getByRole('button', { name: 'Behavior options' }).click();
 		await page
 			.getByRole('menuitemcheckbox', {
-				name: 'Hide until the block is selected',
+				name: 'Show only when this block is selected',
 			})
 			.click();
 		await page.keyboard.press('Escape');
 		await sidebar
-			.getByRole('checkbox', { name: 'Hide until the block is selected' })
+			.getByRole('checkbox', {
+				name: 'Show only when this block is selected',
+			})
 			.check();
 
 		let control = await getSelectedControl(page);
 		expect(control.hide_if_not_selected).toBe('true');
 
-		await sidebar
+		const placement = await openSetting(page, 'Placement');
+		await placement
 			.getByRole('combobox', { name: 'Placement', exact: true })
 			.selectOption('both');
+		await page.keyboard.press('Escape');
 		control = await getSelectedControl(page);
 		expect(control.placement).toBe('both');
 
-		// The type changes from the header.
-		await header.getByRole('button', { name: /Change type/ }).click();
+		await settingRow(page, 'Type').click();
 		const typeSearch = page.getByRole('searchbox', {
 			name: 'Search control types',
 		});
@@ -236,6 +268,110 @@ test.describe('block builder interface', () => {
 		control = await getSelectedControl(page);
 		expect(control.type).toBe('textarea');
 		expect(control.name).toBe('title');
+	});
+
+	test('reveals options without changing values and resets only optional fields', async ({
+		page,
+		editor,
+		admin,
+		requestUtils,
+	}) => {
+		const blockID = await createBlock({
+			requestUtils,
+			title: 'Test Optional Control Settings',
+			slug: 'test-optional-control-settings',
+			code: '<p>Options</p>',
+			controls: {
+				control_options: {
+					type: 'select',
+					name: 'options',
+					label: 'Options',
+					placement: 'inspector',
+					child_of: '',
+					choices: [{ label: 'One', value: 'one' }],
+				},
+			},
+		});
+		await openBlockBuilder({ page, editor, admin, blockID });
+		await page
+			.getByRole('button', { name: 'Edit Options', exact: true })
+			.click();
+
+		const baseline = await getSelectedControl(page);
+		const allowNull = page.getByRole('checkbox', { name: 'Allow null' });
+		await expect(allowNull).toHaveCount(0);
+		await showOption(page, 'Allow null');
+		await expect(allowNull).not.toBeChecked();
+		expect(await getSelectedControl(page)).toEqual(baseline);
+
+		await allowNull.check();
+		await expect
+			.poll(async () => (await getSelectedControl(page)).allow_null)
+			.toBe('true');
+		const options = page.getByRole('button', {
+			name: 'Options & values options',
+			exact: true,
+		});
+		await options.click();
+		await page.getByRole('menuitem', { name: 'Reset all' }).click();
+		if ((await options.getAttribute('aria-expanded')) === 'true')
+			await options.click();
+		await expect(allowNull).toHaveCount(0);
+		expect(await getSelectedControl(page)).toMatchObject({
+			allow_null: 'false',
+			choices: [{ label: 'One', value: 'one' }],
+		});
+		const choices = await openSetting(page, 'Choices');
+		await expect(choices.getByPlaceholder('Value')).toHaveCSS(
+			'border-top-width',
+			'1px'
+		);
+		await choices.getByPlaceholder('Value').focus();
+		await expect(choices.getByPlaceholder('Value')).toHaveCSS(
+			'outline-style',
+			'none'
+		);
+	});
+
+	test('keeps range limits visible before configuring step size', async ({
+		page,
+		editor,
+		admin,
+		requestUtils,
+	}) => {
+		const blockID = await createBlock({
+			requestUtils,
+			title: 'Test Range Settings',
+			slug: 'test-range-settings',
+			code: '<p>Range</p>',
+			controls: {
+				control_range: {
+					type: 'range',
+					name: 'range',
+					label: 'Range',
+					placement: 'inspector',
+					child_of: '',
+				},
+			},
+		});
+		await openBlockBuilder({ page, editor, admin, blockID });
+		await page
+			.getByRole('button', { name: 'Edit Range', exact: true })
+			.click();
+		const sidebar = page.locator('.lzb-block-builder-inspector');
+		await expect(
+			sidebar.getByLabel('Minimum Value', { exact: true })
+		).toBeVisible();
+		await expect(
+			sidebar.getByLabel('Maximum Value', { exact: true })
+		).toBeVisible();
+		await expect(
+			sidebar.getByLabel('Step Size', { exact: true })
+		).toHaveCount(0);
+		await showOption(page, 'Step size');
+		await expect(
+			sidebar.getByLabel('Step Size', { exact: true })
+		).toBeVisible();
 	});
 
 	test('labels a checkbox control before its choices are configured', async ({
@@ -290,9 +426,9 @@ test.describe('block builder interface', () => {
 				exact: true,
 			})
 			.click();
-		await expect(
-			inspector.getByRole('heading', { name: label })
-		).toBeVisible();
+		await expect(settingRow(page, 'Label')).toHaveAccessibleName(
+			'Change Label: Terms & conditions'
+		);
 	});
 
 	test('adds native spacing controls and edits their registration options', async ({
@@ -396,9 +532,6 @@ test.describe('block builder interface', () => {
 		await inspector
 			.getByRole('tab', { name: 'Settings', exact: true })
 			.click();
-		await inspector
-			.getByRole('button', { name: 'Advanced', exact: true })
-			.click();
 		await ghostPicker.click();
 		await ghostOptions
 			.getByRole('menuitemcheckbox', { name: 'Attributes', exact: true })
@@ -445,20 +578,24 @@ test.describe('block builder interface', () => {
 		await icon.click();
 		const icons = page.getByRole('dialog', { name: 'Change icon' });
 		await expect(
-			icons.getByRole('textbox', { name: 'Search Icon' })
+			icons.getByRole('searchbox', { name: 'Search Icon' })
 		).toBeFocused();
 		await page.keyboard.press('Escape');
 		await expect(icons).toHaveCount(0);
 
-		await toolbar
-			.getByRole('button', { name: 'Alignment', exact: true })
-			.click();
+		const alignmentButton = toolbar.getByRole('button', {
+			name: 'Alignment',
+			exact: true,
+		});
+		await alignmentButton.click();
 		const alignment = page.getByRole('menuitemcheckbox', {
 			name: 'Left',
 			exact: true,
 		});
+		await expect(alignment.locator('svg')).toHaveCount(0);
 		await alignment.click();
 		await expect(alignment).toBeChecked();
+		await expect(alignment.locator('svg')).toBeVisible();
 		expect((await getBlockData(page)).supports_align).toContain('left');
 		await page
 			.getByRole('menuitemcheckbox', {
@@ -467,6 +604,11 @@ test.describe('block builder interface', () => {
 			})
 			.click();
 		await expect(alignment).not.toBeChecked();
+		await expect(alignment.locator('svg')).toHaveCount(0);
+		await expect(alignmentButton.locator('svg')).toHaveAttribute(
+			'opacity',
+			'0.45'
+		);
 		expect((await getBlockData(page)).supports_align).toEqual(['none']);
 		const setLegacyAlignment = (supports_align) =>
 			page.evaluate(
@@ -485,6 +627,10 @@ test.describe('block builder interface', () => {
 		await setLegacyAlignment(false);
 		await expect(wide).not.toBeChecked();
 		await wide.click();
+		await expect(alignmentButton.locator('svg')).toHaveAttribute(
+			'opacity',
+			'1'
+		);
 		expect((await getBlockData(page)).supports_align).toEqual(['wide']);
 		await setLegacyAlignment(true);
 		await expect(alignment).toBeChecked();
@@ -498,14 +644,11 @@ test.describe('block builder interface', () => {
 		await page.keyboard.press('Escape');
 
 		const inspector = page.locator('.lzb-block-builder-inspector');
-		await inspector
-			.getByRole('button', { name: 'Advanced', exact: true })
-			.click();
 		const advanced = inspector.locator(
 			'.lzb-block-builder-supports--advanced'
 		);
 		await advanced
-			.getByRole('button', { name: 'Add Supports', exact: true })
+			.getByRole('button', { name: 'Add Advanced', exact: true })
 			.click();
 		const anchor = page.getByRole('menuitemcheckbox', {
 			name: 'HTML Anchor',
@@ -665,7 +808,7 @@ test.describe('block builder interface', () => {
 		await inspector.getByRole('button', { name: 'Change icon' }).click();
 		const icons = page.getByRole('dialog', { name: 'Change icon' });
 		await expect(
-			icons.getByRole('textbox', { name: 'Search Icon' })
+			icons.getByRole('searchbox', { name: 'Search Icon' })
 		).toBeVisible();
 		await page.locator('.lzb-workspace-toolbar').click({
 			position: { x: 4, y: 5 },
@@ -685,9 +828,11 @@ test.describe('block builder interface', () => {
 			toolbarDivider
 		);
 
-		await inspector
+		const registration = await openSetting(page, 'Registration');
+		await registration
 			.getByRole('textbox', { name: 'Slug' })
 			.fill('renamed-card');
+		await page.keyboard.press('Escape');
 		await inspector
 			.getByRole('button', { name: 'Exit block editing', exact: true })
 			.click();
@@ -885,19 +1030,16 @@ test.describe('block builder interface', () => {
 			exact: true,
 		});
 		const inspector = page.locator('.lzb-block-builder-inspector');
-		const label = inspector.getByRole('textbox', {
-			name: 'Label',
-			exact: true,
-		});
+		const label = settingRow(page, 'Label');
 		await control.click();
-		await expect(label).toHaveValue('Content title');
+		await expect(label).toHaveAccessibleName('Change Label: Content title');
 		await inspector
 			.getByRole('button', { name: 'Close settings', exact: true })
 			.click();
 		await expect(inspector).toBeHidden();
 
 		await control.click();
-		await expect(label).toHaveValue('Content title');
+		await expect(label).toHaveAccessibleName('Change Label: Content title');
 	});
 
 	for (const [description, trailingContent] of [

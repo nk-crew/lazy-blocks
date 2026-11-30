@@ -117,6 +117,7 @@ addFilter(
 	'lzb.constructor.control.checkbox.settings',
 	'lzb.constructor',
 	(render, props) => {
+		if (props.optionsPanel) return render;
 		const { updateData, data } = props;
 
 		return (

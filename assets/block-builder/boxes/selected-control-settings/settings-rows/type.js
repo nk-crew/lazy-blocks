@@ -52,6 +52,19 @@ export default function TypeRow(props) {
 		);
 	}
 
+	if (props.renderTypeRow) {
+		return props.renderTypeRow(text, (onClose) => (
+			<ControlTypePicker
+				data={data}
+				current={type}
+				onPick={(newType) => {
+					updateData({ type: newType });
+					onClose();
+				}}
+			/>
+		));
+	}
+
 	return (
 		<Dropdown
 			className="lzb-block-builder-control-type"

@@ -56,6 +56,7 @@ export function useInspectorAnchor(toggle) {
 
 export function InspectorPopoverContent({ toggle, onClose, label, children }) {
 	const content = useRef(null);
+	const insidePointerEvents = useRef(new WeakSet());
 	useEffect(() => {
 		const document = content.current.ownerDocument;
 		function dismiss(event) {
@@ -63,6 +64,7 @@ export function InspectorPopoverContent({ toggle, onClose, label, children }) {
 				content.current?.closest('.components-popover') ||
 				content.current;
 			if (
+				!insidePointerEvents.current.has(event) &&
 				!boundary?.contains(event.target) &&
 				!toggle.current?.contains(event.target)
 			)
@@ -73,10 +75,10 @@ export function InspectorPopoverContent({ toggle, onClose, label, children }) {
 			const target = document.activeElement;
 			if (target?.tagName === 'IFRAME') dismiss({ target });
 		}
-		document.addEventListener('pointerdown', dismiss, true);
+		document.addEventListener('pointerdown', dismiss);
 		window.addEventListener('blur', dismissFrame);
 		return () => {
-			document.removeEventListener('pointerdown', dismiss, true);
+			document.removeEventListener('pointerdown', dismiss);
 			window.removeEventListener('blur', dismissFrame);
 		};
 	}, [onClose, toggle]);
@@ -87,6 +89,10 @@ export function InspectorPopoverContent({ toggle, onClose, label, children }) {
 			className="lzb-inspector-popover-content"
 			role="dialog"
 			aria-label={label}
+			onPointerDownCapture={(event) => {
+				// Nested portal events still travel through this React subtree.
+				insidePointerEvents.current.add(event.nativeEvent);
+			}}
 			onKeyDown={(event) => {
 				if (event.key !== 'Escape' || event.defaultPrevented) return;
 				event.preventDefault();

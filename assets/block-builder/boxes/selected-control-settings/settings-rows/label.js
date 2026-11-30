@@ -58,6 +58,7 @@ export default function LabelRow(props) {
 				onChange={(value) =>
 					updateData(getLabelUpdate(id, data, value))
 				}
+				onFocus={(event) => event.currentTarget.select()}
 				onBlur={allowNameUpdate ? generateUniqueName : () => {}}
 				// eslint-disable-next-line jsx-a11y/no-autofocus
 				autoFocus

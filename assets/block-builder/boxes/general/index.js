@@ -36,6 +36,7 @@ import {
 	InspectorPopoverContent,
 	useInspectorAnchor,
 } from '../../block/inspector-popover';
+import SettingRow from '../../block/inspector-setting-row';
 import { fileEditor } from '../../file-editor';
 import useTitleSettings from '../title';
 
@@ -178,6 +179,7 @@ const IconSettingsControl = ({ value, onChange, toolbar = false }) => {
 
 	return (
 		<IconPicker.Dropdown
+			compact
 			className="lazyblocks-component-icon-picker-wrapper"
 			value={value}
 			onChange={onChange}
@@ -189,7 +191,8 @@ const IconSettingsControl = ({ value, onChange, toolbar = false }) => {
 							focusOnMount: 'firstElement',
 						}
 					: anchor),
-				className: 'lzb-block-builder-block-icon-picker',
+				className:
+					'lzb-block-builder-block-icon-picker lzb-hybrid-icon-picker',
 			}}
 			renderContent={(picker, onClose) => (
 				<InspectorPopoverContent
@@ -320,23 +323,69 @@ export default function GeneralSettings({ data, updateData }) {
 		settingsData
 	);
 
+	const destination = themes.find(
+		({ value }) => value === data.theme_destination
+	);
+
 	return (
 		<PanelBody title={__('General', 'lazy-blocks')}>
 			<div className="lzb-block-builder-control-group">
-				{existingFile ? <code>{slug}</code> : settingsSlug}
 				{settingsCategory}
-				{settingsKeywords}
-				{themes.length ? (
-					<SelectControl
-						label={__('Save block in', 'lazy-blocks')}
-						value={data.theme_destination}
-						options={themes}
-						onChange={(theme_destination) =>
-							updateData({ theme_destination })
-						}
-						__nextHasNoMarginBottom
-					/>
-				) : null}
+				<div className="lzb-hybrid-summary">
+					{existingFile ? (
+						<div className="lzb-hybrid-static">
+							<span>{__('Slug', 'lazy-blocks')}</span>
+							<code>{slug}</code>
+						</div>
+					) : null}
+					{(
+						existingFile
+							? settingsKeywords
+							: settingsSlug || settingsKeywords
+					) ? (
+						<SettingRow
+							heading={
+								existingFile
+									? undefined
+									: __('Registration', 'lazy-blocks')
+							}
+							label={
+								existingFile
+									? __('Keywords', 'lazy-blocks')
+									: __('Registration', 'lazy-blocks')
+							}
+							value={
+								existingFile
+									? keywords ||
+										__('Add keywords', 'lazy-blocks')
+									: slug || __('Set slug', 'lazy-blocks')
+							}
+						>
+							{existingFile ? null : settingsSlug}
+							{settingsKeywords}
+						</SettingRow>
+					) : null}
+					{themes.length ? (
+						<SettingRow
+							label={__('Save block in', 'lazy-blocks')}
+							value={
+								destination?.label ||
+								__('Choose a theme', 'lazy-blocks')
+							}
+						>
+							<SelectControl
+								label={__('Save block in', 'lazy-blocks')}
+								value={data.theme_destination}
+								options={themes}
+								onChange={(theme_destination) =>
+									updateData({ theme_destination })
+								}
+								__next40pxDefaultSize
+								__nextHasNoMarginBottom
+							/>
+						</SettingRow>
+					) : null}
+				</div>
 			</div>
 		</PanelBody>
 	);

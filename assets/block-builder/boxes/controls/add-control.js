@@ -42,14 +42,9 @@ export function useAddControl() {
 
 		// After the popover has closed and returned the focus to its toggle.
 		setTimeout(() => {
-			const input = document.getElementById(
-				'lazyblocks-settings-row-label'
-			);
-
-			if (input) {
-				input.focus();
-				input.select();
-			}
+			document
+				.getElementById('lazyblocks-settings-row-label-trigger')
+				?.focus();
 		});
 	};
 }
@@ -67,7 +62,9 @@ export default function AddControl({
 	placement = 'content',
 	group,
 	childOf = '',
-	label = __('Add control', 'lazy-blocks'),
+	label = group === 'advanced'
+		? __('Add advanced control', 'lazy-blocks')
+		: __('Add control', 'lazy-blocks'),
 }) {
 	const addControl = useAddControl();
 	const inInspector = placement === 'inspector';

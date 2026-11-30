@@ -6,7 +6,9 @@ import { expect, test } from '@wordpress/e2e-test-utils-playwright';
 import {
 	insertLazyBlock,
 	openBlockBuilder,
+	openSetting,
 	saveBlockBuilder,
+	showOption,
 } from '../utils/block-builder';
 import { createBlock } from '../utils/create-block';
 import { createControl } from '../utils/create-control';
@@ -54,22 +56,26 @@ test.describe('editor block with Checkbox (allow multiple) + save in meta', () =
 		});
 
 		// Enable "Multiple" toggle.
+		await showOption(page, 'Multiple');
 		await page
-			.locator('#lzb-control-select-multiple input[type="checkbox"]')
+			.getByRole('checkbox', { name: 'Multiple', exact: true })
 			.check();
+		const choices = await openSetting(page, 'Choices');
 
 		// Add choices for the multiple checkbox.
-		await page.getByRole('button', { name: '+ Add Choice' }).click();
-		await page.getByPlaceholder('Label').nth(1).fill('Option A');
-		await page.getByPlaceholder('Value').nth(0).fill('option_a');
+		await choices.getByRole('button', { name: '+ Add Choice' }).click();
+		await choices.getByPlaceholder('Label').nth(0).fill('Option A');
+		await choices.getByPlaceholder('Value').nth(0).fill('option_a');
 
-		await page.getByRole('button', { name: '+ Add Choice' }).click();
-		await page.getByPlaceholder('Label').nth(2).fill('Option B');
-		await page.getByPlaceholder('Value').nth(1).fill('option_b');
+		await choices.getByRole('button', { name: '+ Add Choice' }).click();
+		await choices.getByPlaceholder('Label').nth(1).fill('Option B');
+		await choices.getByPlaceholder('Value').nth(1).fill('option_b');
 
-		await page.getByRole('button', { name: '+ Add Choice' }).click();
-		await page.getByPlaceholder('Label').nth(3).fill('Option C');
-		await page.getByPlaceholder('Value').nth(2).fill('option_c');
+		await choices.getByRole('button', { name: '+ Add Choice' }).click();
+		await choices.getByPlaceholder('Label').nth(2).fill('Option C');
+		await choices.getByPlaceholder('Value').nth(2).fill('option_c');
+
+		await page.keyboard.press('Escape');
 
 		// Enable "Save in post meta" from the Behavior panel menu.
 		await page.getByRole('button', { name: 'Behavior options' }).click();
@@ -77,7 +83,9 @@ test.describe('editor block with Checkbox (allow multiple) + save in meta', () =
 			.getByRole('menuitemcheckbox', { name: /Save in post meta/ })
 			.click();
 		await page.keyboard.press('Escape');
-		await page.getByRole('checkbox', { name: 'Save in post meta' }).check();
+		await expect(
+			page.getByRole('textbox', { name: 'Meta custom name (optional)' })
+		).toBeVisible();
 
 		// Set output method to PHP.
 		await page

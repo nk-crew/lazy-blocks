@@ -213,7 +213,7 @@ $items_gap: 8px;
 }
 
 .lzb-block-builder-controls-item:hover,
-.lzb-block-builder-controls-item:focus-within,
+.lzb-block-builder-controls-item:has(:focus-visible),
 .lzb-block-builder-controls-item-selected {
 	> .lzb-block-builder-controls-item-buttons {
 		opacity: 1;

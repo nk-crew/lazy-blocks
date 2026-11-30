@@ -1,10 +1,16 @@
+import OptionalSetting from '../../assets/components/control-option';
 /* eslint-disable no-param-reassign */
 /**
  * External dependencies.
  */
 // eslint-disable-next-line import/no-extraneous-dependencies
 
-import { PanelBody, TextControl, ToggleControl } from '@wordpress/components';
+import {
+	PanelBody,
+	SelectControl,
+	TextControl,
+	ToggleControl,
+} from '@wordpress/components';
 import { useDispatch } from '@wordpress/data';
 import { useState } from '@wordpress/element';
 import { addFilter } from '@wordpress/hooks';
@@ -282,82 +288,171 @@ addFilter(
 
 		return (
 			<>
-				<PanelBody>
-					<TextControl
-						label={__('Row Label', 'lazy-blocks')}
-						placeholder={__('Row {{#}}', 'lazy-blocks')}
-						help={__(
-							'Example: "My row number {{#}} with inner control {{control_name}}"',
-							'lazy-blocks'
-						)}
-						value={data.rows_label}
-						onChange={(value) => updateData({ rows_label: value })}
-					/>
-				</PanelBody>
-				<PanelBody>
-					<TextControl
-						label={__('Add Button Label', 'lazy-blocks')}
-						placeholder={__('+ Add Row', 'lazy-blocks')}
-						value={data.rows_add_button_label}
-						onChange={(value) =>
-							updateData({ rows_add_button_label: value })
-						}
-					/>
-				</PanelBody>
-				<PanelBody>
-					<TextControl
-						type="number"
-						label={__('Minimum Rows', 'lazy-blocks')}
-						placeholder={0}
-						min={0}
-						value={data.rows_min}
-						onChange={(value) => updateData({ rows_min: value })}
-					/>
-				</PanelBody>
-				<PanelBody>
-					<TextControl
-						type="number"
-						label={__('Maximum Rows', 'lazy-blocks')}
-						placeholder={0}
-						min={0}
-						value={data.rows_max}
-						onChange={(value) => updateData({ rows_max: value })}
-					/>
-				</PanelBody>
-				<PanelBody>
-					<BaseControl
-						id="lazyblocks-control-repeater-collapsible"
-						label={__('Collapsible Rows', 'lazy-blocks')}
-					>
-						<ToggleControl
-							id="lazyblocks-control-repeater-collapsible"
-							label={__('Yes', 'lazy-blocks')}
-							checked={data.rows_collapsible === 'true'}
+				<OptionalSetting
+					enabled={props.optionsPanel}
+					data={data}
+					updateData={updateData}
+					label={__('Row label', 'lazy-blocks')}
+					initial={{ rows_label: '' }}
+				>
+					<PanelBody>
+						<TextControl
+							label={__('Row Label', 'lazy-blocks')}
+							placeholder={__('Row {{#}}', 'lazy-blocks')}
+							help={__(
+								'Example: "My row number {{#}} with inner control {{control_name}}"',
+								'lazy-blocks'
+							)}
+							value={data.rows_label}
 							onChange={(value) =>
-								updateData({
-									rows_collapsible: value ? 'true' : 'false',
-								})
+								updateData({ rows_label: value })
 							}
 						/>
-						{data.rows_collapsible === 'true' ? (
+					</PanelBody>
+				</OptionalSetting>
+				<OptionalSetting
+					enabled={props.optionsPanel}
+					data={data}
+					updateData={updateData}
+					label={__('Add button label', 'lazy-blocks')}
+					initial={{ rows_add_button_label: '' }}
+				>
+					<PanelBody>
+						<TextControl
+							label={__('Add Button Label', 'lazy-blocks')}
+							placeholder={__('+ Add Row', 'lazy-blocks')}
+							value={data.rows_add_button_label}
+							onChange={(value) =>
+								updateData({ rows_add_button_label: value })
+							}
+						/>
+					</PanelBody>
+				</OptionalSetting>
+				<OptionalSetting
+					enabled={props.optionsPanel}
+					data={data}
+					updateData={updateData}
+					label={__('Minimum rows', 'lazy-blocks')}
+					initial={{ rows_min: '' }}
+				>
+					<PanelBody>
+						<TextControl
+							type="number"
+							label={__('Minimum Rows', 'lazy-blocks')}
+							placeholder={0}
+							min={0}
+							value={data.rows_min}
+							onChange={(value) =>
+								updateData({ rows_min: value })
+							}
+						/>
+					</PanelBody>
+				</OptionalSetting>
+				<OptionalSetting
+					enabled={props.optionsPanel}
+					data={data}
+					updateData={updateData}
+					label={__('Maximum rows', 'lazy-blocks')}
+					initial={{ rows_max: '' }}
+				>
+					<PanelBody>
+						<TextControl
+							type="number"
+							label={__('Maximum Rows', 'lazy-blocks')}
+							placeholder={0}
+							min={0}
+							value={data.rows_max}
+							onChange={(value) =>
+								updateData({ rows_max: value })
+							}
+						/>
+					</PanelBody>
+				</OptionalSetting>
+				<PanelBody>
+					{props.optionsPanel ? (
+						<SelectControl
+							label={__('Row display', 'lazy-blocks')}
+							value={
+								data.rows_collapsible !== 'true'
+									? 'fixed'
+									: data.rows_collapsed === 'true'
+										? 'collapsed'
+										: 'expanded'
+							}
+							options={[
+								{
+									label: __('Always expanded', 'lazy-blocks'),
+									value: 'fixed',
+								},
+								{
+									label: __(
+										'Expanded by default',
+										'lazy-blocks'
+									),
+									value: 'expanded',
+								},
+								{
+									label: __(
+										'Collapsed by default',
+										'lazy-blocks'
+									),
+									value: 'collapsed',
+								},
+							]}
+							onChange={(value) =>
+								updateData({
+									rows_collapsible:
+										value === 'fixed' ? 'false' : 'true',
+									...(value === 'fixed'
+										? {}
+										: {
+												rows_collapsed:
+													value === 'collapsed'
+														? 'true'
+														: 'false',
+											}),
+								})
+							}
+							__next40pxDefaultSize
+							__nextHasNoMarginBottom
+						/>
+					) : (
+						<BaseControl
+							id="lazyblocks-control-repeater-collapsible"
+							label={__('Collapsible Rows', 'lazy-blocks')}
+						>
 							<ToggleControl
-								label={__(
-									'Collapsed by Default',
-									'lazy-blocks'
-								)}
-								checked={data.rows_collapsed === 'true'}
+								id="lazyblocks-control-repeater-collapsible"
+								label={__('Yes', 'lazy-blocks')}
+								checked={data.rows_collapsible === 'true'}
 								onChange={(value) =>
 									updateData({
-										rows_collapsed: value
+										rows_collapsible: value
 											? 'true'
 											: 'false',
 									})
 								}
 							/>
-						) : (
-							''
-						)}
-					</BaseControl>
+							{data.rows_collapsible === 'true' ? (
+								<ToggleControl
+									label={__(
+										'Collapsed by Default',
+										'lazy-blocks'
+									)}
+									checked={data.rows_collapsed === 'true'}
+									onChange={(value) =>
+										updateData({
+											rows_collapsed: value
+												? 'true'
+												: 'false',
+										})
+									}
+								/>
+							) : (
+								''
+							)}
+						</BaseControl>
+					)}
 				</PanelBody>
 			</>
 		);

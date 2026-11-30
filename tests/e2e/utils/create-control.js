@@ -1,4 +1,5 @@
 import { expect } from '@wordpress/e2e-test-utils-playwright';
+import { openSetting, showOption } from './block-builder';
 
 export async function createControl({
 	editor,
@@ -26,37 +27,53 @@ export async function createControl({
 			.click();
 	}
 
-	// Pick the type. The new control is selected with its label focused.
+	// Pick the type and open the new control’s label.
 	await page
 		.getByRole('searchbox', { name: 'Search control types' })
 		.fill(type);
 	await page.getByRole('button', { name: type, exact: true }).click();
 
 	// Set label.
-	await expect(page.locator('#lazyblocks-settings-row-label')).toBeFocused();
-	await page.locator('#lazyblocks-settings-row-label').fill(label);
+	const labelDialog = await openSetting(page, 'Label');
+	const labelInput = labelDialog.getByRole('textbox', {
+		name: 'Label',
+		exact: true,
+	});
+	await expect(labelInput).toBeFocused();
+	await labelInput.fill(label);
+	await page.keyboard.press('Escape');
 
 	// Set options
 	if (options && Array.isArray(options)) {
+		const choices = await openSetting(page, 'Choices');
 		for (let i = 0; i < options.length; i++) {
-			await page.getByRole('button', { name: '+ Add Choice' }).click();
+			await choices.getByRole('button', { name: '+ Add Choice' }).click();
 
-			await page
+			await choices
 				.getByPlaceholder('Label')
-				.nth(i + 1)
+				.nth(i)
 				.fill(options[i].label);
-			await page.getByPlaceholder('Value').nth(i).fill(options[i].value);
+			await choices
+				.getByPlaceholder('Value')
+				.nth(i)
+				.fill(options[i].value);
 		}
+		await page.keyboard.press('Escape');
 	}
 
 	// Set checked
 	if (checked) {
-		await page.locator('#lazyblocks-control-checkbox-checked').check();
+		await showOption(page, 'Checked by default');
+		await page
+			.getByRole('checkbox', { name: 'Checked by default' })
+			.check();
 	}
 
 	if (placement === 'content' || placement === 'both') {
-		await page
+		const layout = await openSetting(page, 'Placement');
+		await layout
 			.getByRole('combobox', { name: 'Placement', exact: true })
 			.selectOption(placement);
+		await page.keyboard.press('Escape');
 	}
 }

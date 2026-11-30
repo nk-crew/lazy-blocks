@@ -132,3 +132,22 @@ export async function insertLazyBlock({ page, editor, name }) {
 
 	await editor.insertBlock({ name });
 }
+
+export function settingRow(page, label) {
+	return page.locator('.lzb-block-builder-inspector').getByRole('button', {
+		name: new RegExp(`^Change ${label}:`),
+	});
+}
+
+export async function openSetting(page, label) {
+	await settingRow(page, label).click();
+	return page.getByRole('dialog', { name: label, exact: true });
+}
+
+export async function showOption(page, label) {
+	await page
+		.getByRole('button', { name: 'Options & values options', exact: true })
+		.click();
+	await page.getByRole('menu').getByText(label, { exact: true }).click();
+	await page.keyboard.press('Escape');
+}

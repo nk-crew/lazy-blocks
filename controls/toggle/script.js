@@ -1,3 +1,4 @@
+import OptionalSetting from '../../assets/components/control-option';
 /**
  * WordPress dependencies.
  */
@@ -49,23 +50,31 @@ addFilter(
 						}
 					/>
 				</PanelBody>
-				<PanelBody>
-					<BaseControl
-						label={__('Checked', 'lazy-blocks')}
-						id="lzb-control-toggle-checked"
-					>
-						<ToggleControl
-							label={__('Yes', 'lazy-blocks')}
+				<OptionalSetting
+					enabled={props.optionsPanel}
+					data={data}
+					updateData={updateData}
+					label={__('Checked by default', 'lazy-blocks')}
+					initial={{ checked: 'false' }}
+				>
+					<PanelBody>
+						<BaseControl
+							label={__('Checked', 'lazy-blocks')}
 							id="lzb-control-toggle-checked"
-							checked={data.checked === 'true'}
-							onChange={(value) =>
-								updateData({
-									checked: value ? 'true' : 'false',
-								})
-							}
-						/>
-					</BaseControl>
-				</PanelBody>
+						>
+							<ToggleControl
+								label={__('Yes', 'lazy-blocks')}
+								id="lzb-control-toggle-checked"
+								checked={data.checked === 'true'}
+								onChange={(value) =>
+									updateData({
+										checked: value ? 'true' : 'false',
+									})
+								}
+							/>
+						</BaseControl>
+					</PanelBody>
+				</OptionalSetting>
 			</>
 		);
 	}
