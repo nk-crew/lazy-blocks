@@ -10,8 +10,10 @@ import {
 import { useDispatch, useSelect } from '@wordpress/data';
 import { useLayoutEffect, useRef, useState } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
+import BaseControl from '../../components/base-control';
 import ProNotice from '../../components/pro-notice';
 import RenderControls from '../../components/render-controls';
+import getControlTypeData from '../../utils/get-control-type-data';
 import ControlsSettings, {
 	getInspectorGroup,
 	isControlInPlacement,
@@ -215,7 +217,19 @@ export default function BuilderInspector({
 				}}
 				renderPreview={(id, control) =>
 					['panel', 'undefined'].includes(control.type) ? null : (
-						<RenderControls {...renderProps} controlId={id} />
+						<RenderControls
+							{...renderProps}
+							controlId={id}
+							controlFallback={
+								<BaseControl
+									label={
+										control.label ||
+										control.name ||
+										getControlTypeData(control.type).label
+									}
+								/>
+							}
+						/>
 					)
 				}
 			/>

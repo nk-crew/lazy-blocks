@@ -238,6 +238,41 @@ test.describe('block builder interface', () => {
 		expect(control.name).toBe('title');
 	});
 
+	test('labels a checkbox control before its choices are configured', async ({
+		page,
+		editor,
+		admin,
+		requestUtils,
+	}) => {
+		const label = 'Available plans';
+		const blockID = await createBlock({
+			requestUtils,
+			title: 'Test Empty Checkbox Choices',
+			slug: 'test-empty-checkbox-choices',
+			code: '<p>Plans</p>',
+			controls: {
+				control_plans: {
+					type: 'checkbox',
+					name: 'plans',
+					label,
+					placement: 'inspector',
+					child_of: '',
+					multiple: 'true',
+					choices: [],
+				},
+			},
+		});
+		await openBlockBuilder({ page, editor, admin, blockID });
+
+		const inspector = page.locator('.lzb-block-builder-inspector');
+		const visibleLabel = inspector.getByText(label, { exact: true });
+		await expect(visibleLabel).toBeVisible();
+		await inspector.getByRole('button', { name: `Edit ${label}` }).click();
+		await expect(
+			inspector.getByRole('heading', { name: label })
+		).toBeVisible();
+	});
+
 	test('adds native spacing controls and edits their registration options', async ({
 		page,
 		editor,
@@ -437,6 +472,20 @@ test.describe('block builder interface', () => {
 		await expect(
 			advanced.getByRole('button', { name: 'Configure HTML Anchor' })
 		).toHaveCount(0);
+		await page.evaluate(() => {
+			window.wp.hooks.addFilter(
+				'lzb.constructor.general-settings.icon',
+				'lzb-e2e/hide-icon-setting',
+				() => null
+			);
+			window.wp.data.dispatch('lazy-blocks/block-data').updateBlockData({
+				icon: 'dashicons-admin-home',
+			});
+		});
+		await expect(icon).toHaveCount(0);
+		await expect(
+			inspector.getByRole('button', { name: 'Change icon' })
+		).toHaveCount(0);
 	});
 
 	test('places inspector popovers on the canvas side in RTL', async ({
@@ -610,6 +659,7 @@ test.describe('block builder interface', () => {
 			title: 'Test Style Variations Block',
 			slug: 'test-style-variations-block',
 			code: '<p useBlockProps>Styles</p>',
+			editorCode: '<p useBlockProps>Editor styles</p>',
 		});
 
 		await openBlockBuilder({ page, editor, admin, blockID });
@@ -743,6 +793,16 @@ test.describe('block builder interface', () => {
 		await expect(styledBlock).not.toHaveClass(
 			/(?:^| )is-style-default(?: |$)/
 		);
+		await solid.click();
+		await page
+			.getByRole('tab', { name: 'editor.html', exact: true })
+			.click();
+		await page.getByRole('tab', { name: 'Preview', exact: true }).click();
+		await expect(
+			editor.canvas
+				.frameLocator('iframe[title="Block preview"]')
+				.getByText('Editor styles', { exact: true })
+		).toHaveClass(/(?:^| )is-style-solid(?: |$)/);
 	});
 
 	test('reopens settings for the same content control after closing the sidebar', async ({
@@ -791,39 +851,48 @@ test.describe('block builder interface', () => {
 		await expect(label).toHaveValue('Content title');
 	});
 
-	test('keeps the preview viewport stable for a full-height block', async ({
-		page,
-		editor,
-		admin,
-		requestUtils,
-	}) => {
-		const blockID = await createBlock({
+	for (const [description, trailingContent] of [
+		['with trailing content', '<p>Trailing text</p>'],
+		['standalone', ''],
+	]) {
+		test(`keeps the preview viewport stable for a full-height block (${description})`, async ({
+			page,
+			editor,
+			admin,
 			requestUtils,
-			title: 'Test Full Height Preview',
-			slug: 'test-full-height-preview',
-			code: '<div style="height:100vh"><h2>Full-height content</h2></div><p>Trailing text</p>',
-			codeSingleOutput: true,
+		}) => {
+			const blockID = await createBlock({
+				requestUtils,
+				title: 'Test Full Height Preview',
+				slug: 'test-full-height-preview',
+				code: `<div style="height:100vh;display:flow-root"><h2>Full-height content</h2></div>${trailingContent}`,
+				codeSingleOutput: true,
+			});
+			await openBlockBuilder({ page, editor, admin, blockID });
+			const frame = editor.canvas.locator(
+				'iframe[title="Block preview"]'
+			);
+			await expect(
+				editor.canvas
+					.frameLocator('iframe[title="Block preview"]')
+					.getByRole('heading', { name: 'Full-height content' })
+			).toBeVisible();
+			const { heights, viewport } = await frame.evaluate(
+				async (element) => {
+					const view = element.ownerDocument.defaultView;
+					const heights = [];
+					for (let index = 0; index < 8; index++) {
+						await new Promise((resolve) =>
+							view.requestAnimationFrame(resolve)
+						);
+						heights.push(element.offsetHeight);
+					}
+					return { heights, viewport: view.innerHeight };
+				}
+			);
+			expect([...new Set(heights)]).toEqual([viewport]);
 		});
-		await openBlockBuilder({ page, editor, admin, blockID });
-		const frame = editor.canvas.locator('iframe[title="Block preview"]');
-		await expect(
-			editor.canvas
-				.frameLocator('iframe[title="Block preview"]')
-				.getByRole('heading', { name: 'Full-height content' })
-		).toBeVisible();
-		const { heights, viewport } = await frame.evaluate(async (element) => {
-			const view = element.ownerDocument.defaultView;
-			const heights = [];
-			for (let index = 0; index < 8; index++) {
-				await new Promise((resolve) =>
-					view.requestAnimationFrame(resolve)
-				);
-				heights.push(element.offsetHeight);
-			}
-			return { heights, viewport: view.innerHeight };
-		});
-		expect([...new Set(heights)]).toEqual([viewport]);
-	});
+	}
 
 	for (const [height, fittedHeight] of [
 		['50vh', 1000],

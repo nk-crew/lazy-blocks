@@ -397,6 +397,86 @@ test.describe('block builder tabs', () => {
 		await expect(flag).not.toBeChecked();
 	});
 
+	test('discards a repeater test row when a child checkbox changes to multiple', async ({
+		page,
+		editor,
+		admin,
+		requestUtils,
+	}) => {
+		const blockID = await createBlock({
+			requestUtils,
+			title: 'Test Repeater Checkbox Mode',
+			slug: 'test-repeater-checkbox-mode',
+			code: '<p>{{#each rows}}{{#if enabled}}Enabled{{else}}Disabled{{/if}}{{else}}No rows{{/each}}</p>',
+			codeSingleOutput: true,
+			controls: {
+				control_repeater: {
+					type: 'repeater',
+					name: 'rows',
+					label: 'Rows',
+					placement: 'inspector',
+					child_of: '',
+				},
+				control_flag: {
+					type: 'checkbox',
+					name: 'enabled',
+					label: 'Nested flag',
+					alongside_text: 'Enable flag',
+					placement: 'inspector',
+					child_of: 'control_repeater',
+					checked: 'false',
+					multiple: 'false',
+					choices: [{ label: 'Choice one', value: 'one' }],
+				},
+			},
+		});
+		await openBlockBuilder({ page, editor, admin, blockID });
+		const inspector = page.locator('.lzb-block-builder-inspector');
+		const output = editor.canvas.frameLocator(
+			'iframe[title="Block preview"]'
+		);
+		const openTestValues = async () => {
+			await inspector
+				.getByRole('button', { name: 'Block options' })
+				.click();
+			await page
+				.getByRole('menuitem', { name: 'Test values', exact: true })
+				.click();
+		};
+		const addRow = inspector.getByRole('button', { name: '+ Add Row' });
+		const back = inspector.getByRole('button', {
+			name: 'Block',
+			exact: true,
+		});
+		const flag = inspector.getByRole('checkbox', { name: 'Enable flag' });
+		await openTestValues();
+		await addRow.click();
+		await flag.check();
+		await expect(
+			output.getByText('Enabled', { exact: true })
+		).toBeVisible();
+		await back.click();
+		await inspector
+			.getByRole('button', { name: 'Show 1 Child Control', exact: true })
+			.click();
+		await inspector
+			.getByRole('button', { name: 'Nested flag', exact: true })
+			.click();
+		await inspector.locator('input#lzb-control-select-multiple').check();
+		await back.click();
+		await openTestValues();
+		await expect(
+			output.getByText('No rows', { exact: true })
+		).toBeVisible();
+		await addRow.click();
+		const option = inspector.getByRole('checkbox', { name: 'Choice one' });
+		await expect(option).not.toBeChecked();
+		await option.check();
+		await expect(
+			output.getByText('Enabled', { exact: true })
+		).toBeVisible();
+	});
+
 	test('closes an empty optional editor stylesheet without saving an edit', async ({
 		page,
 		editor,

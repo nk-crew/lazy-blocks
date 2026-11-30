@@ -400,18 +400,25 @@ export default class RenderControls extends Component {
 	}
 
 	render() {
-		const { placement, group, controlId } = this.props;
+		const {
+			placement,
+			group,
+			controlId,
+			controlFallback = null,
+		} = this.props;
 		if (controlId) {
 			const control = this.props.lazyBlockData.controls[controlId];
-			return control && !control.child_of
-				? this.renderControl(
-						this.normalizeControl(control),
-						placement,
-						controlId,
-						false,
-						normalizeControlGroup(group)
-					)
-				: null;
+			if (!control || control.child_of) return null;
+
+			return (
+				this.renderControl(
+					this.normalizeControl(control),
+					placement,
+					controlId,
+					false,
+					normalizeControlGroup(group)
+				) || controlFallback
+			);
 		}
 		return this.renderControls(placement, group);
 	}

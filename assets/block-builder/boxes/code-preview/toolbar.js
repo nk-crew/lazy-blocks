@@ -9,7 +9,7 @@ import {
 } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
 import { checkIcon } from '../../block/icons';
-import { IconSettingsControl } from '../general';
+import { renderBlockIconSetting } from '../general';
 import { alignOptions, isEnabled } from '../supports/options';
 
 const alignmentIcon = (
@@ -18,7 +18,9 @@ const alignmentIcon = (
 	</SVG>
 );
 
-export default function PreviewToolbar({ align, icon, updateData }) {
+export default function PreviewToolbar({ data, updateData }) {
+	const align = data.supports_align;
+	const icon = renderBlockIconSetting(data, updateData, true);
 	const enabled = isEnabled(align);
 	const allowed = Array.isArray(align) ? align : ['wide', 'full'];
 	const title = __('Alignment', 'lazy-blocks');
@@ -28,13 +30,7 @@ export default function PreviewToolbar({ align, icon, updateData }) {
 			label={__('Block preview toolbar', 'lazy-blocks')}
 			className="lzb-block-builder-preview-toolbar"
 		>
-			<ToolbarGroup>
-				<IconSettingsControl
-					value={icon}
-					onChange={(value) => updateData({ icon: value })}
-					toolbar
-				/>
-			</ToolbarGroup>
+			{icon ? <ToolbarGroup>{icon}</ToolbarGroup> : null}
 			<ToolbarGroup>
 				<ToolbarDropdownMenu icon={alignmentIcon} label={title}>
 					{() => (

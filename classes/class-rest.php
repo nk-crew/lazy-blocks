@@ -568,7 +568,8 @@ class LazyBlocks_Rest extends WP_REST_Controller {
 				$block_data,
 				static function ( Throwable $e ) {
 					throw $e;
-				}
+				},
+				true
 			);
 		} catch ( Throwable $e ) {
 			$message = $e->getMessage();

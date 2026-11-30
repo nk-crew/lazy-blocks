@@ -27,21 +27,37 @@ function getPreviewDefault(control) {
 	return value ?? '';
 }
 
-function matchesPreviewSample(control, sample) {
+export function getPreviewSampleSchema(controls, id) {
+	const controlSchema = (controlId) => {
+		const { name, type, multiple } = controls[controlId];
+		const schema = [controlId, name, type, multiple === 'true'];
+		if (type === 'repeater') {
+			schema.push(
+				Object.keys(controls)
+					.filter((key) => controls[key].child_of === controlId)
+					.sort()
+					.map(controlSchema)
+			);
+		}
+		return schema;
+	};
+	return JSON.stringify(controlSchema(id));
+}
+
+function matchesPreviewSample(controls, id, sample) {
+	const control = controls?.[id];
 	return (
 		sample &&
 		control?.name &&
 		!control.child_of &&
-		sample.name === control.name &&
-		sample.type === control.type &&
-		sample.multiple === (control.multiple === 'true')
+		sample.schema === getPreviewSampleSchema(controls, id)
 	);
 }
 
 export function retainPreviewSamples(controls, samples) {
 	const entries = Object.entries(samples);
 	const retained = entries.filter(([id, sample]) =>
-		matchesPreviewSample(controls?.[id], sample)
+		matchesPreviewSample(controls, id, sample)
 	);
 	return retained.length === entries.length
 		? samples
@@ -55,7 +71,7 @@ export function getPreviewValues(controls = {}, samples = {}) {
 			.map(([id, control]) => [
 				control.name,
 				cloneDeep(
-					matchesPreviewSample(control, samples[id])
+					matchesPreviewSample(controls, id, samples[id])
 						? samples[id].value
 						: getPreviewDefault(control)
 				),
@@ -84,6 +100,7 @@ function PreviewFrame({ html, styles }) {
 				observer.current?.disconnect();
 				const body = frame.contentDocument?.body;
 				if (!body) return;
+				frame.style.height = '100vh';
 				const resize = () => {
 					const viewportHeight = frame.clientHeight;
 					const contentHeight = body.getBoundingClientRect().height;
@@ -197,11 +214,7 @@ export default function CodePreview({
 
 	return (
 		<div className="lzb-block-builder-code-preview">
-			<PreviewToolbar
-				align={data.supports_align}
-				icon={data.icon}
-				updateData={updateData}
-			/>
+			<PreviewToolbar data={data} updateData={updateData} />
 			<div aria-busy={Boolean(output.loading)}>
 				{output.html ? (
 					<PreviewFrame html={output.html} styles={canvasStyles} />

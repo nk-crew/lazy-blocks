@@ -22,6 +22,7 @@ import PreviewErrorBoundary from '../../components/preview-error-boundary';
 import StyleProviderWrapper from '../../components/select/style-provider';
 import CustomCodeSettings from '../boxes/code';
 import CodePreview, {
+	getPreviewSampleSchema,
 	getPreviewValues,
 	retainPreviewSamples,
 } from '../boxes/code-preview';
@@ -109,9 +110,7 @@ export default function BlockBuilder({ clientId }) {
 					Object.hasOwn(changes, control.name)
 				) {
 					next[id] = {
-						name: control.name,
-						type: control.type,
-						multiple: control.multiple === 'true',
+						schema: getPreviewSampleSchema(controls, id),
 						value: changes[control.name],
 					};
 				}

@@ -162,7 +162,7 @@ const defaultBlockIcon = (
 	</SVG>
 );
 
-export const IconSettingsControl = ({ value, onChange, toolbar = false }) => {
+const IconSettingsControl = ({ value, onChange, toolbar = false }) => {
 	const toggle = useRef(null);
 	const anchor = useInspectorAnchor(toggle);
 	const label = __('Change icon', 'lazy-blocks');
@@ -217,20 +217,25 @@ export const IconSettingsControl = ({ value, onChange, toolbar = false }) => {
 	);
 };
 
+export function renderBlockIconSetting(data, updateData, toolbar = false) {
+	return applyFilters(
+		'lzb.constructor.general-settings.icon',
+		<IconSettingsControl
+			value={data.icon}
+			onChange={(value) => updateData({ icon: value })}
+			toolbar={toolbar}
+		/>,
+		{ data, updateData }
+	);
+}
+
 export function BlockCard({ data, updateData, editing, onEdit, actions }) {
 	const { title, setTitle, maybeAddSlug } = useTitleSettings(
 		data,
 		updateData
 	);
 	const settingsData = { data, updateData };
-	const icon = applyFilters(
-		'lzb.constructor.general-settings.icon',
-		<IconSettingsControl
-			value={data.icon}
-			onChange={(value) => updateData({ icon: value })}
-		/>,
-		settingsData
-	);
+	const icon = renderBlockIconSetting(data, updateData);
 	const description = applyFilters(
 		'lzb.constructor.general-settings.description',
 		<RichText
