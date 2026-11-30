@@ -3,8 +3,6 @@
  */
 import './editor.scss';
 
-import { useEntityProp } from '@wordpress/core-data';
-import { useSelect } from '@wordpress/data';
 import { useEffect, useRef } from '@wordpress/element';
 /**
  * WordPress dependencies.
@@ -20,22 +18,13 @@ const REGEXP_NEWLINES = /[\r\n]+/g;
 export default function TitleSettings(props) {
 	const textareaRef = useRef();
 
-	const { data, updateData } = props;
+	const {
+		data,
+		updateData,
+		title: postTitle,
+		onTitleChange: setPostTitle,
+	} = props;
 	const { slug } = data;
-
-	const { postType } = useSelect((select) => {
-		const { getCurrentPostType } = select('core/editor');
-
-		return {
-			postType: getCurrentPostType(),
-		};
-	}, []);
-
-	const [postTitle, setPostTitle] = useEntityProp(
-		'postType',
-		postType,
-		'title'
-	);
 
 	function maybeAddSlug() {
 		if (slug || !postTitle) {

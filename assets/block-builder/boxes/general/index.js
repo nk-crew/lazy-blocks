@@ -13,6 +13,7 @@ import {
 	Notice,
 	PanelBody,
 	Path,
+	SelectControl,
 	SVG,
 	TextareaControl,
 } from '@wordpress/components';
@@ -20,7 +21,6 @@ import { useSelect } from '@wordpress/data';
 import { useEffect, useRef, useState } from '@wordpress/element';
 import { applyFilters } from '@wordpress/hooks';
 import { __ } from '@wordpress/i18n';
-
 /**
  * Internal dependencies.
  */
@@ -28,6 +28,7 @@ import BlockSlugControl from '../../../components/block-slug';
 import IconPicker from '../../../components/icon-picker';
 import Select from '../../../components/select';
 import { getSlugWithNamespace, isValidSlug } from '../../../utils/block-slug';
+import { fileEditor } from '../../file-editor';
 
 export const SlugSettingsControl = ({ value, onChange }) => {
 	const [isSlugValid, setIsSlugValid] = useState(true);
@@ -222,14 +223,9 @@ export const IconSettingsControl = ({ value, onChange }) => {
  * @param {Object} props.icon     Icon control.
  * @param {Object} props.slug     Slug control, shown while the slug is edited.
  */
-function BlockCard({ data, icon, slug }) {
+function BlockCard({ data, icon, slug, title, fileBacked }) {
 	const [isEditingSlug, setIsEditingSlug] = useState(false);
 	const slugRef = useRef();
-
-	const title = useSelect(
-		(select) => select('core/editor').getEditedPostAttribute('title'),
-		[]
-	);
 
 	const isSlugValid = !!data.slug && isValidSlug(data.slug);
 	const showSlugControl = slug && (isEditingSlug || !isSlugValid);
@@ -308,13 +304,21 @@ function BlockCard({ data, icon, slug }) {
 						/>
 					</div>
 				) : null}
+				{fileBacked ? <code>{data.slug}</code> : null}
 			</div>
 		</div>
 	);
 }
 
-export default function GeneralSettings({ data, updateData }) {
+export default function GeneralSettings({
+	data,
+	updateData,
+	title,
+	fileBacked,
+}) {
 	const { slug, icon, category, description, keywords } = data;
+	const themes = fileEditor?.themes || [];
+	const existingFile = fileBacked && !themes.length;
 
 	const settingsData = { data, updateData };
 
@@ -375,14 +379,30 @@ export default function GeneralSettings({ data, updateData }) {
 			<BlockCard
 				data={data}
 				icon={settingsIcon || null}
-				slug={settingsSlug || null}
+				slug={existingFile ? null : settingsSlug || null}
+				title={title}
+				fileBacked={existingFile}
 			/>
-			{settingsCategory || settingsKeywords || settingsDescription ? (
+			{themes.length ||
+			settingsCategory ||
+			settingsKeywords ||
+			settingsDescription ? (
 				<PanelBody title={__('General', 'lazy-blocks')}>
 					<div className="lzb-block-builder-control-group">
 						{settingsCategory || null}
 						{settingsKeywords || null}
 						{settingsDescription || null}
+						{themes.length ? (
+							<SelectControl
+								label={__('Save block in', 'lazy-blocks')}
+								value={data.theme_destination}
+								options={themes}
+								onChange={(value) =>
+									updateData({ theme_destination: value })
+								}
+								__nextHasNoMarginBottom
+							/>
+						) : null}
 					</div>
 				</PanelBody>
 			) : null}

@@ -208,7 +208,7 @@ function addIconToFilename(filename) {
 }
 
 export default function CustomCodeSettings(props) {
-	const { data, updateData, onTabChange } = props;
+	const { data, updateData, onTabChange, fileBacked = false } = props;
 
 	const [showInfo, setShowInfo] = useState(false);
 	const [showAdditional, setShowAdditional] = useState(false);
@@ -267,9 +267,10 @@ export default function CustomCodeSettings(props) {
 	const tabs = [
 		{
 			name: 'frontend',
-			label: unifiedCode
-				? `block.${data.code_output_method}`
-				: `frontend.${data.code_output_method}`,
+			label:
+				unifiedCode || fileBacked
+					? `block.${data.code_output_method}`
+					: `frontend.${data.code_output_method}`,
 		},
 	];
 
@@ -331,7 +332,13 @@ export default function CustomCodeSettings(props) {
 				value={outputMethodOpts.find(
 					(option) => option.value === data.code_output_method
 				)}
-				options={outputMethodOpts}
+				options={
+					fileBacked
+						? outputMethodOpts.filter(
+								({ value }) => value !== 'template'
+							)
+						: outputMethodOpts
+				}
 				onChange={({ value }) => {
 					updateData({ code_output_method: value });
 				}}

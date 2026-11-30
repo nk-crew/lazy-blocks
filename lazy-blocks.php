@@ -132,6 +132,13 @@ if ( ! class_exists( 'LazyBlocks' ) ) :
 		private $blocks;
 
 		/**
+		 * File-backed block registry.
+		 *
+		 * @var LazyBlocks_File_Blocks
+		 */
+		private $file_blocks;
+
+		/**
 		 * Templates class object.
 		 *
 		 * @var LazyBlocks_Templates
@@ -178,12 +185,13 @@ if ( ! class_exists( 'LazyBlocks' ) ) :
 
 			$this->include_dependencies();
 
-			$this->icons      = new LazyBlocks_Icons();
-			$this->controls   = new LazyBlocks_Controls();
-			$this->handlebars = new LazyBlocks_Handlebars();
-			$this->blocks     = new LazyBlocks_Blocks();
-			$this->templates  = new LazyBlocks_Templates();
-			$this->tools      = new LazyBlocks_Tools();
+			$this->icons       = new LazyBlocks_Icons();
+			$this->controls    = new LazyBlocks_Controls();
+			$this->handlebars  = new LazyBlocks_Handlebars();
+			$this->blocks      = new LazyBlocks_Blocks();
+			$this->file_blocks = new LazyBlocks_File_Blocks();
+			$this->templates   = new LazyBlocks_Templates();
+			$this->tools       = new LazyBlocks_Tools();
 
 			add_action( 'init', array( $this, 'init_hook' ), 5 );
 		}
@@ -281,6 +289,8 @@ if ( ! class_exists( 'LazyBlocks' ) ) :
 			require_once $this->plugin_path() . '/classes/class-controls.php';
 			require_once $this->plugin_path() . '/classes/class-handlebars.php';
 			require_once $this->plugin_path() . '/classes/class-blocks.php';
+			require_once $this->plugin_path() . '/classes/class-file-blocks.php';
+			require_once $this->plugin_path() . '/classes/class-block-packages.php';
 			require_once $this->plugin_path() . '/classes/class-templates.php';
 			require_once $this->plugin_path() . '/classes/class-tools.php';
 			require_once $this->plugin_path() . '/classes/class-rest.php';
@@ -319,6 +329,15 @@ if ( ! class_exists( 'LazyBlocks' ) ) :
 		 */
 		public function blocks() {
 			return $this->blocks;
+		}
+
+		/**
+		 * Get the file-backed block registry.
+		 *
+		 * @return LazyBlocks_File_Blocks
+		 */
+		public function file_blocks() {
+			return $this->file_blocks;
 		}
 
 		/**
