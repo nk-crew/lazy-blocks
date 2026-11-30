@@ -187,7 +187,7 @@ class LazyBlocks_Block_Packages {
 				unset( $definition['supports']['ghostkit'] );
 			}
 			$definition['condition_post_types'] = $item['condition'] ?? array();
-			unset( $definition['id'], $definition['edit_url'], $definition['style'], $definition['script'], $definition['condition'] );
+			unset( $definition['id'], $definition['edit_url'], $definition['style'], $definition['script'], $definition['condition'], $definition['file_backed'] );
 			$files[ $folder . LazyBlocks_File_Blocks::MANIFEST ] = wp_json_encode( $definition );
 		}
 

@@ -134,20 +134,36 @@
 		color: #b32d2e;
 	}
 
-	.lzb-import-destination {
+	.lzb-import-actions {
 		display: flex;
 		flex-wrap: wrap;
 		align-items: center;
-		gap: 6px 12px;
-		margin-block: 16px 12px;
+		gap: 8px;
+		margin-block-start: 12px;
 
-		select {
-			max-inline-size: min(100%, 16rem);
+		.components-dropdown {
+			min-inline-size: 0;
+			max-inline-size: 100%;
 		}
 
-		.description {
-			flex-basis: 100%;
-			margin: 0;
+		.components-dropdown-menu__toggle {
+			max-inline-size: 100%;
+			height: auto;
+			min-height: 40px;
+			white-space: normal;
+			text-align: start;
 		}
+	}
+}
+
+.lzb-import-destination-menu .lzb-import-option {
+	display: grid;
+	gap: 2px;
+	padding-block: 3px;
+	text-align: start;
+
+	span + span {
+		color: #50575e;
+		font-size: 12px;
 	}
 }

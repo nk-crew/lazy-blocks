@@ -216,7 +216,12 @@ class LazyBlocks_Tools {
 	 * @return string
 	 */
 	public function get_block_php_string_code( $block ) {
-		$block = $this->clean_block_to_export( $block );
+		$file_backed = ! empty( $block['file_backed'] );
+		if ( $file_backed ) {
+			unset( $block['file_backed'], $block['id'], $block['edit_url'] );
+		} else {
+			$block = $this->clean_block_to_export( $block );
+		}
 
 		$result = '';
 
@@ -225,7 +230,35 @@ class LazyBlocks_Tools {
 		$result .= var_export( $block, true );
 		$result .= " );\n";
 
-		return $this->clean_php_string_code( $result );
+		return $file_backed ? $result : $this->clean_php_string_code( $result );
+	}
+
+	/**
+	 * Convert a portable bundle to a block definition with inline sources.
+	 *
+	 * @param string $slug Full block name.
+	 * @return array|WP_Error
+	 */
+	private function get_file_export_block( $slug ) {
+		$files   = lazyblocks()->file_blocks();
+		$package = $files->get_bundle_export_package( $slug );
+		if ( is_wp_error( $package ) ) {
+			return $package;
+		}
+
+		$data = $files->get_editor_data( $package['definition'], $package['files'] );
+		$meta = array( 'lazyblocks_file_backed' => true );
+		foreach ( $data as $key => $value ) {
+			$meta[ 'lazyblocks_' . $key ] = $value;
+		}
+		$block                = lazyblocks()->blocks()->marshal_block_data( $meta );
+		$block['id']          = 0;
+		$block['slug']        = $slug;
+		$block['title']       = $data['title'];
+		$block['controls']    = $data['controls'];
+		$block['file_backed'] = true;
+		unset( $block['edit_url'] );
+		return $block;
 	}
 
 	/**
@@ -267,6 +300,9 @@ class LazyBlocks_Tools {
 
 		if ( ! empty( $blocks ) ) {
 			foreach ( $blocks as $block ) {
+				if ( ! $this->can_edit_block( $block['id'] ) ) {
+					continue;
+				}
 				$data['blocks'][] = array(
 					'data'            => $block,
 					'php_string_code' => $this->get_block_php_string_code( $block ),
@@ -292,16 +328,32 @@ class LazyBlocks_Tools {
 		foreach ( $file_blocks->get_bundles() as $slug => $bundle ) {
 			$block = lazyblocks()->blocks()->get_block( $slug );
 			if ( ! empty( $block['file_backed'] ) && current_user_can( $bundle['capability'] ) ) {
+				$export           = $this->get_file_export_block( $slug );
 				$data['blocks'][] = array(
-					'data' => array(
+					'data'            => array(
 						'id'          => $slug,
 						'title'       => $block['title'],
 						'icon'        => $block['icon'],
 						'file_backed' => true,
 					),
+					'php_string_code' => is_wp_error( $export ) ? '' : $this->get_block_php_string_code( $export ),
+					'export_error'    => is_wp_error( $export ) ? $export->get_error_message() : '',
 				);
 			}
 		}
+		usort(
+			$data['blocks'],
+			static function ( $a, $b ) {
+				$a = $a['data'];
+				$b = $b['data'];
+				return LazyBlocks_Blocks::compare_admin_block_titles(
+					$a['title'],
+					$b['title'],
+					( empty( $a['file_backed'] ) ? 'site:' : 'file:' ) . $a['id'],
+					( empty( $b['file_backed'] ) ? 'site:' : 'file:' ) . $b['id']
+				);
+			}
+		);
 
 		if ( ! empty( $templates ) ) {
 			foreach ( $templates as $template ) {
@@ -489,6 +541,18 @@ class LazyBlocks_Tools {
 		// Remember imported ids.
 		$imported_blocks    = array();
 		$imported_templates = array();
+		$file_exports       = array_filter( $json, static fn( $item ) => 0 === ( $item['id'] ?? null ) && true === ( $item['file_backed'] ?? false ) );
+		if ( $file_exports ) {
+			$service  = new LazyBlocks_Block_Packages();
+			$packages = $service->from_legacy_json( $file_exports );
+			$result   = is_wp_error( $packages ) ? $packages : $service->install( $packages, 'site' );
+			if ( is_wp_error( $result ) ) {
+				$this->add_notice( esc_html( $result->get_error_message() ), 'warning' );
+				return;
+			}
+			$imported_blocks = array_values( $result );
+			$json            = array_diff_key( $json, $file_exports );
+		}
 
 		// Loop over json.
 		foreach ( $json as $data ) {
@@ -654,11 +718,12 @@ class LazyBlocks_Tools {
 
 		// Security: Only administrators with edit_lazyblocks capability can export.
 		// This prevents contributors from bypassing UI restrictions via direct URL access.
-		if ( isset( $block_id ) && current_user_can( 'edit_lazyblocks' ) ) {
-			$this->export_json( array( $block_id ) );
-		} elseif ( isset( $block_ids ) && ! empty( $block_ids ) && current_user_can( 'edit_lazyblocks' ) ) {
-			$this->export_json( $block_ids );
-		} elseif ( isset( $template_ids ) && ! empty( $template_ids ) && current_user_can( 'edit_lazyblocks' ) ) {
+		if ( ! current_user_can( 'edit_lazyblocks' ) ) {
+			return;
+		}
+		if ( isset( $block_id ) || $block_ids || $file_names ) {
+			$this->export_json( isset( $block_id ) ? array( $block_id ) : $block_ids, 'blocks', $file_names );
+		} elseif ( $template_ids ) {
 			$this->export_json( $template_ids, 'templates' );
 		}
 	}
@@ -738,8 +803,9 @@ class LazyBlocks_Tools {
 	 *
 	 * @param array  $items blocks/templates to export.
 	 * @param string $type export type (blocks or templates).
+	 * @param array  $file_names Full names of file-backed blocks.
 	 */
-	public function export_json( $items, $type = 'blocks' ) {
+	public function export_json( $items, $type = 'blocks', $file_names = array() ) {
 		$result = array();
 
 		// fix string ids to int.
@@ -748,12 +814,23 @@ class LazyBlocks_Tools {
 		}
 
 		if ( 'blocks' === $type ) {
-			$blocks = lazyblocks()->blocks()->get_blocks( true );
+			$registry = lazyblocks()->blocks();
+			$blocks   = $registry->get_blocks( true, false, true );
 
 			foreach ( $blocks as $block ) {
-				if ( in_array( $block['id'], $items, true ) ) {
+				if ( in_array( $block['id'], $items, true ) && $this->can_edit_block( $block['id'] ) ) {
 					$result[] = $this->clean_block_to_export( $block );
 				}
+			}
+			foreach ( array_unique( $file_names ) as $slug ) {
+				if ( empty( $registry->get_block( $slug )['file_backed'] ) ) {
+					continue;
+				}
+				$block = $this->get_file_export_block( $slug );
+				if ( is_wp_error( $block ) ) {
+					wp_die( esc_html( $block->get_error_message() ) );
+				}
+				$result[] = $block;
 			}
 		} elseif ( 'templates' === $type ) {
 			$templates = lazyblocks()->templates()->get_templates( true );

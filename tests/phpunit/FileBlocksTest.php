@@ -50,6 +50,46 @@ class FileBlocksTest extends WP_UnitTestCase {
 		$this->assertNull( lazyblocks()->blocks()->get_block( $this->name, true ) );
 	}
 
+	public function test_json_export_keeps_file_templates_styles_and_scripts_inline() {
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
+		$definition = json_decode( file_get_contents( $this->folder . '/lazy-block.json' ), true );
+		$definition['code'] = array( 'output_method' => 'php' );
+		file_put_contents( $this->folder . '/lazy-block.json', wp_json_encode( $definition ) );
+		$source = '<?php echo "<p>Keep  literal spacing</p>";';
+		file_put_contents( $this->folder . '/block.php', $source );
+		file_put_contents( $this->folder . '/block.css', 'p { color: black; }' );
+		file_put_contents( $this->folder . '/view.js', 'console.log("Demo");' );
+		add_filter( 'lzb/export_json/die', '__return_false' );
+		ob_start();
+		try {
+			lazyblocks()->tools()->export_json( array(), 'blocks', array( $this->name ) );
+		} finally {
+			$export = ob_get_clean();
+			remove_filter( 'lzb/export_json/die', '__return_false' );
+		}
+
+		$block = json_decode( $export, true )[0];
+		$this->assertSame( $this->name, $block['slug'] );
+		$this->assertSame( $source, $block['code']['frontend_html'] );
+		$this->assertSame( 'p { color: black; }', $block['style']['block'] );
+		$this->assertSame( 'console.log("Demo");', $block['script']['view'] );
+		$php = lazyblocks()->tools()->get_block_php_string_code( $block );
+		$this->assertStringContainsString( $source, $php );
+		$this->assertStringNotContainsString( 'file_backed', $php );
+		eval( $php );
+		try {
+			$blocks = lazyblocks()->blocks();
+			$registered = $blocks->get_block( $this->name );
+			$this->assertArrayNotHasKey( 'file_backed', $registered );
+			$this->assertStringContainsString(
+				'<p>Keep  literal spacing</p>',
+				$blocks->render_callback( array(), null, null, 'frontend', $registered )
+			);
+		} finally {
+			lazyblocks()->blocks()->remove_block( $this->name );
+		}
+	}
+
 	public function test_file_editor_saves_sources_and_rejects_an_outdated_revision() {
 		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
 		lazyblocks()->blocks()->sync_role_caps();

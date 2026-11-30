@@ -1,5 +1,7 @@
+import { Button, DropdownMenu } from '@wordpress/components';
 import { useRef, useState } from '@wordpress/element';
-import { __ } from '@wordpress/i18n';
+import { __, sprintf } from '@wordpress/i18n';
+import chevronDown from './chevron-down';
 
 export default function ImportForm({ themes, initialDestination, nonce }) {
 	const input = useRef(null);
@@ -11,6 +13,22 @@ export default function ImportForm({ themes, initialDestination, nonce }) {
 			? initialDestination
 			: 'site'
 	);
+
+	const options = [
+		{
+			value: 'site',
+			label: __('Site', 'lazy-blocks'),
+			description: __('Available with any theme.', 'lazy-blocks'),
+		},
+		...themes.map((theme) => ({
+			...theme,
+			description: __(
+				'Save in this theme’s blocks folder.',
+				'lazy-blocks'
+			),
+		})),
+	];
+	const selected = options.find(({ value }) => value === destination);
 
 	function acceptFile(files) {
 		if (files.length !== 1 || !/\.(zip|json)$/i.test(files[0].name)) {
@@ -99,44 +117,55 @@ export default function ImportForm({ themes, initialDestination, nonce }) {
 					{error}
 				</p>
 			) : null}
-			<div className="lzb-import-destination">
-				<label htmlFor="lzb-import-destination">
-					{__('Save blocks in', 'lazy-blocks')}
-				</label>
-				<select
-					id="lzb-import-destination"
-					name="lzb_import_destination"
-					value={destination}
-					aria-describedby="lzb-import-destination-help"
-					onChange={(event) => setDestination(event.target.value)}
-				>
-					<option value="site">{__('Site', 'lazy-blocks')}</option>
-					{themes.map(({ value, label }) => (
-						<option key={value} value={value}>
-							{label}
-						</option>
-					))}
-				</select>
-				<p className="description" id="lzb-import-destination-help">
-					{destination === 'site'
-						? __(
-								'Blocks stay on this site when you change themes.',
-								'lazy-blocks'
-							)
-						: __(
-								'Files are saved in the selected theme’s blocks folder.',
-								'lazy-blocks'
-							)}
-				</p>
-			</div>
 			<input type="hidden" name="lzb_tools_import_nonce" value={nonce} />
-			<button
-				className="button button-primary"
-				type="submit"
-				disabled={!file}
-			>
-				{__('Import Block', 'lazy-blocks')}
-			</button>
+			<input
+				type="hidden"
+				name="lzb_import_destination"
+				value={destination}
+			/>
+			<div className="lzb-import-actions">
+				<Button
+					variant="primary"
+					__next40pxDefaultSize
+					type="submit"
+					disabled={!file}
+				>
+					{__('Import Block', 'lazy-blocks')}
+				</Button>
+				{themes.length ? (
+					<DropdownMenu
+						icon={chevronDown}
+						text={selected.label}
+						label={sprintf(
+							/* translators: %s: current import destination. */
+							__('Import destination, %s', 'lazy-blocks'),
+							selected.label
+						)}
+						toggleProps={{
+							variant: 'secondary',
+							__next40pxDefaultSize: true,
+							iconPosition: 'right',
+						}}
+						popoverProps={{
+							className: 'lzb-import-destination-menu',
+							placement: 'bottom-start',
+						}}
+						controls={options.map(
+							({ value, label, description }) => ({
+								title: (
+									<span className="lzb-import-option">
+										<span>{label}</span>
+										<span>{description}</span>
+									</span>
+								),
+								role: 'menuitemradio',
+								isActive: value === destination,
+								onClick: () => setDestination(value),
+							})
+						)}
+					/>
+				) : null}
+			</div>
 		</form>
 	);
 }

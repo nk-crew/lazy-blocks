@@ -1016,6 +1016,26 @@ class LazyBlocks_File_Blocks {
 	 * @return array|WP_Error
 	 */
 	public function get_bundle_files( $slug ) {
+		$package = $this->get_bundle_export_package( $slug );
+		if ( is_wp_error( $package ) ) {
+			return $package;
+		}
+
+		$folder = 'blocks/' . str_replace( '/', '-', $slug ) . '/';
+		$result = array();
+		foreach ( $package['files'] as $file => $content ) {
+			$result[ $folder . $file ] = $content;
+		}
+		return $result;
+	}
+
+	/**
+	 * Read the portable definition and sources as one authorized snapshot.
+	 *
+	 * @param string $slug Full block name.
+	 * @return array|WP_Error
+	 */
+	public function get_bundle_export_package( $slug ) {
 		$bundle = $this->get_bundles()[ $slug ] ?? null;
 		if ( ! $bundle || ! current_user_can( $bundle['capability'] ) ) {
 			return new WP_Error( 'lazy_blocks_file_access', __( 'You are not allowed to export this block’s source files.', 'lazy-blocks' ) );
@@ -1027,8 +1047,7 @@ class LazyBlocks_File_Blocks {
 			return $this->changed_on_disk();
 		}
 
-		$folder = 'blocks/' . str_replace( '/', '-', $slug ) . '/';
-		$result = array( $folder . self::MANIFEST => $snapshot[ self::MANIFEST ] );
+		$files = array( self::MANIFEST => $snapshot[ self::MANIFEST ] );
 		foreach ( $this->get_source_files( $definition['code']['output_method'] ?? 'html' ) as $key => $file ) {
 			if ( false === $snapshot[ $file ] ) {
 				return new WP_Error( 'lazy_blocks_file_unreadable', __( 'A block source file could not be read.', 'lazy-blocks' ) );
@@ -1040,13 +1059,16 @@ class LazyBlocks_File_Blocks {
 						return $portable;
 					}
 				}
-				$result[ $folder . $file ] = $snapshot[ $file ];
+				$files[ $file ] = $snapshot[ $file ];
 			} elseif ( 'code_frontend_html' === $key ) {
-				$result[ $folder . $file ] = '';
+				$files[ $file ] = '';
 			}
 		}
 
-		return $result;
+		return array(
+			'definition' => $definition,
+			'files'      => $files,
+		);
 	}
 
 	/**

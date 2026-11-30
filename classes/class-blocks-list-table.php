@@ -188,8 +188,10 @@ class LazyBlocks_Blocks_List_Table extends WP_List_Table {
 		usort(
 			$rows,
 			static function ( $a, $b ) use ( $column, $order ) {
-				$key = 'slug' === $column ? 'slug' : 'title';
-				$cmp = 'source' === $column ? strnatcasecmp( $a['label'], $b['label'] ) : strnatcasecmp( $a['block'][ $key ] ?? '', $b['block'][ $key ] ?? '' );
+				if ( ! in_array( $column, array( 'slug', 'source' ), true ) ) {
+					return $order * LazyBlocks_Blocks::compare_admin_block_titles( $a['block']['title'] ?? '', $b['block']['title'] ?? '', $a['key'], $b['key'] );
+				}
+				$cmp = 'source' === $column ? strnatcasecmp( $a['label'], $b['label'] ) : strnatcasecmp( $a['block']['slug'], $b['block']['slug'] );
 				return $order * ( 0 !== $cmp ? $cmp : strcmp( $a['key'], $b['key'] ) );
 			}
 		);

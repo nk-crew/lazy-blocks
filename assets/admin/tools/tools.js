@@ -7,8 +7,6 @@ import {
 	Button,
 	CheckboxControl,
 	DropdownMenu,
-	Path,
-	SVG,
 	TextareaControl,
 } from '@wordpress/components';
 import { useRef, useState } from '@wordpress/element';
@@ -18,20 +16,10 @@ import { __ } from '@wordpress/i18n';
  * Internal Dependencies
  */
 import Copied from '../../components/copied';
+import chevronDown from './chevron-down';
 import ImportForm from './import-form';
 
 const { navigator, lazyblocksToolsData: data } = window;
-const chevronDown = (
-	<SVG
-		viewBox="0 0 24 24"
-		style={{ fill: 'none' }}
-		stroke="currentColor"
-		strokeWidth="1.5"
-		aria-hidden="true"
-	>
-		<Path d="M7 11L12 15L17 11" />
-	</SVG>
-);
 
 /**
  * Component
@@ -135,11 +123,11 @@ export default function Templates() {
 			disabledStates[`disabled${typeLabel}`]
 		).length;
 		const nothingSelected = disabledCount === data[type].length;
-		const includesFiles = data[type].some(
+		const exportError = data[type].find(
 			(item) =>
-				item.data.file_backed &&
+				item.export_error &&
 				!disabledStates[`disabled${typeLabel}`][item.data.id]
-		);
+		)?.export_error;
 
 		return (
 			<>
@@ -283,7 +271,7 @@ export default function Templates() {
 													'Export JSON',
 													'lazy-blocks'
 												),
-												isDisabled: includesFiles,
+												isDisabled: !!exportError,
 												onClick: () =>
 													window.location.assign(
 														getDownloadUrl(type)
@@ -294,20 +282,15 @@ export default function Templates() {
 													'Generate PHP',
 													'lazy-blocks'
 												),
-												isDisabled: includesFiles,
+												isDisabled: !!exportError,
 												onClick: () =>
 													setShowBlocksPHP(true),
 											},
 										]}
 									/>
 								</div>
-								{includesFiles ? (
-									<p className="description">
-										{__(
-											'ZIP includes file blocks. JSON and PHP are available for Site blocks.',
-											'lazy-blocks'
-										)}
-									</p>
+								{exportError ? (
+									<p className="description">{exportError}</p>
 								) : null}
 							</>
 						) : (

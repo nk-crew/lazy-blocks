@@ -1159,6 +1159,20 @@ class LazyBlocks_Blocks {
 	}
 
 	/**
+	 * Compare block titles in the default order of the admin lists.
+	 *
+	 * @param string $title_a First title.
+	 * @param string $title_b Second title.
+	 * @param string $key_a First storage key.
+	 * @param string $key_b Second storage key.
+	 * @return int
+	 */
+	public static function compare_admin_block_titles( $title_a, $title_b, $key_a, $key_b ) {
+		$order = strnatcasecmp( $title_a, $title_b );
+		return 0 !== $order ? $order : strcmp( $key_a, $key_b );
+	}
+
+	/**
 	 * Remove block.
 	 *
 	 * @param string $block_slug - block slug.
