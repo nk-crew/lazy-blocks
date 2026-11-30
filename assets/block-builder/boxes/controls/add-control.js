@@ -83,7 +83,9 @@ export default function AddControl({
 							? 'lzb-block-builder-inspector-appender'
 							: 'lzb-block-builder-controls-item-appender'
 					}
-					variant={placement === 'inspector' ? 'tertiary' : undefined}
+					variant={
+						placement === 'inspector' ? 'secondary' : undefined
+					}
 					icon={plusIcon}
 					label={label}
 					showTooltip

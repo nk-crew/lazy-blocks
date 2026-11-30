@@ -241,13 +241,18 @@ html {
 	}
 }
 
+.lzb-workspace-toolbar,
+.lzb-block-builder-inspector-header,
+.lzb-block-builder-inspector-groups {
+	box-shadow: inset 0 -1px #ddd;
+}
+
 .lzb-workspace-toolbar {
 	position: sticky;
 	z-index: 3;
 	top: 0;
 	flex: 0 0 auto;
 	padding: 0 30px;
-	border-bottom: 1px solid #ddd;
 	background: #fff;
 
 	@media (max-width: 782px) {
@@ -266,7 +271,7 @@ html {
 		display: flex;
 		min-width: 0;
 		overflow-x: auto;
-		scrollbar-width: thin;
+		scrollbar-width: none;
 
 		.components-button {
 			flex: 0 0 auto;
@@ -354,7 +359,6 @@ html {
 		align-items: center;
 		min-height: 46px;
 		padding-right: 8px;
-		border-bottom: 1px solid #ddd;
 		background: #fff;
 
 		> span {
@@ -405,7 +409,6 @@ html {
 
 	.lzb-block-builder-inspector-groups {
 		display: flex;
-		border-bottom: 1px solid #ddd;
 
 		.components-button {
 			width: 50%;
@@ -454,9 +457,9 @@ html {
 }
 
 .lzb-block-builder-controls-inspector {
-	.lzb-block-builder-inspector-appender {
+	.components-button.lzb-block-builder-inspector-appender {
 		margin: 0 16px 12px;
-		padding-left: 0;
+		background-color: #f6f7f7;
 	}
 
 	.lzb-block-builder-controls-items {
