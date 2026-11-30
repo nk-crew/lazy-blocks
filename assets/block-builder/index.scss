@@ -661,7 +661,8 @@ html {
 	}
 }
 
-.lzb-block-builder-supports--advanced .lzb-support-rendered:not(:empty) {
+.lzb-block-builder-supports--advanced .lzb-support-rendered:not(:empty),
+.lzb-block-builder-supports-ghost-kit--advanced .lzb-support-rendered:not(:empty) {
 	padding: 12px 16px;
 }
 

@@ -7,6 +7,7 @@ import { useSelect } from '@wordpress/data';
 import { useEffect, useMemo, useRef, useState } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
 import { cloneDeep } from 'lodash';
+import getCheckedDefault from '../../../utils/get-checked-default';
 import PreviewToolbar from './toolbar';
 
 function getPreviewDefault(control) {
@@ -21,7 +22,7 @@ function getPreviewDefault(control) {
 			: [];
 	}
 	if (type === 'checkbox' || type === 'toggle') {
-		return typeof value === 'boolean' ? value : control.checked === 'true';
+		return getCheckedDefault(control);
 	}
 	if (['number', 'range'].includes(type) && value) return Number(value);
 	return value ?? '';

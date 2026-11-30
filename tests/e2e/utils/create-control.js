@@ -1,5 +1,5 @@
 import { expect } from '@wordpress/e2e-test-utils-playwright';
-import { openSetting, showOption } from './block-builder';
+import { openSetting } from './block-builder';
 
 export async function createControl({
 	editor,
@@ -61,7 +61,6 @@ export async function createControl({
 
 	// Set checked
 	if (checked) {
-		await showOption(page, 'Checked by default');
 		await page
 			.getByRole('checkbox', { name: 'Checked by default' })
 			.check();

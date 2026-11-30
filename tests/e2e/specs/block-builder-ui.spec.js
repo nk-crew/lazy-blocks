@@ -472,6 +472,38 @@ test.describe('block builder interface', () => {
 			code: '<div useBlockProps>Supports</div>',
 		});
 		await openBlockBuilder({ page, editor, admin, blockID });
+		await page.evaluate(() => {
+			window.GHOSTKIT ??= {};
+			const { blocks, blockEditor, data, element, hooks } = window.wp;
+			data.dispatch('core/block-editor').updateSettings({
+				canEditCSS: true,
+			});
+			hooks.addFilter(
+				'editor.BlockEdit',
+				'lzb-e2e/ghost-kit-attributes',
+				(BlockEdit) => (props) =>
+					element.createElement(
+						element.Fragment,
+						null,
+						element.createElement(BlockEdit, props),
+						props.isSelected &&
+							blocks.hasBlockSupport(props.name, [
+								'ghostkit',
+								'attributes',
+							])
+							? element.createElement(
+									blockEditor.InspectorControls,
+									{ group: 'advanced' },
+									element.createElement(
+										'p',
+										null,
+										'Ghost Kit test attributes'
+									)
+								)
+							: null
+					)
+			);
+		});
 		const inspector = page.locator('.lzb-block-builder-inspector');
 		await inspector
 			.getByRole('tab', { name: 'Styles', exact: true })
@@ -580,11 +612,58 @@ test.describe('block builder interface', () => {
 		expect((await getBlockData(page)).supports_ghostkit_attributes).toBe(
 			true
 		);
+		const ghostFields = inspector.locator(
+			'.lzb-block-builder-supports-ghost-kit .lzb-support-rendered'
+		);
+		await expect(
+			ghostFields.getByText('Ghost Kit test attributes', { exact: true })
+		).toBeVisible();
+		await expect(ghostFields.getByText(/^Additional CSS/i)).toHaveCount(0);
 		await advanced.getByRole('menuitem', { name: 'Reset all' }).click();
 		expect((await getBlockData(page)).supports_ghostkit_attributes).toBe(
 			false
 		);
 		expect((await getBlockData(page)).supports_ghostkit_effects).toBe(true);
+	});
+
+	test('keeps standalone supports in the plus menu in both states', async ({
+		page,
+		editor,
+		admin,
+		requestUtils,
+	}) => {
+		const blockID = await createBlock({
+			requestUtils,
+			title: 'Test Standalone Supports',
+			slug: 'test-standalone-supports',
+			code: '<p>Supports</p>',
+		});
+		await openBlockBuilder({ page, editor, admin, blockID });
+		const panel = page.locator('.lzb-block-builder-supports--settings');
+		await panel
+			.getByRole('button', { name: 'Add Supports', exact: true })
+			.click();
+		const menu = page.getByRole('dialog', {
+			name: 'Add Supports',
+			exact: true,
+		});
+		const multiple = menu.getByRole('menuitemcheckbox', {
+			name: 'Multiple instances',
+			exact: true,
+		});
+		await expect(multiple).toBeChecked();
+		await multiple.click();
+		await expect(multiple).not.toBeChecked();
+		expect((await getBlockData(page)).supports_multiple).toBe(false);
+		await expect(
+			panel.getByText('Multiple instances', { exact: true })
+		).toHaveCount(0);
+		await multiple.click();
+		await expect(multiple).toBeChecked();
+		expect((await getBlockData(page)).supports_multiple).toBe(true);
+		await expect(
+			panel.getByText('Multiple instances', { exact: true })
+		).toHaveCount(0);
 	});
 
 	test('configures alignment in the preview toolbar and enables anchor in Advanced', async ({

@@ -9,6 +9,9 @@ import Choices from '../../../components/choices';
 import OptionalSetting, {
 	OptionsPanel,
 } from '../../../components/control-option';
+import getCheckedDefault, {
+	getCheckedDefaultUpdate,
+} from '../../../utils/get-checked-default';
 import getControlTypeData from '../../../utils/get-control-type-data';
 import InspectorCard from '../../block/inspector-card';
 import SettingRow from '../../block/inspector-setting-row';
@@ -92,9 +95,6 @@ export default function ControlSettings({ rowProps, rows, renderRows }) {
 			: []),
 		...(select || checkbox
 			? [['multiple', __('Multiple', 'lazy-blocks')]]
-			: []),
-		...(checkbox && !multiple
-			? [['checked', __('Checked by default', 'lazy-blocks')]]
 			: []),
 	];
 	const controlType = getControlTypeData(data.type);
@@ -209,15 +209,36 @@ export default function ControlSettings({ rowProps, rows, renderRows }) {
 								</SettingRow>
 							) : null}
 							{checkbox && !multiple ? (
-								<TextControl
-									label={__('Alongside text', 'lazy-blocks')}
-									value={data.alongside_text || ''}
-									onChange={(alongside_text) =>
-										updateData({ alongside_text })
-									}
-									__next40pxDefaultSize
-									__nextHasNoMarginBottom
-								/>
+								<>
+									<TextControl
+										label={__(
+											'Alongside text',
+											'lazy-blocks'
+										)}
+										value={data.alongside_text || ''}
+										onChange={(alongside_text) =>
+											updateData({ alongside_text })
+										}
+										__next40pxDefaultSize
+										__nextHasNoMarginBottom
+									/>
+									<ToggleControl
+										label={__(
+											'Checked by default',
+											'lazy-blocks'
+										)}
+										checked={getCheckedDefault(data)}
+										onChange={(value) =>
+											updateData(
+												getCheckedDefaultUpdate(
+													data,
+													value
+												)
+											)
+										}
+										__nextHasNoMarginBottom
+									/>
+								</>
 							) : null}
 						</div>
 					) : null}

@@ -98,7 +98,9 @@ export default function SupportsGhostKitSettings({
 	);
 
 	return (
-		<section className="lzb-block-builder-supports-ghost-kit">
+		<section
+			className={`lzb-block-builder-supports-ghost-kit lzb-block-builder-supports-ghost-kit--${section}`}
+		>
 			{!menuInAdvanced ? (
 				<SupportMenu
 					items={options}
@@ -153,9 +155,16 @@ export default function SupportsGhostKitSettings({
 										name === support.name,
 									])
 								),
-								customClassName: isEnabled(
-									data.supports_classname
-								),
+								...(section === 'advanced'
+									? {
+											customClassName: false,
+											customCSS: false,
+										}
+									: {
+											customClassName: isEnabled(
+												data.supports_classname
+											),
+										}),
 							}}
 						>
 							{() => <InspectorControls.Slot group={section} />}

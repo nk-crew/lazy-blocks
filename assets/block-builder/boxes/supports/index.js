@@ -48,7 +48,7 @@ export default function SupportsSettings({
 		return current !== fallback;
 	};
 	const enabled = supports.filter((support) => isEnabled(value(support)));
-	const rowSupports = supports.filter((support) => !support.panel);
+	const advancedFields = section === 'advanced' ? enabled : [];
 	const groups = {};
 	const configuration = {};
 
@@ -116,42 +116,32 @@ export default function SupportsSettings({
 					})
 				}
 			/>
-			{rowSupports.map((support) => (
+			{advancedFields.map((support) => (
 				<SupportPanel
 					key={support.key}
 					label={support.label}
-					supports={
-						(
-							section === 'advanced'
-								? isEnabled(value(support))
-								: changed(support)
-						)
-							? [support]
-							: []
-					}
+					supports={[support]}
 					data={data}
 					updateData={updateData}
 				>
-					{section === 'advanced' && isEnabled(value(support)) ? (
-						<TextControl
-							label={support.label}
-							help={
-								support.name === 'anchor'
-									? __(
-											'Enter a word or two without spaces to make a unique web address just for this block.',
-											'lazy-blocks'
-										)
-									: __(
-											'Separate multiple classes with spaces.',
-											'lazy-blocks'
-										)
-							}
-							value=""
-							readOnly
-							__next40pxDefaultSize
-							__nextHasNoMarginBottom
-						/>
-					) : null}
+					<TextControl
+						label={support.label}
+						help={
+							support.name === 'anchor'
+								? __(
+										'Enter a word or two without spaces to make a unique web address just for this block.',
+										'lazy-blocks'
+									)
+								: __(
+										'Separate multiple classes with spaces.',
+										'lazy-blocks'
+									)
+						}
+						value=""
+						readOnly
+						__next40pxDefaultSize
+						__nextHasNoMarginBottom
+					/>
 				</SupportPanel>
 			))}
 			{section === 'styles' ? (

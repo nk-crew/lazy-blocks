@@ -332,6 +332,65 @@ test.describe('block builder tabs', () => {
 		).toBeVisible();
 	});
 
+	test('keeps the toggle default visible and updates a legacy boolean in Preview', async ({
+		page,
+		editor,
+		admin,
+		requestUtils,
+	}) => {
+		const blockID = await createBlock({
+			requestUtils,
+			title: 'Test Toggle Default',
+			slug: 'test-toggle-default',
+			code: '<p>{{#if enabled}}Enabled{{else}}Disabled{{/if}}</p>',
+			codeSingleOutput: true,
+			controls: {
+				control_flag: {
+					type: 'toggle',
+					name: 'enabled',
+					label: 'Flag',
+					placement: 'inspector',
+					child_of: '',
+					default: true,
+					checked: 'true',
+				},
+			},
+		});
+		await openBlockBuilder({ page, editor, admin, blockID });
+		const preview = editor.canvas.frameLocator(
+			'iframe[title="Block preview"]'
+		);
+		await expect(
+			preview.getByText('Enabled', { exact: true })
+		).toBeVisible();
+
+		const inspector = page.locator('.lzb-block-builder-inspector');
+		const editFlag = inspector.getByRole('button', {
+			name: 'Edit Flag',
+			exact: true,
+		});
+		const checked = inspector.getByRole('checkbox', {
+			name: 'Checked by default',
+			exact: true,
+		});
+		await editFlag.click();
+		await expect(checked).toBeChecked();
+		await checked.uncheck();
+		await expect(
+			preview.getByText('Disabled', { exact: true })
+		).toBeVisible();
+
+		await inspector
+			.getByRole('button', { name: 'Block', exact: true })
+			.click();
+		await editFlag.click();
+		await expect(checked).not.toBeChecked();
+		await checked.check();
+		await expect(
+			preview.getByText('Enabled', { exact: true })
+		).toBeVisible();
+	});
+
 	test('discards a test value after changing a checkbox to multiple', async ({
 		page,
 		editor,
