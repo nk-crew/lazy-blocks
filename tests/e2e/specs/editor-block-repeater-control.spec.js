@@ -46,9 +46,11 @@ test.describe('editor block with Repeater control', () => {
 			label: 'Test Repeater Control',
 		});
 
-		await editor.canvas
-			.getByRole('button', { name: 'Show Child Controls' })
+		await page
+			.locator('.lzb-block-builder-inspector')
+			.getByRole('button', { name: 'Block', exact: true })
 			.click();
+		await page.getByRole('button', { name: 'Show Child Controls' }).click();
 
 		await createControl({
 			page,
@@ -58,6 +60,9 @@ test.describe('editor block with Repeater control', () => {
 			isChild: true,
 		});
 
+		await page
+			.getByRole('tab', { name: /^(block|frontend)\.html$/ })
+			.click();
 		await editor.canvas
 			.locator('#lazyblocks-boxes-code-output-method')
 			.click();

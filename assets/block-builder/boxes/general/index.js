@@ -7,6 +7,7 @@ import './editor.scss';
  * WordPress dependencies.
  */
 
+import { RichText } from '@wordpress/block-editor';
 import {
 	BaseControl,
 	Button,
@@ -15,35 +16,33 @@ import {
 	Path,
 	SelectControl,
 	SVG,
-	TextareaControl,
+	ToolbarButton,
 } from '@wordpress/components';
 import { useSelect } from '@wordpress/data';
-import { useEffect, useRef, useState } from '@wordpress/element';
+import { useRef } from '@wordpress/element';
+import { escapeHTML } from '@wordpress/escape-html';
 import { applyFilters } from '@wordpress/hooks';
 import { __ } from '@wordpress/i18n';
+import { create, getTextContent } from '@wordpress/rich-text';
+
 /**
  * Internal dependencies.
  */
 import BlockSlugControl from '../../../components/block-slug';
 import IconPicker from '../../../components/icon-picker';
 import Select from '../../../components/select';
-import { getSlugWithNamespace, isValidSlug } from '../../../utils/block-slug';
+import { isValidSlug } from '../../../utils/block-slug';
+import InspectorCard, { InspectorCardTitle } from '../../block/inspector-card';
+import {
+	InspectorPopoverContent,
+	useInspectorAnchor,
+} from '../../block/inspector-popover';
+import SettingRow from '../../block/inspector-setting-row';
 import { fileEditor } from '../../file-editor';
+import useTitleSettings from '../title';
 
 export const SlugSettingsControl = ({ value, onChange }) => {
-	const [isSlugValid, setIsSlugValid] = useState(true);
-
-	useEffect(() => {
-		if (!value) {
-			return;
-		}
-
-		const isValid = isValidSlug(value);
-
-		if (isValid !== isSlugValid) {
-			setIsSlugValid(isValid);
-		}
-	}, [isSlugValid, value]);
+	const isSlugValid = !value || isValidSlug(value);
 
 	return (
 		<>
@@ -165,19 +164,11 @@ const defaultBlockIcon = (
 	</SVG>
 );
 
-const editIcon = (
-	<SVG xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
-		<Path d="m19 7-3-3-8.5 8.5-1 4 4-1L19 7Zm-7 11.5H5V20h7v-1.5Z" />
-	</SVG>
-);
-
-const checkIcon = (
-	<SVG xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
-		<Path d="M16.7 7.1l-6.3 8.5-3.3-2.5-.9 1.2 4.5 3.4L17.9 8z" />
-	</SVG>
-);
-
-export const IconSettingsControl = ({ value, onChange }) => {
+const IconSettingsControl = ({ value, onChange, toolbar = false }) => {
+	const toggle = useRef(null);
+	const anchor = useInspectorAnchor(toggle);
+	const label = __('Change icon', 'lazy-blocks');
+	const Trigger = toolbar ? ToolbarButton : Button;
 	let preview = defaultBlockIcon;
 
 	if (/^dashicons/.test(value)) {
@@ -189,158 +180,130 @@ export const IconSettingsControl = ({ value, onChange }) => {
 
 	return (
 		<IconPicker.Dropdown
+			compact
 			className="lazyblocks-component-icon-picker-wrapper"
 			value={value}
 			onChange={onChange}
-			// Same placement as the color and typography popovers of the block inspector.
 			popoverProps={{
-				placement: 'left-start',
-				offset: 36,
-				shift: true,
-				className: 'lzb-block-builder-block-icon-picker',
+				...(toolbar
+					? {
+							placement: 'bottom-start',
+							shift: true,
+							focusOnMount: 'firstElement',
+						}
+					: anchor),
+				className:
+					'lzb-block-builder-block-icon-picker lzb-hybrid-icon-picker',
 			}}
+			renderContent={(picker, onClose) => (
+				<InspectorPopoverContent
+					label={label}
+					toggle={toggle}
+					onClose={onClose}
+				>
+					{picker}
+				</InspectorPopoverContent>
+			)}
 			renderToggle={({ isOpen, onToggle }) => (
-				<Button
+				<Trigger
+					ref={toggle}
+					size={toolbar ? undefined : 'small'}
 					className="lzb-block-builder-block-card-icon"
-					label={__('Change icon', 'lazy-blocks')}
+					label={label}
 					showTooltip
 					aria-expanded={isOpen}
 					onClick={onToggle}
 				>
 					{preview}
-				</Button>
+				</Trigger>
 			)}
 		/>
 	);
 };
 
-/**
- * Block card: icon, title, description and slug, like the block card of the
- * block inspector.
- *
- * @param {Object} props
- * @param {Object} props.data     Block data.
- * @param {Object} props.icon     Icon control.
- * @param {Object} props.slug     Slug control, shown while the slug is edited.
- */
-function BlockCard({ data, icon, slug, title, fileBacked }) {
-	const [isEditingSlug, setIsEditingSlug] = useState(false);
-	const slugRef = useRef();
-
-	const isSlugValid = !!data.slug && isValidSlug(data.slug);
-	const showSlugControl = slug && (isEditingSlug || !isSlugValid);
-
-	useEffect(() => {
-		if (isEditingSlug) {
-			slugRef.current?.querySelector('input')?.focus();
-		}
-	}, [isEditingSlug]);
-
-	return (
-		<div className="lzb-block-builder-block-card">
-			{icon ? (
-				<div className="lzb-block-builder-block-card-icon-wrap">
-					{icon}
-				</div>
-			) : null}
-			<div className="lzb-block-builder-block-card-content">
-				<h2 className="lzb-block-builder-block-card-title">
-					{title || __('(no title)', 'lazy-blocks')}
-				</h2>
-				{data.description ? (
-					<p className="lzb-block-builder-block-card-description">
-						{data.description}
-					</p>
-				) : null}
-				{showSlugControl ? (
-					<div
-						ref={slugRef}
-						className="lzb-block-builder-block-card-slug-edit"
-						onKeyDown={(event) => {
-							if (
-								isSlugValid &&
-								(event.key === 'Enter' ||
-									event.key === 'Escape') &&
-								event.target.tagName === 'INPUT'
-							) {
-								event.preventDefault();
-								setIsEditingSlug(false);
-							}
-						}}
-					>
-						<div>
-							{slug}
-							{data.slug && !isSlugValid ? (
-								<Notice
-									status="error"
-									isDismissible={false}
-									className="lzb-block-builder-notice"
-								>
-									{__(
-										'Block slug must include only lowercase alphanumeric characters or dashes, and start with a letter. Example: lazyblock/my-custom-block',
-										'lazy-blocks'
-									)}
-								</Notice>
-							) : null}
-						</div>
-						{isSlugValid ? (
-							<Button
-								size="small"
-								icon={checkIcon}
-								label={__('Done', 'lazy-blocks')}
-								onClick={() => setIsEditingSlug(false)}
-							/>
-						) : null}
-					</div>
-				) : null}
-				{slug && !showSlugControl ? (
-					<div className="lzb-block-builder-block-card-slug">
-						<code>{getSlugWithNamespace(data.slug)}</code>
-						<Button
-							size="small"
-							icon={editIcon}
-							label={__('Edit slug', 'lazy-blocks')}
-							onClick={() => setIsEditingSlug(true)}
-						/>
-					</div>
-				) : null}
-				{fileBacked ? <code>{data.slug}</code> : null}
-			</div>
-		</div>
+export function renderBlockIconSetting(data, updateData, toolbar = false) {
+	return applyFilters(
+		'lzb.constructor.general-settings.icon',
+		<IconSettingsControl
+			value={data.icon}
+			onChange={(value) => updateData({ icon: value })}
+			toolbar={toolbar}
+		/>,
+		{ data, updateData }
 	);
 }
 
-export default function GeneralSettings({
-	data,
-	updateData,
-	title,
-	fileBacked,
-}) {
-	const { slug, icon, category, description, keywords } = data;
-	const themes = fileEditor?.themes || [];
-	const existingFile = fileBacked && !themes.length;
-
+export function BlockCard({ data, updateData, editing, onEdit, actions }) {
+	const { title, setTitle, maybeAddSlug } = useTitleSettings(
+		data,
+		updateData
+	);
 	const settingsData = { data, updateData };
-
-	// The filters keep their names and arguments. The default elements are not
-	// wrapped in a PanelBody any more: the slug and the icon live in the block
-	// card, the other settings in the General panel.
-	const settingsSlug = applyFilters(
-		`lzb.constructor.general-settings.slug`,
-		<BlockSlugControl
-			label={__('Slug', 'lazy-blocks')}
-			value={slug}
-			onChange={(val) => updateData({ slug: val })}
-			hideLabelFromVision
+	const icon = renderBlockIconSetting(data, updateData);
+	const description = applyFilters(
+		'lzb.constructor.general-settings.description',
+		<RichText
+			tagName="p"
+			className="block-editor-block-card__description"
+			aria-label={__('Description', 'lazy-blocks')}
+			placeholder={__('Add a description', 'lazy-blocks')}
+			allowedFormats={[]}
+			disableLineBreaks
+			value={escapeHTML(data.description || '')}
+			onChange={(html) =>
+				updateData({ description: getTextContent(create({ html })) })
+			}
 		/>,
 		settingsData
 	);
 
-	const settingsIcon = applyFilters(
-		`lzb.constructor.general-settings.icon`,
-		<IconSettingsControl
-			value={icon}
-			onChange={(value) => updateData({ icon: value })}
+	return (
+		<InspectorCard
+			icon={icon}
+			title={
+				<InspectorCardTitle
+					aria-label={__('Title', 'lazy-blocks')}
+					placeholder={__('(no title)', 'lazy-blocks')}
+					value={title}
+					onChange={setTitle}
+					onBlur={maybeAddSlug}
+				/>
+			}
+			description={description}
+			actions={actions}
+		>
+			<Button
+				className="lzb-block-builder-edit-toggle"
+				variant="secondary"
+				onClick={onEdit}
+			>
+				{editing
+					? __('Exit block editing', 'lazy-blocks')
+					: __('Edit block', 'lazy-blocks')}
+			</Button>
+		</InspectorCard>
+	);
+}
+
+export default function GeneralSettings({ data, updateData }) {
+	const { slug, category, keywords } = data;
+	const categoryLabel = useSelect(
+		(select) =>
+			select('core/blocks')
+				.getCategories()
+				.find(({ slug: key }) => key === category)?.title,
+		[category]
+	);
+	const themes = fileEditor?.themes || [];
+	const existingFile = fileEditor && !themes.length;
+
+	const settingsData = { data, updateData };
+
+	const settingsSlug = applyFilters(
+		'lzb.constructor.general-settings.slug',
+		<SlugSettingsControl
+			value={slug}
+			onChange={(value) => updateData({ slug: value })}
 		/>,
 		settingsData
 	);
@@ -363,49 +326,71 @@ export default function GeneralSettings({
 		settingsData
 	);
 
-	const settingsDescription = applyFilters(
-		`lzb.constructor.general-settings.description`,
-		<TextareaControl
-			label={__('Description', 'lazy-blocks')}
-			value={description}
-			onChange={(value) => updateData({ description: value })}
-			__nextHasNoMarginBottom
-		/>,
-		settingsData
+	const destination = themes.find(
+		({ value }) => value === data.theme_destination
 	);
 
 	return (
-		<>
-			<BlockCard
-				data={data}
-				icon={settingsIcon || null}
-				slug={existingFile ? null : settingsSlug || null}
-				title={title}
-				fileBacked={existingFile}
-			/>
-			{themes.length ||
-			settingsCategory ||
-			settingsKeywords ||
-			settingsDescription ? (
-				<PanelBody title={__('General', 'lazy-blocks')}>
-					<div className="lzb-block-builder-control-group">
-						{settingsCategory || null}
-						{settingsKeywords || null}
-						{settingsDescription || null}
-						{themes.length ? (
-							<SelectControl
-								label={__('Save block in', 'lazy-blocks')}
-								value={data.theme_destination}
-								options={themes}
-								onChange={(value) =>
-									updateData({ theme_destination: value })
-								}
-								__nextHasNoMarginBottom
-							/>
-						) : null}
+		<PanelBody title={__('General', 'lazy-blocks')}>
+			<div className="lzb-hybrid-summary">
+				{settingsCategory ? (
+					<SettingRow
+						label={__('Category', 'lazy-blocks')}
+						value={
+							categoryLabel ||
+							category ||
+							__('Select category', 'lazy-blocks')
+						}
+					>
+						{settingsCategory}
+					</SettingRow>
+				) : null}
+				{existingFile ? (
+					<div className="lzb-hybrid-static">
+						<span>{__('Slug', 'lazy-blocks')}</span>
+						<code>{slug}</code>
 					</div>
-				</PanelBody>
-			) : null}
-		</>
+				) : null}
+				{!existingFile && settingsSlug ? (
+					<SettingRow
+						label={__('Slug', 'lazy-blocks')}
+						value={slug || __('Set slug', 'lazy-blocks')}
+					>
+						{settingsSlug}
+					</SettingRow>
+				) : null}
+				{settingsKeywords ? (
+					<SettingRow
+						label={__('Keywords', 'lazy-blocks')}
+						value={
+							keywords?.split(',').join(', ') ||
+							__('Add keywords', 'lazy-blocks')
+						}
+					>
+						{settingsKeywords}
+					</SettingRow>
+				) : null}
+				{themes.length ? (
+					<SettingRow
+						label={__('Save block in', 'lazy-blocks')}
+						value={
+							destination?.label ||
+							__('Choose a theme', 'lazy-blocks')
+						}
+					>
+						<SelectControl
+							label={__('Save block in', 'lazy-blocks')}
+							value={data.theme_destination}
+							options={themes}
+							onChange={(theme_destination) =>
+								updateData({ theme_destination })
+							}
+							__next40pxDefaultSize
+							__nextHasNoMarginBottom
+						/>
+					</SettingRow>
+				) : null}
+			</div>
+		</PanelBody>
 	);
 }

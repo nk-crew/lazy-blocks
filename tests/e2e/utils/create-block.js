@@ -4,6 +4,7 @@ export async function createBlock({
 	slug,
 	description,
 	code,
+	editorCode,
 	codeSingleOutput,
 	controls,
 }) {
@@ -31,6 +32,9 @@ export async function createBlock({
 				description: description || '',
 				code_single_output: codeSingleOutput ? 'true' : 'false',
 				code_frontend_html: code || '',
+				...(editorCode !== undefined
+					? { code_editor_html: editorCode }
+					: {}),
 				...(controls ? { controls } : {}),
 			},
 		},

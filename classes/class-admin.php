@@ -557,6 +557,7 @@ class LazyBlocks_Admin {
 	 */
 	private function enqueue_builder_styles() {
 		wp_enqueue_style( 'wp-components' );
+		wp_enqueue_style( 'dashicons' );
 		LazyBlocks_Assets::enqueue_style( 'lazyblocks-editor' );
 		LazyBlocks_Assets::enqueue_style( 'lazyblocks-block-builder', 'build/block-builder' );
 		wp_style_add_data( 'lazyblocks-block-builder', 'rtl', 'replace' );

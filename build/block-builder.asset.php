@@ -11,9 +11,12 @@
 		'wp-core-data',
 		'wp-data',
 		'wp-element',
+		'wp-escape-html',
 		'wp-hooks',
+		'wp-html-entities',
 		'wp-i18n',
-		'wp-plugins'
+		'wp-plugins',
+		'wp-rich-text'
 	),
-	'version' => 'b925ee14dcef0ba1ab83'
+	'version' => '26921ad8dfdd99ba2dfd'
 );

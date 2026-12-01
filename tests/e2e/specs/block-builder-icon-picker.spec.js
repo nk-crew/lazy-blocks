@@ -27,6 +27,9 @@ test.describe('block builder icon picker', () => {
 
 		await openBlockBuilder({ page, editor, admin, blockID });
 
+		await page
+			.getByRole('button', { name: 'Edit block', exact: true })
+			.click();
 		await page.getByRole('button', { name: 'Change icon' }).click();
 
 		const popover = page.locator('.lazyblocks-component-icon-picker');

@@ -93,7 +93,7 @@ export default class RenderControls extends Component {
 		);
 
 		// Save post Meta.
-		if (control.save_in_meta === 'true') {
+		if (control.save_in_meta === 'true' && !this.props.isBuilderPreview) {
 			setMeta({ ...meta, [control.save_in_meta_name || name]: val });
 
 			// Save block attribute.
@@ -113,26 +113,21 @@ export default class RenderControls extends Component {
 		const { lazyBlockData } = this.props;
 		const result = {};
 
-		Object.keys(lazyBlockData.controls).forEach((k) => {
-			let control = lazyBlockData.controls[k];
-			const controlTypeData = getControlTypeData(control.type);
-
-			if (controlTypeData && controlTypeData.attributes) {
-				control = {
-					...cloneDeep(controlTypeData.attributes),
-					...control,
-				};
-			}
-
+		Object.entries(lazyBlockData.controls).forEach(([id, control]) => {
 			if (
 				(!childOf && !control.child_of) ||
 				(childOf && control.child_of === childOf)
 			) {
-				result[k] = control;
+				result[id] = this.normalizeControl(control);
 			}
 		});
 
 		return result;
+	}
+
+	normalizeControl(control) {
+		const defaults = getControlTypeData(control.type)?.attributes;
+		return defaults ? { ...cloneDeep(defaults), ...control } : control;
 	}
 
 	/**
@@ -272,6 +267,13 @@ export default class RenderControls extends Component {
 			}
 		}
 
+		const formattedLabel = label ? (
+			// eslint-disable-next-line react/no-danger
+			<span dangerouslySetInnerHTML={{ __html: label }} />
+		) : (
+			false
+		);
+
 		// prepare control output
 		if (controlData.child_of || placementCheck) {
 			// prepare data for filter.
@@ -283,12 +285,7 @@ export default class RenderControls extends Component {
 					) : (
 						false
 					),
-					// eslint-disable-next-line react/no-danger
-					label: label ? (
-						<span dangerouslySetInnerHTML={{ __html: label }} />
-					) : (
-						false
-					),
+					label: formattedLabel,
 				},
 				placement,
 				childIndex,
@@ -332,7 +329,10 @@ export default class RenderControls extends Component {
 				const controlNotice = [];
 
 				// Display an error for meta controls when the post type doesn't support custom fields and the control is configured to save_in_meta fields.
-				if (controlData.save_in_meta === 'true') {
+				if (
+					!this.props.isBuilderPreview &&
+					controlData.save_in_meta === 'true'
+				) {
 					const postType = select('core/editor').getCurrentPostType();
 					const postTypeObject = select('core').getPostType(postType);
 
@@ -398,10 +398,29 @@ export default class RenderControls extends Component {
 			}
 		}
 
-		return result;
+		const { controlId, controlFallback } = this.props;
+		return (
+			result ||
+			(controlFallback && uniqueId === controlId
+				? controlFallback(formattedLabel)
+				: false)
+		);
 	}
 
 	render() {
-		return this.renderControls(this.props.placement, this.props.group);
+		const { placement, group, controlId } = this.props;
+		if (controlId) {
+			const control = this.props.lazyBlockData.controls[controlId];
+			if (!control || control.child_of) return null;
+
+			return this.renderControl(
+				this.normalizeControl(control),
+				placement,
+				controlId,
+				false,
+				normalizeControlGroup(group)
+			);
+		}
+		return this.renderControls(placement, group);
 	}
 }

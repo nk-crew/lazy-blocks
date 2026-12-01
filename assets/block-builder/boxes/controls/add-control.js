@@ -4,7 +4,7 @@
 import { Button, Dropdown, Path, SVG } from '@wordpress/components';
 import { useDispatch, useSelect } from '@wordpress/data';
 import { __ } from '@wordpress/i18n';
-
+import InspectorPopover from '../../block/inspector-popover';
 /**
  * Internal dependencies.
  */
@@ -42,14 +42,16 @@ export function useAddControl() {
 
 		// After the popover has closed and returned the focus to its toggle.
 		setTimeout(() => {
-			const input = document.getElementById(
+			const label = document.getElementById(
 				'lazyblocks-settings-row-label'
 			);
-
-			if (input) {
-				input.focus();
-				input.select();
-			}
+			if (!label?.isContentEditable) return;
+			label.focus({ preventScroll: true });
+			const range = document.createRange();
+			range.selectNodeContents(label);
+			const selection = document.getSelection();
+			selection.removeAllRanges();
+			selection.addRange(range);
 		});
 	};
 }
@@ -65,15 +67,51 @@ export function useAddControl() {
  */
 export default function AddControl({
 	placement = 'content',
+	group,
 	childOf = '',
-	label = __('Add control', 'lazy-blocks'),
+	label = group === 'advanced'
+		? __('Add advanced control', 'lazy-blocks')
+		: __('Add control', 'lazy-blocks'),
 }) {
 	const addControl = useAddControl();
+	const inInspector = placement === 'inspector';
+
+	function renderPicker(onClose) {
+		return (
+			<ControlTypePicker
+				data={{ placement, child_of: childOf }}
+				onPick={(type) => {
+					onClose();
+					addControl(type, {
+						placement,
+						...(group ? { group } : {}),
+						child_of: childOf,
+					});
+				}}
+			/>
+		);
+	}
+
+	const pickerClass =
+		'lzb-control-type-picker-popover block-editor-inserter__popover is-quick';
+	if (inInspector) {
+		return (
+			<InspectorPopover
+				className="lzb-block-builder-controls-add lzb-inspector-controls-add"
+				contentClassName={pickerClass}
+				toggleClassName="lzb-block-builder-inspector-appender"
+				buttonText={label}
+				label={label}
+			>
+				{renderPicker}
+			</InspectorPopover>
+		);
+	}
 
 	return (
 		<Dropdown
 			className="lzb-block-builder-controls-add"
-			contentClassName="lzb-control-type-picker-popover block-editor-inserter__popover is-quick"
+			contentClassName={pickerClass}
 			popoverProps={{ placement: 'bottom-start' }}
 			renderToggle={({ isOpen, onToggle }) => (
 				<Button
@@ -83,21 +121,10 @@ export default function AddControl({
 					showTooltip
 					onClick={onToggle}
 					aria-expanded={isOpen}
-					aria-haspopup="true"
+					aria-haspopup="dialog"
 				/>
 			)}
-			renderContent={({ onClose }) => (
-				<ControlTypePicker
-					data={{ placement, child_of: childOf }}
-					onPick={(type) => {
-						onClose();
-						addControl(type, {
-							placement,
-							child_of: childOf,
-						});
-					}}
-				/>
-			)}
+			renderContent={({ onClose }) => renderPicker(onClose)}
 		/>
 	);
 }
@@ -108,10 +135,10 @@ export default function AddControl({
  * @param {Object} props
  * @param {string} props.placement Placement of the list.
  */
-export function ControlsEmptyState({ placement }) {
+export function ControlsEmptyState({ placement, group }) {
 	return (
 		<div className="lzb-block-builder-controls-empty">
-			<AddControl placement={placement} />
+			<AddControl placement={placement} group={group} />
 		</div>
 	);
 }

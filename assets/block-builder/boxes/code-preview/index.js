@@ -1,216 +1,253 @@
 import './editor.scss';
 
 import apiFetch from '@wordpress/api-fetch';
-import { TabPanel } from '@wordpress/components';
-import { useThrottle } from '@wordpress/compose';
-import { useCallback, useEffect, useRef, useState } from '@wordpress/element';
-/**
- * WordPress dependencies.
- */
+import { transformStyles } from '@wordpress/block-editor';
+import { Button, Notice, Spinner } from '@wordpress/components';
+import { useSelect } from '@wordpress/data';
+import { useEffect, useMemo, useRef, useState } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
+import { cloneDeep } from 'lodash';
+import getCheckedDefault from '../../../utils/get-checked-default';
+import PreviewToolbar from './toolbar';
 
-export default function CodePreview(props) {
-	const { data, codeContext, fileBacked = false } = props;
-
-	const [codePreview, setCodePreview] = useState('');
-
-	const isMountedRef = useRef(true);
-	const iframeRef = useRef();
-	const iframeObserver = useRef();
-
-	const getAttributes = useCallback(() => {
-		const result = {};
-
-		if (data.controls) {
-			Object.values(data.controls).forEach((control) => {
-				if (control.name && !control.child_of) {
-					result[control.name] = control.default;
-				}
-			});
-		}
-		return result;
-	}, [data]);
-
-	function setIframeContents() {
-		return `
-      ${window.lazyblocksBlockBuilderData.preview_styles
-			.map((href) => `<link rel="stylesheet" href="${href}" />`)
-			.join('')}
-      <style>
-          html {
-              height: auto;
-          }
-          body {
-              background: #fff !important;
-              overflow: auto;
-          }
-      </style>
-      ${codePreview}
-    `;
+function getPreviewDefault(control) {
+	const { type, default: value } = control;
+	if (
+		(type === 'checkbox' || type === 'select') &&
+		control.multiple === 'true'
+	) {
+		if (Array.isArray(value)) return value;
+		return typeof value === 'string' && value && value !== '0'
+			? value.split(',')
+			: [];
 	}
+	if (type === 'checkbox' || type === 'toggle') {
+		return getCheckedDefault(control);
+	}
+	if (['number', 'range'].includes(type) && value) return Number(value);
+	return value ?? '';
+}
 
-	function setIframeHeight() {
-		const iframe = iframeRef.current;
-
-		if (iframe.contentDocument.documentElement) {
-			// Pick the maximum of these two values to account for margin collapsing.
-			const height = Math.max(
-				iframe.contentDocument.documentElement.offsetHeight,
-				iframe.contentDocument.body.offsetHeight
+export function getPreviewSampleSchema(controls, id) {
+	const controlSchema = (controlId) => {
+		const { name, type, multiple } = controls[controlId];
+		const schema = [controlId, name, type, multiple === 'true'];
+		if (type === 'repeater') {
+			schema.push(
+				Object.keys(controls)
+					.filter((key) => controls[key].child_of === controlId)
+					.sort()
+					.map(controlSchema)
 			);
-
-			iframe.style.height = `${height}px`;
 		}
-	}
-
-	function calculateIframeHeight(iframe) {
-		if (!iframe) {
-			return;
-		}
-
-		iframeRef.current = iframe;
-
-		const { IntersectionObserver } = iframe.ownerDocument.defaultView;
-
-		// Observe for intersections that might cause a change in the height of
-		// the iframe, e.g. a Widget Area becoming expanded.
-		iframeObserver.current = new IntersectionObserver(
-			([entry]) => {
-				if (entry.isIntersecting) {
-					setIframeHeight();
-				}
-			},
-			{
-				threshold: 1,
-			}
-		);
-		iframeObserver.current.observe(iframe);
-
-		iframe.addEventListener('load', setIframeHeight);
-	}
-
-	const loadPreview = (loadData, attributes, loadCodeContext) => {
-		if (!loadData) {
-			return;
-		}
-		if (loadData.slug === '') {
-			return;
-		}
-		if (!isMountedRef.current) {
-			return;
-		}
-
-		apiFetch({
-			path: 'lazy-blocks/v1/block-builder-preview',
-			method: 'POST',
-			data: {
-				context: loadCodeContext,
-				attributes,
-				block: loadData,
-				file_block: fileBacked ? loadData.slug : undefined,
-			},
-		})
-			.then(({ response, error, error_code: errorCode }) => {
-				if (!isMountedRef.current) {
-					return;
-				}
-
-				if (error) {
-					if (errorCode === 'lazy_block_no_render_callback') {
-						setCodePreview('');
-					} else {
-						setCodePreview(`<pre>${response}</pre>`);
-					}
-				} else {
-					setCodePreview(response);
-				}
-			})
-			.catch(() => {
-				if (!isMountedRef.current) {
-					return;
-				}
-
-				setCodePreview(
-					__('Error: Could not generate the preview.', 'lazy-blocks')
-				);
-			});
+		return schema;
 	};
+	return JSON.stringify(controlSchema(id));
+}
 
-	// eslint-disable-next-line react-hooks/exhaustive-deps
-	const loadPreviewThrottle = useCallback(useThrottle(loadPreview, 2000), []);
+function matchesPreviewSample(controls, id, sample) {
+	const control = controls?.[id];
+	return (
+		sample &&
+		control?.name &&
+		!control.child_of &&
+		sample.schema === getPreviewSampleSchema(controls, id)
+	);
+}
 
-	// Unmount.
+export function retainPreviewSamples(controls, samples) {
+	const entries = Object.entries(samples);
+	const retained = entries.filter(([id, sample]) =>
+		matchesPreviewSample(controls, id, sample)
+	);
+	return retained.length === entries.length
+		? samples
+		: Object.fromEntries(retained);
+}
+
+export function getPreviewValues(controls = {}, samples = {}) {
+	return Object.fromEntries(
+		Object.entries(controls || {})
+			.filter(([, control]) => control.name && !control.child_of)
+			.map(([id, control]) => [
+				control.name,
+				cloneDeep(
+					matchesPreviewSample(controls, id, samples[id])
+						? samples[id].value
+						: getPreviewDefault(control)
+				),
+			])
+	);
+}
+
+function PreviewFrame({ html, styles }) {
+	const cleanup = useRef(null);
+	const links = window.lazyblocksBlockBuilderData.preview_styles
+		.map((href) => `<link rel="stylesheet" href="${href}">`)
+		.join('');
+	const source = `<!doctype html><meta name="viewport" content="width=device-width, initial-scale=1">
+		${links}
+		<style>${styles.replace(/<\/style/gi, '<\\/style')}
+		html,body{height:auto;min-height:0;margin:0}body{display:flow-root;background:transparent}</style>
+		<body class="editor-styles-wrapper">${html}</body>`;
+
+	useEffect(() => () => cleanup.current?.(), []);
+
+	return (
+		<iframe
+			srcDoc={source}
+			title={__('Block preview', 'lazy-blocks')}
+			onLoad={({ currentTarget: frame }) => {
+				cleanup.current?.();
+				const body = frame.contentDocument?.body;
+				if (!body) return;
+				const view = frame.ownerDocument.defaultView;
+				frame.style.height = '100vh';
+				const resize = () => {
+					const viewportHeight = frame.clientHeight;
+					const contentHeight = body.getBoundingClientRect().height;
+					const fittedHeight = Math.ceil(contentHeight);
+					if (viewportHeight === fittedHeight) return;
+					frame.style.height = `${fittedHeight}px`;
+					const fittedViewport = frame.clientHeight;
+					if (fittedViewport <= viewportHeight) return;
+
+					const remainingHeight =
+						body.getBoundingClientRect().height - fittedViewport;
+					if (remainingHeight < contentHeight - viewportHeight)
+						return;
+
+					// Probe over an editor viewport to distinguish CSS rounding from persistent feedback.
+					const editorViewport = view.innerHeight;
+					frame.style.height = `${fittedViewport + editorViewport}px`;
+					const probeViewport = frame.clientHeight;
+					if (
+						body.getBoundingClientRect().height - probeViewport >=
+						remainingHeight
+					) {
+						frame.style.height = '100vh';
+						observer.disconnect();
+					} else {
+						frame.style.height = `${fittedHeight}px`;
+					}
+				};
+				const observer = new ResizeObserver(resize);
+				const fitViewport = () => {
+					observer.observe(body);
+					resize();
+				};
+				view.addEventListener('resize', fitViewport);
+				cleanup.current = () => {
+					observer.disconnect();
+					view.removeEventListener('resize', fitViewport);
+				};
+				fitViewport();
+			}}
+		/>
+	);
+}
+
+export default function CodePreview({
+	data,
+	attributes,
+	context,
+	styleVariation,
+	fileBacked = false,
+	updateData,
+}) {
+	const [output, setOutput] = useState({ loading: true });
+	const [retry, setRetry] = useState(0);
+	const themeStyles = useSelect(
+		(select) => select('core/editor').getEditorSettings()?.styles,
+		[]
+	);
+	const canvasStyles = useMemo(
+		() =>
+			themeStyles
+				? transformStyles(themeStyles, '.editor-styles-wrapper').join(
+						'\n'
+					)
+				: '',
+		[themeStyles]
+	);
 	useEffect(() => {
-		const $frameObserver = iframeObserver.current;
-		const $frame = iframeRef.current;
-
-		isMountedRef.current = true;
-
-		return () => {
-			$frameObserver.disconnect();
-			$frame.removeEventListener('load', setIframeHeight);
-
-			// When the component unmounts, set isMountedRef to false. This will
-			// let the async fetch callbacks know when to stop.
-			isMountedRef.current = false;
-		};
-	}, []);
-
-	// Load preview data after change.
-	useEffect(() => {
-		const attributes = getAttributes();
-
-		let renderContext = 'frontend';
-		if (codeContext.includes('editor')) {
-			renderContext = 'editor';
+		if (!data.slug) {
+			setOutput({});
+			return;
 		}
-
-		loadPreviewThrottle(data, attributes, renderContext);
-	}, [data, codeContext, getAttributes, loadPreviewThrottle]);
+		const request = new AbortController();
+		setOutput((previous) => ({ ...previous, loading: true }));
+		const timer = setTimeout(async () => {
+			try {
+				const result = await apiFetch({
+					path: '/lazy-blocks/v1/block-builder-preview',
+					method: 'POST',
+					data: {
+						context,
+						attributes,
+						block: data,
+						styleVariation,
+						file_block: fileBacked ? data.slug : undefined,
+					},
+					signal: request.signal,
+				});
+				if (!request.signal.aborted) {
+					if (!result.error) setOutput({ html: result.response });
+					else if (
+						result.error_code === 'lazy_block_no_render_callback'
+					)
+						setOutput({});
+					else setOutput({ error: result.response });
+				}
+			} catch (error) {
+				if (request.signal.aborted) return;
+				setOutput(
+					error.error_code === 'lazy_block_no_render_callback'
+						? {}
+						: {
+								error:
+									error.message ||
+									__(
+										'Could not render the block preview.',
+										'lazy-blocks'
+									),
+							}
+				);
+			}
+		}, 250);
+		return () => {
+			clearTimeout(timer);
+			request.abort();
+		};
+	}, [data, attributes, context, retry, styleVariation, fileBacked]);
 
 	return (
 		<div className="lzb-block-builder-code-preview">
-			<TabPanel
-				className="lazyblocks-control-tabs"
-				activeClass="is-active-invisible"
-				tabs={[
-					{
-						name: 'both',
-						title: (
-							<>
-								<svg
-									xmlns="http://www.w3.org/2000/svg"
-									width="24"
-									height="24"
-									viewBox="0 0 24 24"
-									fill="none"
-									stroke="currentColor"
-									strokeWidth="2"
-									strokeLinecap="round"
-									strokeLinejoin="round"
-								>
-									<path
-										d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"
-										fill="none"
-									/>
-									<circle cx="12" cy="12" r="3" fill="none" />
-								</svg>
-								{__('Preview', 'lazy-blocks')}
-							</>
-						),
-						className: 'lazyblocks-control-tabs-tab',
-					},
-				]}
-			>
-				{() => null}
-			</TabPanel>
-			<div className="lzb-block-builder-code-preview-frame">
-				<iframe
-					srcDoc={setIframeContents()}
-					ref={calculateIframeHeight}
-					frameBorder="0"
-					title="code-preview"
-				/>
+			<PreviewToolbar data={data} updateData={updateData} />
+			<div aria-busy={Boolean(output.loading)}>
+				{output.html ? (
+					<PreviewFrame html={output.html} styles={canvasStyles} />
+				) : null}
+				{!output.html && output.loading ? <Spinner /> : null}
+				{output.error && !output.loading ? (
+					<Notice status="error" isDismissible={false}>
+						{output.error.split('\n')[0]}
+						<Button
+							variant="secondary"
+							onClick={() => setRetry((value) => value + 1)}
+						>
+							{__('Retry preview', 'lazy-blocks')}
+						</Button>
+					</Notice>
+				) : null}
+				{!output.html && !output.loading && !output.error ? (
+					<p>
+						{__(
+							'Add block code to see its output here.',
+							'lazy-blocks'
+						)}
+					</p>
+				) : null}
 			</div>
 		</div>
 	);

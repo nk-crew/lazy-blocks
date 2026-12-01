@@ -247,6 +247,28 @@ class RestPermissionTest extends WP_UnitTestCase {
 		$this->assertStringContainsString( 'preview-output', $response->get_data()['response'] );
 	}
 
+	public function test_block_builder_preview_applies_selected_style_to_both_templates() {
+		wp_set_current_user( $this->admin_user );
+
+		$params                                = $this->preview_params();
+		$params['block']['code_frontend_html'] = '<article useBlockProps>Frontend</article>';
+		$params['block']['code_editor_html']   = '<section useBlockProps class="template">Editor</section>';
+		$params['block']['code_single_output'] = 'false';
+		$params['block']['styles']             = array( array( 'name' => 'outline', 'label' => 'Outline' ) );
+		$params['styleVariation']              = 'outline';
+
+		foreach ( array( 'frontend' => 'ARTICLE', 'editor' => 'SECTION' ) as $context => $tag ) {
+			$params['context'] = $context;
+			$response          = $this->post( 'block-builder-preview', $params );
+
+			$this->assertSame( 200, $response->get_status(), $context );
+			$processor = new WP_HTML_Tag_Processor( $response->get_data()['response'] );
+			$this->assertTrue( $processor->next_tag( $tag ), $context );
+			$this->assertTrue( $processor->has_class( 'is-style-outline' ), $context );
+			$this->assertNull( $processor->get_attribute( 'useblockprops' ), $context );
+		}
+	}
+
 	public function test_block_builder_preview_refuses_php_without_unfiltered_html() {
 		wp_set_current_user( $this->admin_user );
 

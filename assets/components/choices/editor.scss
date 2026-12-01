@@ -1,0 +1,115 @@
+@import "../../variables";
+
+.lzb-block-builder-controls-item-settings-choices {
+	.lzb-block-builder-controls-item-settings-choices-item {
+		display: grid;
+		grid-template-columns: 20px minmax(0, 1fr) 24px;
+		margin-block-end: 8px;
+	}
+
+	.lzb-block-builder-controls-item-settings-choices-item-dragging {
+		z-index: 2;
+	}
+
+	.lzb-choices-fields {
+		display: grid;
+		grid-auto-flow: column;
+		grid-auto-columns: minmax(0, 1fr);
+		min-width: 0;
+
+		.components-base-control,
+		.components-base-control__field {
+			min-width: 0;
+			margin: 0;
+		}
+
+		input[type="text"] {
+			box-sizing: border-box;
+			width: 100%;
+			min-width: 0;
+			margin: 0;
+			border: 1px solid #949494;
+			border-inline-start: 0;
+			border-radius: 0;
+
+			&:focus {
+				border-color: var(--wp-admin-theme-color, #3858e9);
+				box-shadow: inset 0 0 0 1px var(--wp-admin-theme-color, #3858e9);
+				outline: none;
+
+				@media (forced-colors: active) {
+					outline: 2px solid Highlight;
+					outline-offset: -2px;
+				}
+			}
+		}
+
+		.components-base-control:last-child input {
+			border-start-end-radius: 2px;
+			border-end-end-radius: 2px;
+		}
+	}
+
+	.lzb-block-builder-controls-item-settings-choices-item-handler {
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		padding: 0;
+		color: #fff;
+		cursor: grab;
+		touch-action: none;
+		background-color: #1e1e1e;
+		border: 0;
+		border-start-start-radius: 2px;
+		border-end-start-radius: 2px;
+		transition: background-color 150ms ease-in-out;
+
+		&:hover {
+			background-color: var(--wp-components-color-accent, var(--wp-admin-theme-color, #3858e9));
+		}
+
+		svg {
+			width: 1.5em;
+			height: 1.5em;
+		}
+	}
+
+	.lzb-block-builder-controls-item-settings-choices-item-remove {
+		place-self: center end;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		width: 20px;
+		height: 20px;
+		padding: 0;
+		color: #1e1e1e;
+		cursor: pointer;
+		background-color: #fff;
+		border: 1px solid #757575;
+		border-radius: 50%;
+		opacity: 0;
+		transition: opacity 150ms ease-in-out, color 150ms ease-in-out, background-color 150ms ease-in-out, border-color 150ms ease-in-out;
+
+		svg {
+			width: 1em;
+			height: 1em;
+		}
+
+		&:hover,
+		&:focus {
+			color: #fff;
+			background-color: $alert-red;
+			border-color: $alert-red;
+		}
+	}
+
+	.lzb-block-builder-controls-item-settings-choices-item:is(:hover, :focus-within) .lzb-block-builder-controls-item-settings-choices-item-remove {
+		opacity: 1;
+	}
+
+	@media (hover: none) {
+		.lzb-block-builder-controls-item-settings-choices-item-remove {
+			opacity: 1;
+		}
+	}
+}

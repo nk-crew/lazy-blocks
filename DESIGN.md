@@ -1,4 +1,16 @@
-# Lazy Blocks admin design
+# Lazy Blocks design
+
+## Block builder
+
+The active tab underline overlaps the panel's bottom divider. Keep both on the same horizontal edge in the workspace toolbar and the inspector, including when the workspace tabs scroll. The 2 px indicator moves between active tabs with Gutenberg’s 200 ms ease-out timing. Hover fades in over 100 ms. Respect reduced motion. Check both visible pixels in the rendered inspector. An adjacent panel can cover part of the indicator.
+
+Use Gutenberg’s tab component for editor navigation. Keep its typography, colors, hover, and selection transition. Focus rings are visible for keyboard navigation. Keep workspace and inspector header dividers aligned across inspector modes.
+
+Reuse the block inspector’s panel headers and style controls. Inspector options open beside the sidebar on desktop and remain visible in the viewport on narrow screens. Keep field gutters and vertical rhythm consistent inside and outside Advanced. Use a background change for row hover and reserve the focus ring for keyboard focus. Inspector setting rows have one full-width target. Hover and open popovers use the editor accent for both text columns on a transparent background.
+
+Block and control cards share one header component. Edit their titles and descriptions directly in the card. Keep draggable choice rows in one shared layout with handles beside the fields and a visible focus indicator inside the active field.
+
+## WordPress admin
 
 WordPress admin lists follow the core list table layout. Use its heading actions, views, search placement, table navigation, and row actions. Place source filters in the same top toolbar as the bulk actions.
 

@@ -537,6 +537,12 @@ class LazyBlocks_Rest extends WP_REST_Controller {
 			'slug' => $block_data['slug'],
 		);
 
+		$style_variation = $request->get_param( 'styleVariation' );
+		if ( is_string( $style_variation ) && '' !== $style_variation && in_array( $style_variation, array_column( $block_data['styles'], 'name' ), true ) ) {
+			$attributes['className']         = 'is-style-' . sanitize_html_class( $style_variation );
+			$attributes['blockUniqueClass'] .= ' ' . $attributes['className'];
+		}
+
 		/**
 		 * The WP_Block_Supports class requires a block_to_render check because of its dependency chain.
 		 * When get_block_wrapper_attributes runs, it calls apply_block_supports.
@@ -562,7 +568,8 @@ class LazyBlocks_Rest extends WP_REST_Controller {
 				$block_data,
 				static function ( Throwable $e ) {
 					throw $e;
-				}
+				},
+				true
 			);
 		} catch ( Throwable $e ) {
 			$message = $e->getMessage();

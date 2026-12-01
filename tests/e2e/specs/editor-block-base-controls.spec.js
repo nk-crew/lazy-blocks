@@ -6,7 +6,9 @@ import { expect, test } from '@wordpress/e2e-test-utils-playwright';
 import {
 	insertLazyBlock,
 	openBlockBuilder,
+	openSetting,
 	saveBlockBuilder,
+	showOption,
 } from '../utils/block-builder';
 import { createBlock } from '../utils/create-block';
 import { createControl } from '../utils/create-control';
@@ -58,7 +60,12 @@ test.describe('editor block with Base control', () => {
 			],
 		});
 
-		await page.getByLabel('Both (Array)').check();
+		await showOption(page, 'Output format');
+		const format = await openSetting(page, 'Output format');
+		await format
+			.getByLabel('Output format', { exact: true })
+			.selectOption('array');
+		await page.keyboard.press('Escape');
 
 		// Generate Checkbox control
 		await createControl({
@@ -69,6 +76,9 @@ test.describe('editor block with Base control', () => {
 			checked: true,
 		});
 
+		await page
+			.getByRole('tab', { name: /^(block|frontend)\.html$/ })
+			.click();
 		await editor.canvas
 			.locator('#lazyblocks-boxes-code-output-method')
 			.click();

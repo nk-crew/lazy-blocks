@@ -1,3 +1,5 @@
+import './editor.scss';
+
 /**
  * External dependencies.
  */
@@ -5,11 +7,13 @@
 import {
 	closestCenter,
 	DndContext,
+	KeyboardSensor,
 	useSensor,
 	useSensors,
 } from '@dnd-kit/core';
 import {
 	SortableContext,
+	sortableKeyboardCoordinates,
 	useSortable,
 	verticalListSortingStrategy,
 } from '@dnd-kit/sortable';
@@ -20,6 +24,7 @@ import { usePrevious } from '@wordpress/compose';
 /**
  * WordPress dependencies.
  */
+import { useRef } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
 import { arrayMoveImmutable } from 'array-move';
 import classnames from 'classnames/dedupe';
@@ -36,6 +41,7 @@ const SortableItem = (props) => {
 		attributes,
 		listeners,
 		setNodeRef,
+		setActivatorNodeRef,
 		transform,
 		transition,
 		isDragging,
@@ -60,24 +66,19 @@ const SortableItem = (props) => {
 			ref={setNodeRef}
 			style={style}
 		>
-			{values.map((opt, i) => {
-				return (
-					<TextControl
-						key={opt.name}
-						placeholder={opt.label}
-						value={opt.value}
-						onChange={(value) =>
-							props.updateChoice({ [opt.name]: value })
-						}
-						// eslint-disable-next-line jsx-a11y/no-autofocus
-						autoFocus={focusInput && i === 0}
-					/>
-				);
-			})}
-			<div
+			<button
+				type="button"
 				className="lzb-block-builder-controls-item-settings-choices-item-handler"
+				ref={setActivatorNodeRef}
+				aria-label={__('Reorder choice', 'lazy-blocks')}
 				{...attributes}
 				{...listeners}
+				onKeyDown={(event) => {
+					if (isDragging && event.key === 'Escape') {
+						event.preventDefault();
+					}
+					listeners?.onKeyDown?.(event);
+				}}
 			>
 				<svg
 					width="24"
@@ -111,9 +112,27 @@ const SortableItem = (props) => {
 						fill="currentColor"
 					/>
 				</svg>
+			</button>
+			<div className="lzb-choices-fields">
+				{values.map((opt, i) => {
+					return (
+						<TextControl
+							key={opt.name}
+							aria-label={opt.label}
+							placeholder={opt.label}
+							value={opt.value}
+							onChange={(value) =>
+								props.updateChoice({ [opt.name]: value })
+							}
+							// eslint-disable-next-line jsx-a11y/no-autofocus
+							autoFocus={focusInput && i === 0}
+						/>
+					);
+				})}
 			</div>
-			{/* biome-ignore lint/a11y/useButtonType: intentional opt-out kept from ESLint. */}
 			<button
+				type="button"
+				aria-label={__('Remove choice', 'lazy-blocks')}
 				className="lzb-block-builder-controls-item-settings-choices-item-remove"
 				onClick={() => props.removeChoice()}
 			>
@@ -167,8 +186,15 @@ export default function Choices(props) {
 	} = props;
 
 	const prevValueLength = usePrevious(value && value.length);
+	const addButton = useRef(null);
+	const list = useRef(null);
 
-	const sensors = useSensors(useSensor(CustomPointerSensor));
+	const sensors = useSensors(
+		useSensor(CustomPointerSensor),
+		useSensor(KeyboardSensor, {
+			coordinateGetter: sortableKeyboardCoordinates,
+		})
+	);
 
 	function addChoice() {
 		const defaults = {};
@@ -181,6 +207,9 @@ export default function Choices(props) {
 	}
 
 	function removeChoice(i) {
+		if (i === value.length - 1) {
+			addButton.current?.focus({ preventScroll: true });
+		}
 		onChange(value.filter((_, index) => index !== i));
 	}
 
@@ -237,15 +266,28 @@ export default function Choices(props) {
 		<BaseControl id={id} label={label} help={help}>
 			<div className="lzb-block-builder-controls-item-settings-choices">
 				{items.length ? (
-					<div className="lzb-block-builder-controls-item-settings-choices-items">
+					<div
+						className="lzb-block-builder-controls-item-settings-choices-items"
+						ref={list}
+					>
 						<DndContext
+							accessibility={{ restoreFocus: false }}
 							sensors={sensors}
 							collisionDetection={closestCenter}
 							onDragEnd={(event) => {
-								const { active, over } = event;
+								const { active, over, activatorEvent } = event;
 
-								if (active.id !== over.id) {
+								if (over && active.id !== over.id) {
 									resortChoice(active.id - 1, over.id - 1);
+									if (activatorEvent.type === 'keydown') {
+										list.current
+											?.querySelectorAll(
+												'.lzb-block-builder-controls-item-settings-choices-item-handler'
+											)
+											[over.id - 1]?.focus({
+												preventScroll: true,
+											});
+									}
 								}
 							}}
 						>
@@ -272,6 +314,7 @@ export default function Choices(props) {
 				) : null}
 				<div>
 					<Button
+						ref={addButton}
 						onClick={() => addChoice()}
 						variant="secondary"
 						size="small"

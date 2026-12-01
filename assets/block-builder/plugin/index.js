@@ -18,6 +18,7 @@ export default function UpdateEditor() {
 		isAutosavingPost,
 		selectedBlock,
 		selectedBlockClientId,
+		activeSidebar,
 		editorSettings,
 		editorMode,
 		blocks,
@@ -50,6 +51,8 @@ export default function UpdateEditor() {
 			isAutosavingPost: checkIsAutosavingPost(),
 			selectedBlock: getSelectedBlock(),
 			selectedBlockClientId: getSelectedBlockClientId(),
+			activeSidebar:
+				select('core/interface').getActiveComplementaryArea('core'),
 			editorSettings: getEditorSettings(),
 			editorMode: getEditorMode(),
 			blocks: getBlocks(),
@@ -61,6 +64,7 @@ export default function UpdateEditor() {
 	}, []);
 
 	const { selectBlock } = useDispatch('core/block-editor');
+	const { enableComplementaryArea } = useDispatch('core/interface');
 	const { editEntityRecord } = useDispatch('core');
 	const editorDispatch = useDispatch('core/editor');
 	const editPostDispatch = useDispatch('core/edit-post');
@@ -116,35 +120,38 @@ export default function UpdateEditor() {
 		}
 	}, [editorBlocks, postType, postId, editEntityRecord]);
 
-	/**
-	 * Always select block.
-	 */
 	useEffect(() => {
-		// if selected block, do nothing.
-		if (selectedBlock && selectedBlock.name === 'lzb-block-builder/main') {
-			wasMainBlockSelected.current = true;
-			return;
-		}
+		const showingDocumentSidebar = activeSidebar === 'edit-post/document';
+		const showingSettings =
+			showingDocumentSidebar || activeSidebar === 'edit-post/block';
+		const builder = blocks.find(
+			({ name }) => name === 'lzb-block-builder/main'
+		);
+		if (!builder) return;
 
-		// If the main block was previously selected and now nothing is selected,
-		// the user likely clicked on the post title or elsewhere.
-		// Don't auto-select in that case (iframe-safe, no DOM queries needed).
-		if (wasMainBlockSelected.current && !selectedBlockClientId) {
-			return;
+		if (selectedBlock?.name !== builder.name) {
+			if (
+				wasMainBlockSelected.current &&
+				!selectedBlockClientId &&
+				!showingSettings
+			)
+				return;
+			// A null initial position keeps focus in the code editor or content.
+			selectBlock(builder.clientId, null);
 		}
+		wasMainBlockSelected.current = true;
 
-		let selectBlockId = '';
-		blocks.forEach((thisBlock) => {
-			if (thisBlock.name === 'lzb-block-builder/main') {
-				selectBlockId = thisBlock.clientId;
-			}
-		});
-
-		if (selectBlockId) {
-			selectBlock(selectBlockId);
-			wasMainBlockSelected.current = true;
+		if (showingDocumentSidebar) {
+			enableComplementaryArea('core', 'edit-post/block');
 		}
-	}, [selectedBlock, selectedBlockClientId, blocks, selectBlock]);
+	}, [
+		activeSidebar,
+		blocks,
+		enableComplementaryArea,
+		selectedBlock,
+		selectedBlockClientId,
+		selectBlock,
+	]);
 
 	/**
 	 * Check if post meta data edited and allow to update the post.

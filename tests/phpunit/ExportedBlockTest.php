@@ -64,6 +64,37 @@ class ExportedBlockTest extends WP_UnitTestCase {
 		);
 	}
 
+	/**
+	 * @dataProvider legacy_alignment_cases
+	 */
+	public function test_registered_block_preserves_legacy_boolean_alignment( $setting, $expected ) {
+		$post_id = self::factory()->post->create(
+			array(
+				'post_type'   => 'lazyblocks',
+				'post_status' => 'publish',
+				'post_title'  => 'Exported',
+			)
+		);
+
+		try {
+			update_post_meta( $post_id, 'lazyblocks_slug', 'exported' );
+			update_post_meta( $post_id, 'lazyblocks_supports_align', $setting );
+			lazyblocks()->blocks()->register_block_render();
+
+			$block_type = WP_Block_Type_Registry::get_instance()->get_registered( 'lazyblock/exported' );
+			$this->assertSame( $expected, $block_type->supports['align'] );
+		} finally {
+			wp_delete_post( $post_id, true );
+		}
+	}
+
+	public static function legacy_alignment_cases() {
+		return array(
+			'enabled'  => array( 'true', true ),
+			'disabled' => array( 'false', false ),
+		);
+	}
+
 	public function test_exported_block_registers_and_renders_from_php() {
 		$post_id = self::factory()->post->create(
 			array(

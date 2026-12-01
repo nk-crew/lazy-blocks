@@ -13,8 +13,9 @@
 		'wp-deprecated',
 		'wp-element',
 		'wp-hooks',
+		'wp-html-entities',
 		'wp-i18n',
 		'wp-plugins'
 	),
-	'version' => 'ac592a7baf267341b635'
+	'version' => '94ff04681072d099e954'
 );

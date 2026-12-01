@@ -17,26 +17,22 @@ import { useCopyToClipboard } from '@wordpress/compose';
 import { useDispatch, useSelect } from '@wordpress/data';
 import { useEffect, useRef, useState } from '@wordpress/element';
 import { applyFilters } from '@wordpress/hooks';
+import { decodeEntities } from '@wordpress/html-entities';
 import { __, sprintf } from '@wordpress/i18n';
+import { create, getTextContent } from '@wordpress/rich-text';
 /**
  * External dependencies.
  */
 import classnames from 'classnames/dedupe';
 import { merge } from 'lodash';
-
 /**
  * Internal dependencies.
  */
 import getControlTypeData from '../../../utils/get-control-type-data';
+import { moreVertical } from '../../block/icons';
 import { getLabelUpdate } from './control-types';
 
 const { navigator } = window;
-
-const moreIcon = (
-	<SVG xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
-		<Path d="M13 19h-2v-2h2v2zm0-6h-2v-2h2v2zm0-6h-2V5h2v2z" />
-	</SVG>
-);
 
 const copyIcon = (
 	<SVG xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
@@ -125,7 +121,16 @@ function focusSiblingControl(label, direction) {
 }
 
 export default function Control(props) {
-	const { data, id, addControl, removeControl, updateData, controls } = props;
+	const {
+		data,
+		id,
+		addControl,
+		removeControl,
+		updateData,
+		controls,
+		preview,
+		onSelect,
+	} = props;
 
 	const {
 		attributes,
@@ -158,9 +163,17 @@ export default function Control(props) {
 	);
 
 	const { selectControl } = useDispatch('lazy-blocks/block-data');
+	function selectItem(event) {
+		const target =
+			event.currentTarget.querySelector(
+				'.lzb-block-builder-controls-item-label'
+			) || event.currentTarget;
+		onSelect?.(id, target);
+		selectControl(id);
+	}
 
 	const {
-		label,
+		label: storedLabel,
 		name,
 		placeholder,
 		alongside_text,
@@ -170,6 +183,7 @@ export default function Control(props) {
 		required,
 	} = data;
 
+	const label = decodeEntities(storedLabel || '');
 	const controlTypeData = getControlTypeData(type);
 
 	let controlName = name;
@@ -200,18 +214,26 @@ export default function Control(props) {
 	let controlsItemAttributes = {
 		className: classnames(
 			'lzb-block-builder-controls-item',
+			preview ? 'lzb-block-builder-controls-item-preview' : '',
 			controlTypeData.name === 'undefined'
 				? 'lzb-block-builder-controls-item-undefined'
 				: '',
 			isSelected ? 'lzb-block-builder-controls-item-selected' : '',
 			isDragging ? 'lzb-block-builder-controls-item-dragging' : ''
 		),
-		onClick: () => {
-			selectControl(id);
+		onClick: (event) => {
+			if (
+				!event.target.closest(
+					'.lzb-block-builder-controls-item-buttons, .lzb-block-builder-controls-item-handler'
+				)
+			) {
+				selectItem(event);
+			}
 		},
 		role: 'none',
 		'data-control-type': data.type,
 		'data-control-name': data.name,
+		'data-control-id': id,
 		'data-control-label': data.type,
 		ref: setNodeRef,
 		style,
@@ -231,10 +253,13 @@ export default function Control(props) {
 	let controlsItem = (
 		<div {...controlsItemAttributes}>
 			<div className="lzb-block-builder-controls-item-icon">
-				{/* eslint-disable-next-line react/no-danger */}
-				<span
-					dangerouslySetInnerHTML={{ __html: controlTypeData.icon }}
-				/>
+				{!preview ? (
+					<span
+						dangerouslySetInnerHTML={{
+							__html: controlTypeData.icon,
+						}}
+					/>
+				) : null}
 				<span
 					className="lzb-block-builder-controls-item-handler"
 					{...attributes}
@@ -274,7 +299,44 @@ export default function Control(props) {
 					</svg>
 				</span>
 			</div>
-			{isRenaming ? (
+			{preview ? (
+				<div className="lzb-block-builder-inspector-field">
+					<div
+						ref={(node) => {
+							if (node) node.inert = true;
+						}}
+						aria-hidden="true"
+					>
+						{preview}
+					</div>
+					<button
+						type="button"
+						className="lzb-block-builder-controls-item-label"
+						aria-label={sprintf(
+							// translators: %s: control label.
+							__('Edit %s', 'lazy-blocks'),
+							(storedLabel &&
+								getTextContent(
+									create({ html: storedLabel })
+								).trim()) ||
+								name ||
+								controlTypeData.label
+						)}
+						onKeyDown={(event) => {
+							if (
+								event.key === 'ArrowDown' ||
+								event.key === 'ArrowUp'
+							) {
+								event.preventDefault();
+								focusSiblingControl(
+									event.currentTarget,
+									event.key === 'ArrowDown' ? 1 : -1
+								);
+							}
+						}}
+					/>
+				</div>
+			) : isRenaming ? (
 				<input
 					type="text"
 					className="lzb-block-builder-controls-item-rename"
@@ -284,7 +346,10 @@ export default function Control(props) {
 					autoFocus
 					onFocus={(e) => e.target.select()}
 					onBlur={(e) => {
-						if (!e.target.dataset.cancel) {
+						if (
+							!e.target.dataset.cancel &&
+							e.target.value !== label
+						) {
 							updateData(
 								getLabelUpdate(id, data, e.target.value)
 							);
@@ -312,7 +377,7 @@ export default function Control(props) {
 					onKeyDown={(e) => {
 						if (e.key === 'Enter' || e.key === ' ') {
 							e.preventDefault();
-							selectControl(id);
+							selectItem(e);
 						} else if (
 							e.key === 'ArrowDown' ||
 							e.key === 'ArrowUp'
@@ -348,12 +413,12 @@ export default function Control(props) {
 					)}
 				</div>
 			)}
-			{controlName && !isRenaming ? (
+			{controlName && !isRenaming && !preview ? (
 				<CopyName name={controlName} />
 			) : null}
 			<div className="lzb-block-builder-controls-item-buttons">
 				<DropdownMenu
-					icon={moreIcon}
+					icon={moreVertical}
 					label={__('Control actions', 'lazy-blocks')}
 					toggleProps={{ size: 'small' }}
 					popoverProps={{ placement: 'bottom-end' }}

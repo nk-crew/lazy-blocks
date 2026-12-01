@@ -18,6 +18,9 @@ import { __ } from '@wordpress/i18n';
 import BaseControl from '../../assets/components/base-control';
 import Choices from '../../assets/components/choices';
 import useBlockControlProps from '../../assets/hooks/use-block-control-props';
+import getCheckedDefault, {
+	getCheckedDefaultUpdate,
+} from '../../assets/utils/get-checked-default';
 
 /**
  * Control render in editor.
@@ -117,6 +120,7 @@ addFilter(
 	'lzb.constructor.control.checkbox.settings',
 	'lzb.constructor',
 	(render, props) => {
+		if (props.optionsPanel) return render;
 		const { updateData, data } = props;
 
 		return (
@@ -142,7 +146,7 @@ addFilter(
 								<CheckboxControl
 									id="lazyblocks-control-checkbox-checked"
 									label={
-										data.checked === 'true'
+										getCheckedDefault(data)
 											? __(
 													'Checked by default',
 													'lazy-blocks'
@@ -152,11 +156,11 @@ addFilter(
 													'lazy-blocks'
 												)
 									}
-									checked={data.checked === 'true'}
+									checked={getCheckedDefault(data)}
 									onChange={(value) =>
-										updateData({
-											checked: value ? 'true' : 'false',
-										})
+										updateData(
+											getCheckedDefaultUpdate(data, value)
+										)
 									}
 								/>
 							</div>

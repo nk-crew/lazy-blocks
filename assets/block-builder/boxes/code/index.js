@@ -4,19 +4,15 @@
 import './editor.scss';
 
 import {
-	// eslint-disable-next-line @wordpress/no-unsafe-wp-apis
-	__experimentalToggleGroupControl,
-	// eslint-disable-next-line @wordpress/no-unsafe-wp-apis
-	__experimentalToggleGroupControlOption,
 	BaseControl,
 	Button,
 	Dropdown,
+	DropdownMenu,
+	MenuGroup,
+	MenuItem,
 	Notice,
-	SelectControl,
-	ToggleGroupControl as StableToggleGroupControl,
-	ToggleGroupControlOption as StableToggleGroupControlOption,
-	TabPanel,
-	ToggleControl,
+	Path,
+	SVG,
 } from '@wordpress/components';
 import { useSelect } from '@wordpress/data';
 import { useEffect, useState } from '@wordpress/element';
@@ -24,20 +20,18 @@ import { applyFilters } from '@wordpress/hooks';
 /**
  * WordPress dependencies.
  */
-import { __ } from '@wordpress/i18n';
+import { __, sprintf } from '@wordpress/i18n';
 import classnames from 'classnames/dedupe';
 import Box from '../../../components/box';
 import Select from '../../../components/select';
 import { getSlugWithNamespaceDash } from '../../../utils/block-slug';
+import { checkIcon } from '../../block/icons';
 /**
  * Internal dependencies.
  */
 import CodeEditor from './component-react-ace';
-
-const ToggleGroupControl =
-	StableToggleGroupControl || __experimentalToggleGroupControl;
-const ToggleGroupControlOption =
-	StableToggleGroupControlOption || __experimentalToggleGroupControlOption;
+import visibilityIcons from './visibility-icons';
+import Workspace, { contentIcon, eyeIcon } from './workspace';
 
 const {
 	plugin_version: pluginVersion,
@@ -208,12 +202,87 @@ function addIconToFilename(filename) {
 }
 
 export default function CustomCodeSettings(props) {
-	const { data, updateData, onTabChange, fileBacked = false } = props;
+	const {
+		data,
+		updateData,
+		onTabChange,
+		preview,
+		content,
+		fileBacked = false,
+	} = props;
 
 	const [showInfo, setShowInfo] = useState(false);
-	const [showAdditional, setShowAdditional] = useState(false);
-	const [withEditorStyle, setWithEditorStyle] = useState(!!data.style_editor);
-	const [tab, setTab] = useState('frontend');
+	const [editorStyleAdded, setEditorStyleAdded] = useState(false);
+	const [selectedTab, setTab] = useState('preview');
+	const withEditorStyle = editorStyleAdded || Boolean(data.style_editor);
+	const inTheme = data.code_output_method === 'template';
+	const editorVisible = data.code_show_preview !== 'never';
+	const unifiedCode = !editorVisible || data.code_single_output;
+	const editorFile = `editor.${data.code_output_method}`;
+
+	const files = inTheme
+		? [
+				{
+					name: 'frontend',
+					label: __('Theme Template', 'lazy-blocks'),
+					icon: icons.wp,
+				},
+			]
+		: [
+				{
+					name: 'frontend',
+					label: `${unifiedCode || fileBacked ? 'block' : 'frontend'}.${data.code_output_method}`,
+				},
+				...(!unifiedCode
+					? [{ name: 'editor', label: editorFile }]
+					: []),
+				{ name: 'block-style', label: 'block.css' },
+				...(editorVisible && withEditorStyle
+					? [{ name: 'editor-style', label: 'editor.css' }]
+					: []),
+				{ name: 'view-script', label: 'view.js' },
+			];
+
+	const tabs = [
+		{ name: 'preview', label: __('Preview', 'lazy-blocks'), icon: eyeIcon },
+		...files.map((file) => ({
+			...file,
+			icon: file.icon || icons[file.label.split('.').pop()],
+		})),
+		...(content
+			? [
+					{
+						name: 'content',
+						label: __('Content Controls', 'lazy-blocks'),
+						icon: contentIcon,
+					},
+				]
+			: []),
+	];
+	const tab = tabs.some(({ name }) => name === selectedTab)
+		? selectedTab
+		: 'preview';
+	const additions = [];
+	if (!inTheme && editorVisible && unifiedCode) {
+		additions.push({
+			name: 'editor',
+			label: addIconToFilename(editorFile),
+			add: () => {
+				updateData({ code_single_output: false });
+				setTab('editor');
+			},
+		});
+	}
+	if (!inTheme && editorVisible && !withEditorStyle) {
+		additions.push({
+			name: 'editor-style',
+			label: addIconToFilename('editor.css'),
+			add: () => {
+				setEditorStyleAdded(true);
+				setTab('editor-style');
+			},
+		});
+	}
 
 	const { currentTheme } = useSelect(($select) => {
 		const { getCurrentTheme } = $select('core');
@@ -230,74 +299,12 @@ export default function CustomCodeSettings(props) {
 		}
 	}, [onTabChange, tab]);
 
-	// Set default tab when code preview is disabled or code has a single output.
 	useEffect(() => {
-		if (
-			tab === 'editor' &&
-			(data.code_show_preview === 'never' || data.code_single_output)
-		) {
-			setTab('frontend');
-		} else if (
-			tab === 'editor-style' &&
-			(data.code_show_preview === 'never' || !withEditorStyle)
-		) {
-			setTab('block-style');
-		}
-	}, [data, tab, withEditorStyle]);
-
-	// add ajax check for filter
-	//
-	// has_filter( $block_slug . '/frontend_callback' )
-	//
-	// and print
-	// sprintf( __( 'For block output used filter: %s', 'lazy-blocks' ), '<code>' . $block_slug . '/frontend_callback</code>' )
-	//
-	//
-	// has_filter( $block_slug . '/editor_callback' )
-	//
-	// and print
-	// sprintf( __( 'For block output used filter: %s', 'lazy-blocks' ), '<code>' . $block_slug . '/editor_callback</code>' )
+		if (tab !== selectedTab) setTab(tab);
+	}, [selectedTab, tab]);
 
 	const isStyleTab = tab.includes('style');
 	const isScriptTab = tab.includes('script');
-	const unifiedCode =
-		data.code_show_preview === 'never' || data.code_single_output;
-
-	// Code tabs.
-	const tabs = [
-		{
-			name: 'frontend',
-			label:
-				unifiedCode || fileBacked
-					? `block.${data.code_output_method}`
-					: `frontend.${data.code_output_method}`,
-		},
-	];
-
-	if (!unifiedCode) {
-		tabs.push({
-			name: 'editor',
-			label: `editor.${data.code_output_method}`,
-		});
-	}
-
-	// Styles.
-	tabs.push({
-		name: 'block-style',
-		label: 'block.css',
-	});
-	if (withEditorStyle) {
-		tabs.push({
-			name: 'editor-style',
-			label: 'editor.css',
-		});
-	}
-
-	// Scripts.
-	tabs.push({
-		name: 'view-script',
-		label: 'view.js',
-	});
 
 	const settingsFilterData = { props, tab, setTab };
 
@@ -387,129 +394,106 @@ export default function CustomCodeSettings(props) {
 		settingsFilterData
 	);
 
-	// Additional settings.
+	const visibility = [
+		{ value: 'always', label: __('Always', 'lazy-blocks') },
+		{
+			value: 'selected',
+			label: __('Only when selected', 'lazy-blocks'),
+		},
+		{
+			value: 'unselected',
+			label: __('Only when not selected', 'lazy-blocks'),
+		},
+		{ value: 'never', label: __('Never', 'lazy-blocks') },
+	];
+	const selectedVisibility =
+		visibility.find(({ value }) => value === data.code_show_preview) ||
+		visibility[0];
+
 	const settingsAdditional = (
-		<Dropdown
-			className="lzb-block-builder-custom-code-dropdown"
-			contentClassName="lzb-block-builder-custom-code-dropdown-content"
-			popoverProps={{
-				placement: 'bottom-end',
-				shift: true,
-			}}
-			open={showAdditional}
-			onToggle={() => setShowAdditional(!showAdditional)}
-			renderToggle={({ onToggle: toggle }) => (
-				<Button onClick={() => toggle()}>
-					<svg
-						xmlns="http://www.w3.org/2000/svg"
-						width="17"
-						height="17"
-						viewBox="0 0 24 24"
-						fill="none"
-						stroke="currentColor"
-						strokeWidth="2"
-						strokeLinecap="round"
-						strokeLinejoin="round"
-					>
-						<path d="M20 7h-9" fill="none" />
-						<path d="M14 17H5" fill="none" />
-						<circle cx="17" cy="17" r="3" fill="none" />
-						<circle cx="7" cy="7" r="3" fill="none" />
-					</svg>
-				</Button>
+		<DropdownMenu
+			className="lzb-block-builder-visibility"
+			icon={visibilityIcons[selectedVisibility.value]}
+			label={sprintf(
+				// translators: %s: the current editor visibility setting.
+				__('Preview in editor: %s', 'lazy-blocks'),
+				selectedVisibility.label
 			)}
-			renderContent={() => {
-				return applyFilters(
-					`lzb.constructor.code-settings.additional`,
-					<>
-						{data.code_output_method !== 'template' ? (
-							<>
-								<BaseControl
-									id="lazyblocks-settings-code-single-output"
-									label={__(
-										'Unified Block Code',
-										'lazy-blocks'
-									)}
-								>
-									<ToggleControl
-										id="lazyblocks-settings-code-single-output"
-										label={__('Yes', 'lazy-blocks')}
-										checked={data.code_single_output}
-										onChange={(value) =>
-											updateData({
-												code_single_output: value,
-											})
-										}
-									/>
-									<br />
-								</BaseControl>
-								<BaseControl
-									id="lazyblocks-settings-style-single-output"
-									label={__(
-										'With Editor Style',
-										'lazy-blocks'
-									)}
-								>
-									<ToggleControl
-										id="lazyblocks-settings-style-single-output"
-										label={__('Yes', 'lazy-blocks')}
-										checked={withEditorStyle}
-										onChange={(value) => {
-											updateData({
-												style_editor: '',
-											});
-											setWithEditorStyle(value);
-										}}
-									/>
-									<br />
-								</BaseControl>
-							</>
-						) : null}
-						<BaseControl
-							id="lazyblocks-settings-output-in-editor"
-							label={__('Code Output in Editor', 'lazy-blocks')}
-						>
-							<SelectControl
-								id="lazyblocks-settings-output-in-editor"
-								options={[
-									{
-										label: __(
-											'Always Visible',
-											'lazy-blocks'
-										),
-										value: 'always',
-									},
-									{
-										label: __(
-											'Visible only when Selected',
-											'lazy-blocks'
-										),
-										value: 'selected',
-									},
-									{
-										label: __(
-											'Visible only when Not Selected',
-											'lazy-blocks'
-										),
-										value: 'unselected',
-									},
-									{
-										label: __('Hidden', 'lazy-blocks'),
-										value: 'never',
-									},
-								]}
-								value={data.code_show_preview}
-								onChange={(value) =>
-									updateData({ code_show_preview: value })
+			popoverProps={{ placement: 'bottom-end' }}
+		>
+			{({ onClose }) =>
+				applyFilters(
+					'lzb.constructor.code-settings.additional',
+					<MenuGroup label={__('Preview in editor', 'lazy-blocks')}>
+						{visibility.map(({ value, label }) => (
+							<MenuItem
+								key={value}
+								role="menuitemradio"
+								isSelected={selectedVisibility.value === value}
+								icon={
+									selectedVisibility.value === value
+										? checkIcon
+										: null
 								}
-							/>
-						</BaseControl>
-					</>,
+								onClick={() => {
+									updateData({ code_show_preview: value });
+									onClose();
+								}}
+							>
+								{label}
+							</MenuItem>
+						))}
+					</MenuGroup>,
 					settingsFilterData
-				);
-			}}
-		/>
+				)
+			}
+		</DropdownMenu>
 	);
+	const fileActions =
+		tab === 'editor' || tab === 'editor-style' ? (
+			<DropdownMenu
+				icon={
+					<SVG viewBox="0 0 24 24">
+						<Path d="M11 5h2v2h-2zm0 6h2v2h-2zm0 6h2v2h-2z" />
+					</SVG>
+				}
+				label={__('File actions', 'lazy-blocks')}
+				controls={[
+					tab === 'editor'
+						? {
+								title: __(
+									'Use block code in the editor',
+									'lazy-blocks'
+								),
+								onClick: () => {
+									updateData({ code_single_output: true });
+									setTab('frontend');
+								},
+							}
+						: {
+								title: data.style_editor
+									? __('Remove editor.css', 'lazy-blocks')
+									: __('Close editor.css', 'lazy-blocks'),
+								onClick: () => {
+									if (
+										data.style_editor &&
+										!window.confirm(
+											__(
+												'Remove editor.css and its contents?',
+												'lazy-blocks'
+											)
+										)
+									)
+										return;
+									if (data.style_editor)
+										updateData({ style_editor: '' });
+									setEditorStyleAdded(false);
+									setTab('block-style');
+								},
+							},
+				]}
+			/>
+		) : null;
 
 	// Info settings.
 	const settingsInfo = (
@@ -625,7 +609,8 @@ export default function CustomCodeSettings(props) {
 				>
 					<div className="lzb-block-builder-output-code-toolbar">
 						{settingsOutputMethod || null}
-						{settingsAdditional || null}
+						{settingsAdditional}
+						{fileActions}
 						{settingsInfo || null}
 					</div>
 					<CodeEditor
@@ -694,7 +679,8 @@ export default function CustomCodeSettings(props) {
 			<div className="lzb-block-builder-theme-template-wrapper">
 				<div className="lzb-block-builder-theme-template-toolbar">
 					{settingsOutputMethod || null}
-					{settingsAdditional || null}
+					{settingsAdditional}
+					{fileActions}
 					{settingsInfo || null}
 				</div>
 				<CodeEditor
@@ -738,66 +724,26 @@ export default function CustomCodeSettings(props) {
 		settingsFilterData
 	);
 
-	let codeTabs = '';
-
-	if (
-		data.code_output_method === 'template' &&
-		currentTheme &&
-		currentTheme.stylesheet
-	) {
-		codeTabs = (
-			<TabPanel
-				className="lazyblocks-control-tabs"
-				activeClass="is-active-invisible"
-				tabs={[
-					{
-						name: 'both',
-						title: (
-							<>
-								{icons.wp}
-								{`${currentTheme.stylesheet}/blocks/${getSlugWithNamespaceDash(data.slug)}`}
-							</>
-						),
-						className: 'lazyblocks-control-tabs-tab',
-					},
-				]}
-			>
-				{() => null}
-			</TabPanel>
-		);
-	} else if (data.code_output_method !== 'template') {
-		codeTabs = (
-			<ToggleGroupControl
-				className="lazyblocks-control-tabs-toggle"
-				label={__('Code', 'lazy-blocks')}
-				hideLabelFromVision
-				isBlock
-				isAdaptiveWidth
-				value={tab}
-				onChange={(value) => setTab(value)}
-				__nextHasNoMarginBottom
-				__next40pxDefaultSize
-			>
-				{tabs.map((item) => (
-					<ToggleGroupControlOption
-						key={item.name}
-						value={item.name}
-						label={addIconToFilename(item.label)}
-						aria-label={item.label}
-						className="lazyblocks-control-tabs-tab"
-					/>
-				))}
-			</ToggleGroupControl>
-		);
-	}
-
 	return (
 		<div className="lzb-block-builder-custom-code-settings">
-			{codeTabs || null}
-			{settingsOutputCode || null}
-			{settingsOutputTemplate || null}
-
-			{settingsPreview ? <Box>{settingsPreview}</Box> : null}
+			<Workspace
+				tabs={tabs}
+				active={tab}
+				onSelect={setTab}
+				additions={additions}
+			>
+				{tab === 'preview' ? (
+					preview
+				) : tab === 'content' ? (
+					content
+				) : (
+					<>
+						{settingsOutputCode || null}
+						{settingsOutputTemplate || null}
+						{settingsPreview ? <Box>{settingsPreview}</Box> : null}
+					</>
+				)}
+			</Workspace>
 		</div>
 	);
 }

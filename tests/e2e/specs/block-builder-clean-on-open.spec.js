@@ -70,6 +70,15 @@ test.describe('block builder unsaved changes', () => {
 				controls,
 			});
 
+			if (!controls) {
+				await requestUtils.setPreferences('core', {
+					welcomeGuide: true,
+				});
+				await requestUtils.setPreferences('core/edit-post', {
+					welcomeGuide: true,
+				});
+			}
+
 			await openBlockBuilder({ page, editor, admin, blockID });
 
 			// The builder reports a block data change to the editor 150 ms after
@@ -228,7 +237,7 @@ test.describe('block builder unsaved changes', () => {
 			.toBe('lzb-block-builder/main');
 	});
 
-	test('a cleared selection stays cleared', async ({
+	test('keeps the builder inspector available after WordPress clears the block selection', async ({
 		page,
 		editor,
 		admin,
@@ -239,29 +248,69 @@ test.describe('block builder unsaved changes', () => {
 			title: 'Test Cleared Selection Block',
 			slug: 'test-cleared-selection-block',
 			code: '<p>Cleared</p>',
+			codeSingleOutput: true,
 		});
-
 		await openBlockBuilder({ page, editor, admin, blockID });
 
-		await page.evaluate(() =>
-			window.wp.data.dispatch('core/block-editor').clearSelectedBlock()
-		);
-		await page.waitForTimeout(500);
-
-		expect(
-			await page.evaluate(() =>
+		const sidebar = page.locator('.lzb-block-builder-inspector');
+		const settings = page.getByRole('button', {
+			name: 'Settings',
+			exact: true,
+		});
+		const clearSelection = () =>
+			page.evaluate(() =>
 				window.wp.data
-					.select('core/block-editor')
-					.getSelectedBlockClientId()
-			)
-		).toBeNull();
+					.dispatch('core/block-editor')
+					.clearSelectedBlock()
+			);
+		const selection = () =>
+			page.evaluate(
+				() =>
+					window.wp.data
+						.select('core/block-editor')
+						.getSelectedBlock()?.name ?? null
+			);
+
+		await page.evaluate(() =>
+			window.wp.data
+				.dispatch('core/interface')
+				.enableComplementaryArea('core', 'edit-post/block')
+		);
+		await expect(sidebar).toBeVisible();
+		await page
+			.getByRole('tab', { name: 'block.html', exact: true })
+			.click();
+		const code = editor.canvas.locator('.ace_text-input');
+		await code.focus();
+		await expect(code).toBeFocused();
+		const selectedCode = () =>
+			editor.canvas
+				.locator('.ace_editor')
+				.evaluate((element) => element.env.editor.getSelectedText());
+		await code.press('ControlOrMeta+a');
+		expect(await selectedCode()).toBe('<p>Cleared</p>');
+		await clearSelection();
+		await expect.poll(selection).toBe('lzb-block-builder/main');
+		await expect(sidebar).toBeVisible();
+		await expect(code).toBeFocused();
+		expect(await selectedCode()).toBe('<p>Cleared</p>');
+
+		await sidebar
+			.getByRole('button', { name: 'Close settings', exact: true })
+			.click();
+		await clearSelection();
+		await expect.poll(selection).toBeNull();
+		await expect(sidebar).toBeHidden();
+		await settings.click();
+		await expect(sidebar).toBeVisible();
+		await expect.poll(selection).toBe('lzb-block-builder/main');
 	});
 });
 
 test('a file block uses the native editor and Save writes the files', async ({
 	page,
-	editor,
 	admin,
+	editor,
 	requestUtils,
 }) => {
 	const blocks = resolve('tests/themes/empty-theme/blocks');
@@ -284,21 +333,34 @@ test('a file block uses the native editor and Save writes the files', async ({
 		await admin.visitAdminPage('edit.php', 'post_type=lazyblocks');
 		await page.getByRole('link', { name: title, exact: true }).click();
 		await expect(
-			editor.canvas.locator('.lzb-block-builder-controls')
+			page.locator('#editor.block-editor__container')
 		).toBeVisible();
+		await editor.setPreferences('core', { welcomeGuide: false });
 		await editor.setPreferences('core/edit-post', { welcomeGuide: false });
 		await expect(
-			page.locator('#editor.block-editor__container')
+			page.getByRole('tab', { name: 'Preview', exact: true })
 		).toBeVisible();
 		await expect(
 			page.locator('.components-modal__screen-overlay')
 		).toHaveCount(0);
 
+		const preview = editor.canvas.frameLocator(
+			'iframe[title="Block preview"]'
+		);
+		await expect(
+			preview.getByText('Original', { exact: true })
+		).toBeVisible();
 		const save = page.getByRole('button', { name: 'Save', exact: true });
 		await expect(save).toBeDisabled();
-		await editor.canvas
-			.getByPlaceholder('Block Name')
-			.fill('Saved File Block');
+		await page.evaluate(() =>
+			window.wp.data
+				.dispatch('core/edit-post')
+				.openGeneralSidebar('edit-post/block')
+		);
+		const nameField = page
+			.locator('.lzb-block-builder-block-summary')
+			.getByRole('textbox', { name: 'Title', exact: true });
+		await nameField.fill('Saved File Block');
 		await page.evaluate(() =>
 			window.wp.data.dispatch('lazy-blocks/block-data').updateBlockData({
 				code_frontend_html: '<p>Saved through WordPress</p>',
@@ -332,17 +394,14 @@ test('a file block uses the native editor and Save writes the files', async ({
 		).toEqual([]);
 
 		await page.reload();
-		await expect(editor.canvas.getByPlaceholder('Block Name')).toHaveValue(
-			'Saved File Block'
-		);
+		await expect(nameField).toHaveText('Saved File Block');
 
 		await writeFile(template, '<p>Written outside WordPress</p>');
-		const nameField = editor.canvas.getByPlaceholder('Block Name');
 		await nameField.fill('Conflicting Edit');
 		const rejected = waitForFileSave();
 		await save.click();
 		expect((await rejected).status()).toBe(409);
-		await expect(nameField).toHaveValue('Conflicting Edit');
+		await expect(nameField).toHaveText('Conflicting Edit');
 		expect(JSON.parse(await readFile(manifest, 'utf8')).title).toBe(
 			'Saved File Block'
 		);

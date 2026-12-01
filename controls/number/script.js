@@ -1,3 +1,4 @@
+import OptionalSetting from '../../assets/components/control-option';
 /**
  * WordPress dependencies.
  */
@@ -90,39 +91,73 @@ addFilter(
 
 		return (
 			<>
-				<PanelBody>
-					<TextControl
-						label={__('Minimum Value', 'lazy-blocks')}
-						type="number"
-						step={data.step}
-						value={data.min}
-						onChange={(value) => updateData({ min: value })}
-					/>
-				</PanelBody>
-				<PanelBody>
-					<TextControl
-						label={__('Maximum Value', 'lazy-blocks')}
-						type="number"
-						step={data.step}
-						value={data.max}
-						onChange={(value) => updateData({ max: value })}
-					/>
-				</PanelBody>
-				<PanelBody>
-					<TextControl
-						label={__('Step Size', 'lazy-blocks')}
-						type="number"
-						value={data.step}
-						onChange={(value) => updateData({ step: value })}
-					/>
-				</PanelBody>
-				<PanelBody>
-					<TextControl
-						label={__('Placeholder', 'lazy-blocks')}
-						value={data.placeholder}
-						onChange={(value) => updateData({ placeholder: value })}
-					/>
-				</PanelBody>
+				<OptionalSetting
+					enabled={props.optionsPanel}
+					data={data}
+					updateData={updateData}
+					label={__('Minimum value', 'lazy-blocks')}
+					initial={{ min: '' }}
+				>
+					<PanelBody>
+						<TextControl
+							label={__('Minimum Value', 'lazy-blocks')}
+							type="number"
+							step={data.step}
+							value={data.min}
+							onChange={(value) => updateData({ min: value })}
+						/>
+					</PanelBody>
+				</OptionalSetting>
+				<OptionalSetting
+					enabled={props.optionsPanel}
+					data={data}
+					updateData={updateData}
+					label={__('Maximum value', 'lazy-blocks')}
+					initial={{ max: '' }}
+				>
+					<PanelBody>
+						<TextControl
+							label={__('Maximum Value', 'lazy-blocks')}
+							type="number"
+							step={data.step}
+							value={data.max}
+							onChange={(value) => updateData({ max: value })}
+						/>
+					</PanelBody>
+				</OptionalSetting>
+				<OptionalSetting
+					enabled={props.optionsPanel}
+					data={data}
+					updateData={updateData}
+					label={__('Step size', 'lazy-blocks')}
+					initial={{ step: '' }}
+				>
+					<PanelBody>
+						<TextControl
+							label={__('Step Size', 'lazy-blocks')}
+							type="number"
+							value={data.step}
+							onChange={(value) => updateData({ step: value })}
+						/>
+					</PanelBody>
+				</OptionalSetting>
+				<OptionalSetting
+					enabled={props.optionsPanel}
+					data={data}
+					updateData={updateData}
+					label={__('Placeholder', 'lazy-blocks')}
+					initial={{ placeholder: '' }}
+				>
+					<PanelBody>
+						<TextControl
+							label={__('Placeholder', 'lazy-blocks')}
+							value={data.placeholder}
+							onChange={(value) =>
+								updateData({ placeholder: value })
+							}
+						/>
+					</PanelBody>
+				</OptionalSetting>
 			</>
 		);
 	}

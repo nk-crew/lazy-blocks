@@ -1,21 +1,25 @@
-/**
- * WordPress dependencies.
- */
-
-import { PanelBody, TextareaControl } from '@wordpress/components';
+import { RichText } from '@wordpress/block-editor';
+import { escapeHTML } from '@wordpress/escape-html';
 import { __ } from '@wordpress/i18n';
+import { create, getTextContent } from '@wordpress/rich-text';
 
-export default function HelpRow(props) {
-	const { updateData, data } = props;
-
+export default function HelpRow({ updateData, data }) {
 	return (
-		<PanelBody>
-			<TextareaControl
-				label={__('Help text', 'lazy-blocks')}
-				help={__('Instructions under control', 'lazy-blocks')}
-				value={data.help}
-				onChange={(value) => updateData({ help: value })}
-			/>
-		</PanelBody>
+		<RichText
+			tagName="p"
+			className="block-editor-block-card__description lzb-control-help"
+			aria-label={__('Help text', 'lazy-blocks')}
+			placeholder={__('Add help text', 'lazy-blocks')}
+			allowedFormats={[]}
+			value={escapeHTML(data.help || '').replace(/\r?\n/g, '<br>')}
+			onChange={(html) =>
+				updateData({
+					help: getTextContent(create({ html })).replace(
+						/\u2028/g,
+						'\n'
+					),
+				})
+			}
+		/>
 	);
 }

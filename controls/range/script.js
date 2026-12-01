@@ -1,3 +1,4 @@
+import OptionalSetting from '../../assets/components/control-option';
 /**
  * WordPress dependencies.
  */
@@ -59,14 +60,22 @@ addFilter(
 						onChange={(value) => updateData({ max: value })}
 					/>
 				</PanelBody>
-				<PanelBody>
-					<TextControl
-						label={__('Step Size', 'lazy-blocks')}
-						type="number"
-						value={data.step}
-						onChange={(value) => updateData({ step: value })}
-					/>
-				</PanelBody>
+				<OptionalSetting
+					enabled={props.optionsPanel}
+					data={data}
+					updateData={updateData}
+					label={__('Step size', 'lazy-blocks')}
+					initial={{ step: '' }}
+				>
+					<PanelBody>
+						<TextControl
+							label={__('Step Size', 'lazy-blocks')}
+							type="number"
+							value={data.step}
+							onChange={(value) => updateData({ step: value })}
+						/>
+					</PanelBody>
+				</OptionalSetting>
 			</>
 		);
 	}

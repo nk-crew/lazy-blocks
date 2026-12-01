@@ -1289,11 +1289,15 @@ class LazyBlocks_Blocks {
 		// prepare default control data.
 		$controls = $this->prepare_block_controls( $get_meta_value( 'lazyblocks_controls' ), $all_controls );
 
-		$align          = (array) $get_meta_value( 'lazyblocks_supports_align' );
-		$align_none_key = array_search( 'none', $align, true );
+		$align = $get_meta_value( 'lazyblocks_supports_align' );
 
-		if ( false !== $align_none_key ) {
-			unset( $align[ $align_none_key ] );
+		if ( ! is_bool( $align ) ) {
+			$align          = (array) $align;
+			$align_none_key = array_search( 'none', $align, true );
+
+			if ( false !== $align_none_key ) {
+				unset( $align[ $align_none_key ] );
+			}
 		}
 
 		$styles = (array) $get_meta_value( 'lazyblocks_styles' );
@@ -2138,10 +2142,11 @@ class LazyBlocks_Blocks {
 	 * @param string        $render_location - block context [frontend, editor].
 	 * @param array         $block - Data containing the block's specifications (mostly used for live block preview in the block builder).
 	 * @param callable|null $handlebars_error_handler - Handles Handlebars exceptions for previews.
+	 * @param bool          $is_builder_preview - Resolve the wrapper in the builder's standalone preview.
 	 *
 	 * @return string|null|WP_Error Rendered block content or an error.
 	 */
-	public function render_callback( $attributes, $context = null, $content = null, $render_location = 'frontend', $block = null, $handlebars_error_handler = null ) {
+	public function render_callback( $attributes, $context = null, $content = null, $render_location = 'frontend', $block = null, $handlebars_error_handler = null, $is_builder_preview = false ) {
 		if ( ! $block && ( ! isset( $attributes['lazyblock'] ) || ! isset( $attributes['lazyblock']['slug'] ) ) ) {
 			return null;
 		}
@@ -2392,8 +2397,7 @@ class LazyBlocks_Blocks {
 			$result = '<div useBlockProps>' . $result . '</div>';
 		}
 
-		// Parse any useBlockProps (whether added by user or by us) on frontend only.
-		if ( 'frontend' === $render_location ) {
+		if ( 'frontend' === $render_location || $is_builder_preview ) {
 			$result = $this->apply_block_props_marker( $result, $attributes, $is_own_wrapper );
 		}
 
