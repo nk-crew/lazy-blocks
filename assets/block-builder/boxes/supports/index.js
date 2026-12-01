@@ -1,4 +1,9 @@
-import { Notice, TextControl } from '@wordpress/components';
+import {
+	Notice,
+	PanelBody,
+	TextControl,
+	ToggleControl,
+} from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
 import { advancedGhostKitSupports } from '../supports-ghost-kit';
 import { getInitialValue } from './details';
@@ -16,6 +21,11 @@ const experimentalTypography = new Set([
 	'writingMode',
 ]);
 
+const definitionPanels = {
+	'editor-behavior': __('Editor behavior', 'lazy-blocks'),
+	code: __('Code', 'lazy-blocks'),
+};
+
 export default function SupportsSettings({
 	data,
 	updateData,
@@ -23,18 +33,39 @@ export default function SupportsSettings({
 	includeGhostKit,
 }) {
 	const supports = coreSupports.filter(
-		(support) =>
-			(support.section || (support.panel ? 'styles' : 'settings')) ===
-			section
+		(support) => (support.section || 'styles') === section
 	);
-	const ghostKit = includeGhostKit ? advancedGhostKitSupports : [];
-	const menuSupports = [...supports, ...ghostKit];
 	const value = (support) => {
 		const current = data[support.key] ?? support.defaultValue;
 		if (current === 'true') return true;
 		if (current === 'false') return false;
 		return current;
 	};
+	if (!supports.length) return null;
+
+	if (section === 'general' || definitionPanels[section]) {
+		const toggles = supports.map((support) => (
+			<ToggleControl
+				key={support.key}
+				label={support.label}
+				help={support.help}
+				checked={isEnabled(value(support))}
+				onChange={(checked) => updateData({ [support.key]: checked })}
+				__nextHasNoMarginBottom
+			/>
+		));
+
+		return section === 'general' ? (
+			toggles
+		) : (
+			<PanelBody title={definitionPanels[section]}>
+				<div className="lzb-block-builder-control-group">{toggles}</div>
+			</PanelBody>
+		);
+	}
+
+	const ghostKit = includeGhostKit ? advancedGhostKitSupports : [];
+	const menuSupports = [...supports, ...ghostKit];
 	const changed = (support) => {
 		const current = value(support);
 		const fallback = support.defaultValue;

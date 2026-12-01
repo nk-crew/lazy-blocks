@@ -5,6 +5,7 @@ import { expect, test } from '@wordpress/e2e-test-utils-playwright';
 import {
 	openBlockBuilder,
 	openSetting,
+	saveBlockBuilder,
 	settingRow,
 	showOption,
 } from '../utils/block-builder';
@@ -626,7 +627,7 @@ test.describe('block builder interface', () => {
 		expect((await getBlockData(page)).supports_ghostkit_effects).toBe(true);
 	});
 
-	test('keeps standalone supports in the plus menu in both states', async ({
+	test('shows editor permissions and code support in Edit block and saves changes', async ({
 		page,
 		editor,
 		admin,
@@ -634,36 +635,62 @@ test.describe('block builder interface', () => {
 	}) => {
 		const blockID = await createBlock({
 			requestUtils,
-			title: 'Test Standalone Supports',
-			slug: 'test-standalone-supports',
+			title: 'Test Block Support Settings',
+			slug: 'test-block-support-settings',
 			code: '<p>Supports</p>',
 		});
 		await openBlockBuilder({ page, editor, admin, blockID });
-		const panel = page.locator('.lzb-block-builder-supports--settings');
-		await panel
-			.getByRole('button', { name: 'Add Supports', exact: true })
-			.click();
-		const menu = page.getByRole('dialog', {
-			name: 'Add Supports',
+		const inspector = page.locator('.lzb-block-builder-inspector');
+		const edit = inspector.getByRole('button', {
+			name: 'Edit block',
 			exact: true,
 		});
-		const multiple = menu.getByRole('menuitemcheckbox', {
-			name: 'Multiple instances',
+		const multiple = inspector.getByRole('checkbox', {
+			name: 'Allow multiple instances',
 			exact: true,
 		});
+		const locking = inspector.getByRole('checkbox', {
+			name: 'Allow locking',
+			exact: true,
+		});
+		const patterns = inspector.getByRole('checkbox', {
+			name: 'Allow pattern creation',
+			exact: true,
+		});
+		const inserter = inspector.getByRole('checkbox', {
+			name: 'Show in inserter',
+			exact: true,
+		});
+		const interactivity = inspector.getByRole('checkbox', {
+			name: 'Interactivity API',
+			exact: true,
+		});
+
+		await expect(
+			inspector.getByRole('button', { name: 'Add Supports', exact: true })
+		).toHaveCount(0);
+		await expect(multiple).toHaveCount(0);
+		await edit.click();
 		await expect(multiple).toBeChecked();
-		await multiple.click();
+		await expect(locking).toBeChecked();
+		await expect(patterns).toBeChecked();
+		await expect(inserter).toBeChecked();
+		await expect(interactivity).not.toBeChecked();
+
+		await multiple.uncheck();
+		await locking.uncheck();
+		await patterns.uncheck();
+		await inserter.uncheck();
+		await interactivity.check();
+		await saveBlockBuilder({ page });
+
+		await openBlockBuilder({ page, editor, admin, blockID });
+		await edit.click();
 		await expect(multiple).not.toBeChecked();
-		expect((await getBlockData(page)).supports_multiple).toBe(false);
-		await expect(
-			panel.getByText('Multiple instances', { exact: true })
-		).toHaveCount(0);
-		await multiple.click();
-		await expect(multiple).toBeChecked();
-		expect((await getBlockData(page)).supports_multiple).toBe(true);
-		await expect(
-			panel.getByText('Multiple instances', { exact: true })
-		).toHaveCount(0);
+		await expect(locking).not.toBeChecked();
+		await expect(patterns).not.toBeChecked();
+		await expect(inserter).not.toBeChecked();
+		await expect(interactivity).toBeChecked();
 	});
 
 	test('configures alignment in the preview toolbar and enables anchor in Advanced', async ({

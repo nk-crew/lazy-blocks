@@ -177,10 +177,10 @@ export default function BuilderInspector({
 			/>
 		);
 		return panel.hasPanelBody === false ? (
-			<div key={panel.name}>{pane}</div>
+			<div key={`${panel.name}-${section}`}>{pane}</div>
 		) : (
 			<PanelBody
-				key={panel.name}
+				key={`${panel.name}-${section}`}
 				title={panel.title}
 				initialOpen={panel.initialOpen}
 			>
@@ -361,7 +361,14 @@ export default function BuilderInspector({
 							<GeneralSettings
 								data={data}
 								updateData={updateData}
-							/>
+							>
+								{supportsPanel &&
+									renderPanel(supportsPanel, 'general')}
+							</GeneralSettings>
+							{supportsPanel &&
+								renderPanel(supportsPanel, 'editor-behavior')}
+							{supportsPanel &&
+								renderPanel(supportsPanel, 'code')}
 							{hasHidden ? (
 								<PanelBody
 									title={__('Hidden controls', 'lazy-blocks')}
@@ -446,14 +453,12 @@ export default function BuilderInspector({
 										.map((panel) => renderPanel(panel))
 								: null}
 							{renderControls(group)}
-							{!testing
+							{!testing && group === 'styles'
 								? panels
 										.filter(
 											({ name }) =>
 												name === 'supports' ||
-												(group === 'styles' &&
-													name ===
-														'supports-ghost-kit')
+												name === 'supports-ghost-kit'
 										)
 										.map((panel) => renderPanel(panel))
 								: null}

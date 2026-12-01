@@ -153,26 +153,50 @@ export const coreSupports = [
 		defaultValue: true,
 	},
 	{
-		name: 'multiple',
-		label: __('Multiple instances', 'lazy-blocks'),
-		defaultValue: true,
-	},
-	{
 		name: 'inserter',
 		label: __('Show in inserter', 'lazy-blocks'),
+		section: 'general',
 		defaultValue: true,
 	},
 	{
-		name: 'reusable',
-		label: __('Reusable blocks', 'lazy-blocks'),
+		name: 'multiple',
+		label: __('Allow multiple instances', 'lazy-blocks'),
+		help: __(
+			'Allow more than one insertion per post or page.',
+			'lazy-blocks'
+		),
+		section: 'editor-behavior',
 		defaultValue: true,
 	},
 	{
 		name: 'lock',
-		label: __('Block locking', 'lazy-blocks'),
+		label: __('Allow locking', 'lazy-blocks'),
+		help: __(
+			'Let editors with permission lock and unlock instances of this block.',
+			'lazy-blocks'
+		),
+		section: 'editor-behavior',
 		defaultValue: true,
 	},
-	{ name: 'interactivity', label: __('Interactivity', 'lazy-blocks') },
+	{
+		name: 'reusable',
+		label: __('Allow pattern creation', 'lazy-blocks'),
+		help: __(
+			'Let editors create a pattern from this block.',
+			'lazy-blocks'
+		),
+		section: 'editor-behavior',
+		defaultValue: true,
+	},
+	{
+		name: 'interactivity',
+		label: __('Interactivity API', 'lazy-blocks'),
+		help: __(
+			'Enable support for WordPress Interactivity API directives in the block markup.',
+			'lazy-blocks'
+		),
+		section: 'code',
+	},
 ].map((support) => ({
 	key: `supports_${support.name}`,
 	initial: true,
