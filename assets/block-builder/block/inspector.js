@@ -361,10 +361,7 @@ export default function BuilderInspector({
 							<GeneralSettings
 								data={data}
 								updateData={updateData}
-							>
-								{supportsPanel &&
-									renderPanel(supportsPanel, 'general')}
-							</GeneralSettings>
+							/>
 							{supportsPanel &&
 								renderPanel(supportsPanel, 'editor-behavior')}
 							{supportsPanel &&

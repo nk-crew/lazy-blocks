@@ -29,22 +29,18 @@ export async function openBlockBuilder({ page, editor, admin, blockID }) {
 	// control and block-builder-create-block.
 	await admin.visitAdminPage('post.php', `post=${blockID}&action=edit`);
 
-	// The builder lives inside the editor canvas iframe and is mounted by the
-	// `lzb-block-builder/main` block, which the plugin inserts itself. Waiting
-	// for it also means the editor stores are up, ready for `setPreferences`.
-	await expect(editor.canvas.locator('.lzb-block-builder')).toBeVisible();
-
+	await page.waitForFunction(() =>
+		window.wp?.data?.select('core/editor')?.getCurrentPostId()
+	);
+	await editor.setPreferences('core', { welcomeGuide: false });
 	await editor.setPreferences('core/edit-post', {
 		welcomeGuide: false,
 		fullscreenMode: false,
 	});
-
-	// The preference unmounts the guide, but only once React has re-rendered.
-	// Wait for that rather than guessing at how long it takes: until the overlay
-	// is gone it swallows every click aimed at the canvas underneath it.
 	await expect(page.locator('.components-modal__screen-overlay')).toHaveCount(
 		0
 	);
+	await expect(editor.canvas.locator('.lzb-block-builder')).toBeVisible();
 }
 
 /**

@@ -13,6 +13,19 @@ $items_gap: 8px;
 	margin-bottom: -1px;
 }
 
+@media (max-width: 480px) {
+	.lzb-block-builder-controls-content {
+		.lzb-block-builder-controls-item-wrap {
+			min-width: 100%;
+		}
+
+		.lzb-block-builder-controls-item .lzb-block-builder-controls-item-label {
+			white-space: normal;
+			overflow-wrap: anywhere;
+		}
+	}
+}
+
 // head
 .lzb-block-builder-controls-item {
 	position: relative;

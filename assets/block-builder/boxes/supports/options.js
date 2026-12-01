@@ -155,7 +155,7 @@ export const coreSupports = [
 	{
 		name: 'inserter',
 		label: __('Show in inserter', 'lazy-blocks'),
-		section: 'general',
+		section: 'editor-behavior',
 		defaultValue: true,
 	},
 	{

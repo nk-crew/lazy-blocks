@@ -3,6 +3,7 @@ import {
 	Dropdown,
 	MenuGroup,
 	MenuItem,
+	NavigableMenu,
 	Path,
 	SVG,
 } from '@wordpress/components';
@@ -51,7 +52,7 @@ function WorkspaceAppender({ additions, onAddContent }) {
 					icon={plusIcon}
 					label={__('Add to workspace', 'lazy-blocks')}
 					showTooltip
-					aria-haspopup="dialog"
+					aria-haspopup={choosingType ? 'dialog' : 'menu'}
 					aria-expanded={isOpen}
 					onClick={onToggle}
 				/>
@@ -70,27 +71,34 @@ function WorkspaceAppender({ additions, onAddContent }) {
 						}}
 					/>
 				) : (
-					<MenuGroup label={__('Add to workspace', 'lazy-blocks')}>
-						{additions.map(({ name, label, add }) => (
-							<MenuItem
-								key={name}
-								onClick={() => {
-									onClose();
-									add();
-								}}
-							>
+					<NavigableMenu
+						role="menu"
+						aria-label={__('Add to workspace', 'lazy-blocks')}
+					>
+						<MenuGroup
+							label={__('Add to workspace', 'lazy-blocks')}
+						>
+							{additions.map(({ name, label, add }) => (
+								<MenuItem
+									key={name}
+									onClick={() => {
+										onClose();
+										add();
+									}}
+								>
+									<span className="lzb-workspace-tab-label">
+										{label}
+									</span>
+								</MenuItem>
+							))}
+							<MenuItem onClick={() => setChoosingType(true)}>
 								<span className="lzb-workspace-tab-label">
-									{label}
+									{contentIcon}
+									{__('Content control', 'lazy-blocks')}
 								</span>
 							</MenuItem>
-						))}
-						<MenuItem onClick={() => setChoosingType(true)}>
-							<span className="lzb-workspace-tab-label">
-								{contentIcon}
-								{__('Content control', 'lazy-blocks')}
-							</span>
-						</MenuItem>
-					</MenuGroup>
+						</MenuGroup>
+					</NavigableMenu>
 				)
 			}
 		/>

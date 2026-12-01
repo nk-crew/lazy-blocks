@@ -85,10 +85,21 @@ test.describe('block builder tabs', () => {
 		const add = page.getByRole('button', { name: 'Add to workspace' });
 		await expect(preview).toHaveAttribute('aria-selected', 'true');
 		await expect(content).toHaveCount(0);
-		await add.click();
-		await page
-			.getByRole('menuitem', { name: 'editor.html', exact: true })
-			.click();
+		await expect(add).toHaveAttribute('aria-haspopup', 'menu');
+		await add.press('Enter');
+		const menu = page.getByRole('menu', { name: 'Add to workspace' });
+		const addEditor = menu.getByRole('menuitem', {
+			name: 'editor.html',
+			exact: true,
+		});
+		await expect(addEditor).toBeFocused();
+		await page.keyboard.press('ArrowDown');
+		await expect(
+			menu.getByRole('menuitem', { name: 'editor.css', exact: true })
+		).toBeFocused();
+		await page.keyboard.press('ArrowUp');
+		await expect(addEditor).toBeFocused();
+		await page.keyboard.press('Enter');
 		await expect(
 			workspace.getByRole('tab', { name: 'editor.html' })
 		).toHaveAttribute('aria-selected', 'true');

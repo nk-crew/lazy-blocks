@@ -657,7 +657,13 @@ test.describe('block builder interface', () => {
 			name: 'Allow pattern creation',
 			exact: true,
 		});
-		const inserter = inspector.getByRole('checkbox', {
+		const behavior = inspector.locator('.components-panel__body').filter({
+			has: page.getByRole('button', {
+				name: 'Editor behavior',
+				exact: true,
+			}),
+		});
+		const inserter = behavior.getByRole('checkbox', {
 			name: 'Show in inserter',
 			exact: true,
 		});
@@ -1212,6 +1218,77 @@ test.describe('block builder interface', () => {
 				.frameLocator('iframe[title="Block preview"]')
 				.getByText('Editor styles', { exact: true })
 		).toHaveClass(/(?:^| )is-style-solid(?: |$)/);
+	});
+
+	test('keeps content control labels readable on a narrow screen without changing their saved widths', async ({
+		page,
+		editor,
+		admin,
+		requestUtils,
+	}) => {
+		const longLabel = 'ExtraordinarilyLongControlLabelWithoutSpaces';
+		const blockID = await createBlock({
+			requestUtils,
+			title: 'Test Narrow Content Controls',
+			slug: 'test-narrow-content-controls',
+			code: '<p>Narrow controls</p>',
+			controls: {
+				control_label: {
+					type: 'text',
+					name: 'button-label',
+					label: longLabel,
+					placement: 'content',
+					width: '50',
+					child_of: '',
+				},
+				control_url: {
+					type: 'url',
+					name: 'button-url',
+					label: 'Button URL',
+					placement: 'content',
+					width: '50',
+					child_of: '',
+				},
+			},
+		});
+		await openBlockBuilder({ page, editor, admin, blockID });
+		await page
+			.locator('.lzb-block-builder-inspector')
+			.getByRole('button', { name: 'Close settings', exact: true })
+			.click();
+		await page.setViewportSize({ width: 320, height: 900 });
+		await page
+			.getByRole('tab', { name: 'Content Controls', exact: true })
+			.click();
+
+		const label = editor.canvas.getByRole('button', {
+			name: longLabel,
+			exact: true,
+		});
+		const url = editor.canvas.getByRole('button', {
+			name: 'Button URL',
+			exact: true,
+		});
+		for (const item of [label, url]) {
+			await expect(item).toBeVisible();
+			expect(await item.evaluate((element) => element.scrollWidth)).toBe(
+				await item.evaluate((element) => element.clientWidth)
+			);
+		}
+		const lines = await label.evaluate((element) => {
+			const range = document.createRange();
+			range.selectNodeContents(element);
+			return new Set(
+				[...range.getClientRects()].map(({ top }) => Math.round(top))
+			).size;
+		});
+		expect(lines).toBeGreaterThan(1);
+		expect((await url.boundingBox()).y).toBeGreaterThan(
+			(await label.boundingBox()).y
+		);
+		expect((await getBlockData(page)).controls.control_url.width).toBe(
+			'50'
+		);
 	});
 
 	test('reopens settings for the same content control after closing the sidebar', async ({

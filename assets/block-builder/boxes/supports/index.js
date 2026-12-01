@@ -43,7 +43,7 @@ export default function SupportsSettings({
 	};
 	if (!supports.length) return null;
 
-	if (section === 'general' || definitionPanels[section]) {
+	if (definitionPanels[section]) {
 		const toggles = supports.map((support) => (
 			<ToggleControl
 				key={support.key}
@@ -55,9 +55,7 @@ export default function SupportsSettings({
 			/>
 		));
 
-		return section === 'general' ? (
-			toggles
-		) : (
+		return (
 			<PanelBody title={definitionPanels[section]}>
 				<div className="lzb-block-builder-control-group">{toggles}</div>
 			</PanelBody>

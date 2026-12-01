@@ -70,6 +70,15 @@ test.describe('block builder unsaved changes', () => {
 				controls,
 			});
 
+			if (!controls) {
+				await requestUtils.setPreferences('core', {
+					welcomeGuide: true,
+				});
+				await requestUtils.setPreferences('core/edit-post', {
+					welcomeGuide: true,
+				});
+			}
+
 			await openBlockBuilder({ page, editor, admin, blockID });
 
 			// The builder reports a block data change to the editor 150 ms after
@@ -228,7 +237,7 @@ test.describe('block builder unsaved changes', () => {
 			.toBe('lzb-block-builder/main');
 	});
 
-	test('a cleared selection stays cleared', async ({
+	test('keeps the builder inspector available after WordPress clears the block selection', async ({
 		page,
 		editor,
 		admin,
@@ -239,22 +248,62 @@ test.describe('block builder unsaved changes', () => {
 			title: 'Test Cleared Selection Block',
 			slug: 'test-cleared-selection-block',
 			code: '<p>Cleared</p>',
+			codeSingleOutput: true,
 		});
-
 		await openBlockBuilder({ page, editor, admin, blockID });
 
-		await page.evaluate(() =>
-			window.wp.data.dispatch('core/block-editor').clearSelectedBlock()
-		);
-		await page.waitForTimeout(500);
-
-		expect(
-			await page.evaluate(() =>
+		const sidebar = page.locator('.lzb-block-builder-inspector');
+		const settings = page.getByRole('button', {
+			name: 'Settings',
+			exact: true,
+		});
+		const clearSelection = () =>
+			page.evaluate(() =>
 				window.wp.data
-					.select('core/block-editor')
-					.getSelectedBlockClientId()
-			)
-		).toBeNull();
+					.dispatch('core/block-editor')
+					.clearSelectedBlock()
+			);
+		const selection = () =>
+			page.evaluate(
+				() =>
+					window.wp.data
+						.select('core/block-editor')
+						.getSelectedBlock()?.name ?? null
+			);
+
+		await page.evaluate(() =>
+			window.wp.data
+				.dispatch('core/interface')
+				.enableComplementaryArea('core', 'edit-post/block')
+		);
+		await expect(sidebar).toBeVisible();
+		await page
+			.getByRole('tab', { name: 'block.html', exact: true })
+			.click();
+		const code = editor.canvas.locator('.ace_text-input');
+		await code.focus();
+		await expect(code).toBeFocused();
+		const selectedCode = () =>
+			editor.canvas
+				.locator('.ace_editor')
+				.evaluate((element) => element.env.editor.getSelectedText());
+		await code.press('ControlOrMeta+a');
+		expect(await selectedCode()).toBe('<p>Cleared</p>');
+		await clearSelection();
+		await expect.poll(selection).toBe('lzb-block-builder/main');
+		await expect(sidebar).toBeVisible();
+		await expect(code).toBeFocused();
+		expect(await selectedCode()).toBe('<p>Cleared</p>');
+
+		await sidebar
+			.getByRole('button', { name: 'Close settings', exact: true })
+			.click();
+		await clearSelection();
+		await expect.poll(selection).toBeNull();
+		await expect(sidebar).toBeHidden();
+		await settings.click();
+		await expect(sidebar).toBeVisible();
+		await expect.poll(selection).toBe('lzb-block-builder/main');
 	});
 });
 

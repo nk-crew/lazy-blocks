@@ -285,7 +285,7 @@ export function BlockCard({ data, updateData, editing, onEdit, actions }) {
 	);
 }
 
-export default function GeneralSettings({ data, updateData, children }) {
+export default function GeneralSettings({ data, updateData }) {
 	const { slug, category, keywords } = data;
 	const categoryLabel = useSelect(
 		(select) =>
@@ -391,9 +391,6 @@ export default function GeneralSettings({ data, updateData, children }) {
 					</SettingRow>
 				) : null}
 			</div>
-			{children ? (
-				<div className="lzb-general-editor-settings">{children}</div>
-			) : null}
 		</PanelBody>
 	);
 }
