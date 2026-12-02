@@ -439,7 +439,7 @@ class LazyBlocks_Tools {
 				'lzb_field_group_imported'       => $result,
 				'lzb_field_group_import_receipt' => wp_create_nonce( 'lzb-field-group-imported-' . $result ),
 			),
-			wp_make_link_relative( admin_url( self::FIELD_GROUP_IMPORT_PATH ) )
+			set_url_scheme( admin_url( self::FIELD_GROUP_IMPORT_PATH ), 'relative' )
 		);
 		wp_safe_redirect( $destination, 303 );
 		exit;
