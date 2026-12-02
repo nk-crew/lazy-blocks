@@ -54,9 +54,8 @@ test('chooses an import file with the keyboard and reports an unsupported file',
 		name: 'Select file',
 		exact: true,
 	});
-	await select.focus();
 	const chooser = page.waitForEvent('filechooser');
-	await page.keyboard.press('Enter');
+	await select.press('Enter');
 	await (await chooser).setFiles({
 		name: 'example.txt',
 		mimeType: 'text/plain',

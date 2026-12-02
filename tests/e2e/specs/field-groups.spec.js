@@ -106,7 +106,14 @@ test('imports field groups in Export / Import and replaces a matching group only
 		await expect(replace).not.toBeChecked();
 		await select(updated);
 		await replace.check();
+		const imported = page.waitForResponse(
+			(response) =>
+				response.request().isNavigationRequest() &&
+				response.request().method() === 'POST' &&
+				response.url().includes('page=lazyblocks_tools')
+		);
 		await submit.click();
+		expect((await imported).headers().location).toMatch(/^\/[^/]/);
 		await expect(
 			page.getByRole('link', { name: updatedTitle, exact: true })
 		).toBeVisible();
@@ -116,13 +123,18 @@ test('imports field groups in Export / Import and replaces a matching group only
 		const stored = JSON.parse(updatedRecords[0].meta[key]);
 		expect(stored).toMatchObject(updated);
 		await expect(page).toHaveURL(
-			new RegExp(`&lzb_field_group_imported=${created.id}(?:#|$)`)
+			new RegExp(`&lzb_field_group_imported=${created.id}(?:&|#|$)`)
 		);
 		const refreshed = await page.reload();
 		expect(refreshed.request().method()).toBe('GET');
 		await expect(
 			panel.getByRole('link', { name: updatedTitle })
 		).toBeVisible();
+		const unsigned = new URL(page.url());
+		unsigned.searchParams.delete('lzb_field_group_import_receipt');
+		await page.goto(unsigned.href);
+		await expect(submit).toBeDisabled();
+		await expect(panel.getByText('Imported field group.')).toHaveCount(0);
 
 		await admin.visitAdminPage('edit.php', `post_type=${postType}`);
 		const row = page.getByRole('row').filter({ hasText: updatedTitle });

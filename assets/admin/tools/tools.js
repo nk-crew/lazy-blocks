@@ -49,6 +49,8 @@ export default function Templates() {
 	const copiedTimeouts = useRef({});
 	const fieldGroupImport = useRef(null);
 	const importResult = data.field_group_import_result;
+	const importedTitle =
+		importResult?.title || __('(no title)', 'lazy-blocks');
 
 	useEffect(() => {
 		const section = fieldGroupImport.current;
@@ -411,14 +413,15 @@ export default function Templates() {
 											{__(
 												'Imported field group.',
 												'lazy-blocks'
-											)}{' '}
-											<a href={importResult.url}>
-												{importResult.title ||
-													__(
-														'(no title)',
-														'lazy-blocks'
-													)}
-											</a>
+											)}
+											{importResult.url && (
+												<>
+													{' '}
+													<a href={importResult.url}>
+														{importedTitle}
+													</a>
+												</>
+											)}
 										</>
 									)}
 								</Notice>

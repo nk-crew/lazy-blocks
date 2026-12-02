@@ -434,7 +434,14 @@ class LazyBlocks_Tools {
 			return;
 		}
 
-		wp_safe_redirect( add_query_arg( 'lzb_field_group_imported', $result, admin_url( self::FIELD_GROUP_IMPORT_PATH ) ), 303 );
+		$destination = add_query_arg(
+			array(
+				'lzb_field_group_imported'       => $result,
+				'lzb_field_group_import_receipt' => wp_create_nonce( 'lzb-field-group-imported-' . $result ),
+			),
+			wp_make_link_relative( admin_url( self::FIELD_GROUP_IMPORT_PATH ) )
+		);
+		wp_safe_redirect( $destination, 303 );
 		exit;
 	}
 
@@ -448,15 +455,23 @@ class LazyBlocks_Tools {
 			return array( 'error' => $this->field_group_import_error );
 		}
 
-		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- This GET parameter only displays feedback.
+		// phpcs:disable WordPress.Security.NonceVerification.Recommended -- The receipt below verifies this feedback request.
 		$post_id = isset( $_GET['lzb_field_group_imported'] ) && is_string( $_GET['lzb_field_group_imported'] ) ? absint( $_GET['lzb_field_group_imported'] ) : 0;
-		if ( ! $post_id || LazyBlocks_Field_Groups::POST_TYPE !== get_post_type( $post_id ) || ! current_user_can( 'edit_post', $post_id ) ) {
+		$receipt = isset( $_GET['lzb_field_group_import_receipt'] ) && is_string( $_GET['lzb_field_group_import_receipt'] ) ? sanitize_text_field( wp_unslash( $_GET['lzb_field_group_import_receipt'] ) ) : '';
+		// phpcs:enable WordPress.Security.NonceVerification.Recommended
+		if ( ! $post_id || ! wp_verify_nonce( $receipt, 'lzb-field-group-imported-' . $post_id ) ) {
 			return null;
 		}
 
+		$post = get_post( $post_id );
+		if ( ! $post || LazyBlocks_Field_Groups::POST_TYPE !== $post->post_type ) {
+			return null;
+		}
+
+		$url = get_edit_post_link( $post, 'raw' );
 		return array(
-			'title' => get_post_field( 'post_title', $post_id, 'raw' ),
-			'url'   => get_edit_post_link( $post_id, 'raw' ),
+			'title' => $url ? $post->post_title : '',
+			'url'   => $url,
 		);
 	}
 
