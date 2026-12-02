@@ -200,7 +200,12 @@
 }
 
 .lzb-field-group-canvas__add {
+	display: block;
 	margin-block-start: 16px;
+}
+
+.lzb-field-group-canvas__targets {
+	min-width: 280px;
 }
 
 .lzb-field-group-sample {

@@ -887,6 +887,21 @@ test('reorders plugin sidebars and adds panels after the last one', async ({
 			.poll(order)
 			.toEqual(await expected(['First', 'Second', 'Add plugin sidebar']));
 
+		// Add field lists every place and opens the type picker there.
+		await page
+			.getByRole('button', { name: 'Add field', exact: true })
+			.click();
+		await page
+			.getByRole('menuitem', {
+				name: 'Post settings · Notes',
+				exact: true,
+			})
+			.click();
+		await expect(
+			page.getByRole('searchbox', { name: 'Search control types' })
+		).toBeVisible();
+		await page.keyboard.press('Escape');
+
 		// The canvas marks the place whose sidebar is open.
 		const place = page.locator('.lzb-field-group-canvas__place', {
 			hasText: 'Second',

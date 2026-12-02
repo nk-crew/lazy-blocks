@@ -1240,6 +1240,80 @@ export default function Builder() {
 		};
 	}
 
+	// Opens a place and its type picker for a new field.
+	function addFieldTo(location, panel) {
+		setPreview(false);
+		showLocation(location, panel?.id);
+		const scope = panel?.id
+			? `[data-panel-id="${CSS.escape(panel.id)}"]`
+			: ':not([data-panel-id])';
+		let frames = 20;
+		function attempt() {
+			const button = document.querySelector(
+				`.lzb-field-group-placement[data-location="${location}"]${scope} .lzb-block-builder-inspector-appender`
+			);
+			if (button) {
+				button.scrollIntoView({ block: 'nearest' });
+				button.click();
+			} else if (--frames > 0) requestAnimationFrame(attempt);
+		}
+		requestAnimationFrame(attempt);
+	}
+
+	function hostTitle(host) {
+		return host.legacy ? host.title : decodeEntities(host.title);
+	}
+
+	const addTargets = codeConflict
+		? []
+		: [
+				...hostsAt('document', true).map((host) => ({
+					location: 'document',
+					host,
+					label: `${placements.document} · ${hostTitle(host)}`,
+					icon: placeIcons.document,
+				})),
+				{
+					location: 'summary',
+					host: null,
+					label: placements.summary,
+					icon: placeIcons.summary,
+				},
+				...sidebars.flatMap((sidebar) => {
+					const props = sidebarProps(sidebar);
+					return [
+						{
+							location: 'sidebar',
+							host: sidebar,
+							label: props.title,
+							icon: props.icon,
+						},
+						...(sidebar.id
+							? childPanels(group, sidebar.id)
+							: []
+						).map((child) => ({
+							location: 'sidebar',
+							host: child,
+							label: `${props.title} · ${hostTitle(child)}`,
+							icon: props.icon,
+						})),
+					];
+				}),
+				...publishTabs.flatMap(({ name, title: tabTitle }) =>
+					hostsAt(name, true).map((host) => ({
+						location: name,
+						host,
+						label: `${tabTitle} · ${hostTitle(host)}`,
+						icon: placeIcons[name],
+					}))
+				),
+			].map(({ location, host, label: targetLabel, icon }, index) => ({
+				key: `${location}-${host?.id || index}`,
+				label: targetLabel,
+				icon,
+				open: () => addFieldTo(location, host?.legacy ? null : host),
+			}));
+
 	return (
 		<>
 			<GroupCanvas
@@ -1258,6 +1332,7 @@ export default function Builder() {
 				onPreview={setPreview}
 				places={places}
 				onAddSidebar={preview ? null : addSidebar}
+				targets={addTargets}
 				readOnly={codeConflict}
 				error={error}
 			/>

@@ -1,13 +1,16 @@
 import {
 	Button,
 	CheckboxControl,
+	Dropdown,
 	Icon,
+	MenuGroup,
+	MenuItem,
 	Notice,
 	ToggleControl,
 } from '@wordpress/components';
 import { createPortal, useEffect, useState } from '@wordpress/element';
 import { __, _n, sprintf } from '@wordpress/i18n';
-import { chevronRight } from '../components/wordpress-icons';
+import { chevronRight, plus } from '../components/wordpress-icons';
 
 function useCanvas() {
 	const [canvas, setCanvas] = useState(null);
@@ -92,7 +95,7 @@ function PostTypes({ postTypes, selected, onChange }) {
 	);
 }
 
-function Places({ places, onAddSidebar }) {
+function Places({ places, targets, onAddSidebar }) {
 	return (
 		<section
 			className="lzb-field-group-canvas__places"
@@ -153,14 +156,53 @@ function Places({ places, onAddSidebar }) {
 				))}
 			</ul>
 			{onAddSidebar && (
-				<div className="lzb-block-builder-controls-inspector lzb-field-group-canvas__add">
-					<Button
-						className="lzb-block-builder-inspector-appender"
-						onClick={onAddSidebar}
-					>
-						{__('Add plugin sidebar', 'lazy-blocks')}
-					</Button>
-				</div>
+				<Dropdown
+					className="lzb-block-builder-controls-inspector lzb-field-group-canvas__add"
+					popoverProps={{ placement: 'bottom-start' }}
+					renderToggle={({ isOpen, onToggle }) => (
+						<Button
+							className="lzb-block-builder-inspector-appender"
+							aria-expanded={isOpen}
+							aria-haspopup="true"
+							onClick={onToggle}
+						>
+							{__('Add field', 'lazy-blocks')}
+						</Button>
+					)}
+					renderContent={({ onClose }) => (
+						<div className="lzb-field-group-canvas__targets">
+							<MenuGroup
+								label={__('Add a field to', 'lazy-blocks')}
+							>
+								{targets.map((target) => (
+									<MenuItem
+										key={target.key}
+										icon={target.icon}
+										iconPosition="left"
+										onClick={() => {
+											onClose();
+											target.open();
+										}}
+									>
+										{target.label}
+									</MenuItem>
+								))}
+							</MenuGroup>
+							<MenuGroup>
+								<MenuItem
+									icon={plus}
+									iconPosition="left"
+									onClick={() => {
+										onClose();
+										onAddSidebar();
+									}}
+								>
+									{__('New plugin sidebar', 'lazy-blocks')}
+								</MenuItem>
+							</MenuGroup>
+						</div>
+					)}
+				/>
 			)}
 		</section>
 	);
@@ -176,6 +218,7 @@ export default function GroupCanvas({
 	onPreview,
 	places,
 	onAddSidebar,
+	targets,
 	readOnly,
 	error,
 }) {
@@ -228,7 +271,11 @@ export default function GroupCanvas({
 						/>
 					)}
 					{places.length > 0 && (
-						<Places places={places} onAddSidebar={onAddSidebar} />
+						<Places
+							places={places}
+							targets={targets}
+							onAddSidebar={onAddSidebar}
+						/>
 					)}
 				</div>
 			)}
