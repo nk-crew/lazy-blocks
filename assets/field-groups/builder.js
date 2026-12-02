@@ -1,13 +1,16 @@
+import { arrayMove } from '@dnd-kit/sortable';
 import {
 	Button,
 	CheckboxControl,
+	MenuGroup,
+	MenuItem,
 	Notice,
 	PanelBody,
 	SelectControl,
 	TextControl,
 	ToggleControl,
 } from '@wordpress/components';
-import { useDispatch, useSelect } from '@wordpress/data';
+import { useDispatch, useRegistry, useSelect } from '@wordpress/data';
 import {
 	createPortal,
 	useEffect,
@@ -15,20 +18,26 @@ import {
 	useRef,
 	useState,
 } from '@wordpress/element';
-import { decodeEntities } from '@wordpress/html-entities';
 import { __, sprintf } from '@wordpress/i18n';
 import { v4 as uuid } from 'uuid';
-import AddControl, {
+import InspectorBack from '../block-builder/block/inspector-back';
+import {
+	ControlAppender,
 	focusControlLabel,
 } from '../block-builder/boxes/controls/add-control';
+import {
+	ControlItem,
+	RenderedControlPreview,
+} from '../block-builder/boxes/controls/control';
 import {
 	getNewControlData,
 	markNewControl,
 } from '../block-builder/boxes/controls/control-types';
+import SortableControls from '../block-builder/boxes/controls/sortable-controls';
 import { ControlSettingsInspector } from '../block-builder/boxes/selected-control-settings';
 import getCheckedDefault from '../utils/get-checked-default';
 import getControlTypeData from '../utils/get-control-type-data';
-import GroupFields from './fields';
+import GroupFields, { renderableFields } from './fields';
 import {
 	PluginDocumentSettingPanel,
 	PluginPostStatusInfo,
@@ -50,6 +59,7 @@ const {
 const customFields = __('Custom Fields', 'lazy-blocks');
 const publicationPanels = __('Publish panels', 'lazy-blocks');
 const controlTitle = __('Control', 'lazy-blocks');
+const documentPanel = 'lazyblocks-field-groups/document';
 
 function PostExample() {
 	const [canvas, setCanvas] = useState(null);
@@ -120,24 +130,16 @@ function Settings({
 	returnToField,
 	autoFocus,
 }) {
+	const backButton = useRef(null);
 	useLayoutEffect(() => {
-		if (!autoFocus) return;
-		const frame = requestAnimationFrame(focusControlLabel);
+		const frame = requestAnimationFrame(() => {
+			if (autoFocus) focusControlLabel();
+			else backButton.current?.focus();
+		});
 		return () => cancelAnimationFrame(frame);
 	}, [field.id, autoFocus]);
 
-	if (!catalog[field.type]) {
-		return (
-			<PanelBody>
-				<Notice status="warning" isDismissible={false}>
-					{__(
-						'This control is unavailable in your current edition of Lazy Blocks. Its definition is saved.',
-						'lazy-blocks'
-					)}
-				</Notice>
-			</PanelBody>
-		);
-	}
+	const typePlacements = catalog[field.type];
 
 	const types = allowedTypes(field.location).filter(
 		(type) =>
@@ -155,130 +157,177 @@ function Settings({
 					value,
 					label,
 					disabled:
-						!catalog[field.type].includes(value) ||
+						!typePlacements?.includes(value) ||
 						(value === 'summary' && field.multiple === 'true'),
 				}))}
 				value={field.location}
 				onChange={(location) => onChange({ location })}
+				__next40pxDefaultSize
+				__nextHasNoMarginBottom
 			/>
 		</PanelBody>
 	);
 
 	return (
-		<>
-			<ControlSettingsInspector
-				id={id}
-				data={field}
-				updateData={onChange}
-				fieldGroup={group}
-				locked={locked}
-				allowedTypes={types}
-				locationLabel={placements[field.location]}
-				locationSettings={locationSettings}
-			/>
-			<PanelBody
-				title={__('Storage', 'lazy-blocks')}
-				initialOpen={!locked}
-			>
-				<ToggleControl
-					label={__(
-						'Connect to an existing registered key',
-						'lazy-blocks'
-					)}
-					checked={field.existing_meta === true}
-					onChange={(existing_meta) => onChange({ existing_meta })}
-					help={
-						field.existing_meta
-							? __(
-									'The existing key must expose the same value type through REST.',
-									'lazy-blocks'
-								)
-							: __(
-									'A new key can be read through the REST API when the post is public.',
-									'lazy-blocks'
-								)
-					}
-				/>
-			</PanelBody>
-			<PanelBody>
-				<Button variant="secondary" onClick={returnToField}>
+		<div
+			className="lzb-block-builder-inspector"
+			onKeyDown={(event) => {
+				if (
+					event.key === 'Escape' &&
+					!event.defaultPrevented &&
+					event.currentTarget.contains(event.target)
+				) {
+					event.stopPropagation();
+					returnToField();
+				}
+			}}
+		>
+			<div className="lzb-field-group-inspector-navigation">
+				<InspectorBack buttonRef={backButton} onClick={returnToField}>
 					{__('Back to placement', 'lazy-blocks')}
-				</Button>
-				<Button variant="tertiary" isDestructive onClick={onDelete}>
-					{__('Remove control', 'lazy-blocks')}
-				</Button>
-			</PanelBody>
-		</>
+				</InspectorBack>
+			</div>
+			{typePlacements ? (
+				<>
+					<ControlSettingsInspector
+						id={id}
+						data={field}
+						updateData={onChange}
+						fieldGroup={group}
+						locked={locked}
+						allowedTypes={types}
+						locationLabel={placements[field.location]}
+						locationSettings={locationSettings}
+					/>
+					<PanelBody
+						title={__('Storage', 'lazy-blocks')}
+						initialOpen={!locked}
+					>
+						<ToggleControl
+							label={__(
+								'Connect to an existing registered key',
+								'lazy-blocks'
+							)}
+							checked={field.existing_meta === true}
+							onChange={(existing_meta) =>
+								onChange({ existing_meta })
+							}
+							__nextHasNoMarginBottom
+							help={
+								field.existing_meta
+									? __(
+											'The existing key must expose the same value type through REST.',
+											'lazy-blocks'
+										)
+									: __(
+											'A new key can be read through the REST API when the post is public.',
+											'lazy-blocks'
+										)
+							}
+						/>
+					</PanelBody>
+					<PanelBody>
+						<Button
+							variant="tertiary"
+							isDestructive
+							onClick={onDelete}
+						>
+							{__('Remove control', 'lazy-blocks')}
+						</Button>
+					</PanelBody>
+				</>
+			) : (
+				<PanelBody>
+					<Notice status="warning" isDismissible={false}>
+						{__(
+							'This control is unavailable in your current edition of Lazy Blocks. Its definition is saved.',
+							'lazy-blocks'
+						)}
+					</Notice>
+				</PanelBody>
+			)}
+		</div>
 	);
 }
 
 function ControlList({ controls, location, onSelect, onMove, onAdd }) {
+	const data = { controls: renderableFields(controls) };
+	const values = Object.fromEntries(
+		controls.map((field) => [field.name, previewDefault(field)])
+	);
+
 	return (
-		<>
+		<div
+			className="lzb-block-builder-controls lzb-block-builder-controls-inspector lzb-field-group-placement"
+			data-location={location}
+		>
 			{controls.length > 0 && (
-				<ul className="lzb-field-group-list">
-					{controls.map((field, index) => {
-						const label = decodeEntities(field.label || field.name);
-						const type = getControlTypeData(field.type);
-						return (
-							<li
-								className="lzb-field-group-control"
-								key={field.id}
-							>
-								<Button
-									className="lzb-field-group-control-label"
-									id={`lzb-field-group-control-${field.id}`}
-									onClick={() => onSelect(field.id)}
-								>
-									<span
-										className="lzb-field-group-control-icon"
-										aria-hidden="true"
-										dangerouslySetInnerHTML={{
-											__html: type.icon,
-										}}
+				<SortableControls
+					ids={controls.map(({ id }) => id)}
+					onMove={onMove}
+				>
+					{controls.map((field, index) => (
+						<div
+							className="lzb-block-builder-controls-item-wrap"
+							key={field.id}
+						>
+							<ControlItem
+								id={field.id}
+								data={field}
+								onSelect={onSelect}
+								preview={
+									<RenderedControlPreview
+										control={field}
+										controlId={field.id}
+										lazyBlockData={data}
+										placement="inspector"
+										attributes={values}
+										isBuilderPreview
+										isFieldGroup
+										setAttributes={() => {}}
 									/>
-									<span>
-										<strong>{label}</strong>
-										<small>{field.name}</small>
-									</span>
-								</Button>
-								<Button
-									icon="arrow-up-alt2"
-									label={sprintf(
-										// translators: %s: field label.
-										__('Move %s up', 'lazy-blocks'),
-										label
-									)}
-									disabled={index === 0}
-									onClick={() =>
-										onMove(field.id, controls[index - 1].id)
-									}
-									size="small"
-								/>
-								<Button
-									icon="arrow-down-alt2"
-									label={sprintf(
-										// translators: %s: field label.
-										__('Move %s down', 'lazy-blocks'),
-										label
-									)}
-									disabled={index === controls.length - 1}
-									onClick={() =>
-										onMove(field.id, controls[index + 1].id)
-									}
-									size="small"
-								/>
-							</li>
-						);
-					})}
-				</ul>
+								}
+								renderMenu={(onClose) => (
+									<MenuGroup>
+										<MenuItem
+											disabled={index === 0}
+											onClick={() => {
+												onMove(
+													field.id,
+													controls[index - 1].id
+												);
+												onClose();
+											}}
+										>
+											{__('Move up', 'lazy-blocks')}
+										</MenuItem>
+										<MenuItem
+											disabled={
+												index === controls.length - 1
+											}
+											onClick={() => {
+												onMove(
+													field.id,
+													controls[index + 1].id
+												);
+												onClose();
+											}}
+										>
+											{__('Move down', 'lazy-blocks')}
+										</MenuItem>
+									</MenuGroup>
+								)}
+							/>
+						</div>
+					))}
+				</SortableControls>
 			)}
-			<AddControl
+			<ControlAppender
 				fieldGroup
 				types={allowedTypes(location)}
 				onAdd={(type) => onAdd(location, type)}
 			/>
-		</>
+		</div>
 	);
 }
 
@@ -297,10 +346,25 @@ export default function Builder() {
 			persisted: post?.meta?.[metaKey],
 		};
 	}, []);
-	const { editPost, lockPostSaving, unlockPostSaving } =
-		useDispatch('core/editor');
+	const {
+		editPost,
+		lockPostSaving,
+		unlockPostSaving,
+		toggleEditorPanelOpened,
+	} = useDispatch('core/editor');
+	const { toggleEditorPanelOpened: toggleLegacyPanel } =
+		useDispatch('core/edit-post');
+	const registry = useRegistry();
 	const { enableComplementaryArea } = useDispatch('core/interface');
 	const editorOpened = useRef(false);
+	const toggleDocumentPanel = toggleEditorPanelOpened || toggleLegacyPanel;
+
+	function getPanelSettings() {
+		const editor = registry.select('core/editor');
+		return editor.isEditorPanelOpened
+			? editor
+			: registry.select('core/edit-post');
+	}
 
 	const group = data
 		? JSON.parse(data)
@@ -359,29 +423,49 @@ export default function Builder() {
 		openControl(id, true);
 	}
 
-	function move(id, otherId) {
-		const next = [...controls];
-		const from = next.findIndex((field) => field.id === id);
-		const to = next.findIndex((field) => field.id === otherId);
-		[next[from], next[to]] = [next[to], next[from]];
-		updateGroup({ controls: next });
+	function move(location, id, otherId) {
+		const fields = controls.filter((field) => field.location === location);
+		const next = arrayMove(
+			fields,
+			fields.findIndex((field) => field.id === id),
+			fields.findIndex((field) => field.id === otherId)
+		);
+		let index = 0;
+		updateGroup({
+			controls: controls.map((field) =>
+				field.location === location ? next[index++] : field
+			),
+		});
 	}
 
-	function returnToField(field, openField = true) {
+	function returnToField(field, removed = false) {
 		let area = 'edit-post/document';
 		if (field.location === 'sidebar') {
 			area = 'lazyblocks-field-groups/custom-fields';
 		} else if (['pre_publish', 'post_publish'].includes(field.location)) {
 			area = 'lazyblocks-field-groups/publish-panels';
 		}
+		setSelectedId(null);
+		setNewId(null);
 		enableComplementaryArea('core', area);
-		if (openField) {
-			requestAnimationFrame(() =>
-				document
-					.getElementById(`lzb-field-group-control-${field.id}`)
-					?.focus()
-			);
+		if (
+			field.location === 'document' &&
+			getPanelSettings().isEditorPanelOpened?.(documentPanel) === false
+		) {
+			toggleDocumentPanel(documentPanel);
 		}
+		requestAnimationFrame(() => {
+			const placement = document.querySelector(
+				`.lzb-field-group-placement[data-location="${field.location}"]`
+			);
+			const button = placement?.querySelector(
+				removed
+					? '.lzb-block-builder-inspector-appender'
+					: `[data-control-id="${CSS.escape(field.id)}"] .lzb-block-builder-controls-item-label`
+			);
+			button?.scrollIntoView({ block: 'nearest' });
+			button?.focus({ preventScroll: true });
+		});
 	}
 
 	function updateField(changes) {
@@ -440,8 +524,8 @@ export default function Builder() {
 			<ControlList
 				controls={fields}
 				location={location}
-				onSelect={openControl}
-				onMove={move}
+				onSelect={(id) => openControl(id)}
+				onMove={(id, otherId) => move(location, id, otherId)}
 				onAdd={addControl}
 			/>
 		);
@@ -463,80 +547,93 @@ export default function Builder() {
 				name="field-group"
 				title={__('Field group', 'lazy-blocks')}
 			>
-				{!preview && !codeConflict && (
-					<>
-						<TextControl
-							label={__('Title', 'lazy-blocks')}
-							value={title}
-							onChange={(nextTitle) => updateGroup({}, nextTitle)}
+				<div className="lzb-field-group-settings">
+					{!preview && !codeConflict && (
+						<>
+							<TextControl
+								label={__('Title', 'lazy-blocks')}
+								value={title}
+								onChange={(nextTitle) =>
+									updateGroup({}, nextTitle)
+								}
+								__next40pxDefaultSize
+								__nextHasNoMarginBottom
+							/>
+							<fieldset className="lzb-field-group-post-types">
+								<legend>
+									{__('Post types', 'lazy-blocks')}
+								</legend>
+								{[
+									...new Set([
+										...Object.keys(postTypes),
+										...group.post_types,
+									]),
+								].map((type) => {
+									const { label, missing } = postTypes[
+										type
+									] || {
+										label: type,
+										missing: [
+											__(
+												'Registered post type',
+												'lazy-blocks'
+											),
+										],
+									};
+									return (
+										<CheckboxControl
+											key={type}
+											label={label}
+											__nextHasNoMarginBottom
+											checked={group.post_types.includes(
+												type
+											)}
+											help={
+												missing.length
+													? sprintf(
+															// translators: %s: required post type capabilities.
+															__(
+																'Unavailable. Requires %s.',
+																'lazy-blocks'
+															),
+															missing.join(', ')
+														)
+													: undefined
+											}
+											onChange={(checked) =>
+												updateGroup({
+													post_types: checked
+														? [
+																...group.post_types,
+																type,
+															]
+														: group.post_types.filter(
+																(item) =>
+																	item !==
+																	type
+															),
+												})
+											}
+										/>
+									);
+								})}
+							</fieldset>
+						</>
+					)}
+					{error && (
+						<Notice status="warning" isDismissible={false}>
+							{error}
+						</Notice>
+					)}
+					{!codeConflict && (
+						<ToggleControl
+							label={__('Author preview', 'lazy-blocks')}
+							checked={preview}
+							onChange={setPreview}
+							__nextHasNoMarginBottom
 						/>
-						<fieldset className="lzb-field-group-post-types">
-							<legend>{__('Post types', 'lazy-blocks')}</legend>
-							{[
-								...new Set([
-									...Object.keys(postTypes),
-									...group.post_types,
-								]),
-							].map((type) => {
-								const { label, missing } = postTypes[type] || {
-									label: type,
-									missing: [
-										__(
-											'Registered post type',
-											'lazy-blocks'
-										),
-									],
-								};
-								return (
-									<CheckboxControl
-										key={type}
-										label={label}
-										checked={group.post_types.includes(
-											type
-										)}
-										help={
-											missing.length
-												? sprintf(
-														// translators: %s: required post type capabilities.
-														__(
-															'Unavailable. Requires %s.',
-															'lazy-blocks'
-														),
-														missing.join(', ')
-													)
-												: undefined
-										}
-										onChange={(checked) =>
-											updateGroup({
-												post_types: checked
-													? [
-															...group.post_types,
-															type,
-														]
-													: group.post_types.filter(
-															(item) =>
-																item !== type
-														),
-											})
-										}
-									/>
-								);
-							})}
-						</fieldset>
-					</>
-				)}
-				{error && (
-					<Notice status="warning" isDismissible={false}>
-						{error}
-					</Notice>
-				)}
-				{!codeConflict && (
-					<ToggleControl
-						label={__('Author preview', 'lazy-blocks')}
-						checked={preview}
-						onChange={setPreview}
-					/>
-				)}
+					)}
+				</div>
 			</PluginDocumentSettingPanel>
 			{!codeConflict && (
 				<>
@@ -624,8 +721,7 @@ export default function Builder() {
 											(field) => field.id !== selectedId
 										),
 									});
-									setSelectedId(null);
-									returnToField(selected, false);
+									returnToField(selected, true);
 								}}
 							/>
 						)}

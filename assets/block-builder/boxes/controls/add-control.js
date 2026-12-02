@@ -65,19 +65,11 @@ export function focusControlLabel() {
  * @param {string} props.label     Button label.
  */
 export default function AddControl(props) {
-	return props.fieldGroup ? (
-		<ControlAppender {...props} />
-	) : (
-		<BlockControlAppender {...props} />
-	);
-}
-
-function BlockControlAppender(props) {
 	const addControl = useAddControl();
 	return <ControlAppender {...props} onAdd={addControl} />;
 }
 
-function ControlAppender({
+export function ControlAppender({
 	placement = 'content',
 	group,
 	fieldGroup,
@@ -117,12 +109,7 @@ function ControlAppender({
 			<InspectorPopover
 				className="lzb-block-builder-controls-add lzb-inspector-controls-add"
 				contentClassName={pickerClass}
-				toggleClassName={
-					fieldGroup
-						? 'lzb-block-builder-inspector-appender lzb-field-group-appender'
-						: 'lzb-block-builder-inspector-appender'
-				}
-				icon={fieldGroup ? plusIcon : undefined}
+				toggleClassName="lzb-block-builder-inspector-appender"
 				buttonText={label}
 				label={label}
 			>

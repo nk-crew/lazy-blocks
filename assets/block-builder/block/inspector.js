@@ -10,25 +10,20 @@ import {
 import { useDispatch, useSelect } from '@wordpress/data';
 import { useLayoutEffect, useRef, useState } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
-import BaseControl from '../../components/base-control';
 import ProNotice from '../../components/pro-notice';
 import RenderControls from '../../components/render-controls';
-import getControlTypeData from '../../utils/get-control-type-data';
 import ControlsSettings, {
 	getInspectorGroup,
 	isControlInPlacement,
 } from '../boxes/controls';
+import { RenderedControlPreview } from '../boxes/controls/control';
 import GeneralSettings, { BlockCard } from '../boxes/general';
 import SelectedControlSettings from '../boxes/selected-control-settings';
 import { fileEditor } from '../file-editor';
 import { moreVertical } from './icons';
+import InspectorBack from './inspector-back';
 import BuilderTabs from './tabs';
 
-const backIcon = (
-	<SVG viewBox="0 0 24 24">
-		<Path d="m14.5 6-6 6 6 6 1-1-5-5 5-5z" />
-	</SVG>
-);
 const closeIcon = (
 	<SVG viewBox="0 0 24 24">
 		<Path d="M6.5 5.5 12 11l5.5-5.5 1 1L13 12l5.5 5.5-1 1L12 13l-5.5 5.5-1-1L11 12 5.5 6.5z" />
@@ -223,26 +218,10 @@ export default function BuilderInspector({
 				}}
 				renderPreview={(id, control) =>
 					['panel', 'undefined'].includes(control.type) ? null : (
-						<RenderControls
+						<RenderedControlPreview
 							{...renderProps}
 							controlId={id}
-							controlFallback={(label) => (
-								<BaseControl
-									label={
-										control.label ? (
-											label
-										) : (
-											<>
-												{control.name ||
-													getControlTypeData(
-														control.type
-													).label}
-												{label}
-											</>
-										)
-									}
-								/>
-							)}
+							control={control}
 						/>
 					)
 				}
@@ -271,14 +250,9 @@ export default function BuilderInspector({
 		>
 			<div className="lzb-block-builder-inspector-header">
 				{showDetails || testing ? (
-					<Button
-						className="lzb-block-builder-inspector-back"
-						ref={backButton}
-						icon={backIcon}
-						onClick={goBack}
-					>
+					<InspectorBack buttonRef={backButton} onClick={goBack}>
 						{__('Block', 'lazy-blocks')}
-					</Button>
+					</InspectorBack>
 				) : (
 					<BuilderTabs
 						label={blockLabel}

@@ -10,6 +10,8 @@ Reuse the block inspector’s panel headers and style controls. Inspector option
 
 Block and control cards share one header component. Edit their titles and descriptions directly in the card. Keep draggable choice rows in one shared layout with handles beside the fields and a visible focus indicator inside the active field.
 
+Every editor that configures Lazy Blocks controls uses the Block Builder's appender, type picker, rendered control rows, and settings inspector. Share their styles and keyboard interactions. Pass each editor's allowed types, placements, and actions to those components.
+
 ## WordPress admin
 
 WordPress admin lists follow the core list table layout. Use its heading actions, views, search placement, table navigation, and row actions. Place source filters in the same top toolbar as the bulk actions.

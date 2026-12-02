@@ -65,9 +65,35 @@ test('builds fields in every editor placement and saves two values on a post', a
 	await expect(label).toBeFocused();
 	await label.fill('ISBN');
 	await page.getByRole('button', { name: 'Back to placement' }).click();
+	const isbnPreview = documentPanel.getByRole('button', {
+		name: 'Edit ISBN',
+	});
+	await expect(isbnPreview).toBeFocused();
 	await expect(
-		documentPanel.getByRole('button', { name: 'ISBN isbn' })
+		documentPanel.locator(
+			'[inert] [data-lazyblocks-control-name="isbn"] input'
+		)
 	).toBeVisible();
+	await page.keyboard.press('Space');
+	await expect(label).toHaveText('ISBN');
+	await expect(
+		page.getByRole('button', { name: 'Back to placement' })
+	).toBeFocused();
+	await page.keyboard.press('Escape');
+	await expect(isbnPreview).toBeFocused();
+
+	await page.getByLabel('Author preview').check();
+	const sample = documentPanel.getByRole('textbox', { name: 'ISBN' });
+	await sample.fill('Sample ISBN');
+	await expect(sample).toHaveValue('Sample ISBN');
+	await expect(isbnPreview).toHaveCount(0);
+	await expect(add).toHaveCount(0);
+	await page.getByLabel('Author preview').uncheck();
+	await expect(
+		documentPanel.locator(
+			'[inert] [data-lazyblocks-control-name="isbn"] input'
+		)
+	).toHaveValue('');
 
 	const summary = page
 		.locator('.lzb-field-group-summary')
@@ -183,6 +209,127 @@ test('builds fields in every editor placement and saves two values on a post', a
 		await requestUtils.rest({
 			method: 'DELETE',
 			path: `/wp/v2/${postType}/${record.id}`,
+			data: { force: true },
+		});
+	}
+});
+
+test('returns keyboard focus while reordering and moving an existing field', async ({
+	admin,
+	page,
+	requestUtils,
+}) => {
+	const definition = await requestUtils.rest({
+		method: 'POST',
+		path: `/wp/v2/${postType}`,
+		data: {
+			title: 'Order and placement',
+			status: 'publish',
+			meta: {
+				[key]: JSON.stringify({
+					id: 'order-and-placement',
+					version: 1,
+					post_types: ['post'],
+					controls: [
+						{
+							id: 'one',
+							name: 'lzb_order_one',
+							label: 'First',
+							type: 'text',
+							location: 'document',
+						},
+						{
+							id: 'two',
+							name: 'lzb_order_two',
+							label: 'Summary',
+							type: 'text',
+							location: 'summary',
+						},
+						{
+							id: 'three',
+							name: 'lzb_order_three',
+							label: 'Second',
+							type: 'text',
+							location: 'document',
+						},
+					],
+				}),
+			},
+		},
+	});
+	try {
+		await admin.visitAdminPage(
+			'post.php',
+			`post=${definition.id}&action=edit`
+		);
+		await expect(page.locator('.lzb-field-group-sample')).toBeVisible();
+		await openPanel(page, 'Order and placement');
+		const first = page.getByRole('button', {
+			name: 'Edit First',
+			exact: true,
+		});
+		const second = page.getByRole('button', {
+			name: 'Edit Second',
+			exact: true,
+		});
+		const back = page.getByRole('button', { name: 'Back to placement' });
+		await first.focus();
+		await page.keyboard.press('ArrowDown');
+		await expect(page.getByLabel('Label', { exact: true })).toHaveText(
+			'Second'
+		);
+		await expect(back).toBeFocused();
+		await page.keyboard.press('Escape');
+		await expect(second).toBeFocused();
+		await page.keyboard.press('Tab');
+		await expect(
+			second
+				.locator('xpath=../../..')
+				.getByRole('button', { name: 'Control actions' })
+		).toBeFocused();
+		await page.keyboard.press('Enter');
+		await page.getByRole('menuitem', { name: 'Move up' }).press('Enter');
+		await expect(
+			page.locator('[data-location="document"] [data-control-id]')
+		).toHaveCount(2);
+		await expect(
+			page.locator('[data-location="document"] [data-control-id]').first()
+		).toHaveAttribute('data-control-id', 'three');
+
+		await second.click();
+		const placement = page.getByRole('button', {
+			name: /^Change Placement:/,
+		});
+		await placement.click();
+		await page
+			.getByRole('dialog', { name: 'Placement' })
+			.getByLabel('Placement')
+			.selectOption('sidebar');
+		await page.keyboard.press('Escape');
+		await expect(placement).toBeFocused();
+		await page.keyboard.press('Escape');
+		await expect(
+			page
+				.locator('[data-location="sidebar"]')
+				.getByRole('button', { name: 'Edit Second' })
+		).toBeFocused();
+
+		const saved = await save(page, 'Save', `wp/v2/${postType}/`);
+		expect(saved.ok()).toBe(true);
+		const record = await saved.json();
+		expect(
+			JSON.parse(record.meta[key]).controls.map(
+				({ id, name, location }) => [id, name, location]
+			)
+		).toEqual([
+			['three', 'lzb_order_three', 'sidebar'],
+			['two', 'lzb_order_two', 'summary'],
+			['one', 'lzb_order_one', 'document'],
+		]);
+	} finally {
+		await requestUtils.rest({
+			method: 'DELETE',
+			path: `/wp/v2/${postType}/${definition.id}`,
 			data: { force: true },
 		});
 	}

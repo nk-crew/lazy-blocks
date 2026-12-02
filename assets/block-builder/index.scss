@@ -748,12 +748,24 @@ html {
 		&:has(:focus-visible) > .lzb-block-builder-controls-item-icon {
 			opacity: 1;
 		}
+
+		@media (hover: none) {
+			> .lzb-block-builder-controls-item-icon,
+			> .lzb-block-builder-controls-item-buttons {
+				opacity: 1;
+			}
+
+			.lzb-block-builder-controls-item-handler {
+				touch-action: none;
+			}
+		}
 	}
 
 	.lzb-block-builder-inspector-field {
 		width: 100%;
 		min-width: 0;
 		padding: 8px 16px;
+		overflow-wrap: anywhere;
 
 		.components-base-control__label,
 		.components-input-control__label,
