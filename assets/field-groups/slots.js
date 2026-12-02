@@ -75,7 +75,7 @@ export function ConditionalPluginSidebar({ visible, children, ...props }) {
 					{title}
 				</PluginSidebarMoreMenuItem>
 			)}
-			<PluginSidebar {...props}>
+			<PluginSidebar {...props} className="lzb-field-group-sidebar">
 				<div ref={content}>{children}</div>
 			</PluginSidebar>
 		</>

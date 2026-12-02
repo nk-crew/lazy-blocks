@@ -305,6 +305,13 @@ async function openAuthorPost(admin, page, title) {
 	);
 }
 
+// The inspector header returns to the place that holds the selection.
+function back(page) {
+	return page.locator(
+		'.interface-complementary-area-header .lzb-block-builder-inspector-back'
+	);
+}
+
 async function openPanel(page, name) {
 	const toggle = page.getByRole('button', { name, exact: true });
 	if ((await toggle.getAttribute('aria-expanded')) !== 'true') {
@@ -321,7 +328,7 @@ async function addPanel(page, add, title) {
 		.getByRole('textbox', { name: 'Title', exact: true });
 	await expect(name).toBeFocused();
 	await name.fill(title);
-	await page.getByRole('button', { name: 'Back to placement' }).click();
+	await back(page).click();
 }
 
 function panelMenu(page, title) {
@@ -404,7 +411,7 @@ test('builds configurable panels and publishes after completing a required field
 	const label = page.getByLabel('Label', { exact: true });
 	await expect(label).toBeFocused();
 	await label.fill('ISBN');
-	await page.getByRole('button', { name: 'Back to placement' }).click();
+	await back(page).click();
 	const isbnPreview = page.getByRole('button', { name: 'Edit ISBN' });
 	await expect(isbnPreview).toBeFocused();
 	await expect(
@@ -412,9 +419,8 @@ test('builds configurable panels and publishes after completing a required field
 	).toBeVisible();
 	await page.keyboard.press('Space');
 	await expect(label).toHaveText('ISBN');
-	await expect(
-		page.getByRole('button', { name: 'Back to placement' })
-	).toBeFocused();
+	await expect(back(page)).toHaveText('Panel');
+	await expect(back(page)).toBeFocused();
 	await page.keyboard.press('Escape');
 	await expect(isbnPreview).toBeFocused();
 
@@ -423,9 +429,7 @@ test('builds configurable panels and publishes after completing a required field
 		.getByRole('textbox', { name: 'Title', exact: true });
 	await panelMenu(page, 'Panel').click();
 	await page.getByRole('menuitem', { name: 'Panel settings' }).click();
-	await expect(
-		page.getByRole('button', { name: 'Back to placement' })
-	).toBeFocused();
+	await expect(back(page)).toBeFocused();
 	await panelTitle.fill('Identifiers');
 	await page.keyboard.press('Escape');
 	const identifiersMenu = panelMenu(page, 'Identifiers');
@@ -461,7 +465,7 @@ test('builds configurable panels and publishes after completing a required field
 	await otherPanel.getByRole('button', { name: 'Add control' }).click();
 	await pick(page, 'Text');
 	await label.fill('Shelf mark');
-	await page.getByRole('button', { name: 'Back to placement' }).click();
+	await back(page).click();
 	const catalogueMenu = panelMenu(page, 'Catalogue');
 	// WordPress 7.2 moves focus into a menu only when it opens from the keyboard.
 	await catalogueMenu.focus();
@@ -504,7 +508,7 @@ test('builds configurable panels and publishes after completing a required field
 	await otherPanel.getByRole('button', { name: 'Add control' }).click();
 	await pick(page, 'Text');
 	await label.fill('Edition');
-	await page.getByRole('button', { name: 'Back to placement' }).click();
+	await back(page).click();
 
 	const remove = otherPanel.getByRole('button', { name: 'Control actions' });
 	await remove.click();
@@ -532,14 +536,14 @@ test('builds configurable panels and publishes after completing a required field
 	await summary.click();
 	await pick(page, 'Toggle');
 	await label.fill('Featured');
-	await page.getByRole('button', { name: 'Back to placement' }).click();
+	await back(page).click();
 
 	// The dashed toolbar button adds a plugin sidebar and opens its settings.
 	await toolbar
 		.getByRole('button', { name: 'Add plugin sidebar', exact: true })
 		.click();
 	await expect(panelTitle).toBeFocused();
-	await page.getByRole('button', { name: 'Back to placement' }).click();
+	await back(page).click();
 	const sidebar = page.locator(
 		'.lzb-field-group-placement[data-location="sidebar"]'
 	);
@@ -549,7 +553,7 @@ test('builds configurable panels and publishes after completing a required field
 	await sidebar.getByRole('button', { name: 'Add control' }).click();
 	await pick(page, 'Text');
 	await label.fill('Collection');
-	await page.getByRole('button', { name: 'Back to placement' }).click();
+	await back(page).click();
 	await expect(
 		sidebar.getByRole('button', { name: 'Edit Collection' })
 	).toBeFocused();
@@ -567,7 +571,7 @@ test('builds configurable panels and publishes after completing a required field
 		.first()
 		.click();
 	await page.keyboard.press('Escape');
-	await page.getByRole('button', { name: 'Back to placement' }).click();
+	await back(page).click();
 	const collection = toolbar.getByRole('button', {
 		name: 'Collection notes <2024>',
 		exact: true,
@@ -585,7 +589,7 @@ test('builds configurable panels and publishes after completing a required field
 		.click();
 	await expect(panelTitle).toBeFocused();
 	await panelTitle.fill('Reading tools');
-	await page.getByRole('button', { name: 'Back to placement' }).click();
+	await back(page).click();
 	await expect(collection).toHaveAttribute('aria-expanded', 'true');
 	await expect(
 		page
@@ -610,11 +614,11 @@ test('builds configurable panels and publishes after completing a required field
 	await publication.getByRole('button', { name: 'Add control' }).click();
 	await pick(page, 'Text');
 	await label.fill('Editorial note');
-	await page.getByRole('button', { name: 'Back to placement' }).click();
+	await back(page).click();
 	await panelMenu(page, 'Panel').click();
 	await page.getByRole('menuitem', { name: 'Panel settings' }).click();
 	await panelTitle.fill('Editorial checklist');
-	await page.getByRole('button', { name: 'Back to placement' }).click();
+	await back(page).click();
 	await expect(
 		publication.getByRole('button', {
 			name: 'Editorial checklist',
@@ -627,7 +631,7 @@ test('builds configurable panels and publishes after completing a required field
 	await publication.getByRole('button', { name: 'Add control' }).click();
 	await pick(page, 'Text');
 	await label.fill('Release note');
-	await page.getByRole('button', { name: 'Back to placement' }).click();
+	await back(page).click();
 	await expect(publication.locator('.lzb-field-group-value dt')).toHaveText(
 		'Release note'
 	);
@@ -799,7 +803,7 @@ test('Undo and Redo remove and restore an added plugin sidebar', async ({
 	await toolbar
 		.getByRole('button', { name: 'Add plugin sidebar', exact: true })
 		.click();
-	await page.getByRole('button', { name: 'Back to placement' }).click();
+	await back(page).click();
 	const sidebar = toolbar.getByRole('button', {
 		name: 'Plugin sidebar',
 		exact: true,
@@ -883,10 +887,26 @@ test('reorders plugin sidebars and adds panels after the last one', async ({
 			.poll(order)
 			.toEqual(await expected(['First', 'Second', 'Add plugin sidebar']));
 
-		await page
-			.locator('.interface-pinned-items')
-			.getByRole('button', { name: 'Second', exact: true })
-			.click();
+		// The canvas marks the place whose sidebar is open.
+		const place = page.locator('.lzb-field-group-canvas__place', {
+			hasText: 'Second',
+		});
+		await place.click();
+		await expect(place).toHaveAttribute('aria-current', 'true');
+		// The first panel overlaps the header border instead of doubling it.
+		const edges = await page.evaluate(() => {
+			const area = document.querySelector('.lzb-field-group-sidebar');
+			return [
+				area
+					.closest('.interface-complementary-area')
+					.querySelector('.interface-complementary-area-header')
+					.getBoundingClientRect().bottom,
+				area
+					.querySelector('.components-panel__body')
+					.getBoundingClientRect().top,
+			];
+		});
+		expect(Math.round(edges[0] - edges[1])).toBe(1);
 		const menu = page
 			.locator('.interface-complementary-area-header')
 			.getByRole('button', { name: 'Sidebar actions' });
@@ -906,11 +926,12 @@ test('reorders plugin sidebars and adds panels after the last one', async ({
 		]);
 
 		await openDocumentSettings(page);
+		await expect(place).not.toHaveAttribute('aria-current');
 		await page
 			.locator('.lzb-field-group-add-panel-host')
 			.getByRole('button', { name: 'Add panel', exact: true })
 			.click();
-		await page.getByRole('button', { name: 'Back to placement' }).click();
+		await back(page).click();
 		const panels = (await meta()).panels;
 		expect(panels.map(({ location, title }) => [location, title])).toEqual([
 			['sidebar', 'Second'],
@@ -1088,9 +1109,7 @@ test('the icon picker marks a saved panel icon as selected', async ({
 					.getByRole('button', { name: id, exact: true })
 			).toHaveAttribute('aria-pressed', 'true');
 			await page.keyboard.press('Escape');
-			await page
-				.getByRole('button', { name: 'Back to placement' })
-				.click();
+			await back(page).click();
 		}
 	} finally {
 		await requestUtils.rest({
@@ -1197,7 +1216,7 @@ test('returns keyboard focus while reordering and moving an existing field', asy
 		const unavailable = page.getByRole('button', {
 			name: 'Edit Imported repeater',
 		});
-		const back = page.getByRole('button', { name: 'Back to placement' });
+		const backButton = back(page);
 		await unavailable.click();
 		await expect(
 			page
@@ -1207,7 +1226,7 @@ test('returns keyboard focus while reordering and moving an existing field', asy
 					{ exact: false }
 				)
 		).toBeVisible();
-		await expect(back).toBeFocused();
+		await expect(backButton).toBeFocused();
 		await page.keyboard.press('Escape');
 		await expect(unavailable).toBeFocused();
 		await first.focus();
@@ -1215,7 +1234,7 @@ test('returns keyboard focus while reordering and moving an existing field', asy
 		await expect(
 			page.getByRole('textbox', { name: 'Label', exact: true })
 		).toHaveText('Reference');
-		await expect(back).toBeFocused();
+		await expect(backButton).toBeFocused();
 		await page.keyboard.press('Escape');
 		await expect(second).toBeFocused();
 		await page.keyboard.press('Tab');
@@ -1320,7 +1339,7 @@ test('returns keyboard focus while reordering and moving an existing field', asy
 		).toHaveCount(2);
 		await archive.check();
 		await page.keyboard.press('Escape');
-		await back.click();
+		await back(page).click();
 		await expect(
 			page
 				.locator('[data-panel-id="archive"]')

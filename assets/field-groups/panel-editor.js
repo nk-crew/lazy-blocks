@@ -19,7 +19,6 @@ import { decodeEntities } from '@wordpress/html-entities';
 import { __ } from '@wordpress/i18n';
 import { getPlugin } from '@wordpress/plugins';
 import IconSetting from '../block-builder/block/icon-setting';
-import InspectorBack from '../block-builder/block/inspector-back';
 import InspectorCard, {
 	InspectorCardTitle,
 } from '../block-builder/block/inspector-card';
@@ -281,8 +280,8 @@ export function PanelSettings({
 	onPlace,
 	returnToPanel,
 	autoFocus,
+	backButton,
 }) {
-	const backButton = useRef(null);
 	useLayoutEffect(() => {
 		const frame = requestAnimationFrame(() => {
 			if (autoFocus) focusControlLabel();
@@ -308,11 +307,6 @@ export function PanelSettings({
 				}
 			}}
 		>
-			<div className="lzb-block-builder-inspector-header">
-				<InspectorBack buttonRef={backButton} onClick={returnToPanel}>
-					{__('Back to placement', 'lazy-blocks')}
-				</InspectorBack>
-			</div>
 			<div className="lzb-block-builder-controls-item-settings">
 				<section
 					aria-label={__('Settings', 'lazy-blocks')}

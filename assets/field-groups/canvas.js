@@ -1,17 +1,13 @@
 import {
 	Button,
 	CheckboxControl,
-	FlexBlock,
-	__experimentalHStack as HStack,
 	Icon,
-	__experimentalItem as Item,
-	__experimentalItemGroup as ItemGroup,
 	Notice,
 	ToggleControl,
 } from '@wordpress/components';
 import { createPortal, useEffect, useState } from '@wordpress/element';
 import { __, _n, sprintf } from '@wordpress/i18n';
-import { chevronRight, plus } from '../components/wordpress-icons';
+import { chevronRight } from '../components/wordpress-icons';
 
 function useCanvas() {
 	const [canvas, setCanvas] = useState(null);
@@ -114,24 +110,26 @@ function Places({ places, onAddSidebar }) {
 					'lazy-blocks'
 				)}
 			</p>
-			<ItemGroup isBordered isSeparated>
+			<ul className="lzb-field-group-canvas__list">
 				{places.map((place) => (
-					<Item
-						key={place.key}
-						as="button"
-						className="lzb-field-group-canvas__place"
-						onClick={place.open}
-					>
-						<HStack spacing={3} justify="flex-start">
-							<Icon icon={place.icon} />
-							<FlexBlock className="lzb-field-group-canvas__place-text">
+					<li key={place.key}>
+						<button
+							type="button"
+							className="lzb-field-group-canvas__place"
+							aria-current={place.active ? 'true' : undefined}
+							onClick={place.open}
+						>
+							<span className="lzb-field-group-canvas__place-icon">
+								<Icon icon={place.icon} />
+							</span>
+							<span className="lzb-field-group-canvas__place-text">
 								<span className="lzb-field-group-canvas__place-title">
 									{place.title}
 								</span>
 								<span className="lzb-field-group-canvas__place-description">
 									{place.description}
 								</span>
-							</FlexBlock>
+							</span>
 							<span className="lzb-field-group-canvas__place-count">
 								{place.count
 									? sprintf(
@@ -146,20 +144,23 @@ function Places({ places, onAddSidebar }) {
 										)
 									: __('Empty', 'lazy-blocks')}
 							</span>
-							<Icon icon={chevronRight} />
-						</HStack>
-					</Item>
+							<Icon
+								icon={chevronRight}
+								className="lzb-field-group-canvas__place-arrow"
+							/>
+						</button>
+					</li>
 				))}
-			</ItemGroup>
+			</ul>
 			{onAddSidebar && (
-				<Button
-					variant="secondary"
-					icon={plus}
-					className="lzb-field-group-canvas__add"
-					onClick={onAddSidebar}
-				>
-					{__('Add plugin sidebar', 'lazy-blocks')}
-				</Button>
+				<div className="lzb-block-builder-controls-inspector lzb-field-group-canvas__add">
+					<Button
+						className="lzb-block-builder-inspector-appender"
+						onClick={onAddSidebar}
+					>
+						{__('Add plugin sidebar', 'lazy-blocks')}
+					</Button>
+				</div>
 			)}
 		</section>
 	);

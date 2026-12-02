@@ -155,8 +155,8 @@ function Settings({
 	destinations,
 	returnToField,
 	autoFocus,
+	backButton,
 }) {
-	const backButton = useRef(null);
 	useLayoutEffect(() => {
 		const frame = requestAnimationFrame(() => {
 			if (autoFocus) focusControlLabel();
@@ -218,11 +218,6 @@ function Settings({
 				}
 			}}
 		>
-			<div className="lzb-block-builder-inspector-header">
-				<InspectorBack buttonRef={backButton} onClick={returnToField}>
-					{__('Back to placement', 'lazy-blocks')}
-				</InspectorBack>
-			</div>
 			{typePlacements ? (
 				<>
 					<ControlSettingsInspector
@@ -449,6 +444,12 @@ export default function Builder() {
 	const [sample, setSample] = useState({});
 	const [publication, setPublication] = useState('pre_publish');
 	const [moveDialog, setMoveDialog] = useState(null);
+	const [openedPlace, setOpenedPlace] = useState(null);
+	const activeArea = useSelect(
+		(select) =>
+			select('core/interface').getActiveComplementaryArea(sidebarScope),
+		[]
+	);
 	const originalLocation = useRef(null);
 	const { data, title, persisted } = useSelect((select) => {
 		const editor = select('core/editor');
@@ -506,6 +507,12 @@ export default function Builder() {
 				)
 			: false;
 	const label = title || placements.document;
+	const backButton = useRef(null);
+
+	function placeLabel(location) {
+		if (location === 'document') return label;
+		return location === 'sidebar' ? customFields : placements[location];
+	}
 
 	useEffect(() => {
 		if (
@@ -517,7 +524,7 @@ export default function Builder() {
 	}, [moveDialog, panels]);
 
 	function panelById(id) {
-		return panels.find((panel) => panel.id === id);
+		return id ? panels.find((panel) => panel.id === id) : undefined;
 	}
 
 	function containerLabel(panel) {
@@ -1162,8 +1169,12 @@ export default function Builder() {
 								location,
 								panel.legacy ? null : panel
 							),
+							active:
+								openedPlace === key &&
+								activeArea === `${plugin}/${props.name}`,
 							open: () => {
 								setPreview(false);
+								setOpenedPlace(key);
 								showLocation(location, panel.id);
 							},
 						};
@@ -1192,13 +1203,42 @@ export default function Builder() {
 						count: controls.filter(
 							(field) => field.location === key
 						).length,
+						active:
+							openedPlace === key &&
+							(publishTabs.some(({ name }) => name === key)
+								? activeArea === `${plugin}/publish-panels` &&
+									publication === key
+								: activeArea === 'edit-post/document'),
 						open: () => {
 							setPreview(false);
+							setOpenedPlace(key);
 							showLocation(key, stored[0]?.id);
 						},
 					};
 				}
 			);
+
+	// The inspector header returns to the place that holds the selection.
+	let back = null;
+	if (selected && !preview) {
+		const panel = panelById(selected.field_group_panel_id);
+		back = {
+			label: panel
+				? decodeEntities(panel.title)
+				: placeLabel(selected.location),
+			onClick: () => returnToField(selected),
+		};
+	} else if (selectedPanel && !preview) {
+		const parent = panelById(selectedPanel.parent);
+		back = {
+			label: decodeEntities(
+				(parent || selectedPanel).location === 'sidebar'
+					? (parent || selectedPanel).title
+					: placements[selectedPanel.location]
+			),
+			onClick: () => returnToPanel(selectedPanel, selection.isNew),
+		};
+	}
 
 	return (
 		<>
@@ -1230,6 +1270,22 @@ export default function Builder() {
 						title={controlTitle}
 						isPinnable={false}
 						className="lzb-field-group-inspector"
+						header={
+							back && (
+								<InspectorBack
+									buttonRef={backButton}
+									onClick={back.onClick}
+									onKeyDown={(event) => {
+										if (event.key === 'Escape') {
+											event.stopPropagation();
+											back.onClick();
+										}
+									}}
+								>
+									{back.label}
+								</InspectorBack>
+							)
+						}
 					>
 						{selected && !preview && (
 							<Settings
@@ -1242,6 +1298,7 @@ export default function Builder() {
 								autoFocus={selection.isNew}
 								returnToField={() => returnToField(selected)}
 								destinations={destinations}
+								backButton={backButton}
 							/>
 						)}
 						{selectedPanel && !preview && (
@@ -1250,6 +1307,7 @@ export default function Builder() {
 								panel={selectedPanel}
 								destinations={placementOptions(selectedPanel)}
 								autoFocus={selection.isNew}
+								backButton={backButton}
 								onChange={(changes) =>
 									updatePanel(selectedPanel.id, changes)
 								}

@@ -12,7 +12,7 @@ Block and control cards share one header component. Edit their titles and descri
 
 Every editor that configures Lazy Blocks controls uses the Block Builder's appender, type picker, rendered control rows, and settings inspector. Share their styles and keyboard interactions. Pass each editor's allowed types, placements, and actions to those components.
 
-Use the shared inspector header for return navigation and the shared control row menu for removal. Keep sections on the WordPress 16 px sidebar gutter. Give related fields a consistent gap and remove their inherited bottom margin so consecutive sections do not double that space. Check the same settings in both builders with the narrow sidebar open.
+Use the shared inspector header for return navigation and the shared control row menu for removal. The header is one row: a back button named after the place it returns to, and the WordPress small close icon. Every add action in a sidebar or settings list is the same dashed appender. Panels stacked in one place share a single border, as in WordPress. Keep sections on the WordPress 16 px sidebar gutter. Give related fields a consistent gap and remove their inherited bottom margin so consecutive sections do not double that space. Check the same settings in both builders with the narrow sidebar open.
 
 A panel is a control. Add it from the Add control picker and edit its title, icon and placement in the control settings inspector. Every stored panel stays editable. Every builder shows a panel with the WordPress panel header, the same component in the Block Builder and in field groups. Put panel actions in the panel header beside the collapse toggle, or in the sidebar header for a sidebar, without a row of their own. Give each plugin sidebar its own toolbar button and Options menu entry. Preview publication stages with tabs and the real panels only; leave WordPress's own publish controls out of the builder.
 
@@ -20,7 +20,7 @@ Every place that holds panels ends with a dashed Add panel button, so adding a p
 
 A group of control settings that is longer than one row gets its own collapsible panel after Options & values. A setting with one value, like a code example, is a summary row under Placement.
 
-Field group settings fill the canvas: the title, the post types and a list of the places where fields appear, each opening its sidebar. Keep the sidebars for controls and panels.
+Field group settings fill the canvas: the title, the post types and a list of the places where fields appear, each opening its sidebar. Keep the sidebars for controls and panels. Lay the list out like a WordPress data view table: light row dividers, no outer frame, a muted hover, and the row whose sidebar is open marked as current. Icons keep their own fill.
 
 Icon settings open the shared icon picker with the WordPress and Lazy Blocks sets. Store the chosen icon's sanitized SVG so it travels with exports.
 
