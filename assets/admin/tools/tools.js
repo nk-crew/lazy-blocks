@@ -7,9 +7,10 @@ import {
 	Button,
 	CheckboxControl,
 	DropdownMenu,
+	Notice,
 	TextareaControl,
 } from '@wordpress/components';
-import { useRef, useState } from '@wordpress/element';
+import { useEffect, useRef, useState } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
 
 /**
@@ -46,10 +47,21 @@ export default function Templates() {
 	};
 
 	const copiedTimeouts = useRef({});
+	const fieldGroupImport = useRef(null);
+	const importResult = data.field_group_import_result;
+	const importedTitle =
+		importResult?.title || __('(no title)', 'lazy-blocks');
+
+	useEffect(() => {
+		const section = fieldGroupImport.current;
+		if (section && window.location.hash === `#${section.id}`) {
+			section.scrollIntoView();
+		}
+	}, []);
 
 	function getDownloadUrl(type = 'blocks', format = 'json') {
 		const typeLabel = type.charAt(0).toUpperCase() + type.slice(1);
-		let url = window.location.href;
+		let url = window.location.href.split('#', 1)[0];
 
 		// Add export nonce for CSRF protection
 		if (data.export_nonce) {
@@ -326,45 +338,102 @@ export default function Templates() {
 
 	return (
 		<div className="metabox-holder lzb-tools-grid">
-			<div>
-				<section className="postbox">
-					<h2 className="hndle">
-						{__('Export Blocks', 'lazy-blocks')}
-					</h2>
-					<div className="inside">
-						{data.blocks.length ? (
-							renderExportContent('blocks')
-						) : (
-							<p>
-								{__(
-									'There are no blocks to export.',
-									'lazy-blocks'
-								)}
-							</p>
-						)}
-					</div>
-				</section>
-				{data.templates.length ? (
+			{data.nonce && (
+				<div>
 					<section className="postbox">
 						<h2 className="hndle">
-							{__('Export Templates', 'lazy-blocks')}
+							{__('Export Blocks', 'lazy-blocks')}
 						</h2>
 						<div className="inside">
-							{renderExportContent('templates')}
+							{data.blocks.length ? (
+								renderExportContent('blocks')
+							) : (
+								<p>
+									{__(
+										'There are no blocks to export.',
+										'lazy-blocks'
+									)}
+								</p>
+							)}
 						</div>
 					</section>
-				) : null}
-			</div>
-			<section className="postbox">
-				<h2 className="hndle">{__('Import', 'lazy-blocks')}</h2>
-				<div className="inside">
-					<ImportForm
-						themes={data.themes}
-						initialDestination={data.destination}
-						nonce={data.nonce}
-					/>
+					{data.templates.length ? (
+						<section className="postbox">
+							<h2 className="hndle">
+								{__('Export Templates', 'lazy-blocks')}
+							</h2>
+							<div className="inside">
+								{renderExportContent('templates')}
+							</div>
+						</section>
+					) : null}
 				</div>
-			</section>
+			)}
+			<div>
+				{data.nonce && (
+					<section
+						className="postbox"
+						aria-labelledby="lzb-import-blocks-heading"
+					>
+						<h2 className="hndle" id="lzb-import-blocks-heading">
+							{__('Import', 'lazy-blocks')}
+						</h2>
+						<div className="inside">
+							<ImportForm
+								themes={data.themes}
+								initialDestination={data.destination}
+								nonce={data.nonce}
+							/>
+						</div>
+					</section>
+				)}
+				{data.field_group_nonce && (
+					<section
+						className="postbox"
+						id="lzb-import-field-group"
+						aria-labelledby="lzb-import-field-group-heading"
+						ref={fieldGroupImport}
+					>
+						<h2
+							className="hndle"
+							id="lzb-import-field-group-heading"
+						>
+							{__('Import Field Group', 'lazy-blocks')}
+						</h2>
+						<div className="inside">
+							{importResult && (
+								<Notice
+									status={
+										importResult.error ? 'error' : 'success'
+									}
+									isDismissible={false}
+								>
+									{importResult.error || (
+										<>
+											{__(
+												'Imported field group.',
+												'lazy-blocks'
+											)}
+											{importResult.url && (
+												<>
+													{' '}
+													<a href={importResult.url}>
+														{importedTitle}
+													</a>
+												</>
+											)}
+										</>
+									)}
+								</Notice>
+							)}
+							<ImportForm
+								fieldGroup
+								nonce={data.field_group_nonce}
+							/>
+						</div>
+					</section>
+				)}
+			</div>
 		</div>
 	);
 }

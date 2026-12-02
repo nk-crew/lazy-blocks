@@ -69,7 +69,7 @@ const outputFormats = [
 ];
 
 export default function ControlSettings({ rowProps, rows, renderRows }) {
-	const { data, updateData } = rowProps;
+	const { data, updateData, fieldGroup, locked } = rowProps;
 	const select = data.type === 'select';
 	const radio = data.type === 'radio';
 	const checkbox = data.type === 'checkbox';
@@ -93,7 +93,9 @@ export default function ControlSettings({ rowProps, rows, renderRows }) {
 		...(select || radio
 			? [['allow_null', __('Allow null', 'lazy-blocks')]]
 			: []),
-		...(select || checkbox
+		...((select || checkbox) &&
+		!locked &&
+		(!fieldGroup || data.location !== 'summary')
 			? [['multiple', __('Multiple', 'lazy-blocks')]]
 			: []),
 	];
@@ -107,11 +109,16 @@ export default function ControlSettings({ rowProps, rows, renderRows }) {
 		!multiple &&
 		Array.isArray(data.choices) &&
 		data.choices.length > 0;
-	const showFormat = hasChoices || (checkbox && !!data.output_format);
+	const showFormat =
+		!fieldGroup && (hasChoices || (checkbox && !!data.output_format));
 
 	return (
 		<>
-			{definition.length || TypeRow || rows.layout.length ? (
+			{definition.length ||
+			TypeRow ||
+			rows.layout.length ||
+			rows.summary.length ||
+			fieldGroup ? (
 				<section
 					aria-label={__('Settings', 'lazy-blocks')}
 					className="lzb-hybrid-definition"
@@ -153,7 +160,11 @@ export default function ControlSettings({ rowProps, rows, renderRows }) {
 						) : null}
 						{name.length ? (
 							<SettingRow
-								label={__('Name', 'lazy-blocks')}
+								label={
+									fieldGroup
+										? __('Meta key', 'lazy-blocks')
+										: __('Name', 'lazy-blocks')
+								}
 								value={
 									decodeEntities(data.name) ||
 									__('Add name', 'lazy-blocks')
@@ -162,14 +173,21 @@ export default function ControlSettings({ rowProps, rows, renderRows }) {
 								{renderRows(name)}
 							</SettingRow>
 						) : null}
-						{rows.layout.length ? (
+						{fieldGroup || rows.layout.length ? (
 							<SettingRow
 								label={__('Placement', 'lazy-blocks')}
-								value={layoutSummary(data, rows.layout)}
+								value={
+									fieldGroup
+										? rowProps.locationLabel
+										: layoutSummary(data, rows.layout)
+								}
 							>
-								{renderRows(rows.layout)}
+								{fieldGroup
+									? rowProps.locationSettings
+									: renderRows(rows.layout)}
 							</SettingRow>
 						) : null}
+						{renderRows(rows.summary)}
 					</div>
 				</section>
 			) : null}

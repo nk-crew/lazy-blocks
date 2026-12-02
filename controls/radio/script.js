@@ -73,25 +73,20 @@ addFilter(
 					/>
 				</PanelBody>
 				<PanelBody>
-					<BaseControl
-						id="lazyblocks-control-radio-allow-null"
+					<ToggleControl
 						label={__('Allow Null', 'lazy-blocks')}
 						help={__(
 							'Allows you to reset selected option value to null',
 							'lazy-blocks'
 						)}
-					>
-						<ToggleControl
-							id="lazyblocks-control-radio-allow-null"
-							label={__('Yes', 'lazy-blocks')}
-							checked={data.allow_null === 'true'}
-							onChange={(value) =>
-								updateData({
-									allow_null: value ? 'true' : 'false',
-								})
-							}
-						/>
-					</BaseControl>
+						checked={data.allow_null === 'true'}
+						onChange={(value) =>
+							updateData({
+								allow_null: value ? 'true' : 'false',
+							})
+						}
+						__nextHasNoMarginBottom
+					/>
 				</PanelBody>
 				<PanelBody>
 					<BaseControl

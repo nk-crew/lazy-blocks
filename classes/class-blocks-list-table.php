@@ -12,14 +12,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 /**
  * Present every managed block in one list.
  */
-class LazyBlocks_Blocks_List_Table extends WP_List_Table {
-	/**
-	 * Rows matching the selected storage and search.
-	 *
-	 * @var array
-	 */
-	private $matching = array();
-
+class LazyBlocks_Blocks_List_Table extends LazyBlocks_Definitions_List_Table {
 	/**
 	 * Selected storage filter.
 	 *
@@ -167,7 +160,6 @@ class LazyBlocks_Blocks_List_Table extends WP_List_Table {
 		// phpcs:disable WordPress.Security.NonceVerification.Recommended -- Read-only list filters.
 		$this->source = $this->has_file_sources && isset( $_GET['source'] ) && is_string( $_GET['source'] ) ? sanitize_key( wp_unslash( $_GET['source'] ) ) : '';
 		$search       = isset( $_GET['s'] ) && is_string( $_GET['s'] ) ? sanitize_text_field( wp_unslash( $_GET['s'] ) ) : '';
-		$status       = isset( $_GET['post_status'] ) && is_string( $_GET['post_status'] ) ? sanitize_key( wp_unslash( $_GET['post_status'] ) ) : '';
 		$column       = isset( $_GET['orderby'] ) && is_string( $_GET['orderby'] ) ? sanitize_key( wp_unslash( $_GET['orderby'] ) ) : 'title';
 		$order        = isset( $_GET['order'] ) && is_string( $_GET['order'] ) && 'desc' === sanitize_key( wp_unslash( $_GET['order'] ) ) ? -1 : 1;
 		// phpcs:enable WordPress.Security.NonceVerification.Recommended
@@ -184,7 +176,7 @@ class LazyBlocks_Blocks_List_Table extends WP_List_Table {
 				}
 			)
 		);
-		$rows           = array_values( array_filter( $this->matching, static fn( $row ) => $status ? self::matches_status( $row, $status ) : 'trash' !== $row['status'] ) );
+		$rows           = $this->rows_in_view( $this->matching );
 		usort(
 			$rows,
 			static function ( $a, $b ) use ( $column, $order ) {
@@ -247,69 +239,13 @@ class LazyBlocks_Blocks_List_Table extends WP_List_Table {
 	}
 
 	/**
-	 * Match the Blocks status views.
-	 *
-	 * @param array  $row Block row.
-	 * @param string $status Requested status.
-	 * @return bool
-	 */
-	private static function matches_status( $row, $status ) {
-		if ( 'draft' === $status ) {
-			return ! in_array( $row['status'], array( 'publish', 'trash' ), true );
-		}
-		return $row['status'] === $status;
-	}
-
-	/**
-	 * Status views for the combined list.
-	 *
-	 * @return array
-	 */
-	protected function get_views() {
-		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only list filter.
-		$current = isset( $_GET['post_status'] ) && is_string( $_GET['post_status'] ) ? sanitize_key( wp_unslash( $_GET['post_status'] ) ) : '';
-		$views   = array();
-		foreach ( array(
-			''        => __( 'All', 'lazy-blocks' ),
-			'publish' => __( 'Active', 'lazy-blocks' ),
-			'draft'   => __( 'Inactive', 'lazy-blocks' ),
-			'trash'   => __( 'Trash', 'lazy-blocks' ),
-		) as $status => $label ) {
-			$count = count( array_filter( $this->matching, static fn( $row ) => $status ? self::matches_status( $row, $status ) : 'trash' !== $row['status'] ) );
-			if ( 'trash' === $status && ! $count ) {
-				continue;
-			}
-			$url              = $status ? add_query_arg(
-				array(
-					'post_status' => $status,
-					'paged'       => false,
-				)
-			) : remove_query_arg( array( 'post_status', 'paged' ) );
-			$views[ $status ] = sprintf( '<a href="%1$s"%2$s>%3$s <span class="count">(%4$s)</span></a>', esc_url( $url ), $current === $status ? ' class="current" aria-current="page"' : '', esc_html( $label ), esc_html( number_format_i18n( $count ) ) );
-		}
-		return $views;
-	}
-
-	/**
 	 * Bulk actions.
 	 *
 	 * @return array
 	 */
 	protected function get_bulk_actions() {
-		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only list filter.
-		$view = isset( $_GET['post_status'] ) && is_string( $_GET['post_status'] ) ? sanitize_key( wp_unslash( $_GET['post_status'] ) ) : '';
-		if ( 'trash' === $view ) {
-			return array(
-				'untrash' => __( 'Restore', 'lazy-blocks' ),
-				'delete'  => __( 'Delete Permanently', 'lazy-blocks' ),
-			);
-		}
-		return array(
-			'export'     => __( 'Export Block', 'lazy-blocks' ),
-			'activate'   => __( 'Activate', 'lazy-blocks' ),
-			'deactivate' => __( 'Deactivate', 'lazy-blocks' ),
-			'trash'      => __( 'Move to Trash', 'lazy-blocks' ),
-		);
+		$actions = $this->status_bulk_actions();
+		return isset( $actions['activate'] ) ? array( 'export' => __( 'Export Block', 'lazy-blocks' ) ) + $actions : $actions;
 	}
 
 	/**
@@ -348,7 +284,7 @@ class LazyBlocks_Blocks_List_Table extends WP_List_Table {
 		if ( str_starts_with( $icon, 'dashicons' ) ) {
 			$icon = '<span class="' . esc_attr( $icon ) . '" aria-hidden="true"></span>';
 		}
-		$label = in_array( $item['status'], array( 'publish', 'trash' ), true ) ? '' : ' <span class="post-state">' . esc_html__( 'Inactive', 'lazy-blocks' ) . '</span>';
+		$label = $this->status_label( $item );
 		$html  = '<strong class="lzb-block-list-title">' . ( $icon ? '<span class="lzb-block-list-icon" aria-hidden="true">' . $icon . '</span>' : '' ) . '<span>' . $title . $label . '</span></strong>';
 		if ( $this->has_file_sources ) {
 			$html .= '<div class="lzb-mobile-source">' . $this->source_label( $item ) . '</div>';
@@ -377,19 +313,7 @@ class LazyBlocks_Blocks_List_Table extends WP_List_Table {
 		$actions = array();
 		if ( $post ) {
 			if ( 'trash' === $post->post_status ) {
-				$actions['untrash'] = '<a href="' . esc_url(
-					wp_nonce_url(
-						add_query_arg(
-							array(
-								'action' => 'untrash',
-								'post'   => $post->ID,
-							),
-							admin_url( 'post.php' )
-						),
-						'untrash-post_' . $post->ID
-					)
-				) . '">' . esc_html__( 'Restore', 'lazy-blocks' ) . '</a>';
-				$actions['delete']  = '<a href="' . esc_url( get_delete_post_link( $post->ID, '', true ) ) . '">' . esc_html__( 'Delete Permanently', 'lazy-blocks' ) . '</a>';
+				$actions = $this->trash_actions( $post );
 			} else {
 				$actions['edit'] = '<a href="' . esc_url( $url ) . '">' . esc_html__( 'Edit', 'lazy-blocks' ) . '</a>';
 				if ( current_user_can( 'delete_post', $post->ID ) ) {

@@ -40,20 +40,19 @@ export function useAddControl() {
 		addControl(getNewControlData(type, controls, extra));
 		markNewControl(getSelectedControlId());
 
-		// After the popover has closed and returned the focus to its toggle.
-		setTimeout(() => {
-			const label = document.getElementById(
-				'lazyblocks-settings-row-label'
-			);
-			if (!label?.isContentEditable) return;
-			label.focus({ preventScroll: true });
-			const range = document.createRange();
-			range.selectNodeContents(label);
-			const selection = document.getSelection();
-			selection.removeAllRanges();
-			selection.addRange(range);
-		});
+		setTimeout(focusControlLabel);
 	};
+}
+
+export function focusControlLabel() {
+	const label = document.getElementById('lazyblocks-settings-row-label');
+	if (!label?.isContentEditable) return;
+	label.focus({ preventScroll: true });
+	const range = document.createRange();
+	range.selectNodeContents(label);
+	const selection = document.getSelection();
+	selection.removeAllRanges();
+	selection.addRange(range);
 }
 
 /**
@@ -65,24 +64,37 @@ export function useAddControl() {
  * @param {string} props.childOf   Parent repeater id for child controls.
  * @param {string} props.label     Button label.
  */
-export default function AddControl({
+export default function AddControl(props) {
+	const addControl = useAddControl();
+	return <ControlAppender {...props} onAdd={addControl} />;
+}
+
+export function ControlAppender({
 	placement = 'content',
 	group,
+	fieldGroup,
+	onAdd,
+	types,
+	extraTypes,
 	childOf = '',
 	label = group === 'advanced'
 		? __('Add advanced control', 'lazy-blocks')
 		: __('Add control', 'lazy-blocks'),
 }) {
-	const addControl = useAddControl();
-	const inInspector = placement === 'inspector';
+	const inInspector = fieldGroup || placement === 'inspector';
 
 	function renderPicker(onClose) {
 		return (
 			<ControlTypePicker
-				data={{ placement, child_of: childOf }}
+				data={{
+					placement: fieldGroup ? '' : placement,
+					child_of: childOf,
+				}}
+				allowedTypes={types}
+				extraTypes={extraTypes}
 				onPick={(type) => {
 					onClose();
-					addControl(type, {
+					onAdd(type, {
 						placement,
 						...(group ? { group } : {}),
 						child_of: childOf,

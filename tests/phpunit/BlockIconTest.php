@@ -36,6 +36,27 @@ class BlockIconTest extends WP_UnitTestCase {
 		);
 	}
 
+	// The icon picker finds a stored icon in the list by these tags and attributes.
+	public function test_bundled_icons_keep_their_tags_and_attribute_values() {
+		$changed = array();
+
+		foreach ( lazyblocks()->icons()->get_all() as $category => $icons ) {
+			foreach ( $icons as $name => $icon ) {
+				$listed = $this->read_tags( $icon );
+				$stored = $this->read_tags( lazyblocks()->blocks()->prepare_block_icon( $icon ) );
+
+				if (
+					array_column( $listed, 0 ) !== array_column( $stored, 0 ) ||
+					array_filter( $stored, static fn( $tag, $i ) => array_diff_assoc( $tag[1], $listed[ $i ][1] ), ARRAY_FILTER_USE_BOTH )
+				) {
+					$changed[] = "$category/$name";
+				}
+			}
+		}
+
+		$this->assertSame( array(), $changed );
+	}
+
 	/**
 	 * Opening tags with their attributes sorted by name.
 	 *

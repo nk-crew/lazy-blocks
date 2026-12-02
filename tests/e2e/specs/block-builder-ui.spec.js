@@ -246,8 +246,8 @@ test.describe('block builder interface', () => {
 
 		const placement = await openSetting(page, 'Placement');
 		await placement
-			.getByRole('combobox', { name: 'Placement', exact: true })
-			.selectOption('both');
+			.getByRole('radio', { name: 'Both', exact: true })
+			.check();
 		await page.keyboard.press('Escape');
 		control = await getSelectedControl(page);
 		expect(control.placement).toBe('both');

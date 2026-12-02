@@ -417,13 +417,10 @@ addFilter(
 							__nextHasNoMarginBottom
 						/>
 					) : (
-						<BaseControl
-							id="lazyblocks-control-repeater-collapsible"
-							label={__('Collapsible Rows', 'lazy-blocks')}
-						>
+						<>
 							<ToggleControl
-								id="lazyblocks-control-repeater-collapsible"
-								label={__('Yes', 'lazy-blocks')}
+								label={__('Collapsible Rows', 'lazy-blocks')}
+								__nextHasNoMarginBottom
 								checked={data.rows_collapsible === 'true'}
 								onChange={(value) =>
 									updateData({
@@ -451,7 +448,7 @@ addFilter(
 							) : (
 								''
 							)}
-						</BaseControl>
+						</>
 					)}
 				</PanelBody>
 			</>

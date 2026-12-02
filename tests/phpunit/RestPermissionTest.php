@@ -129,7 +129,7 @@ class RestPermissionTest extends WP_UnitTestCase {
 	 * @return string
 	 */
 	private function render_notices( $handler ) {
-		$tools = new LazyBlocks_Tools();
+		$tools = new LazyBlocks_Tools( new LazyBlocks_Field_Group_Admin( lazyblocks()->field_groups() ) );
 		$tools->$handler();
 
 		ob_start();

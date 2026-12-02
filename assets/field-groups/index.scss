@@ -1,0 +1,359 @@
+.post-type-lzb_field_group {
+	.editor-visual-editor > :not(.lzb-field-group-canvas),
+	.edit-post-visual-editor > :not(.lzb-field-group-canvas),
+	.editor-header .editor-document-tools__inserter-toggle,
+	.editor-header .editor-document-tools__document-overview-toggle,
+	.edit-post-header .edit-post-header-toolbar__inserter-toggle,
+	.edit-post-header .edit-post-header-toolbar__list-view-toggle {
+		display: none;
+	}
+
+	.editor-visual-editor,
+	.edit-post-visual-editor {
+		display: block;
+		overflow: auto;
+		background-color: #fff;
+	}
+}
+
+.lzb-field-group-canvas {
+	box-sizing: border-box;
+	max-width: 720px;
+	margin-inline: auto;
+	padding: clamp(24px, 6vw, 64px) clamp(16px, 5vw, 48px);
+	color: #1e1e1e;
+
+	.components-notice {
+		margin: 0 0 24px;
+	}
+}
+
+.lzb-field-group-canvas__bar {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	gap: 8px 16px;
+	margin-block-end: 16px;
+}
+
+.lzb-field-group-canvas__eyebrow {
+	font-size: 11px;
+	font-weight: 500;
+	line-height: 1.4;
+	color: #757575;
+	text-transform: uppercase;
+}
+
+.lzb-field-group-canvas__settings {
+	display: grid;
+	gap: 40px;
+}
+
+.lzb-field-group-canvas .lzb-field-group-canvas__title {
+	box-sizing: border-box;
+	min-height: 0;
+	width: 100%;
+	margin: 0;
+	padding: 0;
+	font-family: inherit;
+	font-size: clamp(28px, 4vw, 40px);
+	font-weight: 400;
+	line-height: 1.2;
+	color: inherit;
+	background: transparent;
+	border: 0;
+	border-radius: 0;
+	box-shadow: none;
+
+	&::placeholder {
+		color: #757575;
+	}
+
+	&:focus {
+		outline: none;
+		box-shadow: none;
+	}
+}
+
+.lzb-field-group-canvas__heading {
+	margin: 0 0 4px;
+	padding: 0;
+	font-size: 13px;
+	font-weight: 600;
+	line-height: 1.4;
+}
+
+.lzb-field-group-canvas__help {
+	margin: 0 0 16px;
+	font-size: 13px;
+	line-height: 1.5;
+	color: #757575;
+}
+
+.lzb-field-group-canvas__types {
+	min-inline-size: 0;
+	margin: 0;
+	padding: 0;
+	border: 0;
+}
+
+.lzb-field-group-canvas__choices {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 12px 24px;
+}
+
+.lzb-field-group-canvas__list {
+	margin: 0;
+	padding: 0;
+	list-style: none;
+	border-top: 1px solid #f0f0f0;
+
+	li {
+		margin: 0;
+		border-bottom: 1px solid #f0f0f0;
+	}
+}
+
+.lzb-field-group-canvas__place {
+	display: flex;
+	align-items: center;
+	gap: 16px;
+	width: 100%;
+	min-height: 64px;
+	margin: 0;
+	padding: 12px 16px;
+	font: inherit;
+	color: #1e1e1e;
+	text-align: start;
+	cursor: pointer;
+	background: transparent;
+	border: 0;
+	border-radius: 2px;
+	transition: background-color 0.1s ease-out;
+
+	&:hover {
+		background: #f8f8f8;
+	}
+
+	&:focus-visible {
+		outline: 2px solid var(--wp-admin-theme-color);
+		outline-offset: -2px;
+	}
+
+	&[aria-current="true"] {
+		color: var(--wp-admin-theme-color);
+		background: rgba(var(--wp-admin-theme-color--rgb), 0.04);
+
+		.lzb-field-group-canvas__place-arrow {
+			fill: currentColor;
+		}
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		transition: none;
+	}
+}
+
+.lzb-field-group-canvas__place-icon {
+	display: flex;
+	flex: none;
+	align-items: center;
+	justify-content: center;
+	width: 32px;
+	height: 32px;
+	border-radius: 4px;
+	background: #f0f0f0;
+}
+
+.lzb-field-group-canvas__place-text {
+	display: grid;
+	flex: 1;
+	gap: 2px;
+	min-width: 0;
+}
+
+.lzb-field-group-canvas__place-title {
+	font-weight: 500;
+}
+
+.lzb-field-group-canvas__place-description,
+.lzb-field-group-canvas__place-count {
+	font-size: 12px;
+	color: #757575;
+}
+
+.lzb-field-group-canvas__place-description {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.lzb-field-group-canvas__place-count {
+	flex: none;
+}
+
+.lzb-field-group-canvas__place-arrow {
+	flex: none;
+	fill: #757575;
+}
+
+.lzb-field-group-canvas__add {
+	display: block;
+	margin-block-start: 16px;
+}
+
+.lzb-field-group-canvas__targets {
+	min-width: 280px;
+}
+
+.lzb-field-group-sample {
+	padding-block: clamp(16px, 4vw, 48px);
+
+	h1 {
+		margin: 0 0 20px;
+		font-size: clamp(28px, 5vw, 52px);
+		line-height: 1.15;
+	}
+
+	p {
+		margin: 0;
+		max-width: 560px;
+		font-size: 17px;
+		line-height: 1.6;
+	}
+}
+
+// Plugin buttons sit before the Settings button, as in the post editor, even
+// after a sidebar remounts and registers its button again.
+.interface-pinned-items {
+	> .components-button[aria-controls="edit-post:document"],
+	> .components-button[aria-controls="edit-post:block"] {
+		order: 2;
+	}
+
+	> .components-button:has(> .lzb-field-group-add-sidebar-icon) {
+		order: 1;
+		color: var(--wp-admin-theme-color);
+		border: 1px dashed currentColor;
+		border-radius: 2px;
+
+		&:hover:not(:disabled) {
+			color: var(--wp-admin-theme-color);
+			background: rgba(var(--wp-admin-theme-color--rgb), 0.05);
+		}
+	}
+}
+
+.lzb-field-group-add-panel-host.components-panel__body {
+	padding-block: 0;
+	border-bottom: 0;
+}
+
+// Wrappers break the WordPress rule that overlaps the borders of adjacent panels.
+.lzb-field-group-inspector,
+.lzb-field-group-sidebar {
+	.components-panel__body {
+		margin-top: -1px;
+	}
+}
+
+.components-panel__body .lzb-field-group-placement .lzb-inspector-controls-add,
+.lzb-field-group-summary .lzb-field-group-placement .lzb-inspector-controls-add {
+	margin-bottom: 0;
+}
+
+.interface-complementary-area-header .lzb-block-builder-inspector-back {
+	min-width: 0;
+	margin-inline-start: -8px;
+	padding-inline: 4px 8px;
+	font-weight: 500;
+}
+
+.lzb-field-group-add-panel {
+	.lzb-inspector-controls-add {
+		margin-block: 16px;
+	}
+}
+
+.components-panel__body .lzb-field-group-add-panel {
+	margin-inline: -16px;
+}
+
+.lzb-field-group-summary {
+	display: block;
+
+	.lzb-field-group-field {
+		margin-block-end: 8px;
+	}
+}
+
+.lzb-field-group-field {
+	min-width: 0;
+	overflow-wrap: anywhere;
+	margin-block-end: 12px;
+}
+
+.lzb-field-group-value {
+	margin: 0;
+
+	dt {
+		font-weight: 500;
+	}
+
+	dd {
+		margin-inline-start: 0;
+	}
+}
+
+.lzb-field-group-placement {
+	margin-inline: -16px;
+}
+
+.lzb-field-group-header-actions {
+	display: flex;
+	align-items: center;
+}
+
+.components-panel__body-title:has(> .lzb-field-group-header-actions) {
+	position: relative;
+
+	> .components-panel__body-toggle {
+		padding-inline-end: 80px;
+	}
+
+	> .lzb-field-group-header-actions {
+		position: absolute;
+		inset-block: 0;
+		inset-inline-end: 48px;
+	}
+}
+
+.lzb-field-group-panel-modal {
+	width: min(440px, calc(100vw - 32px));
+}
+
+.lzb-field-group-panel-form {
+	display: grid;
+	gap: 16px;
+}
+
+.lzb-field-group-panel-actions {
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: flex-end;
+	gap: 8px;
+}
+
+.lzb-field-group-publication-sidebar {
+	.components-tab-panel__tabs {
+		display: flex;
+	}
+
+	.components-tab-panel__tabs-item {
+		flex: 1;
+		justify-content: center;
+		padding-inline: 8px;
+	}
+}

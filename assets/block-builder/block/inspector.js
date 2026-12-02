@@ -8,30 +8,51 @@ import {
 	SVG,
 } from '@wordpress/components';
 import { useDispatch, useSelect } from '@wordpress/data';
-import { useLayoutEffect, useRef, useState } from '@wordpress/element';
+import { RawHTML, useLayoutEffect, useRef, useState } from '@wordpress/element';
+import { decodeEntities } from '@wordpress/html-entities';
 import { __ } from '@wordpress/i18n';
-import BaseControl from '../../components/base-control';
 import ProNotice from '../../components/pro-notice';
 import RenderControls from '../../components/render-controls';
-import getControlTypeData from '../../utils/get-control-type-data';
 import ControlsSettings, {
 	getInspectorGroup,
 	isControlInPlacement,
 } from '../boxes/controls';
+import { RenderedControlPreview } from '../boxes/controls/control';
 import GeneralSettings, { BlockCard } from '../boxes/general';
 import SelectedControlSettings from '../boxes/selected-control-settings';
 import { fileEditor } from '../file-editor';
 import { moreVertical } from './icons';
+import InspectorBack from './inspector-back';
 import BuilderTabs from './tabs';
 
-const backIcon = (
-	<SVG viewBox="0 0 24 24">
-		<Path d="m14.5 6-6 6 6 6 1-1-5-5 5-5z" />
-	</SVG>
-);
+// A panel control groups the controls after it, so the list shows its header.
+function PanelPreview({ control }) {
+	if (control.endpoint === 'true') {
+		return (
+			<p className="lzb-block-builder-panel-end">
+				{__('End of panel', 'lazy-blocks')}
+			</p>
+		);
+	}
+	return (
+		<PanelBody
+			title={
+				decodeEntities(control.label || '') ||
+				__('(no title)', 'lazy-blocks')
+			}
+			icon={
+				control.icon ? (
+					<RawHTML>{decodeEntities(control.icon)}</RawHTML>
+				) : undefined
+			}
+			opened={control.initial_open === 'true'}
+		/>
+	);
+}
+
 const closeIcon = (
 	<SVG viewBox="0 0 24 24">
-		<Path d="M6.5 5.5 12 11l5.5-5.5 1 1L13 12l5.5 5.5-1 1L12 13l-5.5 5.5-1-1L11 12 5.5 6.5z" />
+		<Path d="M12 13.06l3.712 3.713 1.061-1.06L13.061 12l3.712-3.712-1.06-1.06L12 10.939 8.288 7.227l-1.061 1.06L10.939 12l-3.712 3.712 1.06 1.061L12 13.061z" />
 	</SVG>
 );
 const settingsIcon = (
@@ -221,31 +242,19 @@ export default function BuilderInspector({
 				onSelect={(_, target) => {
 					selectionOrigin.current = target;
 				}}
-				renderPreview={(id, control) =>
-					['panel', 'undefined'].includes(control.type) ? null : (
-						<RenderControls
+				renderPreview={(id, control) => {
+					if (control.type === 'undefined') return null;
+					if (control.type === 'panel') {
+						return <PanelPreview control={control} />;
+					}
+					return (
+						<RenderedControlPreview
 							{...renderProps}
 							controlId={id}
-							controlFallback={(label) => (
-								<BaseControl
-									label={
-										control.label ? (
-											label
-										) : (
-											<>
-												{control.name ||
-													getControlTypeData(
-														control.type
-													).label}
-												{label}
-											</>
-										)
-									}
-								/>
-							)}
+							control={control}
 						/>
-					)
-				}
+					);
+				}}
 			/>
 		);
 	}
@@ -271,14 +280,9 @@ export default function BuilderInspector({
 		>
 			<div className="lzb-block-builder-inspector-header">
 				{showDetails || testing ? (
-					<Button
-						className="lzb-block-builder-inspector-back"
-						ref={backButton}
-						icon={backIcon}
-						onClick={goBack}
-					>
+					<InspectorBack buttonRef={backButton} onClick={goBack}>
 						{__('Block', 'lazy-blocks')}
-					</Button>
+					</InspectorBack>
 				) : (
 					<BuilderTabs
 						label={blockLabel}
@@ -289,7 +293,7 @@ export default function BuilderInspector({
 				)}
 				<Button
 					icon={closeIcon}
-					size="small"
+					size="compact"
 					label={__('Close settings', 'lazy-blocks')}
 					onClick={closeEditorSidebar || closeGeneralSidebar}
 				/>

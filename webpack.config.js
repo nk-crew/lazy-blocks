@@ -55,6 +55,11 @@ const newConfig = {
 				'assets/block-builder',
 				'index.js'
 			),
+			'field-groups': resolve(
+				process.cwd(),
+				'assets/field-groups',
+				'index.js'
+			),
 
 			// JS controls.
 			...entryControls,

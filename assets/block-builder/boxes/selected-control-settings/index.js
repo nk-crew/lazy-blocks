@@ -69,13 +69,19 @@ export default function SelectedControlSettings() {
 		);
 	}
 
-	const rowProps = {
-		updateData: (newData, optionalId = false) => {
-			updateControlData(optionalId || id, newData);
-		},
-		data,
-		id,
-	};
+	return (
+		<ControlSettingsInspector
+			id={id}
+			data={data}
+			updateData={(newData, optionalId = false) =>
+				updateControlData(optionalId || id, newData)
+			}
+		/>
+	);
+}
+
+export function ControlSettingsInspector(rowProps) {
+	const { id, data } = rowProps;
 	const controlTypeData = getControlTypeData(data.type);
 	const rows = getSettingsRows(rowProps);
 	const behavior = rows.behavior.filter(([key]) => key !== 'required');
@@ -93,6 +99,7 @@ export default function SelectedControlSettings() {
 					)
 				}
 			/>
+			{renderRows(rows.panels, rowProps, controlTypeData)}
 			{behavior.length ? (
 				<ToolsPanel
 					label={__('Behavior', 'lazy-blocks')}

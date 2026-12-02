@@ -21,8 +21,9 @@ import TranslateRow from './translate';
 import TypeRow from './type';
 import WidthRow from './width';
 
-// Rows of the Layout and Behavior groups. Any other row, including rows added
-// through the filter, goes to the Settings group.
+// Rows of the Layout and Behavior groups. A row added through the filter can
+// set `settingsGroup` to 'summary' to join the rows under the control card, or
+// to 'panel' to render its own panel. Any other row goes to the Settings group.
 const LAYOUT_ROWS = ['placement', 'width', 'group'];
 const BEHAVIOR_ROWS = [
 	'required',
@@ -32,15 +33,15 @@ const BEHAVIOR_ROWS = [
 ];
 
 /**
- * Settings rows of a control, split into the Settings, Layout and Behavior
- * groups.
+ * Settings rows of a control, split into the Settings, Layout, Behavior,
+ * summary and panel groups.
  *
  * @param {Object} props Row props: data, id, updateData.
  *
  * @return {Object} Rows per group as [key, Component] pairs, and the type row.
  */
 export default function getSettingsRows(props) {
-	const { data } = props;
+	const { data, fieldGroup } = props;
 
 	const controlTypeData = getControlTypeData(data.type);
 
@@ -70,9 +71,25 @@ export default function getSettingsRows(props) {
 		settings: [],
 		layout: [],
 		behavior: [],
+		summary: [],
+		panels: [],
 	};
 
 	Object.keys(rows).forEach((i) => {
+		if (
+			fieldGroup &&
+			[
+				'placement',
+				'width',
+				'group',
+				'hide_if_not_selected',
+				'translate',
+				'save_in_meta',
+			].includes(i)
+		) {
+			return;
+		}
+
 		let allow = true;
 
 		// check restrictions.
@@ -117,6 +134,10 @@ export default function getSettingsRows(props) {
 			result.layout.push([i, rows[i]]);
 		} else if (BEHAVIOR_ROWS.includes(i)) {
 			result.behavior.push([i, rows[i]]);
+		} else if (rows[i].settingsGroup === 'summary') {
+			result.summary.push([i, rows[i]]);
+		} else if (rows[i].settingsGroup === 'panel') {
+			result.panels.push([i, rows[i]]);
 		} else {
 			result.settings.push([i, rows[i]]);
 		}

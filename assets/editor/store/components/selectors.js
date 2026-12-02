@@ -1,6 +1,7 @@
 /**
  * Internal dependencies
  */
+import IconSetting from '../../../block-builder/block/icon-setting';
 import BaseControl from '../../../components/base-control';
 import BlockSlug from '../../../components/block-slug';
 import Box from '../../../components/box';
@@ -21,6 +22,7 @@ export function get() {
 		Copied,
 		DocumentTabs,
 		IconPicker,
+		IconSetting,
 		Modal,
 		Select,
 		Tabs,

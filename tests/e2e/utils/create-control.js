@@ -69,8 +69,11 @@ export async function createControl({
 	if (placement === 'content' || placement === 'both') {
 		const layout = await openSetting(page, 'Placement');
 		await layout
-			.getByRole('combobox', { name: 'Placement', exact: true })
-			.selectOption(placement);
+			.getByRole('radio', {
+				name: placement === 'both' ? 'Both' : 'Content',
+				exact: true,
+			})
+			.check();
 		await page.keyboard.press('Escape');
 	}
 }

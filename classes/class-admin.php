@@ -237,6 +237,7 @@ class LazyBlocks_Admin {
 		}
 
 		require_once ABSPATH . 'wp-admin/includes/class-wp-list-table.php';
+		require_once __DIR__ . '/class-definitions-list-table.php';
 		require_once __DIR__ . '/class-blocks-list-table.php';
 		$table = new LazyBlocks_Blocks_List_Table();
 		global $title, $parent_file, $submenu_file;
@@ -564,6 +565,16 @@ class LazyBlocks_Admin {
 	}
 
 	/**
+	 * Whether a post type is managed on the Lazy Blocks admin screens.
+	 *
+	 * @param string $post_type Post type of the current screen.
+	 * @return bool
+	 */
+	public static function is_plugin_post_type( $post_type ) {
+		return in_array( $post_type, array( 'lazyblocks', LazyBlocks_Field_Groups::POST_TYPE ), true );
+	}
+
+	/**
 	 * Admin navigation.
 	 */
 	public function in_admin_header() {
@@ -575,8 +586,7 @@ class LazyBlocks_Admin {
 
 		// Determine if the current page being viewed is "Lazy Blocks" related.
 		if (
-			! isset( $screen->post_type ) ||
-			'lazyblocks' !== $screen->post_type ||
+			! self::is_plugin_post_type( $screen->post_type ?? '' ) ||
 			( isset( $screen->is_block_editor ) && $screen->is_block_editor() )
 		) {
 			return;
@@ -670,7 +680,7 @@ class LazyBlocks_Admin {
 		$screen = get_current_screen();
 
 		// Determine if the current page being viewed is "Lazy Blocks" related.
-		if ( isset( $screen->post_type ) && 'lazyblocks' === $screen->post_type ) {
+		if ( self::is_plugin_post_type( $screen->post_type ?? '' ) ) {
 			// Use RegExp to append "Lazy Blocks" after the <a> element allowing translations to read correctly.
 			return preg_replace( '/(<a[\S\s]+?\/a>)/', '$1 ' . esc_attr__( 'and', 'lazy-blocks' ) . ' <a href="https://www.lazyblocks.com/?utm_source=plugin&utm_medium=admin_footer&utm_campaign=link&utm_content=' . LAZY_BLOCKS_VERSION . '" target="_blank">Lazy Blocks</a>', $text, 1 );
 		}

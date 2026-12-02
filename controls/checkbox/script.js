@@ -168,25 +168,20 @@ addFilter(
 					</PanelBody>
 				)}
 				<PanelBody>
-					<BaseControl
-						id="lzb-control-select-multiple"
+					<ToggleControl
 						label={__('Multiple', 'lazy-blocks')}
 						help={__(
 							'Allows you to select multiple values',
 							'lazy-blocks'
 						)}
-					>
-						<ToggleControl
-							id="lzb-control-select-multiple"
-							label={__('Yes', 'lazy-blocks')}
-							checked={data.multiple === 'true'}
-							onChange={(value) =>
-								updateData({
-									multiple: value ? 'true' : 'false',
-								})
-							}
-						/>
-					</BaseControl>
+						checked={data.multiple === 'true'}
+						onChange={(value) =>
+							updateData({
+								multiple: value ? 'true' : 'false',
+							})
+						}
+						__nextHasNoMarginBottom
+					/>
 				</PanelBody>
 				{data.multiple === 'true' && (
 					<>

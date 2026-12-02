@@ -1,13 +1,21 @@
-import { Button, DropdownMenu } from '@wordpress/components';
+import { Button, CheckboxControl, DropdownMenu } from '@wordpress/components';
 import { useRef, useState } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
 import chevronDown from './chevron-down';
 
-export default function ImportForm({ themes, initialDestination, nonce }) {
+export default function ImportForm({
+	themes = [],
+	initialDestination,
+	nonce,
+	fieldGroup = false,
+}) {
 	const input = useRef(null);
 	const [file, setFile] = useState(null);
 	const [error, setError] = useState('');
 	const [dragging, setDragging] = useState(false);
+	const [replace, setReplace] = useState(false);
+	const id = fieldGroup ? 'lzb-field-group-import' : 'lzb-import';
+	const extensions = fieldGroup ? /\.json$/i : /\.(zip|json)$/i;
 	const [destination, setDestination] = useState(
 		themes.some((theme) => theme.value === initialDestination)
 			? initialDestination
@@ -31,10 +39,15 @@ export default function ImportForm({ themes, initialDestination, nonce }) {
 	const selected = options.find(({ value }) => value === destination);
 
 	function acceptFile(files) {
-		if (files.length !== 1 || !/\.(zip|json)$/i.test(files[0].name)) {
+		setReplace(false);
+		if (files.length !== 1 || !extensions.test(files[0].name)) {
 			input.current.value = '';
 			setFile(null);
-			setError(__('Choose one ZIP or JSON file.', 'lazy-blocks'));
+			setError(
+				fieldGroup
+					? __('Choose one JSON file.', 'lazy-blocks')
+					: __('Choose one ZIP or JSON file.', 'lazy-blocks')
+			);
 			return false;
 		}
 
@@ -76,10 +89,15 @@ export default function ImportForm({ themes, initialDestination, nonce }) {
 				}}
 			>
 				<p
-					id="lzb-import-file-formats"
+					id={`${id}-file-formats`}
 					className={file ? 'screen-reader-text' : undefined}
 				>
-					{__('Drop a ZIP or JSON file here.', 'lazy-blocks')}
+					{fieldGroup
+						? __(
+								'Drop a field group JSON file here.',
+								'lazy-blocks'
+							)
+						: __('Drop a ZIP or JSON file here.', 'lazy-blocks')}
 				</p>
 				<div className="lzb-import-file-name" role="status">
 					{file?.name}
@@ -87,7 +105,7 @@ export default function ImportForm({ themes, initialDestination, nonce }) {
 				<button
 					className="button"
 					type="button"
-					aria-describedby="lzb-import-file-formats"
+					aria-describedby={`${id}-file-formats`}
 					onClick={() => input.current.click()}
 				>
 					{file
@@ -96,11 +114,15 @@ export default function ImportForm({ themes, initialDestination, nonce }) {
 				</button>
 				<input
 					ref={input}
-					id="lzb-import-file"
-					aria-label={__('Block file', 'lazy-blocks')}
+					id={`${id}-file`}
+					aria-label={
+						fieldGroup
+							? __('Field group file', 'lazy-blocks')
+							: __('Block file', 'lazy-blocks')
+					}
 					type="file"
-					name="lzb_tools_import_json"
-					accept=".zip,.json"
+					name={fieldGroup ? 'definition' : 'lzb_tools_import_json'}
+					accept={fieldGroup ? '.json' : '.zip,.json'}
 					hidden
 					onChange={(event) => {
 						if (event.target.files.length) {
@@ -108,6 +130,7 @@ export default function ImportForm({ themes, initialDestination, nonce }) {
 						} else {
 							setError('');
 							setFile(null);
+							setReplace(false);
 						}
 					}}
 				/>
@@ -117,12 +140,38 @@ export default function ImportForm({ themes, initialDestination, nonce }) {
 					{error}
 				</p>
 			) : null}
-			<input type="hidden" name="lzb_tools_import_nonce" value={nonce} />
 			<input
 				type="hidden"
-				name="lzb_import_destination"
-				value={destination}
+				name={
+					fieldGroup
+						? 'lzb_field_group_import_nonce'
+						: 'lzb_tools_import_nonce'
+				}
+				value={nonce}
 			/>
+			{fieldGroup ? (
+				<div className="lzb-import-actions">
+					<CheckboxControl
+						label={__(
+							'Update the existing group with this ID',
+							'lazy-blocks'
+						)}
+						checked={replace}
+						disabled={!file}
+						onChange={setReplace}
+						__nextHasNoMarginBottom
+					/>
+					{replace && (
+						<input type="hidden" name="replace" value="1" />
+					)}
+				</div>
+			) : (
+				<input
+					type="hidden"
+					name="lzb_import_destination"
+					value={destination}
+				/>
+			)}
 			<div className="lzb-import-actions">
 				<Button
 					variant="primary"
@@ -130,7 +179,9 @@ export default function ImportForm({ themes, initialDestination, nonce }) {
 					type="submit"
 					disabled={!file}
 				>
-					{__('Import Block', 'lazy-blocks')}
+					{fieldGroup
+						? __('Import Field Group', 'lazy-blocks')
+						: __('Import Block', 'lazy-blocks')}
 				</Button>
 				{themes.length ? (
 					<DropdownMenu

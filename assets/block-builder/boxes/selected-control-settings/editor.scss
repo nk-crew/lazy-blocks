@@ -170,6 +170,11 @@
 	font-size: 13px;
 }
 
+.lzb-hybrid-dialog .components-radio-control__option label {
+	min-width: 0;
+	overflow-wrap: anywhere;
+}
+
 .lzb-hybrid-meta-description {
 	margin: 0 0 12px;
 	color: #757575;
@@ -191,6 +196,16 @@
 	min-width: 0;
 }
 
+.lzb-hybrid-option-fields:empty {
+	display: none;
+}
+
 .lzb-hybrid-options-panel .lzb-hybrid-optional {
 	min-width: 0;
+}
+
+// Control types group their settings in a bare panel; space them like the rest.
+.lzb-hybrid-option-fields .components-panel__body {
+	display: grid;
+	gap: 16px;
 }

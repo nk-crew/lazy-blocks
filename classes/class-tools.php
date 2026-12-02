@@ -13,6 +13,8 @@ if ( ! defined( 'ABSPATH' ) ) {
  * LazyBlocks_Tools class. Class to work with LazyBlocks CPT.
  */
 class LazyBlocks_Tools {
+	const FIELD_GROUP_IMPORT_PATH = 'edit.php?post_type=lazyblocks&page=lazyblocks_tools#lzb-import-field-group';
+
 	/**
 	 * Admin notices
 	 *
@@ -28,9 +30,26 @@ class LazyBlocks_Tools {
 	private $import_destination = 'site';
 
 	/**
-	 * LazyBlocks_Tools constructor.
+	 * Field group transfer service.
+	 *
+	 * @var LazyBlocks_Field_Group_Admin
 	 */
-	public function __construct() {
+	private $field_groups;
+
+	/**
+	 * Error shown beside the field group file picker.
+	 *
+	 * @var string
+	 */
+	private $field_group_import_error = '';
+
+	/**
+	 * LazyBlocks_Tools constructor.
+	 *
+	 * @param LazyBlocks_Field_Group_Admin $field_groups Field group transfer service.
+	 */
+	public function __construct( $field_groups ) {
+		$this->field_groups = $field_groups;
 		add_action( 'admin_menu', array( $this, 'admin_menu' ) );
 
 		// activate/deactivate block on get request.
@@ -57,12 +76,19 @@ class LazyBlocks_Tools {
 			'edit.php?post_type=lazyblocks',
 			esc_html__( 'Export / Import', 'lazy-blocks' ),
 			esc_html__( 'Export / Import', 'lazy-blocks' ),
-			'manage_options',
+			current_user_can( 'manage_options' ) ? 'manage_options' : 'edit_lazyblocks',
 			'lazyblocks_tools',
 			array( $this, 'render_tools_page' )
 		);
 
-		add_action( 'load-' . $page, array( $this, 'import_json' ) );
+		if ( $page ) {
+			if ( current_user_can( 'manage_options' ) ) {
+				add_action( 'load-' . $page, array( $this, 'import_json' ) );
+			}
+			if ( current_user_can( 'edit_lazyblocks' ) ) {
+				add_action( 'load-' . $page, array( $this, 'import_field_group' ) );
+			}
+		}
 	}
 
 	/**
@@ -288,6 +314,28 @@ class LazyBlocks_Tools {
 			return;
 		}
 
+		$data = array();
+		if ( current_user_can( 'manage_options' ) ) {
+			$data = $this->block_tools_data();
+		}
+		if ( current_user_can( 'edit_lazyblocks' ) ) {
+			$data['field_group_nonce']         = wp_create_nonce( 'lzb-field-group-import' );
+			$data['field_group_import_result'] = $this->get_field_group_import_result();
+		}
+
+		LazyBlocks_Assets::enqueue_script( 'lazyblocks-tools', 'build/admin-tools' );
+		wp_localize_script( 'lazyblocks-tools', 'lazyblocksToolsData', $data );
+		wp_enqueue_style( 'wp-components' );
+		LazyBlocks_Assets::enqueue_style( 'lazyblocks-tools', 'build/admin-tools' );
+		wp_style_add_data( 'lazyblocks-tools', 'rtl', 'replace' );
+	}
+
+	/**
+	 * Collect the data for block and template transfer.
+	 *
+	 * @return array
+	 */
+	private function block_tools_data() {
 		$blocks    = lazyblocks()->blocks()->get_blocks( true, true, true );
 		$templates = lazyblocks()->templates()->get_templates( true, true );
 		$data      = array(
@@ -364,12 +412,67 @@ class LazyBlocks_Tools {
 			}
 		}
 
-		// Lazyblocks Tools.
-		LazyBlocks_Assets::enqueue_script( 'lazyblocks-tools', 'build/admin-tools' );
-		wp_localize_script( 'lazyblocks-tools', 'lazyblocksToolsData', $data );
+		return $data;
+	}
 
-		LazyBlocks_Assets::enqueue_style( 'lazyblocks-tools', 'build/admin-tools' );
-		wp_style_add_data( 'lazyblocks-tools', 'rtl', 'replace' );
+	/**
+	 * Handle the field group form on the tools page.
+	 */
+	public function import_field_group() {
+		if ( ! isset( $_POST['lzb_field_group_import_nonce'] ) ) {
+			return;
+		}
+		check_admin_referer( 'lzb-field-group-import', 'lzb_field_group_import_nonce' );
+
+		// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- The importer checks the upload before reading it.
+		$file    = $_FILES['definition'] ?? array();
+		$replace = $_POST['replace'] ?? '';
+		$result  = $this->field_groups->import_json( $file, '1' === $replace );
+
+		if ( is_wp_error( $result ) ) {
+			$this->field_group_import_error = $result->get_error_message();
+			return;
+		}
+
+		$destination = add_query_arg(
+			array(
+				'lzb_field_group_imported'       => $result,
+				'lzb_field_group_import_receipt' => wp_create_nonce( 'lzb-field-group-imported-' . $result ),
+			),
+			set_url_scheme( admin_url( self::FIELD_GROUP_IMPORT_PATH ), 'relative' )
+		);
+		wp_safe_redirect( $destination, 303 );
+		exit;
+	}
+
+	/**
+	 * Read the feedback for the field group form.
+	 *
+	 * @return array|null
+	 */
+	private function get_field_group_import_result() {
+		if ( $this->field_group_import_error ) {
+			return array( 'error' => $this->field_group_import_error );
+		}
+
+		// phpcs:disable WordPress.Security.NonceVerification.Recommended -- The receipt below verifies this feedback request.
+		$post_id = isset( $_GET['lzb_field_group_imported'] ) && is_string( $_GET['lzb_field_group_imported'] ) ? absint( $_GET['lzb_field_group_imported'] ) : 0;
+		$receipt = isset( $_GET['lzb_field_group_import_receipt'] ) && is_string( $_GET['lzb_field_group_import_receipt'] ) ? sanitize_text_field( wp_unslash( $_GET['lzb_field_group_import_receipt'] ) ) : '';
+		// phpcs:enable WordPress.Security.NonceVerification.Recommended
+		if ( ! $post_id || ! wp_verify_nonce( $receipt, 'lzb-field-group-imported-' . $post_id ) ) {
+			return null;
+		}
+
+		$post = get_post( $post_id );
+		if ( ! $post || LazyBlocks_Field_Groups::POST_TYPE !== $post->post_type ) {
+			return null;
+		}
+
+		$url = get_edit_post_link( $post, 'raw' );
+		return array(
+			'title' => $url ? $post->post_title : '',
+			'url'   => $url,
+		);
 	}
 
 	/**

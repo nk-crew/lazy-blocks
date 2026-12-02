@@ -2,7 +2,7 @@
  * WordPress dependencies.
  */
 
-import { SelectControl } from '@wordpress/components';
+import { RadioControl } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
 
 /**
@@ -61,13 +61,12 @@ export default function PlacementRow(props) {
 		.map(({ value, label }) => ({ value, label }));
 
 	return (
-		<SelectControl
+		<RadioControl
 			label={__('Placement', 'lazy-blocks')}
-			value={placement}
+			selected={placement}
 			options={options}
 			onChange={(value) => updateData({ placement: value })}
-			__next40pxDefaultSize
-			__nextHasNoMarginBottom
+			hideLabelFromVision
 		/>
 	);
 }

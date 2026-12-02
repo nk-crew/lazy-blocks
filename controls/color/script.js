@@ -95,44 +95,34 @@ addFilter(
 					initial={{ alpha: 'false', palette: 'true' }}
 				>
 					<PanelBody>
-						<BaseControl
-							id="lazyblocks-control-color-alpha"
+						<ToggleControl
 							label={__('Alpha Channel', 'lazy-blocks')}
 							help={__(
 								'Allow set semi-transparent colors',
 								'lazy-blocks'
 							)}
-						>
-							<ToggleControl
-								id="lazyblocks-control-color-alpha"
-								label={__('Yes', 'lazy-blocks')}
-								checked={data.alpha === 'true'}
-								onChange={(value) =>
-									updateData({
-										alpha: value ? 'true' : 'false',
-									})
-								}
-							/>
-						</BaseControl>
-						<BaseControl
-							id="lazyblocks-control-color-palette"
+							checked={data.alpha === 'true'}
+							onChange={(value) =>
+								updateData({
+									alpha: value ? 'true' : 'false',
+								})
+							}
+							__nextHasNoMarginBottom
+						/>
+						<ToggleControl
 							label={__('Color Palette', 'lazy-blocks')}
 							help={__(
 								'Display color palette with predefined colors',
 								'lazy-blocks'
 							)}
-						>
-							<ToggleControl
-								id="lazyblocks-control-color-palette"
-								label={__('Yes', 'lazy-blocks')}
-								checked={data.palette === 'true'}
-								onChange={(value) =>
-									updateData({
-										palette: value ? 'true' : 'false',
-									})
-								}
-							/>
-						</BaseControl>
+							checked={data.palette === 'true'}
+							onChange={(value) =>
+								updateData({
+									palette: value ? 'true' : 'false',
+								})
+							}
+							__nextHasNoMarginBottom
+						/>
 					</PanelBody>
 				</OptionalSetting>
 				<OptionalSetting

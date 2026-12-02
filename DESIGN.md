@@ -10,12 +10,30 @@ Reuse the block inspector’s panel headers and style controls. Inspector option
 
 Block and control cards share one header component. Edit their titles and descriptions directly in the card. Keep draggable choice rows in one shared layout with handles beside the fields and a visible focus indicator inside the active field.
 
+Every editor that configures Lazy Blocks controls uses the Block Builder's appender, type picker, rendered control rows, and settings inspector. Share their styles and keyboard interactions. Pass each editor's allowed types, placements, and actions to those components.
+
+Use the shared inspector header for return navigation and the shared control row menu for removal. The header is one row: a back button named after the place it returns to, and the WordPress small close icon. Every add action in a sidebar or settings list is the same dashed appender. Panels stacked in one place share a single border, as in WordPress. Keep sections on the WordPress 16 px sidebar gutter. Give related fields a consistent gap and remove their inherited bottom margin so consecutive sections do not double that space. Check the same settings in both builders with the narrow sidebar open.
+
+A panel is a control. Add it from the Add control picker and edit its title, icon and placement in the control settings inspector. Every stored panel stays editable. Every builder shows a panel with the WordPress panel header, the same component in the Block Builder and in field groups. Put panel actions in the panel header beside the collapse toggle, or in the sidebar header for a sidebar, without a row of their own. Give each plugin sidebar its own toolbar button and Options menu entry. Preview publication stages with tabs and the real panels only; leave WordPress's own publish controls out of the builder.
+
+Every place that holds panels ends with a dashed Add panel button, so adding a panel never means opening another one. A dashed square "+" at the end of the plugin buttons adds a plugin sidebar, which holds its own controls and panels. Plugin buttons sit before the Settings button, as in the post editor, and sidebars reorder from their header menu.
+
+A group of control settings that is longer than one row gets its own collapsible panel after Options & values. A setting with one value, like a code example, is a summary row under Placement.
+
+Field group settings fill the canvas: the title, the post types and a list of the places where fields appear, each opening its sidebar. Keep the sidebars for controls and panels. Lay the list out like a WordPress data view table: light row dividers, no outer frame, a muted hover, and the row whose sidebar is open marked as current. Icons keep their own fill.
+
+Icon settings open the shared icon picker with the WordPress and Lazy Blocks sets. Store the chosen icon's sanitized SVG so it travels with exports.
+
 ## WordPress admin
 
-WordPress admin lists follow the core list table layout. Use its heading actions, views, search placement, table navigation, and row actions. Place source filters in the same top toolbar as the bulk actions.
+Every Lazy Blocks admin screen outside the editor shows the plugin header with its navigation and notices.
+
+WordPress admin lists follow the core list table layout. Use its heading actions, views, search placement, table navigation, and row actions. Place source filters in the same top toolbar as the bulk actions. Lists of definitions that can be switched off share one list table: All, Active and Inactive views, an Inactive label after the title, and Activate and Deactivate bulk actions.
 
 Both halves of a split action should use the same WordPress button component and size. Check icon alignment, the open menu, and keyboard focus at desktop and narrow widths.
 
 Keep admin forms in one native section per task. Use the WordPress Media Library pattern for file selection and size native selects to their options.
+
+Put file imports on the Export / Import screen. Share its file picker, drop zone, file feedback, and submit control across import types. List tables link to the importer through their toolbar.
 
 Block definitions use the standard WordPress editor. Add controls and panels inside its existing canvas, inspector, and toolbar.

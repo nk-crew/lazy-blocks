@@ -150,7 +150,7 @@ class LazyBlocks_Control {
 
 				// Skip assets enqueue if there are no blocks.
 				// Allow on block builder page even if no blocks, since we need control assets here.
-				if ( empty( $blocks ) && 'lazyblocks' !== get_post_type() ) {
+				if ( empty( $blocks ) && ! in_array( get_post_type(), array( 'lazyblocks', LazyBlocks_Field_Groups::POST_TYPE ), true ) && ! lazyblocks()->field_groups()->groups_for( get_post_type() ) ) {
 					return;
 				}
 
@@ -172,7 +172,7 @@ class LazyBlocks_Control {
 
 				// Skip assets enqueue if there are no blocks.
 				// Allow on block builder page even if no blocks, since we need control assets here.
-				if ( empty( $blocks ) && 'lazyblocks' !== get_post_type() ) {
+				if ( empty( $blocks ) && ! in_array( get_post_type(), array( 'lazyblocks', LazyBlocks_Field_Groups::POST_TYPE ), true ) && ! lazyblocks()->field_groups()->groups_for( get_post_type() ) ) {
 					return;
 				}
 

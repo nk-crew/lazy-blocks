@@ -121,6 +121,9 @@ function RemoveBlockWithSavedMeta() {
 					const metaValue = meta[m.metaName];
 
 					return (
+						!window.lazyblocksFieldGroupKeys?.includes(
+							m.metaName
+						) &&
 						metaValue !== m.default &&
 						metaValue !== undefined &&
 						metaValue !== null &&

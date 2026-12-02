@@ -19,7 +19,8 @@ test('chooses an import file with the keyboard and reports an unsupported file',
 		'edit.php',
 		'post_type=lazyblocks&page=lazyblocks_tools'
 	);
-	const submit = page.getByRole('button', {
+	const panel = page.getByRole('region', { name: 'Import', exact: true });
+	const submit = panel.getByRole('button', {
 		name: 'Import Block',
 		exact: true,
 	});
@@ -49,26 +50,25 @@ test('chooses an import file with the keyboard and reports an unsupported file',
 	).toContainText('Empty theme for tests');
 	await expect(submit).toBeDisabled();
 
-	const select = page.getByRole('button', {
+	const select = panel.getByRole('button', {
 		name: 'Select file',
 		exact: true,
 	});
-	await select.focus();
 	const chooser = page.waitForEvent('filechooser');
-	await page.keyboard.press('Enter');
+	await select.press('Enter');
 	await (await chooser).setFiles({
 		name: 'example.txt',
 		mimeType: 'text/plain',
 		buffer: Buffer.from('Unsupported file'),
 	});
 	await expect(
-		page
+		panel
 			.getByRole('alert')
 			.filter({ hasText: 'Choose one ZIP or JSON file.' })
 	).toBeVisible();
 	await expect(submit).toBeDisabled();
 
-	await page.locator('#lzb-import-file').setInputFiles({
+	await panel.getByLabel('Block file').setInputFiles({
 		name: 'selected.json',
 		mimeType: 'application/json',
 		buffer: Buffer.from('[]'),
@@ -79,12 +79,12 @@ test('chooses an import file with the keyboard and reports an unsupported file',
 		transfer.items.add(new File(['Unsupported'], 'replacement.txt'));
 		return transfer;
 	});
-	await page.locator('.lzb-import-dropzone').dispatchEvent('drop', {
+	await panel.locator('.lzb-import-dropzone').dispatchEvent('drop', {
 		dataTransfer: invalidDrop,
 	});
 	await expect(submit).toBeDisabled();
-	await expect(page.locator('#lzb-import-file')).toHaveValue('');
-	await expect(page.locator('.lzb-import-file-name')).toBeEmpty();
+	await expect(panel.getByLabel('Block file')).toHaveValue('');
+	await expect(panel.getByRole('status')).toBeEmpty();
 });
 
 test('drops a JSON file and imports it into Site', async ({
@@ -98,6 +98,7 @@ test('drops a JSON file and imports it into Site', async ({
 			'edit.php',
 			'post_type=lazyblocks&page=lazyblocks_tools'
 		);
+		const panel = page.getByRole('region', { name: 'Import', exact: true });
 		const transfer = await page.evaluateHandle(
 			({ title: blockTitle }) => {
 				const data = new DataTransfer();
@@ -122,16 +123,14 @@ test('drops a JSON file and imports it into Site', async ({
 			},
 			{ title }
 		);
-		await page
+		await panel
 			.locator('.lzb-import-dropzone')
 			.dispatchEvent('dragover', { dataTransfer: transfer });
-		await page
+		await panel
 			.locator('.lzb-import-dropzone')
 			.dispatchEvent('drop', { dataTransfer: transfer });
-		await expect(page.locator('.lzb-import-file-name')).toHaveText(
-			'dropped.json'
-		);
-		await page
+		await expect(panel.getByRole('status')).toHaveText('dropped.json');
+		await panel
 			.getByRole('button', { name: 'Import Block', exact: true })
 			.click();
 		await expect(
@@ -180,7 +179,7 @@ test('exports mixed blocks in name order and round-trips a file definition throu
 		).toHaveText([themeTitle, siteTitle]);
 		await admin.visitAdminPage(
 			'edit.php',
-			'post_type=lazyblocks&page=lazyblocks_tools'
+			'post_type=lazyblocks&page=lazyblocks_tools#lzb-import-field-group'
 		);
 		const choices = page.getByRole('checkbox', { name: /^Format sample / });
 		await expect(choices).toHaveCount(2);

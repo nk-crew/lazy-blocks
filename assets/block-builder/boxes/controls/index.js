@@ -3,25 +3,18 @@
  */
 import './editor.scss';
 
-import {
-	closestCenter,
-	DndContext,
-	useSensor,
-	useSensors,
-} from '@dnd-kit/core';
-import { SortableContext } from '@dnd-kit/sortable';
 import { useDispatch } from '@wordpress/data';
 /**
  * WordPress dependencies.
  */
 import { __ } from '@wordpress/i18n';
-import CustomPointerSensor from '../../../utils/dnd-kit-custom-pointer-sensor';
 /**
  * Internal dependencies.
  */
 import AddControl, { ControlsEmptyState } from './add-control';
 import Control from './control';
 import DeselectActiveControlOnClickOutside from './deselect-active-on-click-outside';
+import SortableControls from './sortable-controls';
 
 export function isControlInPlacement(control, placement) {
 	const current = control.placement || 'content';
@@ -46,8 +39,6 @@ export default function ControlsSettings({
 	expandedRepeaters,
 	onRepeaterToggle,
 }) {
-	const sensors = useSensors(useSensor(CustomPointerSensor));
-
 	const {
 		addControl: dispatchAddControl,
 		removeControl,
@@ -118,53 +109,39 @@ export default function ControlsSettings({
 
 		return (
 			<>
-				<DndContext
-					sensors={sensors}
-					collisionDetection={closestCenter}
-					onDragEnd={(event) => {
-						const { active, over } = event;
-
-						if (over && active.id !== over.id) {
-							resortControl(active.id, over.id);
-						}
-					}}
+				<SortableControls
+					ids={items.map(({ id }) => id)}
+					onMove={resortControl}
 				>
-					<div className="lzb-block-builder-controls-items">
-						<SortableContext items={items.map(({ id }) => id)}>
-							{items.map((value) => {
-								return (
-									<div
-										key={`lzb-block-builder-controls-items-sortable-${value.id}`}
-										className="lzb-block-builder-controls-item-wrap"
-										style={
-											placement !== 'inspector'
-												? {
-														width: `${value.data.width}%`,
-													}
-												: null
-										}
-									>
-										<Control
-											{...value}
-											onSelect={onSelect}
-											repeaterExpanded={
-												expandedRepeaters?.[value.id]
+					{items.map((value) => {
+						return (
+							<div
+								key={`lzb-block-builder-controls-items-sortable-${value.id}`}
+								className="lzb-block-builder-controls-item-wrap"
+								style={
+									placement !== 'inspector'
+										? {
+												width: `${value.data.width}%`,
 											}
-											onRepeaterToggle={onRepeaterToggle}
-											preview={
-												!childOf &&
-												renderPreview?.(
-													value.id,
-													value.data
-												)
-											}
-										/>
-									</div>
-								);
-							})}
-						</SortableContext>
-					</div>
-				</DndContext>
+										: null
+								}
+							>
+								<Control
+									{...value}
+									onSelect={onSelect}
+									repeaterExpanded={
+										expandedRepeaters?.[value.id]
+									}
+									onRepeaterToggle={onRepeaterToggle}
+									preview={
+										!childOf &&
+										renderPreview?.(value.id, value.data)
+									}
+								/>
+							</div>
+						);
+					})}
+				</SortableControls>
 				<AddControl
 					placement={placement || 'content'}
 					group={group}

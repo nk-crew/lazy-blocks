@@ -96,46 +96,36 @@ addFilter(
 					/>
 				</PanelBody>
 				<PanelBody>
-					<BaseControl
-						id="lzb-control-select-allow-null"
+					<ToggleControl
 						label={__('Allow Null', 'lazy-blocks')}
 						help={__(
 							'Allows you to reset selected option value to null',
 							'lazy-blocks'
 						)}
-					>
-						<ToggleControl
-							id="lzb-control-select-allow-null"
-							label={__('Yes', 'lazy-blocks')}
-							checked={data.allow_null === 'true'}
-							onChange={(value) =>
-								updateData({
-									allow_null: value ? 'true' : 'false',
-								})
-							}
-						/>
-					</BaseControl>
+						checked={data.allow_null === 'true'}
+						onChange={(value) =>
+							updateData({
+								allow_null: value ? 'true' : 'false',
+							})
+						}
+						__nextHasNoMarginBottom
+					/>
 				</PanelBody>
 				<PanelBody>
-					<BaseControl
-						id="lzb-control-select-multiple"
+					<ToggleControl
 						label={__('Multiple', 'lazy-blocks')}
 						help={__(
 							'Allows you to select multiple values',
 							'lazy-blocks'
 						)}
-					>
-						<ToggleControl
-							id="lzb-control-select-multiple"
-							label={__('Yes', 'lazy-blocks')}
-							checked={data.multiple === 'true'}
-							onChange={(value) =>
-								updateData({
-									multiple: value ? 'true' : 'false',
-								})
-							}
-						/>
-					</BaseControl>
+						checked={data.multiple === 'true'}
+						onChange={(value) =>
+							updateData({
+								multiple: value ? 'true' : 'false',
+							})
+						}
+						__nextHasNoMarginBottom
+					/>
 				</PanelBody>
 				<PanelBody>
 					<BaseControl
