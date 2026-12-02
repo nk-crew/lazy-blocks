@@ -927,6 +927,10 @@ test('reorders plugin sidebars and adds panels after the last one', async ({
 
 		await openDocumentSettings(page);
 		await expect(place).not.toHaveAttribute('aria-current');
+		// Summary rows keep the WordPress gap after the Add control button.
+		await expect(
+			page.locator('.lzb-field-group-summary .lzb-inspector-controls-add')
+		).toHaveCSS('margin-bottom', '0px');
 		await page
 			.locator('.lzb-field-group-add-panel-host')
 			.getByRole('button', { name: 'Add panel', exact: true })

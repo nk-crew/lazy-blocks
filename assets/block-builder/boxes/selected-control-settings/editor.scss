@@ -203,3 +203,9 @@
 .lzb-hybrid-options-panel .lzb-hybrid-optional {
 	min-width: 0;
 }
+
+// Control types group their settings in a bare panel; space them like the rest.
+.lzb-hybrid-option-fields .components-panel__body {
+	display: grid;
+	gap: 16px;
+}

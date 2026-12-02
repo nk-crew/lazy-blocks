@@ -121,25 +121,20 @@ function AdditionalAttributes(props) {
 				initial={{ insert_from_url: 'false' }}
 			>
 				<PanelBody>
-					<BaseControl
-						id="lazyblocks-control-image-insert-from-url"
+					<ToggleControl
 						label={__('Allow insert from URL', 'lazy-blocks')}
 						help={__(
 							'Will be added option that allow you to use custom URL to insert image',
 							'lazy-blocks'
 						)}
-					>
-						<ToggleControl
-							id="lazyblocks-control-image-insert-from-url"
-							label={__('Yes', 'lazy-blocks')}
-							checked={data.insert_from_url === 'true'}
-							onChange={(value) =>
-								updateData({
-									insert_from_url: value ? 'true' : 'false',
-								})
-							}
-						/>
-					</BaseControl>
+						checked={data.insert_from_url === 'true'}
+						onChange={(value) =>
+							updateData({
+								insert_from_url: value ? 'true' : 'false',
+							})
+						}
+						__nextHasNoMarginBottom
+					/>
 				</PanelBody>
 			</OptionalSetting>
 			<OptionalSetting
