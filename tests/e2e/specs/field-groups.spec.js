@@ -296,6 +296,7 @@ test('returns keyboard focus while reordering and moving an existing field', asy
 		const unavailable = page.getByRole('button', {
 			name: 'Edit Imported repeater',
 		});
+		const back = page.getByRole('button', { name: 'Back to placement' });
 		await unavailable.click();
 		await expect(
 			page
@@ -305,9 +306,9 @@ test('returns keyboard focus while reordering and moving an existing field', asy
 					{ exact: false }
 				)
 		).toBeVisible();
+		await expect(back).toBeFocused();
 		await page.keyboard.press('Escape');
 		await expect(unavailable).toBeFocused();
-		const back = page.getByRole('button', { name: 'Back to placement' });
 		await first.focus();
 		await page.keyboard.press('ArrowDown');
 		await expect(
