@@ -676,6 +676,135 @@ test('builds configurable panels and publishes after completing a required field
 	}
 });
 
+test('keeps a plugin sidebar open while Undo and Redo store and drop it', async ({
+	admin,
+	page,
+}) => {
+	await admin.visitAdminPage('post-new.php', `post_type=${postType}`);
+	await expect(page.locator('.lzb-field-group-sample')).toBeVisible();
+	const guide = page
+		.locator('.components-guide')
+		.getByRole('button', { name: 'Close', exact: true });
+	if (await guide.isVisible()) await guide.click();
+	const sidebar = page
+		.locator('.interface-pinned-items')
+		.getByRole('button', { name: 'Plugin sidebar', exact: true });
+	await sidebar.click();
+	await page
+		.locator('.lzb-field-group-placement[data-location="sidebar"]')
+		.getByRole('button', { name: 'Add control' })
+		.click();
+	await pick(page, 'Text');
+	await page.getByRole('button', { name: 'Back to placement' }).click();
+	const area = () =>
+		page.evaluate(() =>
+			wp.data
+				.select('core/interface')
+				.getActiveComplementaryArea(
+					wp.editor.PluginSidebar ? 'core' : 'core/edit-post'
+				)
+		);
+	expect(await area()).toMatch(/\/panel-[0-9a-f-]{36}$/);
+
+	const undo = page.getByRole('button', { name: 'Undo', exact: true });
+	await undo.click();
+	await undo.click();
+	await expect.poll(area).toBe('lazyblocks-field-groups/panel-new');
+	await expect(sidebar).toHaveAttribute('aria-expanded', 'true');
+	await page.getByRole('button', { name: 'Redo', exact: true }).click();
+	await expect.poll(area).toMatch(/\/panel-[0-9a-f-]{36}$/);
+	await expect(sidebar).toHaveAttribute('aria-expanded', 'true');
+});
+
+test('stores an unsaved panel only when a control moves into it', async ({
+	admin,
+	page,
+	requestUtils,
+}) => {
+	const record = await requestUtils.rest({
+		method: 'POST',
+		path: `/wp/v2/${postType}`,
+		data: {
+			title: 'Move into a new panel',
+			status: 'draft',
+			meta: {
+				[key]: JSON.stringify({
+					id: 'move-into-new-panel',
+					version: 1,
+					post_types: ['post'],
+					controls: [
+						{
+							id: 'series',
+							name: 'lzb_move_series',
+							label: 'Series',
+							type: 'text',
+							location: 'summary',
+						},
+					],
+				}),
+			},
+		},
+	});
+	try {
+		await admin.visitAdminPage('post.php', `post=${record.id}&action=edit`);
+		await expect(page.locator('.lzb-field-group-sample')).toBeVisible();
+		const guide = page
+			.locator('.components-guide')
+			.getByRole('button', { name: 'Close', exact: true });
+		if (await guide.isVisible()) await guide.click();
+		await openDocumentSettings(page);
+		const meta = () =>
+			page.evaluate(
+				(name) =>
+					wp.data
+						.select('core/editor')
+						.getEditedPostAttribute('meta')[name],
+				key
+			);
+		const before = await meta();
+		const toggle = page.getByRole('button', { name: 'Panel', exact: true });
+		if ((await toggle.getAttribute('aria-expanded')) === 'true')
+			await toggle.click();
+		const menu = panelMenu(page, 'Panel');
+		await menu.click();
+		await page
+			.getByRole('menuitem', { name: 'Move an existing control here' })
+			.click();
+		await page.getByRole('button', { name: 'Cancel', exact: true }).click();
+		await expect(menu).toBeFocused();
+		expect(await meta()).toBe(before);
+
+		await menu.click();
+		await page
+			.getByRole('menuitem', { name: 'Move an existing control here' })
+			.click();
+		await page
+			.getByRole('combobox', { name: 'Control' })
+			.selectOption({ label: 'Series (lzb_move_series)' });
+		await page
+			.getByRole('button', { name: 'Move control', exact: true })
+			.click();
+		await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+		await expect(
+			page.getByRole('button', { name: 'Edit Series' })
+		).toBeFocused();
+		const group = JSON.parse(await meta());
+		expect(group.panels).toMatchObject([
+			{ location: 'document', title: 'Panel' },
+		]);
+		expect(group.controls[0]).toMatchObject({
+			location: 'document',
+			field_group_panel_id: group.panels[0].id,
+		});
+	} finally {
+		await requestUtils.rest({
+			method: 'DELETE',
+			path: `/wp/v2/${postType}/${record.id}`,
+			data: { force: true },
+		});
+	}
+});
+
 test('returns keyboard focus while reordering and moving an existing field', async ({
 	admin,
 	page,

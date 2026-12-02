@@ -1,4 +1,4 @@
-import { useDispatch, useSelect } from '@wordpress/data';
+import { select, useDispatch, useSelect } from '@wordpress/data';
 import * as editPost from '@wordpress/edit-post';
 import * as editor from '@wordpress/editor';
 import { useLayoutEffect, useRef } from '@wordpress/element';
@@ -29,8 +29,24 @@ export function ConditionalPluginSidebar({ visible, children, ...props }) {
 			) === identifier,
 		[identifier]
 	);
-	const { disableComplementaryArea } = useDispatch('core/interface');
+	const { disableComplementaryArea, enableComplementaryArea } =
+		useDispatch('core/interface');
 	const content = useRef(null);
+	const previous = useRef(identifier);
+
+	// A stored or undone draft keeps its slot under a new name and stays open.
+	useLayoutEffect(() => {
+		const before = previous.current;
+		previous.current = identifier;
+		if (
+			before !== identifier &&
+			select('core/interface').getActiveComplementaryArea(
+				sidebarScope
+			) === before
+		) {
+			enableComplementaryArea(sidebarScope, identifier);
+		}
+	}, [enableComplementaryArea, identifier]);
 
 	useLayoutEffect(() => {
 		if (visible || !active) return;

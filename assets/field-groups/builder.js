@@ -588,6 +588,8 @@ export default function Builder() {
 		});
 		if (panel.location === 'sidebar') {
 			enableComplementaryArea(sidebarScope, `${plugin}/panel-${id}`);
+		} else if (panel.location === 'document') {
+			openDocumentPanel(`panel-${id}`);
 		}
 		return id;
 	}
@@ -763,11 +765,13 @@ export default function Builder() {
 	}
 
 	function moveIntoPanel(id, panel) {
+		const panelId = storePanel(panel);
 		updateGroup((latest) => ({
-			controls: moveField(latest, id, panel.location, panel.id),
+			controls: moveField(latest, id, panel.location, panelId),
 		}));
 		setMoveDialog(null);
-		focusPlacement(panel.location, panel.id, id);
+		showLocation(panel.location, panelId);
+		focusPlacement(panel.location, panelId, id);
 	}
 
 	function panelActions(panel) {
@@ -784,10 +788,7 @@ export default function Builder() {
 						isNew: false,
 					})
 				}
-				onMove={(trigger) => {
-					const id = storePanel(panel);
-					setMoveDialog({ panel: { ...panel, id }, trigger });
-				}}
+				onMove={() => setMoveDialog({ panel })}
 				onRemove={panel.id ? () => deletePanel(panel) : null}
 			/>
 		);
