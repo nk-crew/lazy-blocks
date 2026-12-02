@@ -13,8 +13,24 @@ export function fieldsAt(group, location, panelId = null) {
 	);
 }
 
-export function panelsAt(group, location) {
-	return (group.panels || []).filter((panel) => panel.location === location);
+// Panels of a placement. In the sidebar placement a panel without a parent is
+// a plugin sidebar, and a panel with a parent sits inside that sidebar.
+export function panelsAt(group, location, parent = null) {
+	return (group.panels || []).filter(
+		(panel) =>
+			panel.location === location && (panel.parent ?? null) === parent
+	);
+}
+
+export function childPanels(group, id) {
+	return (group.panels || []).filter((panel) => panel.parent === id);
+}
+
+function isSidebar(group, id) {
+	return (group.panels || []).some(
+		(panel) =>
+			panel.id === id && panel.location === 'sidebar' && !panel.parent
+	);
 }
 
 export function moveField(group, id, location, panelId = null) {
@@ -40,16 +56,31 @@ export function moveField(group, id, location, panelId = null) {
 	);
 }
 
+function sameContainer(a, b) {
+	return (
+		a.location === b.location && (a.parent ?? null) === (b.parent ?? null)
+	);
+}
+
 export function addPanel(group, panel, afterId = null) {
 	const panels = group.panels || [];
 	let index = panels.findIndex(({ id }) => id === afterId);
 	if (index >= 0) index += 1;
 	else if (afterId === null) {
-		index = panels.findIndex(({ location }) => location === panel.location);
+		index = panels.findIndex((item) => sameContainer(item, panel));
 	}
 	return index < 0
 		? [...panels, panel]
 		: [...panels.slice(0, index), panel, ...panels.slice(index)];
+}
+
+// Adds a panel after the last panel of its container.
+export function appendPanel(group, panel) {
+	const panels = group.panels || [];
+	const last = panels.findLastIndex((item) => sameContainer(item, panel));
+	return last < 0
+		? [...panels, panel]
+		: [...panels.slice(0, last + 1), panel, ...panels.slice(last + 1)];
 }
 
 // Gives the controls of a group-titled legacy panel a panel of their own.
@@ -71,12 +102,28 @@ export function newPanelTitle(group, label) {
 	return title;
 }
 
-export function placePanel(group, id, location) {
+// Moves a panel to another placement, or into a plugin sidebar as `parent`.
+// A sidebar that holds panels stays a sidebar.
+export function placePanel(group, id, location, parent = null) {
 	const panel = group.panels?.find((item) => item.id === id);
-	if (!panel || panel.location === location) return {};
+	if (
+		!panel ||
+		(panel.location === location && (panel.parent ?? null) === parent) ||
+		childPanels(group, id).length ||
+		(parent !== null &&
+			(location !== 'sidebar' ||
+				parent === id ||
+				!isSidebar(group, parent)))
+	) {
+		return {};
+	}
+	const moved = { ...panel, location };
+	if (parent === null) delete moved.parent;
+	else moved.parent = parent;
 	return {
-		panels: group.panels.map((item) =>
-			item.id === id ? { ...item, location } : item
+		panels: appendPanel(
+			{ panels: group.panels.filter((item) => item.id !== id) },
+			moved
 		),
 		controls: group.controls.map((field) =>
 			field.field_group_panel_id === id ? { ...field, location } : field
@@ -84,8 +131,25 @@ export function placePanel(group, id, location) {
 	};
 }
 
+// Swaps a panel with its neighbour in the same container.
+export function movePanel(group, id, offset) {
+	const panels = group.panels || [];
+	const panel = panels.find((item) => item.id === id);
+	if (!panel) return panels;
+	const siblings = panels.filter((item) => sameContainer(item, panel));
+	const target = siblings[siblings.indexOf(panel) + offset];
+	if (!target) return panels;
+	return panels.map((item) => {
+		if (item === panel) return target;
+		return item === target ? panel : item;
+	});
+}
+
 export function removePanel(group, id) {
-	if (group.controls.some((field) => field.field_group_panel_id === id))
+	if (
+		group.controls.some((field) => field.field_group_panel_id === id) ||
+		childPanels(group, id).length
+	)
 		return group.panels;
 	return group.panels?.filter((panel) => panel.id !== id);
 }

@@ -14,13 +14,21 @@ Every editor that configures Lazy Blocks controls uses the Block Builder's appen
 
 Use the shared inspector header for return navigation and the shared control row menu for removal. Keep sections on the WordPress 16 px sidebar gutter. Give related fields a consistent gap and remove their inherited bottom margin so consecutive sections do not double that space. Check the same settings in both builders with the narrow sidebar open.
 
-A panel is a control. Add it from the Add control picker and edit its title, icon and placement in the control settings inspector. Every stored panel stays editable. Put panel actions in the panel header beside the collapse toggle, or in the sidebar header for a sidebar, without a row of their own. Give each plugin sidebar its own toolbar button and Options menu entry. Preview publication stages with tabs and the real panels only; leave WordPress's own publish controls out of the builder.
+A panel is a control. Add it from the Add control picker and edit its title, icon and placement in the control settings inspector. Every stored panel stays editable. Every builder shows a panel with the WordPress panel header, the same component in the Block Builder and in field groups. Put panel actions in the panel header beside the collapse toggle, or in the sidebar header for a sidebar, without a row of their own. Give each plugin sidebar its own toolbar button and Options menu entry. Preview publication stages with tabs and the real panels only; leave WordPress's own publish controls out of the builder.
+
+Every place that holds panels ends with a dashed Add panel button, so adding a panel never means opening another one. A dashed square "+" at the end of the plugin buttons adds a plugin sidebar, which holds its own controls and panels. Plugin buttons sit before the Settings button, as in the post editor, and sidebars reorder from their header menu.
+
+A group of control settings that is longer than one row gets its own collapsible panel after Options & values. A setting with one value, like a code example, is a summary row under Placement.
+
+Field group settings fill the canvas: the title, the post types and a list of the places where fields appear, each opening its sidebar. Keep the sidebars for controls and panels.
 
 Icon settings open the shared icon picker with the WordPress and Lazy Blocks sets. Store the chosen icon's sanitized SVG so it travels with exports.
 
 ## WordPress admin
 
-WordPress admin lists follow the core list table layout. Use its heading actions, views, search placement, table navigation, and row actions. Place source filters in the same top toolbar as the bulk actions.
+Every Lazy Blocks admin screen outside the editor shows the plugin header with its navigation and notices.
+
+WordPress admin lists follow the core list table layout. Use its heading actions, views, search placement, table navigation, and row actions. Place source filters in the same top toolbar as the bulk actions. Lists of definitions that can be switched off share one list table: All, Active and Inactive views, an Inactive label after the title, and Activate and Deactivate bulk actions.
 
 Both halves of a split action should use the same WordPress button component and size. Check icon alignment, the open menu, and keyboard focus at desktop and narrow widths.
 

@@ -239,6 +239,7 @@ class LazyBlocks_Field_Groups {
 					isset( $panels[ $panel['id'] ] ) ||
 					! in_array( $panel['location'] ?? null, self::PANEL_LOCATIONS, true ) ||
 					! is_string( $panel['title'] ?? null ) || '' === sanitize_text_field( $panel['title'] ) ||
+					( isset( $panel['parent'] ) && ! $this->valid_id( $panel['parent'] ) ) ||
 					! ( $this->valid_id( $icon ) || ( is_string( $icon ) && str_starts_with( $icon, '<svg' ) ) )
 				) {
 					return $this->error( __( 'Each editor panel needs a unique ID, placement, title, and valid icon.', 'lazy-blocks' ) );
@@ -249,6 +250,17 @@ class LazyBlocks_Field_Groups {
 					'title'    => sanitize_text_field( $panel['title'] ),
 					'icon'     => $icon,
 				);
+				if ( isset( $panel['parent'] ) ) {
+					$panels[ $panel['id'] ]['parent'] = $panel['parent'];
+				}
+			}
+			foreach ( $panels as $panel ) {
+				$parent = isset( $panel['parent'] ) ? ( $panels[ $panel['parent'] ] ?? null ) : null;
+				if ( isset( $panel['parent'] ) &&
+					( 'sidebar' !== $panel['location'] || ! $parent || 'sidebar' !== $parent['location'] || isset( $parent['parent'] ) )
+				) {
+					return $this->error( __( 'A panel can be placed only inside a plugin sidebar.', 'lazy-blocks' ) );
+				}
 			}
 			$definition['panels'] = array_values( $panels );
 		}

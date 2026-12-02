@@ -4,8 +4,8 @@ import { Fragment, useCallback, useEffect } from '@wordpress/element';
 import { decodeEntities } from '@wordpress/html-entities';
 import { __ } from '@wordpress/i18n';
 import GroupFields, { fieldAddress, visibleField } from './fields';
-import { panelIcon } from './panel-editor';
-import { authorPanelName, fieldsAt } from './panels.mjs';
+import { chosenIcon, panelIcon } from './panel-editor';
+import { authorPanelName, childPanels, fieldsAt } from './panels.mjs';
 import {
 	ConditionalPluginSidebar,
 	PluginDocumentSettingPanel,
@@ -211,12 +211,23 @@ export default function Author() {
 							</PluginDocumentSettingPanel>
 						)}
 						{(group.panels || []).map((panel) => {
+							if (panel.parent) return null;
 							const fields = fieldsAt(
 								group,
 								panel.location,
 								panel.id
 							);
-							if (!fields.length) return null;
+							const children = childPanels(group, panel.id)
+								.map((child) => ({
+									child,
+									fields: fieldsAt(
+										group,
+										'sidebar',
+										child.id
+									),
+								}))
+								.filter((item) => item.fields.length);
+							if (!fields.length && !children.length) return null;
 							const name = authorPanelName(group.id, panel.id);
 							const panelTitle = decodeEntities(panel.title);
 							if (documentLocations.includes(panel.location)) {
@@ -256,11 +267,41 @@ export default function Author() {
 									name={name}
 									title={panelTitle}
 									icon={panelIcon(panel.icon)}
-									visible={visibleFields(fields, group)}
+									visible={
+										visibleFields(fields, group) ||
+										children.some((item) =>
+											visibleFields(item.fields, group)
+										)
+									}
 								>
-									<PanelBody>
-										{renderFields(group, fields)}
-									</PanelBody>
+									{visibleFields(fields, group) && (
+										<PanelBody>
+											{renderFields(group, fields)}
+										</PanelBody>
+									)}
+									{children.map(
+										({ child, fields: childFields }) =>
+											visibleFields(
+												childFields,
+												group
+											) && (
+												<PanelBody
+													key={child.id}
+													title={decodeEntities(
+														child.title
+													)}
+													icon={chosenIcon(
+														child.icon
+													)}
+													initialOpen
+												>
+													{renderFields(
+														group,
+														childFields
+													)}
+												</PanelBody>
+											)
+									)}
 								</ConditionalPluginSidebar>
 							);
 						})}

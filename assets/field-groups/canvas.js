@@ -1,0 +1,237 @@
+import {
+	Button,
+	CheckboxControl,
+	FlexBlock,
+	__experimentalHStack as HStack,
+	Icon,
+	__experimentalItem as Item,
+	__experimentalItemGroup as ItemGroup,
+	Notice,
+	ToggleControl,
+} from '@wordpress/components';
+import { createPortal, useEffect, useState } from '@wordpress/element';
+import { __, _n, sprintf } from '@wordpress/i18n';
+import { chevronRight, plus } from '../components/wordpress-icons';
+
+function useCanvas() {
+	const [canvas, setCanvas] = useState(null);
+
+	useEffect(() => {
+		const findCanvas = () => {
+			const root = document.querySelector(
+				'.editor-visual-editor, .edit-post-visual-editor'
+			);
+			if (!root) return false;
+			setCanvas(root);
+			return true;
+		};
+		if (findCanvas()) return;
+		const observer = new MutationObserver(() => {
+			if (findCanvas()) observer.disconnect();
+		});
+		observer.observe(document.body, { childList: true, subtree: true });
+		return () => observer.disconnect();
+	}, []);
+
+	return canvas;
+}
+
+function SampleArticle() {
+	return (
+		<article className="lzb-field-group-sample">
+			<h1>{__('A Field Guide to Tides', 'lazy-blocks')}</h1>
+			<p>
+				{__(
+					'A handbook for reading the shoreline, from the first exposed sandbank to the last pool at high tide.',
+					'lazy-blocks'
+				)}
+			</p>
+		</article>
+	);
+}
+
+function PostTypes({ postTypes, selected, onChange }) {
+	const types = [...new Set([...Object.keys(postTypes), ...selected])];
+	return (
+		<fieldset className="lzb-field-group-canvas__types">
+			<legend className="lzb-field-group-canvas__heading">
+				{__('Post types', 'lazy-blocks')}
+			</legend>
+			<p className="lzb-field-group-canvas__help">
+				{__(
+					'Authors see these fields while editing the selected post types.',
+					'lazy-blocks'
+				)}
+			</p>
+			<div className="lzb-field-group-canvas__choices">
+				{types.map((type) => {
+					const { label, missing } = postTypes[type] || {
+						label: type,
+						missing: [__('Registered post type', 'lazy-blocks')],
+					};
+					return (
+						<CheckboxControl
+							key={type}
+							label={label}
+							__nextHasNoMarginBottom
+							checked={selected.includes(type)}
+							help={
+								missing.length
+									? sprintf(
+											// translators: %s: required post type capabilities.
+											__(
+												'Unavailable. Requires %s.',
+												'lazy-blocks'
+											),
+											missing.join(', ')
+										)
+									: undefined
+							}
+							onChange={(checked) => onChange(type, checked)}
+						/>
+					);
+				})}
+			</div>
+		</fieldset>
+	);
+}
+
+function Places({ places, onAddSidebar }) {
+	return (
+		<section
+			className="lzb-field-group-canvas__places"
+			aria-labelledby="lzb-field-group-places"
+		>
+			<h2
+				id="lzb-field-group-places"
+				className="lzb-field-group-canvas__heading"
+			>
+				{__('Where fields appear', 'lazy-blocks')}
+			</h2>
+			<p className="lzb-field-group-canvas__help">
+				{__(
+					'Open a place to add controls and panels to it.',
+					'lazy-blocks'
+				)}
+			</p>
+			<ItemGroup isBordered isSeparated>
+				{places.map((place) => (
+					<Item
+						key={place.key}
+						as="button"
+						className="lzb-field-group-canvas__place"
+						onClick={place.open}
+					>
+						<HStack spacing={3} justify="flex-start">
+							<Icon icon={place.icon} />
+							<FlexBlock className="lzb-field-group-canvas__place-text">
+								<span className="lzb-field-group-canvas__place-title">
+									{place.title}
+								</span>
+								<span className="lzb-field-group-canvas__place-description">
+									{place.description}
+								</span>
+							</FlexBlock>
+							<span className="lzb-field-group-canvas__place-count">
+								{place.count
+									? sprintf(
+											// translators: %d: number of fields.
+											_n(
+												'%d field',
+												'%d fields',
+												place.count,
+												'lazy-blocks'
+											),
+											place.count
+										)
+									: __('Empty', 'lazy-blocks')}
+							</span>
+							<Icon icon={chevronRight} />
+						</HStack>
+					</Item>
+				))}
+			</ItemGroup>
+			{onAddSidebar && (
+				<Button
+					variant="secondary"
+					icon={plus}
+					className="lzb-field-group-canvas__add"
+					onClick={onAddSidebar}
+				>
+					{__('Add plugin sidebar', 'lazy-blocks')}
+				</Button>
+			)}
+		</section>
+	);
+}
+
+export default function GroupCanvas({
+	title,
+	onTitle,
+	group,
+	postTypes,
+	onPostType,
+	preview,
+	onPreview,
+	places,
+	onAddSidebar,
+	readOnly,
+	error,
+}) {
+	const canvas = useCanvas();
+	if (!canvas) return null;
+
+	return createPortal(
+		<div className="lzb-field-group-canvas">
+			<div className="lzb-field-group-canvas__bar">
+				<span className="lzb-field-group-canvas__eyebrow">
+					{__('Field group', 'lazy-blocks')}
+				</span>
+				{!readOnly && (
+					<ToggleControl
+						label={__('Author preview', 'lazy-blocks')}
+						checked={preview}
+						onChange={onPreview}
+						__nextHasNoMarginBottom
+					/>
+				)}
+			</div>
+			{error && (
+				<Notice status="warning" isDismissible={false}>
+					{error}
+				</Notice>
+			)}
+			{preview ? (
+				<SampleArticle />
+			) : (
+				<div className="lzb-field-group-canvas__settings">
+					{readOnly ? (
+						<h1 className="lzb-field-group-canvas__title">
+							{title}
+						</h1>
+					) : (
+						<input
+							type="text"
+							className="lzb-field-group-canvas__title"
+							aria-label={__('Field group title', 'lazy-blocks')}
+							placeholder={__('Add title', 'lazy-blocks')}
+							value={title}
+							onChange={(event) => onTitle(event.target.value)}
+						/>
+					)}
+					{!readOnly && (
+						<PostTypes
+							postTypes={postTypes}
+							selected={group.post_types}
+							onChange={onPostType}
+						/>
+					)}
+					{places.length > 0 && (
+						<Places places={places} onAddSidebar={onAddSidebar} />
+					)}
+				</div>
+			)}
+		</div>,
+		canvas
+	);
+}

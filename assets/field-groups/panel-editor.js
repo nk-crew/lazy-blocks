@@ -93,6 +93,11 @@ export function panelIcon(icon) {
 	);
 }
 
+// The icon of a panel inside a sidebar, which shows none until one is chosen.
+export function chosenIcon(icon) {
+	return icon && icon !== 'plugins' ? panelIcon(icon) : undefined;
+}
+
 export function HeaderActions({ locate, location, panelId, children }) {
 	const anchor = useRef(null);
 	const [host, setHost] = useState(null);
@@ -142,12 +147,40 @@ export const sidebarHeader = (node) =>
 			'.interface-complementary-area-header__title, .interface-complementary-area-header > strong'
 		);
 
-export function PanelActions({ canMove, canRemove, onEdit, onMove, onRemove }) {
+export function PanelActions({
+	kind = 'panel',
+	canMove,
+	canRemove,
+	onEdit,
+	onMove,
+	onRemove,
+	onReorder,
+	canReorder,
+}) {
 	const trigger = useRef(null);
+	const sidebar = kind === 'sidebar';
+	const order = onReorder && [
+		[
+			-1,
+			sidebar
+				? __('Move left', 'lazy-blocks')
+				: __('Move up', 'lazy-blocks'),
+		],
+		[
+			1,
+			sidebar
+				? __('Move right', 'lazy-blocks')
+				: __('Move down', 'lazy-blocks'),
+		],
+	];
 	return (
 		<DropdownMenu
 			icon={moreVertical}
-			label={__('Panel actions', 'lazy-blocks')}
+			label={
+				sidebar
+					? __('Sidebar actions', 'lazy-blocks')
+					: __('Panel actions', 'lazy-blocks')
+			}
 			className="lzb-field-group-panel-menu"
 			toggleProps={{ size: 'small', ref: trigger }}
 			popoverProps={{ placement: 'bottom-end' }}
@@ -161,7 +194,9 @@ export function PanelActions({ canMove, canRemove, onEdit, onMove, onRemove }) {
 								onEdit(trigger.current);
 							}}
 						>
-							{__('Panel settings', 'lazy-blocks')}
+							{sidebar
+								? __('Sidebar settings', 'lazy-blocks')
+								: __('Panel settings', 'lazy-blocks')}
 						</MenuItem>
 						{canMove && (
 							<MenuItem
@@ -177,6 +212,22 @@ export function PanelActions({ canMove, canRemove, onEdit, onMove, onRemove }) {
 							</MenuItem>
 						)}
 					</MenuGroup>
+					{order && (
+						<MenuGroup>
+							{order.map(([offset, label]) => (
+								<MenuItem
+									key={offset}
+									disabled={!canReorder(offset)}
+									onClick={() => {
+										onClose();
+										onReorder(offset);
+									}}
+								>
+									{label}
+								</MenuItem>
+							))}
+						</MenuGroup>
+					)}
 					{onRemove && (
 						<MenuGroup>
 							<MenuItem
@@ -186,7 +237,7 @@ export function PanelActions({ canMove, canRemove, onEdit, onMove, onRemove }) {
 									canRemove
 										? undefined
 										: __(
-												'Move its controls to remove it.',
+												'Move its controls and panels to remove it.',
 												'lazy-blocks'
 											)
 								}
@@ -195,13 +246,31 @@ export function PanelActions({ canMove, canRemove, onEdit, onMove, onRemove }) {
 									onRemove();
 								}}
 							>
-								{__('Remove panel', 'lazy-blocks')}
+								{sidebar
+									? __('Remove sidebar', 'lazy-blocks')
+									: __('Remove panel', 'lazy-blocks')}
 							</MenuItem>
 						</MenuGroup>
 					)}
 				</>
 			)}
 		</DropdownMenu>
+	);
+}
+
+// Dashed button that adds a panel at the end of a placement or sidebar.
+export function AddPanel({ label = __('Add panel', 'lazy-blocks'), onAdd }) {
+	return (
+		<div className="lzb-block-builder-controls-inspector lzb-field-group-add-panel">
+			<div className="lzb-inspector-controls-add">
+				<Button
+					className="lzb-block-builder-inspector-appender"
+					onClick={onAdd}
+				>
+					{label}
+				</Button>
+			</div>
+		</div>
 	);
 }
 
@@ -222,7 +291,8 @@ export function PanelSettings({
 		return () => cancelAnimationFrame(frame);
 	}, [panel.id, autoFocus]);
 
-	const location = destinations.find(({ value }) => value === panel.location);
+	const placement = panel.parent ? `sidebar:${panel.parent}` : panel.location;
+	const location = destinations.find(({ value }) => value === placement);
 
 	return (
 		<div
@@ -294,9 +364,20 @@ export function PanelSettings({
 							<RadioControl
 								label={__('Placement', 'lazy-blocks')}
 								hideLabelFromVision
-								options={destinations}
-								selected={panel.location}
-								onChange={onPlace}
+								options={destinations.map(
+									({ value, label }) => ({
+										value,
+										label,
+									})
+								)}
+								selected={placement}
+								onChange={(value) =>
+									onPlace(
+										destinations.find(
+											(item) => item.value === value
+										)
+									)
+								}
 							/>
 						</SettingRow>
 					</div>

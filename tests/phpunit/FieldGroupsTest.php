@@ -183,6 +183,43 @@ class FieldGroupsTest extends WP_UnitTestCase {
 		$this->assertWPError( $this->groups->normalize( $group ) );
 	}
 
+	public function test_sidebar_panels_nest_only_inside_a_plugin_sidebar() {
+		$group           = $this->definition( 'sidebar-panels' );
+		$group['panels'] = array(
+			array(
+				'id'       => 'details',
+				'location' => 'sidebar',
+				'title'    => 'Details',
+				'icon'     => 'star',
+				'parent'   => 'reference',
+			),
+			array(
+				'id'       => 'reference',
+				'location' => 'sidebar',
+				'title'    => 'Reference',
+				'icon'     => 'star',
+			),
+		);
+		$group['controls'][0]['location']             = 'sidebar';
+		$group['controls'][0]['field_group_panel_id'] = 'details';
+
+		$normalized = $this->groups->normalize( $group );
+		$this->assertSame( 'reference', $normalized['panels'][0]['parent'] );
+		$this->assertArrayNotHasKey( 'parent', $normalized['panels'][1] );
+
+		$nested                        = $group;
+		$nested['panels'][1]['parent'] = 'details';
+		$this->assertWPError( $this->groups->normalize( $nested ) );
+
+		$document                          = $group;
+		$document['panels'][1]['location'] = 'document';
+		$this->assertWPError( $this->groups->normalize( $document ) );
+
+		$missing                        = $group;
+		$missing['panels'][0]['parent'] = 'missing';
+		$this->assertWPError( $this->groups->normalize( $missing ) );
+	}
+
 	public function test_publication_panels_keep_sanitized_svg_icons() {
 		$group           = $this->definition( 'publication-panels' );
 		$group['panels'] = array(

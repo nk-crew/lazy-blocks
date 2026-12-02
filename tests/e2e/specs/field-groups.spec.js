@@ -184,6 +184,101 @@ test('imports field groups in Export / Import and replaces a matching group only
 	}
 });
 
+test('lists field groups like blocks and switches them on and off in bulk', async ({
+	admin,
+	page,
+	requestUtils,
+}) => {
+	const records = [];
+	for (const name of ['alpha', 'beta']) {
+		records.push(
+			await requestUtils.rest({
+				method: 'POST',
+				path: `/wp/v2/${postType}`,
+				data: {
+					title: `Shelf ${name}`,
+					status: 'draft',
+					meta: {
+						[key]: JSON.stringify({
+							id: `shelf-${name}`,
+							version: 1,
+							post_types: ['post'],
+							controls: [
+								{
+									id: 'shelf',
+									name: `lzb_shelf_${name}`,
+									label: 'Shelf',
+									type: 'text',
+									location: 'document',
+								},
+							],
+						}),
+					},
+				},
+			})
+		);
+	}
+	const row = (name) =>
+		page.getByRole('row').filter({ hasText: `Shelf ${name}` });
+	const bulk = async (action) => {
+		for (const name of ['alpha', 'beta']) {
+			await page
+				.getByRole('checkbox', { name: `Shelf ${name}`, exact: true })
+				.check();
+		}
+		await page.locator('#bulk-action-selector-top').selectOption(action);
+		await page.locator('#doaction').click();
+	};
+	try {
+		await admin.visitAdminPage('edit.php', `post_type=${postType}`);
+		await expect(page.locator('.lzb-admin-toolbar .is-active')).toHaveText(
+			'Field Groups'
+		);
+		await expect(
+			page.getByRole('link', { name: /^Inactive \(\d+\)$/ })
+		).toBeVisible();
+		await expect(row('alpha').locator('.post-state')).toHaveText(
+			'Inactive'
+		);
+		await row('alpha').hover();
+		await expect(
+			row('alpha').getByRole('link', { name: 'Deactivate' })
+		).toHaveCount(0);
+
+		await bulk('activate');
+		await expect(page.locator('#message')).toHaveText(
+			'2 field groups activated.'
+		);
+		await expect(row('alpha').locator('.post-state')).toHaveCount(0);
+		await expect(row('beta').locator('.post-state')).toHaveCount(0);
+
+		await bulk('deactivate');
+		await expect(page.locator('#message')).toHaveText(
+			'2 field groups deactivated.'
+		);
+		const statuses = await Promise.all(
+			records.map(({ id }) =>
+				requestUtils.rest({
+					path: `/wp/v2/${postType}/${id}`,
+					params: { context: 'edit' },
+				})
+			)
+		);
+		expect(statuses.map(({ status }) => status)).toEqual([
+			'draft',
+			'draft',
+		]);
+	} finally {
+		for (const { id } of records) {
+			await requestUtils.rest({
+				method: 'DELETE',
+				path: `/wp/v2/${postType}/${id}`,
+				data: { force: true },
+			});
+		}
+	}
+});
+
 async function openDocumentSettings(page) {
 	await page.evaluate(() =>
 		wp.data
@@ -262,23 +357,23 @@ test('builds configurable panels and publishes after completing a required field
 	const guide = page
 		.locator('.components-guide')
 		.getByRole('button', { name: 'Close', exact: true });
-	await expect(page.locator('.lzb-field-group-sample')).toBeVisible();
+	await expect(page.locator('.lzb-field-group-canvas')).toBeVisible();
 	if (await guide.isVisible()) await guide.click();
-	await expect(
-		page.getByRole('heading', { name: 'A Field Guide to Tides' })
-	).toBeVisible();
 	const toolbar = page.locator('.interface-pinned-items');
 	await expect(
-		toolbar.getByRole('button', { name: 'Plugin sidebar', exact: true })
+		toolbar.getByRole('button', { name: 'Add plugin sidebar', exact: true })
 	).toBeVisible();
 	await expect(
-		toolbar.getByRole('button', { name: 'Plugin panels' })
+		toolbar.getByRole('button', { name: 'Plugin sidebar', exact: true })
 	).toHaveCount(0);
 
-	await openPanel(page, 'Field group');
+	// The group settings fill the canvas instead of a sidebar panel.
 	await page
-		.getByRole('textbox', { name: 'Title', exact: true })
+		.getByRole('textbox', { name: 'Field group title', exact: true })
 		.fill('Book details');
+	await expect(
+		page.getByRole('button', { name: 'Field group', exact: true })
+	).toHaveCount(0);
 	await expect(
 		page.getByRole('button', { name: 'Book details', exact: true })
 	).toHaveCount(0);
@@ -437,13 +532,18 @@ test('builds configurable panels and publishes after completing a required field
 	await label.fill('Featured');
 	await page.getByRole('button', { name: 'Back to placement' }).click();
 
-	// Each plugin sidebar is its own toolbar entry, created like a control.
+	// The dashed toolbar button adds a plugin sidebar and opens its settings.
 	await toolbar
-		.getByRole('button', { name: 'Plugin sidebar', exact: true })
+		.getByRole('button', { name: 'Add plugin sidebar', exact: true })
 		.click();
+	await expect(panelTitle).toBeFocused();
+	await page.getByRole('button', { name: 'Back to placement' }).click();
 	const sidebar = page.locator(
 		'.lzb-field-group-placement[data-location="sidebar"]'
 	);
+	await expect(
+		sidebar.getByRole('button', { name: 'Add control' })
+	).toBeFocused();
 	await sidebar.getByRole('button', { name: 'Add control' }).click();
 	await pick(page, 'Text');
 	await label.fill('Collection');
@@ -453,9 +553,9 @@ test('builds configurable panels and publishes after completing a required field
 	).toBeFocused();
 	const sidebarMenu = page
 		.locator('.interface-complementary-area-header')
-		.getByRole('button', { name: 'Panel actions' });
+		.getByRole('button', { name: 'Sidebar actions' });
 	await sidebarMenu.click();
-	await page.getByRole('menuitem', { name: 'Panel settings' }).click();
+	await page.getByRole('menuitem', { name: 'Sidebar settings' }).click();
 	await panelTitle.fill('Collection notes <2024>');
 	await page.getByRole('button', { name: 'Change icon' }).click();
 	await page.getByRole('searchbox', { name: 'Search Icon' }).fill('archive');
@@ -476,17 +576,23 @@ test('builds configurable panels and publishes after completing a required field
 		'none'
 	);
 	await expect(sidebarMenu).toBeFocused();
-	await addPanel(
-		page,
-		sidebar.getByRole('button', { name: 'Add control' }),
-		'Reading tools'
-	);
+	// A panel added in a sidebar stays inside it.
+	await page
+		.locator('.interface-complementary-area')
+		.getByRole('button', { name: 'Add panel', exact: true })
+		.click();
+	await expect(panelTitle).toBeFocused();
+	await panelTitle.fill('Reading tools');
+	await page.getByRole('button', { name: 'Back to placement' }).click();
+	await expect(collection).toHaveAttribute('aria-expanded', 'true');
+	await expect(
+		page
+			.getByRole('button', { name: 'Reading tools', exact: true })
+			.locator('xpath=../..')
+			.getByRole('button', { name: 'Add control' })
+	).toBeFocused();
 	await expect(
 		toolbar.getByRole('button', { name: 'Reading tools', exact: true })
-	).toHaveAttribute('aria-expanded', 'true');
-	await expect(collection).toBeVisible();
-	await expect(
-		toolbar.getByRole('button', { name: 'Plugin sidebar', exact: true })
 	).toHaveCount(0);
 
 	await toolbar
@@ -539,6 +645,7 @@ test('builds configurable panels and publishes after completing a required field
 		['Panel', 'post_publish'],
 	]);
 	expect(group.panels[2].icon).toMatch(/^<svg[^>]* fill="none"/);
+	expect(group.panels[3].parent).toBe(group.panels[2].id);
 	const panelOf = Object.fromEntries(
 		group.panels.map(({ id, title }) => [id, title])
 	);
@@ -676,44 +783,147 @@ test('builds configurable panels and publishes after completing a required field
 	}
 });
 
-test('keeps a plugin sidebar open while Undo and Redo store and drop it', async ({
+test('Undo and Redo remove and restore an added plugin sidebar', async ({
 	admin,
 	page,
 }) => {
 	await admin.visitAdminPage('post-new.php', `post_type=${postType}`);
-	await expect(page.locator('.lzb-field-group-sample')).toBeVisible();
+	await expect(page.locator('.lzb-field-group-canvas')).toBeVisible();
 	const guide = page
 		.locator('.components-guide')
 		.getByRole('button', { name: 'Close', exact: true });
 	if (await guide.isVisible()) await guide.click();
-	const sidebar = page
-		.locator('.interface-pinned-items')
-		.getByRole('button', { name: 'Plugin sidebar', exact: true });
-	await sidebar.click();
-	await page
-		.locator('.lzb-field-group-placement[data-location="sidebar"]')
-		.getByRole('button', { name: 'Add control' })
+	const toolbar = page.locator('.interface-pinned-items');
+	await toolbar
+		.getByRole('button', { name: 'Add plugin sidebar', exact: true })
 		.click();
-	await pick(page, 'Text');
 	await page.getByRole('button', { name: 'Back to placement' }).click();
-	const area = () =>
-		page.evaluate(() =>
-			wp.data
-				.select('core/interface')
-				.getActiveComplementaryArea(
-					wp.editor.PluginSidebar ? 'core' : 'core/edit-post'
+	const sidebar = toolbar.getByRole('button', {
+		name: 'Plugin sidebar',
+		exact: true,
+	});
+	await expect(sidebar).toHaveAttribute('aria-expanded', 'true');
+
+	await page.getByRole('button', { name: 'Undo', exact: true }).click();
+	await expect(sidebar).toHaveCount(0);
+	await page.getByRole('button', { name: 'Redo', exact: true }).click();
+	await expect(sidebar).toHaveAttribute('aria-expanded', 'true');
+});
+
+test('reorders plugin sidebars and adds panels after the last one', async ({
+	admin,
+	page,
+	requestUtils,
+}) => {
+	const record = await requestUtils.rest({
+		method: 'POST',
+		path: `/wp/v2/${postType}`,
+		data: {
+			title: 'Sidebar order',
+			status: 'draft',
+			meta: {
+				[key]: JSON.stringify({
+					id: 'sidebar-order',
+					version: 1,
+					post_types: ['post'],
+					panels: [
+						{ id: 'first', location: 'sidebar', title: 'First' },
+						{ id: 'second', location: 'sidebar', title: 'Second' },
+						{ id: 'notes', location: 'document', title: 'Notes' },
+					],
+					controls: [],
+				}),
+			},
+		},
+	});
+	const order = () =>
+		page.locator('.interface-pinned-items button').evaluateAll((buttons) =>
+			buttons
+				.map((button) => [
+					button.getBoundingClientRect().x,
+					button.getAttribute('aria-label'),
+				])
+				.sort((a, b) => a[0] - b[0])
+				.map(([, name]) => name)
+				.filter((name) =>
+					[
+						'First',
+						'Second',
+						'Add plugin sidebar',
+						'Settings',
+					].includes(name)
 				)
 		);
-	expect(await area()).toMatch(/\/panel-[0-9a-f-]{36}$/);
+	const meta = () =>
+		page.evaluate(
+			(name) =>
+				JSON.parse(
+					wp.data
+						.select('core/editor')
+						.getEditedPostAttribute('meta')[name]
+				),
+			key
+		);
+	try {
+		await admin.visitAdminPage('post.php', `post=${record.id}&action=edit`);
+		await expect(page.locator('.lzb-field-group-canvas')).toBeVisible();
+		const guide = page
+			.locator('.components-guide')
+			.getByRole('button', { name: 'Close', exact: true });
+		if (await guide.isVisible()) await guide.click();
+		await expect
+			.poll(order)
+			.toEqual(['First', 'Second', 'Add plugin sidebar', 'Settings']);
 
-	const undo = page.getByRole('button', { name: 'Undo', exact: true });
-	await undo.click();
-	await undo.click();
-	await expect.poll(area).toBe('lazyblocks-field-groups/panel-new');
-	await expect(sidebar).toHaveAttribute('aria-expanded', 'true');
-	await page.getByRole('button', { name: 'Redo', exact: true }).click();
-	await expect.poll(area).toMatch(/\/panel-[0-9a-f-]{36}$/);
-	await expect(sidebar).toHaveAttribute('aria-expanded', 'true');
+		await page
+			.locator('.interface-pinned-items')
+			.getByRole('button', { name: 'Second', exact: true })
+			.click();
+		const menu = page
+			.locator('.interface-complementary-area-header')
+			.getByRole('button', { name: 'Sidebar actions' });
+		await menu.click();
+		await expect(
+			page.getByRole('menuitem', { name: 'Move right' })
+		).toBeDisabled();
+		await page.getByRole('menuitem', { name: 'Move left' }).click();
+		await expect(menu).toBeFocused();
+		await expect
+			.poll(order)
+			.toEqual(['Second', 'First', 'Add plugin sidebar', 'Settings']);
+		expect((await meta()).panels.map(({ id }) => id)).toEqual([
+			'second',
+			'first',
+			'notes',
+		]);
+
+		await openDocumentSettings(page);
+		await page
+			.locator('.lzb-field-group-add-panel-host')
+			.getByRole('button', { name: 'Add panel', exact: true })
+			.click();
+		await page.getByRole('button', { name: 'Back to placement' }).click();
+		const panels = (await meta()).panels;
+		expect(panels.map(({ location, title }) => [location, title])).toEqual([
+			['sidebar', 'Second'],
+			['sidebar', 'First'],
+			['document', 'Notes'],
+			['document', 'Panel'],
+		]);
+		const titles = await page
+			.locator('.editor-sidebar, .edit-post-sidebar')
+			.locator(
+				'.components-panel__body-toggle, .lzb-field-group-add-panel button'
+			)
+			.allInnerTexts();
+		expect(titles.slice(-3)).toEqual(['Notes', 'Panel', 'Add panel']);
+	} finally {
+		await requestUtils.rest({
+			method: 'DELETE',
+			path: `/wp/v2/${postType}/${record.id}`,
+			data: { force: true },
+		});
+	}
 });
 
 test('stores an unsaved panel only when a control moves into it', async ({
@@ -747,7 +957,7 @@ test('stores an unsaved panel only when a control moves into it', async ({
 	});
 	try {
 		await admin.visitAdminPage('post.php', `post=${record.id}&action=edit`);
-		await expect(page.locator('.lzb-field-group-sample')).toBeVisible();
+		await expect(page.locator('.lzb-field-group-canvas')).toBeVisible();
 		const guide = page
 			.locator('.components-guide')
 			.getByRole('button', { name: 'Close', exact: true });
@@ -845,7 +1055,7 @@ test('the icon picker marks a saved panel icon as selected', async ({
 		);
 
 		await admin.visitAdminPage('post.php', `post=${record.id}&action=edit`);
-		await expect(page.locator('.lzb-field-group-sample')).toBeVisible();
+		await expect(page.locator('.lzb-field-group-canvas')).toBeVisible();
 		const guide = page
 			.locator('.components-guide')
 			.getByRole('button', { name: 'Close', exact: true });
@@ -857,10 +1067,10 @@ test('the icon picker marks a saved panel icon as selected', async ({
 				.click();
 			await page
 				.locator('.interface-complementary-area-header')
-				.getByRole('button', { name: 'Panel actions' })
+				.getByRole('button', { name: 'Sidebar actions' })
 				.click();
 			await page
-				.getByRole('menuitem', { name: 'Panel settings' })
+				.getByRole('menuitem', { name: 'Sidebar settings' })
 				.click();
 			await page.getByRole('button', { name: 'Change icon' }).click();
 			await page.getByRole('searchbox', { name: 'Search Icon' }).fill(id);
@@ -955,7 +1165,7 @@ test('returns keyboard focus while reordering and moving an existing field', asy
 			'post.php',
 			`post=${definition.id}&action=edit`
 		);
-		await expect(page.locator('.lzb-field-group-sample')).toBeVisible();
+		await expect(page.locator('.lzb-field-group-canvas')).toBeVisible();
 		const guide = page
 			.locator('.components-guide')
 			.getByRole('button', { name: 'Close', exact: true });
@@ -1167,19 +1377,13 @@ test('removing the last legacy document field focuses the panel that replaces it
 	});
 	try {
 		await admin.visitAdminPage('post.php', `post=${record.id}&action=edit`);
-		await expect(page.locator('.lzb-field-group-sample')).toBeVisible();
+		await expect(page.locator('.lzb-field-group-canvas')).toBeVisible();
 		const guide = page
 			.locator('.components-guide')
 			.getByRole('button', { name: 'Close', exact: true });
 		if (await guide.isVisible()) await guide.click();
 		await openDocumentSettings(page);
 		await openPanel(page, group.title);
-		const settings = page.getByRole('button', {
-			name: 'Field group',
-			exact: true,
-		});
-		if ((await settings.getAttribute('aria-expanded')) === 'true')
-			await settings.click();
 		await page
 			.locator('[data-control-id="legacy"]')
 			.getByRole('button', { name: 'Control actions' })
@@ -1351,7 +1555,7 @@ test('keeps the control picker on screen and restores focus on a phone', async (
 }) => {
 	await page.setViewportSize({ width: 390, height: 844 });
 	await admin.visitAdminPage('post-new.php', `post_type=${postType}`);
-	await expect(page.locator('.lzb-field-group-sample')).toBeVisible();
+	await expect(page.locator('.lzb-field-group-canvas')).toBeVisible();
 	const guide = page
 		.locator('.components-guide')
 		.getByRole('button', { name: 'Close', exact: true });
