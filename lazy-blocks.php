@@ -198,9 +198,8 @@ if ( ! class_exists( 'LazyBlocks' ) ) :
 			$this->blocks       = new LazyBlocks_Blocks();
 			$this->file_blocks  = new LazyBlocks_File_Blocks();
 			$this->templates    = new LazyBlocks_Templates();
-			$this->tools        = new LazyBlocks_Tools();
 			$this->field_groups = new LazyBlocks_Field_Groups();
-			new LazyBlocks_Field_Group_Admin( $this->field_groups );
+			$this->tools        = new LazyBlocks_Tools( new LazyBlocks_Field_Group_Admin( $this->field_groups ) );
 
 			add_action( 'init', array( $this, 'init_hook' ), 5 );
 		}

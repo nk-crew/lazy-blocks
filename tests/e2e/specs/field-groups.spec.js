@@ -1,7 +1,139 @@
+import { readFile } from 'node:fs/promises';
 import { expect, test } from '@wordpress/e2e-test-utils-playwright';
 
 const postType = 'lzb_field_group';
 const key = '_lzb_field_group';
+
+test('imports field groups in Export / Import and replaces a matching group only when selected', async ({
+	admin,
+	page,
+	requestUtils,
+}) => {
+	const title = 'Imported reading notes';
+	const updatedTitle = 'Updated reading notes';
+	const definition = {
+		version: 1,
+		id: 'field-group-import-test',
+		title,
+		active: false,
+		post_types: ['post'],
+		controls: [
+			{
+				id: 'reading-note',
+				name: 'lzb_import_reading_note',
+				label: 'Reading note',
+				type: 'text',
+				location: 'document',
+			},
+		],
+	};
+	const panel = page.getByRole('region', { name: 'Import Field Group' });
+	const submit = panel.getByRole('button', { name: 'Import Field Group' });
+	const replace = panel.getByRole('checkbox', {
+		name: 'Update the existing group with this ID',
+	});
+	const records = () =>
+		requestUtils.rest({
+			path: `/wp/v2/${postType}`,
+			params: {
+				context: 'edit',
+				status: 'draft',
+				search: 'reading notes',
+			},
+		});
+	const select = (data) =>
+		panel.getByLabel('Field group file').setInputFiles({
+			name: 'reading-notes.json',
+			mimeType: 'application/json',
+			buffer: Buffer.from(JSON.stringify(data)),
+		});
+	try {
+		await admin.visitAdminPage('edit.php', `post_type=${postType}`);
+		await expect(page.getByLabel('Import field group JSON')).toHaveCount(0);
+		await page.getByRole('link', { name: 'Import Field Group' }).click();
+		await expect(
+			page.getByRole('heading', { name: 'Export / Import' })
+		).toBeVisible();
+		await expect(submit).toBeDisabled();
+		await expect(replace).not.toBeChecked();
+		await expect(replace).toBeDisabled();
+
+		const choose = panel.getByRole('button', { name: 'Select file' });
+		await choose.focus();
+		const chooser = page.waitForEvent('filechooser');
+		await page.keyboard.press('Enter');
+		await (await chooser).setFiles({
+			name: 'block.zip',
+			mimeType: 'application/zip',
+			buffer: Buffer.from('Wrong format'),
+		});
+		await expect(panel.getByRole('alert')).toHaveText(
+			'Choose one JSON file.'
+		);
+		await expect(submit).toBeDisabled();
+
+		await select({ ...definition, version: 99 });
+		await submit.click();
+		await expect(
+			panel.getByText(/uses an unsupported version/)
+		).toBeVisible();
+		expect(await records()).toEqual([]);
+
+		await select(definition);
+		await expect(panel.getByRole('status')).toHaveText(
+			'reading-notes.json'
+		);
+		await submit.click();
+		await expect(
+			page.getByRole('link', { name: title, exact: true })
+		).toBeVisible();
+		const [created] = await records();
+		expect(JSON.parse(created.meta[key])).toMatchObject(definition);
+
+		const updated = { ...definition, title: updatedTitle };
+		await select(updated);
+		await submit.click();
+		await expect(
+			panel.getByText(/A field group with this ID already exists/)
+		).toBeVisible();
+		expect(
+			(await records()).map(({ id, title: item }) => [id, item.raw])
+		).toEqual([[created.id, title]]);
+
+		await select(updated);
+		await replace.check();
+		await select({ ...updated, title: 'Re-selected reading notes' });
+		await expect(replace).not.toBeChecked();
+		await select(updated);
+		await replace.check();
+		await submit.click();
+		await expect(
+			page.getByRole('link', { name: updatedTitle, exact: true })
+		).toBeVisible();
+		await expect(replace).not.toBeChecked();
+		const updatedRecords = await records();
+		expect(updatedRecords.map(({ id }) => id)).toEqual([created.id]);
+		const stored = JSON.parse(updatedRecords[0].meta[key]);
+		expect(stored).toMatchObject(updated);
+
+		await admin.visitAdminPage('edit.php', `post_type=${postType}`);
+		const row = page.getByRole('row').filter({ hasText: updatedTitle });
+		await row.hover();
+		const download = page.waitForEvent('download');
+		await row.getByRole('link', { name: 'Export JSON' }).click();
+		expect(
+			JSON.parse(await readFile(await (await download).path(), 'utf8'))
+		).toEqual(stored);
+	} finally {
+		for (const record of await records()) {
+			await requestUtils.rest({
+				method: 'DELETE',
+				path: `/wp/v2/${postType}/${record.id}`,
+				data: { force: true },
+			});
+		}
+	}
+});
 
 async function openPanel(page, name) {
 	const toggle = page.getByRole('button', { name, exact: true });

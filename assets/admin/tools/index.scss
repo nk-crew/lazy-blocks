@@ -134,6 +134,15 @@
 		color: #b32d2e;
 	}
 
+	#lzb-import-field-group {
+		scroll-margin-block-start: 46px;
+
+		.components-notice {
+			margin: 0 0 12px;
+			overflow-wrap: anywhere;
+		}
+	}
+
 	.lzb-import-actions {
 		display: flex;
 		align-items: center;

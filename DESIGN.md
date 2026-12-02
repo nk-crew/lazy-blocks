@@ -20,4 +20,6 @@ Both halves of a split action should use the same WordPress button component and
 
 Keep admin forms in one native section per task. Use the WordPress Media Library pattern for file selection and size native selects to their options.
 
+Put file imports on the Export / Import screen. Share its file picker, drop zone, file feedback, and submit control across import types. List tables link to the importer through their toolbar.
+
 Block definitions use the standard WordPress editor. Add controls and panels inside its existing canvas, inspector, and toolbar.

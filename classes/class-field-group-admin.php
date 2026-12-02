@@ -36,7 +36,8 @@ class LazyBlocks_Field_Group_Admin {
 				remove_meta_box( 'postcustom', LazyBlocks_Field_Groups::POST_TYPE, 'normal' );
 			}
 		);
-		add_action( 'admin_notices', array( $this, 'list_tools' ) );
+		add_action( 'admin_notices', array( $this, 'list_php_definitions' ) );
+		add_action( 'manage_posts_extra_tablenav', array( $this, 'list_import_link' ) );
 		add_filter( 'post_row_actions', array( $this, 'row_actions' ), 10, 2 );
 		add_action( 'admin_post_lzb_field_group', array( $this, 'list_action' ) );
 		add_filter( 'display_post_states', array( $this, 'post_states' ), 10, 2 );
@@ -240,29 +241,32 @@ class LazyBlocks_Field_Group_Admin {
 	}
 
 	/**
-	 * Render definition transfer and PHP sources on the field groups list.
+	 * Link to the shared import screen from the field groups list toolbar.
+	 *
+	 * @param string $which Position of the toolbar.
 	 */
-	public function list_tools() {
+	public function list_import_link( $which ) {
+		$screen = get_current_screen();
+		if ( 'top' !== $which || LazyBlocks_Field_Groups::POST_TYPE !== ( $screen->post_type ?? '' ) || ! current_user_can( 'edit_lazyblocks' ) ) {
+			return;
+		}
+		?>
+		<a class="button" href="<?php echo esc_url( admin_url( 'edit.php?post_type=lazyblocks&page=lazyblocks_tools#lzb-import-field-group' ) ); ?>"><?php esc_html_e( 'Import Field Group', 'lazy-blocks' ); ?></a>
+		<?php
+	}
+
+	/**
+	 * Render PHP sources on the field groups list.
+	 */
+	public function list_php_definitions() {
 		$screen = get_current_screen();
 		if ( ! $screen || 'edit' !== $screen->base || LazyBlocks_Field_Groups::POST_TYPE !== $screen->post_type ||
 			! current_user_can( 'edit_lazyblocks' )
 		) {
 			return;
 		}
+
 		?>
-		<div class="notice notice-info">
-			<form method="post" enctype="multipart/form-data" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
-				<?php wp_nonce_field( 'lzb-field-group-import-' ); ?>
-				<input type="hidden" name="action" value="lzb_field_group">
-				<input type="hidden" name="operation" value="import">
-				<p>
-					<label for="lzb-group-file"><?php esc_html_e( 'Import field group JSON', 'lazy-blocks' ); ?></label>
-					<input type="file" id="lzb-group-file" name="definition" accept=".json,application/json" required>
-					<label><input type="checkbox" name="replace" value="1"> <?php esc_html_e( 'Update the existing group with this ID', 'lazy-blocks' ); ?></label>
-					<button class="button"><?php esc_html_e( 'Import', 'lazy-blocks' ); ?></button>
-				</p>
-			</form>
-		</div>
 		<?php if ( $this->groups->code_groups() ) : ?>
 			<div class="notice notice-info">
 				<p><strong><?php esc_html_e( 'Field groups defined in PHP', 'lazy-blocks' ); ?></strong></p>
@@ -294,10 +298,6 @@ class LazyBlocks_Field_Group_Admin {
 		$id        = sanitize_key( $_GET['id'] ?? '' );
 		// phpcs:enable WordPress.Security.NonceVerification.Recommended, WordPress.Security.NonceVerification.Missing
 		check_admin_referer( 'lzb-field-group-' . $operation . '-' . $id );
-
-		if ( 'import' === $operation ) {
-			$this->import();
-		}
 
 		$code  = 'php' === ( $_GET['source'] ?? '' );
 		$group = $code ? ( $this->groups->code_groups()[ $id ] ?? null ) : ( $this->groups->database_groups()[ (int) $id ] ?? null );
@@ -363,21 +363,23 @@ class LazyBlocks_Field_Group_Admin {
 	}
 
 	/**
-	 * Import or explicitly update a definition from JSON.
+	 * Import or explicitly update a definition from a verified upload.
+	 *
+	 * @param array $upload  Uploaded file.
+	 * @param bool  $replace Whether to replace a matching definition.
+	 * @return int|WP_Error
 	 */
-	private function import() {
-		// list_action already verified the import nonce.
-		// phpcs:disable WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized, WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents
-		$file    = isset( $_FILES['definition']['tmp_name'] ) && is_string( $_FILES['definition']['tmp_name'] ) ? $_FILES['definition']['tmp_name'] : '';
-		$data    = is_uploaded_file( $file ) && UPLOAD_ERR_OK === ( $_FILES['definition']['error'] ?? null ) && filesize( $file ) <= MB_IN_BYTES
+	public function import_json( $upload, $replace ) {
+		$file = isset( $upload['tmp_name'] ) && is_string( $upload['tmp_name'] ) ? $upload['tmp_name'] : '';
+		// phpcs:disable WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents
+		$data = is_uploaded_file( $file ) && UPLOAD_ERR_OK === ( $upload['error'] ?? null ) && filesize( $file ) <= MB_IN_BYTES
 			? json_decode( file_get_contents( $file ), true )
 			: null;
-		$replace = '1' === ( $_POST['replace'] ?? '' );
-		// phpcs:enable WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized, WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents
+		// phpcs:enable WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents
 
 		$group = $this->groups->normalize( $data );
 		if ( is_wp_error( $group ) ) {
-			$this->finish_action( $group );
+			return $group;
 		}
 		$id = 0;
 		foreach ( $this->groups->database_groups() as $post_id => $stored ) {
@@ -387,12 +389,12 @@ class LazyBlocks_Field_Group_Admin {
 			}
 		}
 		if ( $id && ! current_user_can( 'edit_post', $id ) ) {
-			wp_die( esc_html__( 'You cannot edit this field group.', 'lazy-blocks' ), '', array( 'response' => 403 ) );
+			return new WP_Error( 'lzb_field_group_forbidden', __( 'You cannot edit this field group.', 'lazy-blocks' ) );
 		}
 		if ( $id && ! $replace ) {
-			$this->finish_action( $this->groups->check( $group ) );
+			return $this->groups->check( $group );
 		}
-		$this->finish_action( $this->store( $group, $id ) );
+		return $this->store( $group, $id );
 	}
 
 	/**
