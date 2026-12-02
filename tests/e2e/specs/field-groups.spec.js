@@ -235,7 +235,10 @@ test('returns keyboard focus while reordering and moving an existing field', asy
 							id: 'one',
 							name: 'lzb_order_one',
 							label: 'Reference',
-							type: 'text',
+							help: 'Record the archive reference exactly as printed. Include the volume, folio, and edition if listed. '.repeat(
+								7
+							),
+							type: 'textarea',
 							location: 'document',
 						},
 						{
@@ -250,6 +253,13 @@ test('returns keyboard focus while reordering and moving an existing field', asy
 							name: 'lzb_order_three',
 							label: 'Reference',
 							type: 'text',
+							location: 'document',
+						},
+						{
+							id: 'unavailable',
+							name: 'lzb_order_repeater',
+							label: 'Imported repeater',
+							type: 'repeater',
 							location: 'document',
 						},
 					],
@@ -283,6 +293,20 @@ test('returns keyboard focus while reordering and moving an existing field', asy
 		await expect(firstKey).toHaveText('lzb_order_one');
 		await expect(secondKey).toHaveText('lzb_order_three');
 		await expect(second).toHaveAccessibleDescription('lzb_order_three');
+		const unavailable = page.getByRole('button', {
+			name: 'Edit Imported repeater',
+		});
+		await unavailable.click();
+		await expect(
+			page
+				.locator('.lzb-field-group-inspector')
+				.getByText(
+					'This control is unavailable in your current edition of Lazy Blocks.',
+					{ exact: false }
+				)
+		).toBeVisible();
+		await page.keyboard.press('Escape');
+		await expect(unavailable).toBeFocused();
 		const back = page.getByRole('button', { name: 'Back to placement' });
 		await first.focus();
 		await page.keyboard.press('ArrowDown');
@@ -309,19 +333,22 @@ test('returns keyboard focus while reordering and moving an existing field', asy
 		);
 
 		const firstHandle = firstRow.getByRole('button', {
-			name: 'Reorder control',
+			name: 'Reorder lzb_order_one',
 		});
+		expect((await firstRow.boundingBox()).height).toBeGreaterThan(
+			3 * (await secondRow.boundingBox()).height
+		);
 		await firstHandle.hover();
 		await expect(firstHandle).toHaveCSS('opacity', '1');
 		const announcements = page.locator('[id^="DndLiveRegion-"]');
 		await firstHandle.press('Space');
 		await expect(firstRow).toHaveClass(/controls-item-dragging/);
 		await expect(
-			announcements.filter({ hasText: 'moved over droppable area one' })
+			announcements.filter({ hasText: 'Position 2 of 3.' })
 		).toHaveCount(1);
 		await page.keyboard.press('ArrowUp');
 		await expect(
-			announcements.filter({ hasText: 'moved over droppable area three' })
+			announcements.filter({ hasText: 'Position 1 of 3.' })
 		).toHaveCount(1);
 		await page.keyboard.press('Space');
 		await expect(documentRows.first()).toHaveAttribute(
@@ -331,11 +358,11 @@ test('returns keyboard focus while reordering and moving an existing field', asy
 		await firstHandle.press('Space');
 		await expect(firstRow).toHaveClass(/controls-item-dragging/);
 		await expect(
-			announcements.filter({ hasText: 'moved over droppable area one' })
+			announcements.filter({ hasText: 'Position 1 of 3.' })
 		).toHaveCount(1);
 		await page.keyboard.press('ArrowDown');
 		await expect(
-			announcements.filter({ hasText: 'moved over droppable area three' })
+			announcements.filter({ hasText: 'Position 2 of 3.' })
 		).toHaveCount(1);
 		await page.keyboard.press('Space');
 		await expect(documentRows.first()).toHaveAttribute(
@@ -372,6 +399,7 @@ test('returns keyboard focus while reordering and moving an existing field', asy
 			['three', 'lzb_order_three', 'sidebar'],
 			['two', 'lzb_order_two', 'summary'],
 			['one', 'lzb_order_one', 'document'],
+			['unavailable', 'lzb_order_repeater', 'document'],
 		]);
 	} finally {
 		await requestUtils.rest({

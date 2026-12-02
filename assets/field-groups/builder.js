@@ -251,7 +251,13 @@ function Settings({
 }
 
 function ControlList({ controls, location, onSelect, onMove, onAdd }) {
-	const data = { controls: renderableFields(controls) };
+	const data = {
+		controls: renderableFields(
+			controls.map((field) =>
+				catalog[field.type] ? field : { ...field, type: 'undefined' }
+			)
+		),
+	};
 	const values = Object.fromEntries(
 		controls.map((field) => [field.name, previewDefault(field)])
 	);
@@ -273,12 +279,12 @@ function ControlList({ controls, location, onSelect, onMove, onAdd }) {
 						>
 							<ControlItem
 								id={field.id}
-								data={field}
+								data={data.controls[field.id]}
 								showName
 								onSelect={onSelect}
 								preview={
 									<RenderedControlPreview
-										control={field}
+										control={data.controls[field.id]}
 										controlId={field.id}
 										lazyBlockData={data}
 										placement="inspector"

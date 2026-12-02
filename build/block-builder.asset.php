@@ -18,5 +18,5 @@
 		'wp-plugins',
 		'wp-rich-text'
 	),
-	'version' => '55a143ac3326db594e60'
+	'version' => '498bf85d03b7a82540dd'
 );

@@ -221,13 +221,17 @@ export function ControlItem(props) {
 
 	const label = decodeEntities(storedLabel || '');
 	const controlTypeData = getControlTypeData(type);
+	const controlLabel =
+		(storedLabel && getTextContent(create({ html: storedLabel })).trim()) ||
+		name ||
+		controlTypeData.label;
 
 	let controlName = name;
 	if (save_in_meta === 'true') {
 		controlName = save_in_meta_name || name;
 	}
 
-	if (!controlTypeData.restrictions.name_settings) {
+	if (!showName && !controlTypeData.restrictions.name_settings) {
 		controlName = '';
 	}
 
@@ -301,7 +305,11 @@ export function ControlItem(props) {
 					type="button"
 					className="lzb-block-builder-controls-item-handler"
 					ref={setActivatorNodeRef}
-					aria-label={__('Reorder control', 'lazy-blocks')}
+					aria-label={sprintf(
+						// translators: %s: control label or key.
+						__('Reorder %s', 'lazy-blocks'),
+						showName && controlName ? controlName : controlLabel
+					)}
 					{...attributes}
 					{...listeners}
 					onKeyDown={(event) => {
@@ -362,12 +370,7 @@ export function ControlItem(props) {
 						aria-label={sprintf(
 							// translators: %s: control label.
 							__('Edit %s', 'lazy-blocks'),
-							(storedLabel &&
-								getTextContent(
-									create({ html: storedLabel })
-								).trim()) ||
-								name ||
-								controlTypeData.label
+							controlLabel
 						)}
 						onKeyDown={(event) => {
 							if (
