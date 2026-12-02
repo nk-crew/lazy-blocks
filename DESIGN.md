@@ -12,6 +12,8 @@ Block and control cards share one header component. Edit their titles and descri
 
 Every editor that configures Lazy Blocks controls uses the Block Builder's appender, type picker, rendered control rows, and settings inspector. Share their styles and keyboard interactions. Pass each editor's allowed types, placements, and actions to those components.
 
+Use the shared inspector header for return navigation and the shared control row menu for removal. Keep sections on the WordPress 16 px sidebar gutter. Give related fields a consistent gap and remove their inherited bottom margin so consecutive sections do not double that space. Check the same settings in both builders with the narrow sidebar open.
+
 ## WordPress admin
 
 WordPress admin lists follow the core list table layout. Use its heading actions, views, search placement, table navigation, and row actions. Place source filters in the same top toolbar as the bulk actions.

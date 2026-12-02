@@ -4,6 +4,8 @@ import { useCallback, useEffect } from '@wordpress/element';
 import { decodeEntities } from '@wordpress/html-entities';
 import { __ } from '@wordpress/i18n';
 import GroupFields, { fieldAddress, visibleField } from './fields';
+import { panelIcon } from './panel-editor';
+import { authorPanelName, fieldsAt } from './panels.mjs';
 import {
 	PluginDocumentSettingPanel,
 	PluginPostPublishPanel,
@@ -15,11 +17,6 @@ import {
 
 const { groups, taxonomy } = window.lazyblocksFieldGroups;
 const title = __('Custom Fields', 'lazy-blocks');
-const icon = 'feedback';
-
-function fieldsAt(group, location) {
-	return group.controls.filter((field) => field.location === location);
-}
 
 export default function Author() {
 	const { postId, postType, meta, savedMeta, terms, error } = useSelect(
@@ -67,7 +64,11 @@ export default function Author() {
 
 	const focusField = useCallback(
 		({ group, id }) => {
-			const name = `lazyblocks-field-groups/group-${group}`;
+			const definition = groups.find((item) => item.id === group);
+			const field = definition?.controls.find((item) => item.id === id);
+			const panelId =
+				field?.location === 'document' ? field.panel_id : null;
+			const name = `lazyblocks-field-groups/${authorPanelName(group, panelId)}`;
 			const togglePanel =
 				editor.toggleEditorPanelOpened ||
 				editPost.toggleEditorPanelOpened;
@@ -84,24 +85,17 @@ export default function Author() {
 			(editor.closePublishSidebar || editPost.closePublishSidebar)?.();
 			openDocumentSidebar?.('edit-post/document');
 			enableComplementaryArea('core', 'edit-post/document');
+			if (settings.isEditorPanelOpened?.(name) === false)
+				togglePanel(name);
 			requestAnimationFrame(() => {
 				const target = document.getElementById(
 					fieldAddress({ id: group }, { id })
 				);
-				if (!target) {
-					togglePanel(name);
-				}
-				requestAnimationFrame(() => {
-					const field = document.getElementById(
-						fieldAddress({ id: group }, { id })
-					);
-					field?.scrollIntoView({ block: 'nearest' });
-					(
-						field?.querySelector(
-							'input, textarea, select, button'
-						) || field
-					)?.focus();
-				});
+				target?.scrollIntoView({ block: 'nearest' });
+				(
+					target?.querySelector('input, textarea, select, button') ||
+					target
+				)?.focus();
 			});
 		},
 		[editor, editPost, enableComplementaryArea, registry]
@@ -140,11 +134,22 @@ export default function Author() {
 		);
 	}
 
+	function visibleFields(fields, group) {
+		return fields.some((field) => visibleField(field, group, meta, terms));
+	}
+
+	function documentFields(group, fields) {
+		return fields.map((field) => (
+			<div id={fieldAddress(group, field)} key={field.id} tabIndex={-1}>
+				{renderFields(group, [field])}
+			</div>
+		));
+	}
+
 	const sidebarGroups = groups.filter((group) =>
-		fieldsAt(group, 'sidebar').some((field) =>
-			visibleField(field, group, meta, terms)
-		)
+		visibleFields(fieldsAt(group, 'sidebar'), group)
 	);
+	const icon = panelIcon('plugins');
 
 	return (
 		<>
@@ -175,48 +180,91 @@ export default function Author() {
 				const summary = fieldsAt(group, 'summary');
 				const before = fieldsAt(group, 'pre_publish');
 				const after = fieldsAt(group, 'post_publish');
-				const documentFields = group.controls.filter(
-					(field) =>
-						['document', 'pre_publish', 'post_publish'].includes(
-							field.location
-						) ||
-						errors.some(
-							(error) =>
-								error.group === group.id &&
-								error.id === field.id
-						)
+				const fallbackFields = group.controls.filter((field) =>
+					field.location === 'document'
+						? !field.panel_id
+						: ['pre_publish', 'post_publish'].includes(
+								field.location
+							) ||
+							errors.some(
+								(error) =>
+									error.group === group.id &&
+									error.id === field.id
+							)
 				);
 				return (
 					<div key={group.id} hidden>
-						{documentFields.length > 0 && (
+						{fallbackFields.length > 0 && (
 							<PluginDocumentSettingPanel
-								name={`group-${group.id}`}
+								name={authorPanelName(group.id)}
 								className="lzb-field-group-document"
 								title={label}
 							>
-								{documentFields.map((field) => (
-									<div
-										id={fieldAddress(group, field)}
-										key={field.id}
-										tabIndex={-1}
-									>
-										{renderFields(group, [field])}
-									</div>
-								))}
+								{documentFields(group, fallbackFields)}
 							</PluginDocumentSettingPanel>
 						)}
+						{(group.panels || []).map((panel) => {
+							const fields = fieldsAt(
+								group,
+								panel.location,
+								panel.id
+							);
+							if (!fields.length) return null;
+							const name = authorPanelName(group.id, panel.id);
+							const panelTitle = decodeEntities(panel.title);
+							if (panel.location === 'document') {
+								return (
+									<PluginDocumentSettingPanel
+										key={panel.id}
+										name={name}
+										title={panelTitle}
+										className="lzb-field-group-document"
+									>
+										{documentFields(group, fields)}
+									</PluginDocumentSettingPanel>
+								);
+							}
+							const sidebarIcon = panelIcon(panel.icon);
+							return (
+								<div key={panel.id} hidden>
+									<PluginSidebarMoreMenuItem
+										target={name}
+										icon={sidebarIcon}
+									>
+										{panelTitle}
+									</PluginSidebarMoreMenuItem>
+									<PluginSidebar
+										name={name}
+										title={panelTitle}
+										icon={sidebarIcon}
+									>
+										<PanelBody>
+											{renderFields(group, fields)}
+										</PanelBody>
+									</PluginSidebar>
+								</div>
+							);
+						})}
 						{summary.length > 0 && (
 							<PluginPostStatusInfo className="lzb-field-group-summary">
 								{renderFields(group, summary)}
 							</PluginPostStatusInfo>
 						)}
 						{before.length > 0 && (
-							<PluginPrePublishPanel title={label} initialOpen>
+							<PluginPrePublishPanel
+								title={label}
+								icon={icon}
+								initialOpen
+							>
 								{renderFields(group, before)}
 							</PluginPrePublishPanel>
 						)}
 						{after.length > 0 && (
-							<PluginPostPublishPanel title={label} initialOpen>
+							<PluginPostPublishPanel
+								title={label}
+								icon={icon}
+								initialOpen
+							>
 								{renderFields(group, after, true)}
 							</PluginPostPublishPanel>
 						)}

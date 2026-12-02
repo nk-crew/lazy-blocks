@@ -70,7 +70,7 @@ class LazyBlocks_Field_Groups {
 		return array(
 			'document'     => __( 'Post settings', 'lazy-blocks' ),
 			'summary'      => __( 'Summary', 'lazy-blocks' ),
-			'sidebar'      => __( 'Custom Fields', 'lazy-blocks' ),
+			'sidebar'      => __( 'Plugin sidebar', 'lazy-blocks' ),
 			'pre_publish'  => __( 'Before publishing', 'lazy-blocks' ),
 			'post_publish' => __( 'After publishing', 'lazy-blocks' ),
 		);
@@ -223,6 +223,30 @@ class LazyBlocks_Field_Groups {
 			}
 		}
 
+		$panels = array();
+		if ( array_key_exists( 'panels', $data ) ) {
+			if ( ! is_array( $data['panels'] ) || ! array_is_list( $data['panels'] ) ) {
+				return $this->error( __( 'Editor panels must be a list.', 'lazy-blocks' ) );
+			}
+			foreach ( $data['panels'] as $panel ) {
+				if ( ! is_array( $panel ) || ! $this->valid_id( $panel['id'] ?? null ) ||
+					isset( $panels[ $panel['id'] ] ) ||
+					! in_array( $panel['location'] ?? null, array( 'document', 'sidebar' ), true ) ||
+					! is_string( $panel['title'] ?? null ) || '' === sanitize_text_field( $panel['title'] ) ||
+					! $this->valid_id( $panel['icon'] ?? 'plugins' )
+				) {
+					return $this->error( __( 'Each editor panel needs a unique ID, placement, title, and valid icon.', 'lazy-blocks' ) );
+				}
+				$panels[ $panel['id'] ] = array(
+					'id'       => $panel['id'],
+					'location' => $panel['location'],
+					'title'    => sanitize_text_field( $panel['title'] ),
+					'icon'     => $panel['icon'] ?? 'plugins',
+				);
+			}
+			$definition['panels'] = array_values( $panels );
+		}
+
 		$catalog       = LazyBlocks_Field_Group_Controls::catalog();
 		$types         = lazyblocks()->controls()->get_controls();
 		$stored_fields = array_column( $stored['controls'] ?? array(), null, 'id' );
@@ -239,6 +263,11 @@ class LazyBlocks_Field_Groups {
 
 			$id  = $field['id'];
 			$key = strtolower( $field['name'] );
+			if ( isset( $field['panel_id'] ) &&
+				( ! $this->valid_id( $field['panel_id'] ) || ( $panels[ $field['panel_id'] ]['location'] ?? null ) !== $field['location'] )
+			) {
+				return $this->error( __( 'Move the control to an existing panel in the selected placement.', 'lazy-blocks' ) );
+			}
 			if ( isset( $definition['controls'][ $id ] ) || isset( $keys[ $key ] ) ) {
 				return $this->error( __( 'Each control needs a unique ID and meta key within its field group.', 'lazy-blocks' ) );
 			}

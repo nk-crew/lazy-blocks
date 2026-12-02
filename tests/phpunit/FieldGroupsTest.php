@@ -149,6 +149,37 @@ class FieldGroupsTest extends WP_UnitTestCase {
 		$this->assertWPError( $this->groups->normalize( $new, $old ) );
 	}
 
+	public function test_php_panels_preserve_legacy_fields_and_reject_invalid_assignments() {
+		$legacy = $this->definition();
+		$this->assertArrayNotHasKey( 'panels', $this->groups->normalize( $legacy ) );
+
+		$group = $this->definition( 'portable-panels' );
+		$group['panels'] = array(
+			array(
+				'id'       => 'reference',
+				'location' => 'sidebar',
+				'title'    => 'Reference',
+				'icon'     => 'star',
+			),
+		);
+		$group['controls'][0]['location'] = 'sidebar';
+		$group['controls'][0]['panel_id'] = 'reference';
+
+		$this->assertSame( 'portable-panels', $this->groups->add( $group ) );
+		$registered = $this->groups->code_groups()['portable-panels'];
+		$this->assertSame( $group['panels'], $registered['panels'] );
+		$this->assertSame( 'reference', $registered['controls'][0]['panel_id'] );
+		$this->assertSame( 'lzb_isbn', $registered['controls'][0]['name'] );
+		$this->assertArrayNotHasKey( 'panel_id', $registered['controls'][1] );
+
+		$mismatch = $group;
+		$mismatch['controls'][0]['location'] = 'document';
+		$this->assertWPError( $this->groups->normalize( $mismatch ) );
+
+		$group['panels'] = array();
+		$this->assertWPError( $this->groups->normalize( $group ) );
+	}
+
 	public function test_incompatible_external_registration_keeps_its_original_schema() {
 		register_post_meta(
 			'post',

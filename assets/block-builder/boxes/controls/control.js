@@ -30,8 +30,8 @@ import { merge } from 'lodash';
  */
 import BaseControl from '../../../components/base-control';
 import RenderControls from '../../../components/render-controls';
+import { moreVertical } from '../../../components/wordpress-icons';
 import getControlTypeData from '../../../utils/get-control-type-data';
-import { moreVertical } from '../../block/icons';
 import { getLabelUpdate } from './control-types';
 
 const { navigator } = window;
@@ -198,6 +198,7 @@ export function ControlItem(props) {
 	};
 
 	const [isRenaming, setIsRenaming] = useState(false);
+	const menuButton = useRef(null);
 
 	function selectItem(event) {
 		const target =
@@ -206,6 +207,40 @@ export function ControlItem(props) {
 			) || event.currentTarget;
 		onSelect?.(id, target);
 		selectControl?.(id);
+	}
+
+	function confirmRemoval(onClose) {
+		onClose();
+		if (
+			!window.confirm(
+				__('Do you really want to remove control?', 'lazy-blocks')
+			)
+		) {
+			menuButton.current?.focus();
+			return;
+		}
+
+		const row = menuButton.current?.closest(
+			'.lzb-block-builder-controls-item-wrap'
+		);
+		const list = row?.closest('.lzb-block-builder-controls');
+		const sibling = row?.nextElementSibling || row?.previousElementSibling;
+		removeControl();
+		requestAnimationFrame(() => {
+			const target =
+				(sibling?.isConnected &&
+					sibling.querySelector(
+						'.lzb-block-builder-controls-item-label'
+					)) ||
+				(list?.isConnected &&
+					list.querySelector(
+						'.lzb-block-builder-inspector-appender, .lzb-block-builder-controls-item-appender'
+					)) ||
+				row?.ownerDocument.querySelector(
+					`[data-add-panel="${list?.dataset.location}"]`
+				);
+			target?.focus();
+		});
 	}
 
 	const {
@@ -470,14 +505,14 @@ export function ControlItem(props) {
 				<DropdownMenu
 					icon={moreVertical}
 					label={__('Control actions', 'lazy-blocks')}
-					toggleProps={{ size: 'small' }}
+					toggleProps={{ size: 'small', ref: menuButton }}
 					popoverProps={{ placement: 'bottom-end' }}
 				>
-					{({ onClose }) =>
-						renderMenu ? (
-							renderMenu(onClose)
-						) : (
-							<>
+					{({ onClose }) => (
+						<>
+							{renderMenu ? (
+								renderMenu(onClose)
+							) : (
 								<MenuGroup>
 									{!isUseOnce && (
 										<MenuItem
@@ -507,31 +542,19 @@ export function ControlItem(props) {
 										</MenuItem>
 									)}
 								</MenuGroup>
+							)}
+							{removeControl && (
 								<MenuGroup>
 									<MenuItem
 										isDestructive
-										onClick={() => {
-											onClose();
-
-											if (
-												// eslint-disable-next-line no-alert
-												window.confirm(
-													__(
-														'Do you really want to remove control?',
-														'lazy-blocks'
-													)
-												)
-											) {
-												removeControl();
-											}
-										}}
+										onClick={() => confirmRemoval(onClose)}
 									>
 										{__('Remove', 'lazy-blocks')}
 									</MenuItem>
 								</MenuGroup>
-							</>
-						)
-					}
+							)}
+						</>
+					)}
 				</DropdownMenu>
 			</div>
 		</div>
