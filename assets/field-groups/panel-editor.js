@@ -10,6 +10,7 @@ import {
 	TextControl,
 } from '@wordpress/components';
 import { useRef, useState } from '@wordpress/element';
+import { escapeHTML } from '@wordpress/escape-html';
 import { decodeEntities } from '@wordpress/html-entities';
 import { __ } from '@wordpress/i18n';
 import { getPlugin } from '@wordpress/plugins';
@@ -65,7 +66,8 @@ export default function PanelEditor({
 				className="lzb-field-group-panel-form"
 				onSubmit={(event) => {
 					event.preventDefault();
-					if (name) onSave({ ...panel, title: name, icon });
+					if (name)
+						onSave({ ...panel, title: escapeHTML(name), icon });
 				}}
 			>
 				<TextControl

@@ -70,7 +70,7 @@ function valueLabel(value, field) {
 	);
 }
 
-function FieldValue({ field, value }) {
+export function FieldValue({ field, value }) {
 	return (
 		<dl className="lzb-field-group-value">
 			<dt>{decodeEntities(field.label || field.name)}</dt>

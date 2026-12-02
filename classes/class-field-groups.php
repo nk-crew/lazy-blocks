@@ -263,8 +263,8 @@ class LazyBlocks_Field_Groups {
 
 			$id  = $field['id'];
 			$key = strtolower( $field['name'] );
-			if ( isset( $field['panel_id'] ) &&
-				( ! $this->valid_id( $field['panel_id'] ) || ( $panels[ $field['panel_id'] ]['location'] ?? null ) !== $field['location'] )
+			if ( isset( $field['field_group_panel_id'] ) &&
+				( ! $this->valid_id( $field['field_group_panel_id'] ) || ( $panels[ $field['field_group_panel_id'] ]['location'] ?? null ) !== $field['location'] )
 			) {
 				return $this->error( __( 'Move the control to an existing panel in the selected placement.', 'lazy-blocks' ) );
 			}

@@ -32,7 +32,7 @@ test('imports field groups in Export / Import and replaces a matching group only
 				label: 'Reading note',
 				type: 'text',
 				location: 'document',
-				panel_id: 'notes',
+				field_group_panel_id: 'notes',
 			},
 		],
 	};
@@ -156,16 +156,13 @@ test('imports field groups in Export / Import and replaces a matching group only
 		const phpDownload = page.waitForEvent('download');
 		await row.getByRole('link', { name: 'Export PHP' }).click();
 		const php = await readFile(await (await phpDownload).path(), 'utf8');
-		expect(php).toContain("'panel_id' => 'notes'");
+		expect(php).toContain("'field_group_panel_id' => 'notes'");
 		expect(php).toContain("'title' => 'Editorial notes'");
 		expect(php).toContain("'icon' => 'plugins'");
 
 		await row.getByRole('link', { name: 'Duplicate', exact: true }).click();
 		await expect(
-			page.getByRole('link', {
-				name: `${updatedTitle} (copy)`,
-				exact: true,
-			})
+			page.getByRole('row').filter({ hasText: `${updatedTitle} (copy)` })
 		).toBeVisible();
 		const copy = (await records()).find(({ id }) => id !== created.id);
 		const copied = JSON.parse(copy.meta[key]);
@@ -173,7 +170,7 @@ test('imports field groups in Export / Import and replaces a matching group only
 		expect(copied.panels).toEqual(stored.panels);
 		expect(copied.controls[0]).toMatchObject({
 			id: 'reading-note',
-			panel_id: 'notes',
+			field_group_panel_id: 'notes',
 			name: `lzb_import_reading_note-${copied.id.slice(0, 8)}`,
 		});
 	} finally {
@@ -186,6 +183,32 @@ test('imports field groups in Export / Import and replaces a matching group only
 		}
 	}
 });
+
+async function openDocumentSettings(page) {
+	await page.evaluate(() =>
+		wp.data
+			.dispatch('core/interface')
+			.enableComplementaryArea(
+				wp.editor.PluginSidebar ? 'core' : 'core/edit-post',
+				'edit-post/document'
+			)
+	);
+}
+
+async function openAuthorPost(admin, page, title) {
+	await admin.visitAdminPage('post-new.php');
+	await page.waitForFunction(() =>
+		wp.data.select('core/editor').getCurrentPostId()
+	);
+	const guide = page
+		.locator('.components-guide')
+		.getByRole('button', { name: 'Close', exact: true });
+	if (await guide.isVisible()) await guide.click();
+	await page.evaluate(
+		(title) => wp.data.dispatch('core/editor').editPost({ title }),
+		title
+	);
+}
 
 async function openPanel(page, name) {
 	const toggle = page.getByRole('button', { name, exact: true });
@@ -307,6 +330,10 @@ test('builds configurable panels and publishes after completing a required field
 	).toHaveValue('');
 
 	const otherPanel = await addPanel(page, 'Catalogue');
+	await page.getByLabel('Author preview').check();
+	await expect(otherPanel).toHaveCount(0);
+	await page.getByLabel('Author preview').uncheck();
+	await expect(otherPanel).toBeVisible();
 	await otherPanel.getByRole('button', { name: 'Add control' }).click();
 	await pick(page, 'Text');
 	await label.fill('Shelf mark');
@@ -382,10 +409,24 @@ test('builds configurable panels and publishes after completing a required field
 	await expect(
 		page.getByRole('button', { name: 'Book details', exact: true })
 	).toHaveCount(0);
-	const pluginPanel = await addPanel(page, 'Collection notes', 'Star');
+	const pluginPanel = await addPanel(
+		page,
+		'Collection notes <2024>',
+		'Plugin'
+	);
+	await pluginPanel.getByRole('button', { name: 'Panel actions' }).click();
+	await page.getByRole('menuitem', { name: 'Panel settings' }).click();
+	panelSettings = page.getByRole('dialog', { name: 'Panel settings' });
+	await expect(
+		panelSettings.getByRole('textbox', { name: 'Panel title' })
+	).toHaveValue('Collection notes <2024>');
+	await panelSettings
+		.getByRole('radio', { name: 'Star', exact: true })
+		.check();
+	await panelSettings.getByRole('button', { name: 'Save panel' }).click();
 	await expect(
 		pluginPanel
-			.getByRole('button', { name: 'Collection notes' })
+			.getByRole('button', { name: 'Collection notes <2024>' })
 			.locator('svg path[d^="M11.776"]')
 	).toHaveCount(1);
 	await pluginPanel
@@ -420,6 +461,9 @@ test('builds configurable panels and publishes after completing a required field
 	await pick(page, 'Text');
 	await label.fill('Release note');
 	await page.getByRole('button', { name: 'Back to placement' }).click();
+	await expect(mock.locator('.lzb-field-group-value dt')).toHaveText(
+		'Release note'
+	);
 
 	const saved = await save(page, 'Save draft', `wp/v2/${postType}/`);
 	expect(saved.ok()).toBe(true);
@@ -430,13 +474,13 @@ test('builds configurable panels and publishes after completing a required field
 	).toEqual([
 		['Identifiers', 'document', 'plugins'],
 		['Catalogue', 'document', 'plugins'],
-		['Collection notes', 'sidebar', 'star'],
+		['Collection notes &lt;2024&gt;', 'sidebar', 'star'],
 	]);
 	expect(
-		group.controls.map(({ name, location, panel_id }) => [
+		group.controls.map(({ name, location, field_group_panel_id }) => [
 			name,
 			location,
-			panel_id,
+			field_group_panel_id,
 		])
 	).toEqual([
 		['isbn', 'document', group.panels[0].id],
@@ -468,18 +512,11 @@ test('builds configurable panels and publishes after completing a required field
 
 	let postId;
 	try {
-		await admin.createNewPost({
-			title: 'Shoreline guide',
-			showWelcomeGuide: false,
-		});
+		await openAuthorPost(admin, page, 'Shoreline guide');
 		postId = await page.evaluate(() =>
 			wp.data.select('core/editor').getCurrentPostId()
 		);
-		await page.evaluate(() =>
-			wp.data
-				.dispatch('core/interface')
-				.enableComplementaryArea('core', 'edit-post/document')
-		);
+		await openDocumentSettings(page);
 		await page.evaluate(() => {
 			const editor = wp.data.dispatch('core/editor');
 			(
@@ -505,7 +542,10 @@ test('builds configurable panels and publishes after completing a required field
 		await openPanel(page, 'Catalogue');
 		await page.getByRole('textbox', { name: 'Edition' }).fill('Spring');
 		await page
-			.getByRole('button', { name: 'Collection notes', exact: true })
+			.getByRole('button', {
+				name: 'Collection notes <2024>',
+				exact: true,
+			})
 			.click();
 		await page
 			.getByRole('textbox', { name: 'Collection' })
@@ -523,11 +563,7 @@ test('builds configurable panels and publishes after completing a required field
 		expect(post.content.raw).toBe('');
 
 		await page.reload();
-		await page.evaluate(() =>
-			wp.data
-				.dispatch('core/interface')
-				.enableComplementaryArea('core', 'edit-post/document')
-		);
+		await openDocumentSettings(page);
 		await openPanel(page, 'Identifiers');
 		await expect(isbn).toHaveValue('9780123456789');
 		await expect(
@@ -740,7 +776,7 @@ test('returns keyboard focus while reordering and moving an existing field', asy
 				.getByRole('button', { name: 'Edit Reference' })
 		).toBeFocused();
 
-		const saved = await save(page, 'Save', `wp/v2/${postType}/`);
+		const saved = await save(page, /^(Save|Update)$/, `wp/v2/${postType}/`);
 		expect(saved.ok()).toBe(true);
 		const record = await saved.json();
 		expect(
@@ -808,10 +844,7 @@ test('blocks first publication without confirmation and shows saved post-publish
 	});
 	let postId;
 	try {
-		await admin.createNewPost({
-			title: 'Release guide',
-			showWelcomeGuide: false,
-		});
+		await openAuthorPost(admin, page, 'Release guide');
 		postId = await page.evaluate(() =>
 			wp.data.select('core/editor').getCurrentPostId()
 		);
@@ -823,7 +856,10 @@ test('blocks first publication without confirmation and shows saved post-publish
 			)();
 			wp.data
 				.dispatch('core/interface')
-				.enableComplementaryArea('core', 'edit-post/document');
+				.enableComplementaryArea(
+					wp.editor.PluginSidebar ? 'core' : 'core/edit-post',
+					'edit-post/document'
+				);
 		});
 
 		await page
@@ -832,11 +868,7 @@ test('blocks first publication without confirmation and shows saved post-publish
 		await page
 			.locator('[data-lazyblocks-control-name="lzb_collection"] input')
 			.fill('Spring guides');
-		await page.evaluate(() =>
-			wp.data
-				.dispatch('core/interface')
-				.enableComplementaryArea('core', 'edit-post/document')
-		);
+		await openDocumentSettings(page);
 		await openPanel(
 			page.locator('.lzb-field-group-document'),
 			'Publication details'
@@ -915,11 +947,7 @@ test('keeps the control picker on screen and restores focus on a phone', async (
 		.locator('.components-guide')
 		.getByRole('button', { name: 'Close', exact: true });
 	if (await guide.isVisible()) await guide.click();
-	await page.evaluate(() =>
-		wp.data
-			.dispatch('core/interface')
-			.enableComplementaryArea('core', 'edit-post/document')
-	);
+	await openDocumentSettings(page);
 	const add = page
 		.locator('.lzb-field-group-summary')
 		.getByRole('button', { name: 'Add control' });

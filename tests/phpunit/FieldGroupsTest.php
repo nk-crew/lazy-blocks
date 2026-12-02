@@ -151,7 +151,10 @@ class FieldGroupsTest extends WP_UnitTestCase {
 
 	public function test_php_panels_preserve_legacy_fields_and_reject_invalid_assignments() {
 		$legacy = $this->definition();
-		$this->assertArrayNotHasKey( 'panels', $this->groups->normalize( $legacy ) );
+		$legacy['controls'][0]['panel_id'] = 'extension-setting';
+		$normalized = $this->groups->normalize( $legacy );
+		$this->assertArrayNotHasKey( 'panels', $normalized );
+		$this->assertSame( 'extension-setting', $normalized['controls'][0]['panel_id'] );
 
 		$group = $this->definition( 'portable-panels' );
 		$group['panels'] = array(
@@ -163,14 +166,14 @@ class FieldGroupsTest extends WP_UnitTestCase {
 			),
 		);
 		$group['controls'][0]['location'] = 'sidebar';
-		$group['controls'][0]['panel_id'] = 'reference';
+		$group['controls'][0]['field_group_panel_id'] = 'reference';
 
 		$this->assertSame( 'portable-panels', $this->groups->add( $group ) );
 		$registered = $this->groups->code_groups()['portable-panels'];
 		$this->assertSame( $group['panels'], $registered['panels'] );
-		$this->assertSame( 'reference', $registered['controls'][0]['panel_id'] );
+		$this->assertSame( 'reference', $registered['controls'][0]['field_group_panel_id'] );
 		$this->assertSame( 'lzb_isbn', $registered['controls'][0]['name'] );
-		$this->assertArrayNotHasKey( 'panel_id', $registered['controls'][1] );
+		$this->assertArrayNotHasKey( 'field_group_panel_id', $registered['controls'][1] );
 
 		$mismatch = $group;
 		$mismatch['controls'][0]['location'] = 'document';

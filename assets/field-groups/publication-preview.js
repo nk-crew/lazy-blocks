@@ -1,6 +1,7 @@
 import {
 	Button,
 	CheckboxControl,
+	ExternalLink,
 	Icon,
 	PanelBody,
 	TextControl,
@@ -59,9 +60,9 @@ export default function PublicationPreview({ after, children }) {
 			{after ? (
 				<div className="post-publish-panel__postpublish">
 					<PanelBody className="post-publish-panel__postpublish-header">
-						<span className="lzb-field-group-mock-link">
-							{sampleTitle} <Icon icon={external} size={16} />
-						</span>{' '}
+						<ExternalLink className="lzb-field-group-mock-link">
+							{sampleTitle}
+						</ExternalLink>{' '}
 						{__('is now live.')}
 					</PanelBody>
 					<PanelBody>

@@ -13,6 +13,7 @@ import {
 import { useDispatch, useRegistry, useSelect } from '@wordpress/data';
 import {
 	createPortal,
+	useCallback,
 	useEffect,
 	useLayoutEffect,
 	useRef,
@@ -40,7 +41,7 @@ import { ControlSettingsInspector } from '../block-builder/boxes/selected-contro
 import { plus, scheduled } from '../components/wordpress-icons';
 import getCheckedDefault from '../utils/get-checked-default';
 import getControlTypeData from '../utils/get-control-type-data';
-import GroupFields, { renderableFields } from './fields';
+import GroupFields, { FieldValue, renderableFields } from './fields';
 import PanelEditor, {
 	MoveControl,
 	PanelActions,
@@ -53,6 +54,7 @@ import {
 	PluginPostStatusInfo,
 	PluginSidebar,
 	PluginSidebarMoreMenuItem,
+	sidebarScope,
 } from './slots';
 
 const {
@@ -166,8 +168,8 @@ function Settings({
 				JSON.stringify(schemas[type]) ===
 					JSON.stringify(schemas[field.type]))
 	);
-	const location = field.panel_id
-		? `panel:${field.panel_id}`
+	const location = field.field_group_panel_id
+		? `panel:${field.field_group_panel_id}`
 		: field.location;
 	const locationSettings = (
 		<RadioControl
@@ -185,7 +187,7 @@ function Settings({
 				);
 				onChange({
 					location: destination.location,
-					panel_id: destination.panelId,
+					field_group_panel_id: destination.panelId,
 				});
 			}}
 		/>
@@ -307,16 +309,24 @@ function ControlList({
 								onSelect={onSelect}
 								removeControl={() => onRemove(field.id)}
 								preview={
-									<RenderedControlPreview
-										control={data.controls[field.id]}
-										controlId={field.id}
-										lazyBlockData={data}
-										placement="inspector"
-										attributes={values}
-										isBuilderPreview
-										isFieldGroup
-										setAttributes={() => {}}
-									/>
+									location === 'post_publish' &&
+									catalog[field.type] ? (
+										<FieldValue
+											field={field}
+											value={values[field.name]}
+										/>
+									) : (
+										<RenderedControlPreview
+											control={data.controls[field.id]}
+											controlId={field.id}
+											lazyBlockData={data}
+											placement="inspector"
+											attributes={values}
+											isBuilderPreview
+											isFieldGroup
+											setAttributes={() => {}}
+										/>
+									)
 								}
 								renderMenu={(onClose) => (
 									<MenuGroup>
@@ -372,6 +382,16 @@ export default function Builder() {
 	const [panelDialog, setPanelDialog] = useState(null);
 	const originalLocation = useRef(null);
 	const panelTrigger = useRef(null);
+	const closePanelDialog = useCallback((focus = panelTrigger.current) => {
+		setPanelDialog(null);
+		requestAnimationFrame(() => {
+			const target =
+				typeof focus === 'string'
+					? document.querySelector(focus)
+					: focus;
+			target?.focus();
+		});
+	}, []);
 	const { data, title, persisted } = useSelect((select) => {
 		const editor = select('core/editor');
 		const post = editor.getCurrentPost();
@@ -420,6 +440,13 @@ export default function Builder() {
 		? JSON.parse(persisted).controls.some(({ id }) => id === selectedId)
 		: false;
 	const label = title || placements.document;
+
+	useEffect(() => {
+		const panel = panelDialog?.panel;
+		if (panel?.id && !group.panels?.some(({ id }) => id === panel.id)) {
+			closePanelDialog(`[data-add-panel="${panel.location}"]`);
+		}
+	}, [closePanelDialog, group.panels, panelDialog]);
 	const destinations = Object.entries(placements).flatMap(
 		([location, placementLabel]) => {
 			const options = [];
@@ -458,7 +485,7 @@ export default function Builder() {
 		if (editorOpened.current) return;
 		editorOpened.current = true;
 		if (window.innerWidth > 782) {
-			enableComplementaryArea('core', 'edit-post/document');
+			enableComplementaryArea(sidebarScope, 'edit-post/document');
 		}
 	}, [enableComplementaryArea]);
 	useEffect(() => {
@@ -487,10 +514,12 @@ export default function Builder() {
 
 	function openControl(id, isNew = false) {
 		const field = controls.find((control) => control.id === id);
-		originalLocation.current = !field?.panel_id ? field?.location : null;
+		originalLocation.current = !field?.field_group_panel_id
+			? field?.location
+			: null;
 		setSelectedId(id);
 		setNewId(isNew ? id : null);
-		enableComplementaryArea('core', `${plugin}/control`);
+		enableComplementaryArea(sidebarScope, `${plugin}/control`);
 	}
 
 	function addControl(location, panelId, type) {
@@ -502,7 +531,7 @@ export default function Builder() {
 				getNewControlData(type, latest.controls, {
 					id,
 					location,
-					...(panelId ? { panel_id: panelId } : {}),
+					...(panelId ? { field_group_panel_id: panelId } : {}),
 				}),
 			],
 		}));
@@ -556,7 +585,7 @@ export default function Builder() {
 	}
 
 	function returnToField(field) {
-		const { location, panel_id: panelId } = field;
+		const { location, field_group_panel_id: panelId } = field;
 		let area = 'edit-post/document';
 		if (location === 'sidebar') {
 			area = `${plugin}/plugin-panels`;
@@ -567,7 +596,7 @@ export default function Builder() {
 		setSelectedId(null);
 		setNewId(null);
 		originalLocation.current = null;
-		enableComplementaryArea('core', area);
+		enableComplementaryArea(sidebarScope, area);
 		if (location === 'document')
 			openDocumentPanel(documentPanelName(panelId));
 		focusPlacement(location, panelId, field.id);
@@ -578,22 +607,11 @@ export default function Builder() {
 		setPanelDialog({ panel, mode });
 	}
 
-	function closePanelDialog(focus = panelTrigger.current) {
-		setPanelDialog(null);
-		requestAnimationFrame(() => {
-			const target =
-				typeof focus === 'string'
-					? document.querySelector(focus)
-					: focus;
-			target?.focus();
-		});
-	}
-
 	function savePanel(panel) {
 		const id = panel.id || uuid();
 		updateGroup((latest) => ({
 			panels: panel.id
-				? latest.panels.map((item) => (item.id === id ? panel : item))
+				? latest.panels?.map((item) => (item.id === id ? panel : item))
 				: [...(latest.panels || []), { ...panel, id }],
 		}));
 		if (panel.id) {
@@ -639,7 +657,7 @@ export default function Builder() {
 	function movableFields(panel) {
 		return controls.filter(
 			(field) =>
-				field.panel_id !== panel.id &&
+				field.field_group_panel_id !== panel.id &&
 				canPlace(field, panel.location, catalog)
 		);
 	}
@@ -670,7 +688,7 @@ export default function Builder() {
 					latest,
 					selected.id,
 					changes.location,
-					changes.panel_id
+					changes.field_group_panel_id
 				),
 			}));
 			return;
@@ -684,7 +702,7 @@ export default function Builder() {
 						label: selected.label,
 						help: selected.help,
 						location: selected.location,
-						panel_id: selected.panel_id,
+						field_group_panel_id: selected.field_group_panel_id,
 						existing_meta: selected.existing_meta,
 						...changes,
 					}
@@ -864,7 +882,11 @@ export default function Builder() {
 						</PluginDocumentSettingPanel>
 					)}
 					{panels
-						.filter(({ location }) => location === 'document')
+						.filter(
+							({ id, location }) =>
+								location === 'document' &&
+								(!preview || locationExists(location, id))
+						)
 						.map((panel) => (
 							<PluginDocumentSettingPanel
 								key={panel.id}
@@ -921,7 +943,11 @@ export default function Builder() {
 					)}
 					{preview &&
 						panels
-							.filter(({ location }) => location === 'sidebar')
+							.filter(
+								({ id, location }) =>
+									location === 'sidebar' &&
+									locationExists(location, id)
+							)
 							.map((panel) => (
 								<div key={panel.id} hidden>
 									<PluginSidebarMoreMenuItem

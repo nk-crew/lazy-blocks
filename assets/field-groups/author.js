@@ -13,6 +13,7 @@ import {
 	PluginPrePublishPanel,
 	PluginSidebar,
 	PluginSidebarMoreMenuItem,
+	sidebarScope,
 } from './slots';
 
 const { groups, taxonomy } = window.lazyblocksFieldGroups;
@@ -67,7 +68,9 @@ export default function Author() {
 			const definition = groups.find((item) => item.id === group);
 			const field = definition?.controls.find((item) => item.id === id);
 			const panelId =
-				field?.location === 'document' ? field.panel_id : null;
+				field?.location === 'document'
+					? field.field_group_panel_id
+					: null;
 			const name = `lazyblocks-field-groups/${authorPanelName(group, panelId)}`;
 			const togglePanel =
 				editor.toggleEditorPanelOpened ||
@@ -75,16 +78,13 @@ export default function Author() {
 			const enablePanel =
 				editor.toggleEditorPanelEnabled ||
 				editPost.toggleEditorPanelEnabled;
-			const openDocumentSidebar =
-				editor.openGeneralSidebar || editPost.openGeneralSidebar;
 			const settings = registry.select('core/editor').isEditorPanelEnabled
 				? registry.select('core/editor')
 				: registry.select('core/edit-post');
 			if (settings.isEditorPanelEnabled?.(name) === false)
 				enablePanel(name);
 			(editor.closePublishSidebar || editPost.closePublishSidebar)?.();
-			openDocumentSidebar?.('edit-post/document');
-			enableComplementaryArea('core', 'edit-post/document');
+			enableComplementaryArea(sidebarScope, 'edit-post/document');
 			if (settings.isEditorPanelOpened?.(name) === false)
 				togglePanel(name);
 			requestAnimationFrame(() => {
@@ -182,7 +182,7 @@ export default function Author() {
 				const after = fieldsAt(group, 'post_publish');
 				const fallbackFields = group.controls.filter((field) =>
 					field.location === 'document'
-						? !field.panel_id
+						? !field.field_group_panel_id
 						: ['pre_publish', 'post_publish'].includes(
 								field.location
 							) ||

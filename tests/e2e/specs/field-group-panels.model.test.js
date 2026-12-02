@@ -15,14 +15,17 @@ const original = {
 			id: 'isbn',
 			name: 'isbn-meta',
 			location: 'document',
-			panel_id: 'notes',
+			field_group_panel_id: 'notes',
 		},
 		{ id: 'edition', name: 'edition-meta', location: 'summary' },
 	],
 };
 
 function actions(group) {
-	const destinations = [...group.panels, { id: null, location: 'summary' }];
+	const destinations = [
+		...original.panels,
+		{ id: null, location: 'summary' },
+	];
 	return [
 		...group.controls.flatMap((field) =>
 			destinations.map((panel) => [
