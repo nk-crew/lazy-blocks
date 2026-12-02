@@ -1,0 +1,246 @@
+<?php
+/**
+ * Field group definitions and post saves through WordPress REST.
+ */
+
+class FieldGroupsTest extends WP_UnitTestCase {
+	private $groups;
+
+	public function set_up() {
+		parent::set_up();
+		lazyblocks()->blocks()->sync_role_caps();
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
+		$this->groups = new LazyBlocks_Field_Groups();
+		$this->groups->register_post_type();
+	}
+
+	public function tear_down() {
+		foreach ( array( 'lzb_isbn', 'lzb_featured', 'lzb_pages', 'lzb_protected' ) as $key ) {
+			unregister_post_meta( 'post', $key );
+		}
+		remove_filter( 'rest_pre_insert_post', array( $this->groups, 'validate_publication' ) );
+		parent::tear_down();
+	}
+
+	private function definition( $id = 'book-details' ) {
+		return array(
+			'id'         => $id,
+			'version'    => 1,
+			'title'      => 'Book details',
+			'post_types' => array( 'post' ),
+			'controls'   => array(
+				array(
+					'id'       => 'isbn',
+					'name'     => 'lzb_isbn',
+					'type'     => 'text',
+					'label'    => 'ISBN',
+					'required' => 'true',
+					'location' => 'document',
+				),
+				array(
+					'id'       => 'featured',
+					'name'     => 'lzb_featured',
+					'type'     => 'toggle',
+					'location' => 'summary',
+				),
+				array(
+					'id'       => 'pages',
+					'name'     => 'lzb_pages',
+					'type'     => 'number',
+					'required' => 'true',
+					'location' => 'pre_publish',
+				),
+			),
+		);
+	}
+
+	private function save_post( $id, $data ) {
+		$request = new WP_REST_Request( 'POST', '/wp/v2/posts/' . $id );
+		$request->set_body_params( $data );
+		return rest_do_request( $request );
+	}
+
+	public function test_draft_then_first_publication_keeps_two_values_and_accepts_zero() {
+		$this->assertSame( 'book-details', $this->groups->add( $this->definition() ) );
+		$this->groups->register_values();
+		$id = self::factory()->post->create( array( 'post_status' => 'draft' ) );
+
+		$failed = $this->save_post( $id, array( 'status' => 'publish' ) );
+		$this->assertSame( 400, $failed->get_status() );
+		$this->assertSame( 'lzb_field_group_required', $failed->get_data()['code'] );
+		$this->assertSame( 'draft', get_post_status( $id ) );
+
+		$draft = $this->save_post(
+			$id,
+			array(
+				'status' => 'draft',
+				'meta'   => array(
+					'lzb_isbn' => '9780123456789',
+					'lzb_featured' => true,
+					'lzb_pages' => null,
+				),
+			)
+		);
+		$this->assertSame( 200, $draft->get_status() );
+		$this->assertFalse( metadata_exists( 'post', $id, 'lzb_pages' ) );
+
+		$published = $this->save_post(
+			$id,
+			array(
+				'status' => 'publish',
+				'meta'   => array( 'lzb_pages' => 0 ),
+			)
+		);
+
+		$this->assertSame( 200, $published->get_status() );
+		$this->assertSame( 'publish', get_post_status( $id ) );
+		$this->assertSame( '0', get_post_meta( $id, 'lzb_pages', true ) );
+		$this->assertSame( '9780123456789', get_post_meta( $id, 'lzb_isbn', true ) );
+		$this->assertSame( '1', get_post_meta( $id, 'lzb_featured', true ) );
+		$this->assertSame( 200, $this->save_post( $id, array( 'meta' => array( 'lzb_isbn' => '' ) ) )->get_status() );
+	}
+
+	public function test_explicit_connection_preserves_existing_key_permissions() {
+		register_post_meta(
+			'post',
+			'lzb_protected',
+			array(
+				'type'          => 'string',
+				'single'        => true,
+				'show_in_rest'  => true,
+				'auth_callback' => '__return_false',
+			)
+		);
+
+		$group = $this->definition();
+		$group['controls'][0]['name'] = 'lzb_protected';
+		$group['controls'][0]['existing_meta'] = true;
+		$this->groups->add( $group );
+		$this->groups->register_values();
+
+		$id = self::factory()->post->create( array( 'post_status' => 'draft' ) );
+		$denied = $this->save_post(
+			$id,
+			array( 'meta' => array( 'lzb_protected' => 'must not be written' ) )
+		);
+		$this->assertSame( 403, $denied->get_status() );
+		$this->assertFalse( metadata_exists( 'post', $id, 'lzb_protected' ) );
+		$this->assertSame(
+			200,
+			$this->save_post(
+				$id,
+				array( 'meta' => array( 'lzb_protected' => '', 'lzb_featured' => true ) )
+			)->get_status()
+		);
+		$this->assertSame( '1', get_post_meta( $id, 'lzb_featured', true ) );
+	}
+
+	public function test_saved_keys_remain_stable_when_fields_are_reordered_or_moved() {
+		$old = $this->groups->normalize( $this->definition() );
+		$new = $old;
+		$new['controls'][0]['label'] = 'Catalogue number';
+		$new['controls'][0]['location'] = 'summary';
+		$new['controls'] = array_reverse( $new['controls'] );
+		$moved = $this->groups->normalize( $new, $old );
+		$this->assertSame( 'lzb_isbn', $moved['controls'][2]['name'] );
+		$this->assertSame( 'summary', $moved['controls'][2]['location'] );
+		$new['controls'][2]['type'] = 'number';
+		$this->assertWPError( $this->groups->normalize( $new, $old ) );
+	}
+
+	public function test_incompatible_external_registration_keeps_its_original_schema() {
+		register_post_meta(
+			'post',
+			'lzb_protected',
+			array( 'type' => 'integer', 'single' => true, 'show_in_rest' => true )
+		);
+		$group = $this->definition();
+		$group['controls'][0]['name'] = 'lzb_protected';
+		$group['controls'][0]['existing_meta'] = true;
+		$this->groups->add( $group );
+		$this->groups->register_values();
+
+		$this->assertSame( array(), $this->groups->groups_for( 'post' ) );
+		$this->assertStringContainsString( 'lzb_protected', $this->groups->registration_error( $group['id'], true ) );
+		$this->assertSame( 'integer', get_registered_meta_keys( 'post', 'post' )['lzb_protected']['type'] );
+	}
+	public function test_existing_unregistered_values_cannot_be_exposed_by_creating_a_key() {
+		$id = self::factory()->post->create( array( 'post_status' => 'publish' ) );
+		update_post_meta( $id, 'lzb_isbn', 'local-only' );
+		$this->groups->register_values();
+
+		$proposal = $this->groups->normalize( $this->definition() );
+		$this->assertWPError( $this->groups->check( $proposal ) );
+		$this->assertArrayNotHasKey( 'lzb_isbn', get_registered_meta_keys( 'post', 'post' ) );
+		$this->assertSame( 'local-only', get_post_meta( $id, 'lzb_isbn', true ) );
+	}
+
+	public function test_revision_support_and_rest_autosave_keep_the_current_post_value() {
+		if ( ! function_exists( 'wp_post_revision_meta_keys' ) ) {
+			$this->markTestSkipped( 'WordPress does not support meta revisions.' );
+		}
+		$this->groups->add( $this->definition() );
+		$this->groups->register_values();
+
+		$id = self::factory()->post->create( array( 'post_status' => 'publish' ) );
+		update_post_meta( $id, 'lzb_isbn', 'original' );
+		$this->assertContains( 'lzb_isbn', wp_post_revision_meta_keys( 'post' ) );
+
+		$request = new WP_REST_Request( 'POST', '/wp/v2/posts/' . $id . '/autosaves' );
+		$request->set_body_params( array( 'content' => 'Unpublished edit', 'meta' => array( 'lzb_isbn' => 'autosave' ) ) );
+		$autosave = rest_do_request( $request );
+
+		$this->assertSame( 200, $autosave->get_status() );
+		$revision = get_post( $autosave->get_data()['id'] );
+		$this->assertSame( (string) $id, (string) $revision->post_parent );
+		$this->assertSame( 'autosave', get_post_meta( $revision->ID, 'lzb_isbn', true ) );
+		$this->assertSame( 'original', get_post_meta( $id, 'lzb_isbn', true ) );
+	}
+
+	public function test_author_cannot_edit_someone_elses_post_through_group_meta() {
+		$this->groups->add( $this->definition() );
+		$this->groups->register_values();
+		$id = self::factory()->post->create( array( 'post_author' => get_current_user_id() ) );
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'author' ) ) );
+
+		$response = $this->save_post( $id, array( 'meta' => array( 'lzb_isbn' => 'unauthorized' ) ) );
+		$this->assertSame( 403, $response->get_status() );
+		$this->assertFalse( metadata_exists( 'post', $id, 'lzb_isbn' ) );
+	}
+
+	public function test_php_group_respects_unregistered_values_at_its_first_registration() {
+		$id = self::factory()->post->create( array( 'post_status' => 'publish' ) );
+		update_post_meta( $id, 'lzb_isbn', 'local-only' );
+		$group = $this->definition();
+		$this->groups->add( $group );
+		$this->groups->register_values();
+
+		$this->assertStringContainsString( 'lzb_isbn', $this->groups->registration_error( $group['id'], true ) );
+		$this->assertArrayNotHasKey( 'lzb_isbn', get_registered_meta_keys( 'post', 'post' ) );
+		$this->assertSame( 'local-only', get_post_meta( $id, 'lzb_isbn', true ) );
+	}
+
+	public function test_plain_meta_stores_code_and_the_inspector_checked_default() {
+		$group = $this->definition();
+		$group['controls'][0]['type'] = 'code_editor';
+		$group['controls'][0]['default'] = '<article>Default</article>';
+		$group['controls'][1]['checked'] = 'true';
+		$this->groups->add( $group );
+		$this->groups->register_values();
+
+		$id = self::factory()->post->create( array( 'post_status' => 'draft' ) );
+		$code = '<article>Literal code</article>';
+		$this->assertSame( '<article>Default</article>', get_post_meta( $id, 'lzb_isbn', true ) );
+		$this->assertTrue( get_post_meta( $id, 'lzb_featured', true ) );
+		$this->assertSame( 200, $this->save_post( $id, array( 'meta' => array( 'lzb_isbn' => $code ) ) )->get_status() );
+		$this->assertSame( $code, get_post_meta( $id, 'lzb_isbn', true ) );
+	}
+
+	public function test_malformed_choices_cannot_activate_a_required_select() {
+		$group = $this->definition();
+		$group['controls'][0]['type'] = 'select';
+		$group['controls'][0]['choices'] = array( 'unexpected' => 'string' );
+		$this->assertWPError( $this->groups->normalize( $group ) );
+	}
+
+}

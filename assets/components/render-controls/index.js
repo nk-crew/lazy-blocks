@@ -54,6 +54,11 @@ export default class RenderControls extends Component {
 	onControlChange(val, control, childIndex) {
 		const { lazyBlockData, attributes, setAttributes, meta, setMeta } =
 			this.props;
+		const { onFieldValueChange } = this.props;
+		if (onFieldValueChange) {
+			onFieldValueChange(control.name, val);
+			return;
+		}
 		let { name } = control;
 
 		// prepare child items.

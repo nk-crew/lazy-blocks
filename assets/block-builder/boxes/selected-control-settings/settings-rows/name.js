@@ -13,7 +13,7 @@ function checkNameSlug(slug) {
 export default function NameRow(props) {
 	const [isNameValid, setIsNameValid] = useState(true);
 
-	const { updateData, data } = props;
+	const { updateData, data, fieldGroup, locked } = props;
 
 	const { name = '' } = data;
 
@@ -28,7 +28,12 @@ export default function NameRow(props) {
 	return (
 		<PanelBody>
 			<TextControl
-				label={__('Name', 'lazy-blocks')}
+				label={
+					fieldGroup
+						? __('Meta key', 'lazy-blocks')
+						: __('Name', 'lazy-blocks')
+				}
+				readOnly={locked}
 				value={name}
 				onChange={(value) => updateData({ name: value })}
 			/>

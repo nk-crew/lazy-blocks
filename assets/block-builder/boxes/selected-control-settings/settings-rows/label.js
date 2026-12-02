@@ -7,7 +7,7 @@ import { InspectorCardTitle } from '../../../block/inspector-card';
 import { getLabelUpdate } from '../../controls/control-types';
 
 export default function LabelRow(props) {
-	const { updateData, data, id } = props;
+	const { updateData, data, id, locked } = props;
 
 	function generateUniqueName() {
 		const { name = '' } = data;
@@ -39,8 +39,10 @@ export default function LabelRow(props) {
 				placeholder || alongsideText || __('(no label)', 'lazy-blocks')
 			}
 			value={label}
-			onChange={(value) => updateData(getLabelUpdate(id, data, value))}
-			onBlur={allowNameUpdate ? generateUniqueName : undefined}
+			onChange={(value) =>
+				updateData(getLabelUpdate(locked ? null : id, data, value))
+			}
+			onBlur={allowNameUpdate && !locked ? generateUniqueName : undefined}
 		/>
 	);
 }

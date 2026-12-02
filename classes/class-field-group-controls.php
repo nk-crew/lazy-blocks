@@ -1,0 +1,177 @@
+<?php
+/**
+ * Control value types for field groups.
+ *
+ * @package lazyblocks
+ */
+
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+
+/**
+ * Defines which controls can store typed post metadata.
+ */
+class LazyBlocks_Field_Group_Controls {
+	const COMPACT = array( 'text', 'number', 'toggle', 'email', 'checkbox' );
+	const TEXT    = array( 'text', 'email', 'textarea', 'rich_text', 'classic_editor', 'code_editor', 'color', 'date_time', 'url', 'radio' );
+	const MEDIA   = array( 'image', 'file', 'gallery' );
+
+	/**
+	 * Find a field's REST schema.
+	 *
+	 * @param array $field Control settings.
+	 * @return array|null
+	 */
+	public static function schema( $field ) {
+		$string = array( 'type' => 'string' );
+		$schema = null;
+
+		if ( in_array( $field['type'], self::TEXT, true ) ) {
+			$schema = $string;
+		} elseif ( in_array( $field['type'], array( 'select', 'checkbox' ), true ) ) {
+			$schema = 'true' === ( $field['multiple'] ?? '' )
+				? array(
+					'type'  => 'array',
+					'items' => $string,
+				)
+				: array( 'type' => 'checkbox' === $field['type'] ? 'boolean' : 'string' );
+		} elseif ( 'toggle' === $field['type'] ) {
+			$schema = array( 'type' => 'boolean' );
+		} elseif ( in_array( $field['type'], array( 'number', 'range' ), true ) ) {
+			$schema = array( 'type' => 'number' );
+		} elseif ( in_array( $field['type'], self::MEDIA, true ) ) {
+			$properties           = array_fill_keys( array( 'alt', 'title', 'caption', 'description', 'link', 'url', 'filename', 'mime', 'type', 'subtype', 'icon' ), $string );
+			$properties['id']     = array( 'type' => 'integer' );
+			$properties['width']  = array( 'type' => 'integer' );
+			$properties['height'] = array( 'type' => 'integer' );
+			$properties['sizes']  = array(
+				'type'                 => 'object',
+				'additionalProperties' => array(
+					'type'                 => 'object',
+					'properties'           => array(
+						'url'         => $string,
+						'width'       => array( 'type' => 'integer' ),
+						'height'      => array( 'type' => 'integer' ),
+						'orientation' => $string,
+					),
+					'additionalProperties' => false,
+				),
+			);
+			$media                = array(
+				'type'                 => 'object',
+				'properties'           => $properties,
+				'additionalProperties' => false,
+			);
+			$schema               = 'gallery' === $field['type']
+				? array(
+					'type'  => 'array',
+					'items' => $media,
+				)
+				: $media;
+		}
+
+		return apply_filters( 'lzb/field_groups/control_schema', $schema, $field );
+	}
+
+	/**
+	 * Get available control types and their placements.
+	 *
+	 * @return array
+	 */
+	public static function catalog() {
+		$catalog = array();
+		foreach ( lazyblocks()->controls()->get_controls() as $type => $control ) {
+			$restrictions = $control['restrictions'];
+			$schema       = self::schema( array( 'type' => $type ) );
+			if ( ! $schema || ! $restrictions['save_in_meta_settings'] || $restrictions['hidden_from_select'] ) {
+				continue;
+			}
+
+			$catalog[ $type ] = array_values(
+				array_filter(
+					array_keys( LazyBlocks_Field_Groups::placements() ),
+					static fn( $placement ) => 'summary' !== $placement || in_array( $type, self::COMPACT, true )
+				)
+			);
+		}
+		return $catalog;
+	}
+
+	/**
+	 * Clean a value according to its schema, including nested media data.
+	 *
+	 * @param mixed $value  Incoming value.
+	 * @param array $schema Field schema.
+	 * @param array $field  Control settings.
+	 * @return mixed
+	 */
+	public static function sanitize( $value, $schema, $field ) {
+		if ( 'array' === $schema['type'] ) {
+			return array_map( static fn( $item ) => self::sanitize( $item, $schema['items'], $field ), array_values( (array) $value ) );
+		}
+		if ( 'object' === $schema['type'] ) {
+			$result = array();
+			foreach ( (array) $value as $key => $item ) {
+				$property = $schema['properties'][ $key ] ?? $schema['additionalProperties'] ?? false;
+				if ( is_array( $property ) ) {
+					$result[ $key ] = in_array( $key, array( 'url', 'link', 'icon' ), true ) && is_string( $item )
+						? esc_url_raw( $item, array( 'http', 'https' ) )
+						: self::sanitize( $item, $property, $field );
+				}
+			}
+			return $result;
+		}
+		if ( 'string' !== $schema['type'] ) {
+			return rest_sanitize_value_from_schema( $value, $schema );
+		}
+
+		$value = is_scalar( $value ) ? (string) $value : '';
+		return match ( $field['type'] ) {
+			'url' => esc_url_raw( $value ),
+			'email' => sanitize_email( $value ),
+			'textarea' => sanitize_textarea_field( $value ),
+			'code_editor' => str_replace( chr( 0 ), '', wp_check_invalid_utf8( $value ) ),
+			'rich_text', 'classic_editor' => wp_kses_post( $value ),
+			default => sanitize_text_field( $value ),
+		};
+	}
+
+	/**
+	 * Convert a control's default to its storage type.
+	 *
+	 * @param array $field  Control settings.
+	 * @param array $schema Field schema.
+	 * @return mixed
+	 */
+	public static function default_value( $field, $schema ) {
+		$value = $field['default'] ?? '';
+		if ( 'array' === $schema['type'] && is_string( $value ) ) {
+			$value = '' === $value ? array() : explode( ',', $value );
+		}
+		if ( 'boolean' === $schema['type'] ) {
+			$value = is_bool( $value ) ? $value : 'true' === ( $field['checked'] ?? '' );
+		}
+		if ( '' === $value && 'string' !== $schema['type'] ) {
+			return null;
+		}
+		return self::sanitize( $value, $schema, $field );
+	}
+
+	/**
+	 * Whether a value fulfills a required field.
+	 *
+	 * @param mixed $value Value.
+	 * @param array $field Control settings.
+	 * @return bool
+	 */
+	public static function has_value( $value, $field ) {
+		if ( is_string( $value ) ) {
+			return '' !== trim( wp_strip_all_tags( $value ) );
+		}
+		if ( in_array( $field['type'], array( 'image', 'file', 'link' ), true ) ) {
+			return ! empty( $value['url'] ) || ! empty( $value['id'] );
+		}
+		return null !== $value && false !== $value && array() !== ( is_object( $value ) ? (array) $value : $value );
+	}
+}

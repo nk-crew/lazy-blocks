@@ -1,0 +1,116 @@
+.post-type-lzb_field_group {
+	.editor-visual-editor > :not(.lzb-field-group-sample),
+	.edit-post-visual-editor > :not(.lzb-field-group-sample),
+	.editor-header .editor-document-tools__inserter-toggle,
+	.editor-header .editor-document-tools__document-overview-toggle,
+	.edit-post-header .edit-post-header-toolbar__inserter-toggle,
+	.edit-post-header .edit-post-header-toolbar__list-view-toggle {
+		display: none;
+	}
+
+	.editor-visual-editor,
+	.edit-post-visual-editor {
+		display: block;
+		overflow: auto;
+		background-color: #fff;
+	}
+
+	.lzb-field-group-sample {
+		margin-inline: auto;
+		max-width: 760px;
+		padding: clamp(24px, 8vw, 88px) clamp(20px, 5vw, 72px);
+
+		h1 {
+			margin: 0 0 20px;
+			font-size: clamp(28px, 5vw, 52px);
+			line-height: 1.15;
+		}
+
+		p {
+			margin: 0;
+			max-width: 560px;
+			font-size: 17px;
+			line-height: 1.6;
+		}
+	}
+}
+
+.lzb-field-group-summary {
+	display: block;
+
+	.lzb-field-group-field {
+		margin-block-end: 8px;
+	}
+}
+
+.lzb-field-group-field {
+	min-width: 0;
+	overflow-wrap: anywhere;
+	margin-block-end: 12px;
+}
+
+.lzb-field-group-value {
+	margin: 0;
+
+	dt {
+		font-weight: 500;
+	}
+
+	dd {
+		margin-inline-start: 0;
+	}
+}
+
+.lzb-field-group-list {
+	display: grid;
+	gap: 6px;
+	margin: 0 0 8px;
+}
+
+.lzb-field-group-control {
+	display: flex;
+	align-items: center;
+	gap: 2px;
+	min-width: 0;
+	margin: 0;
+	padding: 4px;
+	border: 1px solid #ddd;
+
+	.lzb-field-group-control-label {
+		display: flex;
+		flex: 1;
+		height: auto;
+		min-width: 0;
+		padding: 4px;
+		text-align: start;
+		white-space: normal;
+		overflow-wrap: anywhere;
+	}
+
+	.lzb-field-group-control-icon {
+		flex: 0 0 24px;
+	}
+
+	small {
+		display: block;
+	}
+}
+
+.components-button.lzb-field-group-appender {
+	justify-content: center;
+	width: 100%;
+	min-height: 36px;
+	color: var(--wp-admin-theme-color);
+	border: 1px dashed currentcolor;
+}
+
+.lzb-field-group-post-types {
+	margin: 0 0 16px;
+	padding: 0;
+	border: 0;
+
+	legend {
+		margin-block-end: 8px;
+		font-weight: 500;
+	}
+}

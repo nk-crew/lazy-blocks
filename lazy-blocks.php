@@ -153,6 +153,13 @@ if ( ! class_exists( 'LazyBlocks' ) ) :
 		private $tools;
 
 		/**
+		 * Field groups registry.
+		 *
+		 * @var LazyBlocks_Field_Groups
+		 */
+		private $field_groups;
+
+		/**
 		 * LazyBlocks constructor.
 		 */
 		public function __construct() {
@@ -185,13 +192,15 @@ if ( ! class_exists( 'LazyBlocks' ) ) :
 
 			$this->include_dependencies();
 
-			$this->icons       = new LazyBlocks_Icons();
-			$this->controls    = new LazyBlocks_Controls();
-			$this->handlebars  = new LazyBlocks_Handlebars();
-			$this->blocks      = new LazyBlocks_Blocks();
-			$this->file_blocks = new LazyBlocks_File_Blocks();
-			$this->templates   = new LazyBlocks_Templates();
-			$this->tools       = new LazyBlocks_Tools();
+			$this->icons        = new LazyBlocks_Icons();
+			$this->controls     = new LazyBlocks_Controls();
+			$this->handlebars   = new LazyBlocks_Handlebars();
+			$this->blocks       = new LazyBlocks_Blocks();
+			$this->file_blocks  = new LazyBlocks_File_Blocks();
+			$this->templates    = new LazyBlocks_Templates();
+			$this->tools        = new LazyBlocks_Tools();
+			$this->field_groups = new LazyBlocks_Field_Groups();
+			new LazyBlocks_Field_Group_Admin( $this->field_groups );
 
 			add_action( 'init', array( $this, 'init_hook' ), 5 );
 		}
@@ -289,6 +298,9 @@ if ( ! class_exists( 'LazyBlocks' ) ) :
 			require_once $this->plugin_path() . '/classes/class-controls.php';
 			require_once $this->plugin_path() . '/classes/class-handlebars.php';
 			require_once $this->plugin_path() . '/classes/class-blocks.php';
+			require_once $this->plugin_path() . '/classes/class-field-group-controls.php';
+			require_once $this->plugin_path() . '/classes/class-field-groups.php';
+			require_once $this->plugin_path() . '/classes/class-field-group-admin.php';
 			require_once $this->plugin_path() . '/classes/class-file-blocks.php';
 			require_once $this->plugin_path() . '/classes/class-block-packages.php';
 			require_once $this->plugin_path() . '/classes/class-templates.php';
@@ -352,6 +364,25 @@ if ( ! class_exists( 'LazyBlocks' ) ) :
 		 */
 		public function tools() {
 			return $this->tools;
+		}
+
+		/**
+		 * Get the field groups registry.
+		 *
+		 * @return LazyBlocks_Field_Groups
+		 */
+		public function field_groups() {
+			return $this->field_groups;
+		}
+
+		/**
+		 * Register a portable field group on lzb/init.
+		 *
+		 * @param array $definition Field group definition.
+		 * @return string|WP_Error
+		 */
+		public function add_field_group( $definition ) {
+			return $this->field_groups->add( $definition );
 		}
 
 		/**

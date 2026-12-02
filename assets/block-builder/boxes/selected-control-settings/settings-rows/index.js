@@ -40,7 +40,7 @@ const BEHAVIOR_ROWS = [
  * @return {Object} Rows per group as [key, Component] pairs, and the type row.
  */
 export default function getSettingsRows(props) {
-	const { data } = props;
+	const { data, fieldGroup } = props;
 
 	const controlTypeData = getControlTypeData(data.type);
 
@@ -73,6 +73,20 @@ export default function getSettingsRows(props) {
 	};
 
 	Object.keys(rows).forEach((i) => {
+		if (
+			fieldGroup &&
+			[
+				'placement',
+				'width',
+				'group',
+				'hide_if_not_selected',
+				'translate',
+				'save_in_meta',
+			].includes(i)
+		) {
+			return;
+		}
+
 		let allow = true;
 
 		// check restrictions.

@@ -78,21 +78,30 @@ function getTileInNextRow(tiles, current, direction) {
  * @param {string}   props.current Current type, when changing the type of a control.
  * @param {Function} props.onPick  Called with the picked type name.
  */
-export default function ControlTypePicker({ data, current, onPick }) {
+export default function ControlTypePicker({
+	data,
+	current,
+	onPick,
+	allowedTypes,
+}) {
 	const [search, setSearch] = useState('');
 	const listRef = useRef();
 
 	const blockData = useSelect(
-		(select) => select('lazy-blocks/block-data').getBlockData(),
-		[]
+		(select) =>
+			allowedTypes
+				? null
+				: select('lazy-blocks/block-data').getBlockData(),
+		[allowedTypes]
 	);
 
 	const query = search.trim().toLowerCase();
 	const types = getControlTypes(data, blockData).filter(
 		(type) =>
-			!query ||
-			type.label.toLowerCase().includes(query) ||
-			type.name.toLowerCase().includes(query)
+			(!allowedTypes || allowedTypes.includes(type.name)) &&
+			(!query ||
+				type.label.toLowerCase().includes(query) ||
+				type.name.toLowerCase().includes(query))
 	);
 
 	const groups = [];

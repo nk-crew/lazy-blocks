@@ -1,0 +1,331 @@
+import { expect, test } from '@wordpress/e2e-test-utils-playwright';
+
+const postType = 'lzb_field_group';
+const key = '_lzb_field_group';
+
+async function openPanel(page, name) {
+	const toggle = page.getByRole('button', { name, exact: true });
+	if ((await toggle.getAttribute('aria-expanded')) !== 'true') {
+		await toggle.click();
+	}
+}
+
+async function pick(page, label) {
+	await page
+		.getByRole('searchbox', { name: 'Search control types' })
+		.fill(label);
+	await page.getByRole('button', { name: label, exact: true }).last().click();
+}
+
+async function save(page, label, route) {
+	const response = page.waitForResponse(
+		(result) =>
+			decodeURIComponent(result.url()).includes(route) &&
+			['POST', 'PUT'].includes(result.request().method())
+	);
+	await page.getByRole('button', { name: label, exact: true }).click();
+	return response;
+}
+
+test('builds fields in every editor placement and saves two values on a post', async ({
+	admin,
+	page,
+	requestUtils,
+}) => {
+	await admin.visitAdminPage('post-new.php', `post_type=${postType}`);
+	const guide = page
+		.locator('.components-guide')
+		.getByRole('button', { name: 'Close', exact: true });
+	await expect(page.locator('.lzb-field-group-sample')).toBeVisible();
+	if (await guide.isVisible()) await guide.click();
+	await expect(
+		page.getByRole('heading', { name: 'A Field Guide to Tides' })
+	).toBeVisible();
+
+	await openPanel(page, 'Field group');
+	await page
+		.getByRole('textbox', { name: 'Title', exact: true })
+		.fill('Book details');
+	await openPanel(page, 'Book details');
+
+	const documentPanel = page
+		.getByRole('button', { name: 'Book details', exact: true })
+		.locator('xpath=../..');
+	const add = documentPanel.getByRole('button', { name: 'Add control' });
+	await add.focus();
+	await page.keyboard.press('Enter');
+	await expect(
+		page.getByRole('searchbox', { name: 'Search control types' })
+	).toBeVisible();
+	await page.keyboard.press('Escape');
+	await expect(add).toBeFocused();
+	await page.keyboard.press('Enter');
+	await pick(page, 'Text');
+	const label = page.getByLabel('Label', { exact: true });
+	await expect(label).toBeFocused();
+	await label.fill('ISBN');
+	await page.getByRole('button', { name: 'Back to placement' }).click();
+	await expect(
+		documentPanel.getByRole('button', { name: 'ISBN isbn' })
+	).toBeVisible();
+
+	const summary = page
+		.locator('.lzb-field-group-summary')
+		.getByRole('button', { name: 'Add control' });
+	await summary.click();
+	await expect(
+		page.getByRole('button', { name: 'Image', exact: true })
+	).toHaveCount(0);
+	await pick(page, 'Toggle');
+	await label.fill('Featured');
+	await page.getByRole('button', { name: 'Back to placement' }).click();
+
+	await page
+		.getByRole('button', { name: 'Custom Fields', exact: true })
+		.click();
+	await page
+		.locator('.lzb-field-group-custom-fields')
+		.getByRole('button', { name: 'Add control', exact: true })
+		.click();
+	await pick(page, 'Text');
+	await label.fill('Collection');
+	await page.getByRole('button', { name: 'Back to placement' }).click();
+
+	await page
+		.getByRole('button', { name: 'Publish panels', exact: true })
+		.click();
+	const beforePanel = page
+		.getByRole('button', { name: 'Before publishing', exact: true })
+		.locator('xpath=../..');
+	await beforePanel.getByRole('button', { name: 'Add control' }).click();
+	await pick(page, 'Text');
+	await label.fill('Editorial note');
+	await page.getByRole('button', { name: 'Back to placement' }).click();
+	const afterPanel = page
+		.getByRole('button', { name: 'After publishing', exact: true })
+		.locator('xpath=../..');
+	await afterPanel.getByRole('button', { name: 'Add control' }).click();
+	await pick(page, 'Text');
+	await label.fill('Release note');
+	await page.getByRole('button', { name: 'Back to placement' }).click();
+
+	const saved = await save(page, 'Save draft', `wp/v2/${postType}/`);
+	expect(saved.ok()).toBe(true);
+	const record = await saved.json();
+	const group = JSON.parse(record.meta[key]);
+	expect(
+		group.controls.map(({ name, location }) => [name, location])
+	).toEqual([
+		['isbn', 'document'],
+		['featured', 'summary'],
+		['collection', 'sidebar'],
+		['editorial-note', 'pre_publish'],
+		['release-note', 'post_publish'],
+	]);
+
+	await requestUtils.rest({
+		method: 'POST',
+		path: `/wp/v2/${postType}/${record.id}`,
+		data: { status: 'publish' },
+	});
+
+	let postId;
+	try {
+		await admin.createNewPost({
+			title: 'Shoreline guide',
+			showWelcomeGuide: false,
+		});
+		postId = await page.evaluate(() =>
+			wp.data.select('core/editor').getCurrentPostId()
+		);
+		await page.evaluate(() =>
+			wp.data
+				.dispatch('core/interface')
+				.enableComplementaryArea('core', 'edit-post/document')
+		);
+		await openPanel(page, 'Book details');
+		const isbn = page.locator(
+			'[data-lazyblocks-control-name="isbn"] input'
+		);
+		await isbn.fill('9780123456789');
+		await page
+			.locator('[data-lazyblocks-control-name="featured"] input')
+			.check();
+
+		const savedPost = await save(page, 'Save draft', 'wp/v2/posts/');
+		expect(savedPost.ok()).toBe(true);
+		const post = await savedPost.json();
+		expect(post.meta).toMatchObject({
+			isbn: '9780123456789',
+			featured: true,
+		});
+		expect(post.content.raw).toBe('');
+
+		await page.reload();
+		await page.evaluate(() =>
+			wp.data
+				.dispatch('core/interface')
+				.enableComplementaryArea('core', 'edit-post/document')
+		);
+		await openPanel(page, 'Book details');
+		await expect(isbn).toHaveValue('9780123456789');
+		await expect(
+			page.locator('[data-lazyblocks-control-name="featured"] input')
+		).toBeChecked();
+	} finally {
+		if (postId) {
+			await requestUtils.rest({
+				method: 'DELETE',
+				path: `/wp/v2/posts/${postId}`,
+				data: { force: true },
+			});
+		}
+		await requestUtils.rest({
+			method: 'DELETE',
+			path: `/wp/v2/${postType}/${record.id}`,
+			data: { force: true },
+		});
+	}
+});
+
+test('blocks first publication without confirmation and shows saved post-publish values', async ({
+	admin,
+	page,
+	requestUtils,
+}) => {
+	const group = {
+		id: 'publication-details',
+		version: 1,
+		title: 'Publication details',
+		post_types: ['post', 'page'],
+		controls: [
+			{
+				id: 'notes',
+				name: 'lzb_release_note',
+				label: 'Release note',
+				location: 'post_publish',
+				type: 'text',
+			},
+			{
+				id: 'reading-time',
+				name: 'lzb_reading_time',
+				label: 'Reading time',
+				location: 'pre_publish',
+				type: 'number',
+				required: 'true',
+			},
+			{
+				id: 'collection',
+				name: 'lzb_collection',
+				label: 'Collection',
+				location: 'sidebar',
+				type: 'text',
+			},
+		],
+	};
+	const definition = await requestUtils.rest({
+		method: 'POST',
+		path: `/wp/v2/${postType}`,
+		data: {
+			title: group.title,
+			status: 'publish',
+			meta: { [key]: JSON.stringify(group) },
+		},
+	});
+	let postId;
+	try {
+		await admin.createNewPost({
+			title: 'Release guide',
+			showWelcomeGuide: false,
+		});
+		postId = await page.evaluate(() =>
+			wp.data.select('core/editor').getCurrentPostId()
+		);
+		await page.evaluate(() => {
+			const editor = wp.data.dispatch('core/editor');
+			(
+				editor.disablePublishSidebar ||
+				wp.data.dispatch('core/edit-post').disablePublishSidebar
+			)();
+			wp.data
+				.dispatch('core/interface')
+				.enableComplementaryArea('core', 'edit-post/document');
+		});
+
+		await page
+			.getByRole('button', { name: 'Custom Fields', exact: true })
+			.click();
+		await page
+			.locator('[data-lazyblocks-control-name="lzb_collection"] input')
+			.fill('Spring guides');
+		await page.evaluate(() =>
+			wp.data
+				.dispatch('core/interface')
+				.enableComplementaryArea('core', 'edit-post/document')
+		);
+		await openPanel(
+			page.locator('.lzb-field-group-document'),
+			'Publication details'
+		);
+		await page
+			.locator('[data-lazyblocks-control-name="lzb_release_note"] input')
+			.fill('Ready for the library');
+		const failed = await save(page, 'Publish', 'wp/v2/posts/');
+		expect(failed.status()).toBe(400);
+		expect((await failed.json()).code).toBe('lzb_field_group_required');
+		const time = page.locator(
+			'[data-lazyblocks-control-name="lzb_reading_time"] input'
+		);
+		await expect(
+			page.getByText('Complete this field before publishing.')
+		).toBeVisible();
+		await time.fill('0');
+
+		await page.evaluate(() => {
+			const editor = wp.data.dispatch('core/editor');
+			(
+				editor.enablePublishSidebar ||
+				wp.data.dispatch('core/edit-post').enablePublishSidebar
+			)();
+		});
+		await page
+			.getByRole('button', { name: 'Publish', exact: true })
+			.click();
+		const panel = page.getByRole('region', { name: 'Editor publish' });
+		const response = page.waitForResponse(
+			(result) =>
+				decodeURIComponent(result.url()).includes('wp/v2/posts/') &&
+				['POST', 'PUT'].includes(result.request().method())
+		);
+		await panel
+			.getByRole('button', { name: 'Publish', exact: true })
+			.click();
+		const published = await response;
+		expect(published.ok()).toBe(true);
+		const post = await published.json();
+		expect(post.status).toBe('publish');
+		expect(post.meta).toMatchObject({
+			lzb_reading_time: 0,
+			lzb_release_note: 'Ready for the library',
+			lzb_collection: 'Spring guides',
+		});
+		await expect(
+			page
+				.locator('.lzb-field-group-value')
+				.getByText('Ready for the library')
+		).toBeVisible();
+	} finally {
+		if (postId) {
+			await requestUtils.rest({
+				method: 'DELETE',
+				path: `/wp/v2/posts/${postId}`,
+				data: { force: true },
+			});
+		}
+		await requestUtils.rest({
+			method: 'DELETE',
+			path: `/wp/v2/${postType}/${definition.id}`,
+			data: { force: true },
+		});
+	}
+});
