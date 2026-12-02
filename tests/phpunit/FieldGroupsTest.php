@@ -8,6 +8,7 @@ class FieldGroupsTest extends WP_UnitTestCase {
 
 	public function set_up() {
 		parent::set_up();
+		lazyblocks()->blocks()->register_post_type();
 		lazyblocks()->blocks()->sync_role_caps();
 		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
 		$this->groups = new LazyBlocks_Field_Groups();
