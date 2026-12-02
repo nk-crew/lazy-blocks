@@ -243,4 +243,52 @@ class FieldGroupsTest extends WP_UnitTestCase {
 		$this->assertWPError( $this->groups->normalize( $group ) );
 	}
 
+	public function test_existing_rest_alias_cannot_be_shadowed() {
+		register_post_meta(
+			'post',
+			'lzb_protected',
+			array( 'type' => 'string', 'single' => true, 'show_in_rest' => array( 'name' => 'lzb_isbn' ) )
+		);
+		$this->groups->register_values();
+		$proposal = $this->groups->normalize( $this->definition() );
+
+		$this->assertWPError( $this->groups->check( $proposal ) );
+		$this->assertArrayNotHasKey( 'lzb_isbn', get_registered_meta_keys( 'post', 'post' ) );
+	}
+
+	public function test_connected_number_can_save_zero_when_the_key_is_empty() {
+		register_post_meta( 'post', 'lzb_pages', array( 'type' => 'number', 'single' => true, 'show_in_rest' => true ) );
+		$group = $this->definition();
+		$group['controls'][2]['existing_meta'] = true;
+		$this->groups->add( $group );
+		$this->groups->register_values();
+		$id = self::factory()->post->create( array( 'post_status' => 'draft' ) );
+
+		$this->assertSame(
+			200,
+			$this->save_post(
+				$id,
+				array( 'status' => 'publish', 'meta' => array( 'lzb_isbn' => '9780123456789', 'lzb_pages' => 0 ) )
+			)->get_status()
+		);
+		$this->assertSame( '0', get_post_meta( $id, 'lzb_pages', true ) );
+	}
+
+	public function test_malformed_database_definition_cannot_break_runtime_registration() {
+		$id = self::factory()->post->create(
+			array(
+				'post_type' => LazyBlocks_Field_Groups::POST_TYPE,
+				'post_status' => 'publish',
+				'post_title' => 'Imported field group',
+				'meta_input' => array(
+					LazyBlocks_Field_Groups::META_KEY => wp_slash( wp_json_encode( array( 'id' => 'bad-import', 'version' => 1, 'controls' => 'invalid' ) ) ),
+				),
+			)
+		);
+		$this->groups->register_values();
+
+		$this->assertArrayNotHasKey( $id, $this->groups->database_groups() );
+		$this->assertNotEmpty( $this->groups->registration_error( $id ) );
+	}
+
 }

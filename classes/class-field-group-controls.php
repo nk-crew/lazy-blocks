@@ -159,6 +159,21 @@ class LazyBlocks_Field_Group_Controls {
 	}
 
 	/**
+	 * Check configured numeric bounds without changing the registered storage type.
+	 *
+	 * @param mixed $value Incoming value.
+	 * @param array $field Control settings.
+	 * @return bool
+	 */
+	public static function in_bounds( $value, $field ) {
+		if ( ! in_array( $field['type'], array( 'number', 'range' ), true ) || ! is_numeric( $value ) ) {
+			return true;
+		}
+		return ( ! is_numeric( $field['min'] ?? null ) || (float) $value >= (float) $field['min'] ) &&
+			( ! is_numeric( $field['max'] ?? null ) || (float) $value <= (float) $field['max'] );
+	}
+
+	/**
 	 * Whether a value fulfills a required field.
 	 *
 	 * @param mixed $value Value.
@@ -167,7 +182,7 @@ class LazyBlocks_Field_Group_Controls {
 	 */
 	public static function has_value( $value, $field ) {
 		if ( is_string( $value ) ) {
-			return '' !== trim( wp_strip_all_tags( $value ) );
+			return '' !== trim( 'code_editor' === $field['type'] ? $value : wp_strip_all_tags( $value ) );
 		}
 		if ( in_array( $field['type'], array( 'image', 'file', 'link' ), true ) ) {
 			return ! empty( $value['url'] ) || ! empty( $value['id'] );

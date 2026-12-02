@@ -58,6 +58,7 @@ class LazyBlocks_Field_Groups {
 		add_action( 'save_post_' . self::POST_TYPE, array( $this, 'clear_database_groups' ) );
 		add_action( 'deleted_post', array( $this, 'clear_database_groups' ) );
 		add_action( 'wp_ajax_inline-save', array( $this, 'validate_quick_edit' ), 1 );
+		add_action( 'load-edit.php', array( $this, 'validate_bulk_edit' ), 1 );
 	}
 
 	/**
@@ -130,7 +131,7 @@ class LazyBlocks_Field_Groups {
 			$posts                 = get_posts(
 				array(
 					'post_type'        => self::POST_TYPE,
-					'post_status'      => array( 'publish', 'draft', 'pending', 'private', 'future' ),
+					'post_status'      => array( 'publish', 'draft', 'pending', 'private', 'future', 'trash' ),
 					'numberposts'      => -1,
 					'orderby'          => 'ID',
 					'order'            => 'ASC',
@@ -144,8 +145,13 @@ class LazyBlocks_Field_Groups {
 					continue;
 				}
 
-				$definition['title']                = $post->post_title;
-				$definition['active']               = 'publish' === $post->post_status;
+				$definition['title']  = $post->post_title;
+				$definition['active'] = 'publish' === $post->post_status;
+				$definition           = $this->normalize( $definition );
+				if ( is_wp_error( $definition ) ) {
+					$this->errors['database'][ $post->ID ] = $definition->get_error_message();
+					continue;
+				}
 				$this->database_groups[ $post->ID ] = $definition;
 			}
 		}
@@ -295,6 +301,12 @@ class LazyBlocks_Field_Groups {
 
 			$schema = LazyBlocks_Field_Group_Controls::schema( $field );
 			if ( $schema && isset( $field['default'] ) ) {
+				$provided = $field['default'];
+				if ( 'number' === $schema['type'] && '' !== $provided &&
+					( ! is_numeric( $provided ) || ! LazyBlocks_Field_Group_Controls::in_bounds( $provided, $field ) )
+				) {
+					return $this->error( __( 'Enter a numeric default within the control’s allowed range.', 'lazy-blocks' ) );
+				}
 				$default = LazyBlocks_Field_Group_Controls::default_value( $field, $schema );
 				if ( null !== $default && is_wp_error( rest_validate_value_from_schema( $default, $schema ) ) ) {
 					return $this->error( __( 'The default value does not match the field type.', 'lazy-blocks' ) );
@@ -444,7 +456,7 @@ class LazyBlocks_Field_Groups {
 			) {
 				continue;
 			}
-			if ( $other['id'] === $definition['id'] ) {
+			if ( $other['id'] === $definition['id'] && ( $storage || $other['active'] ) ) {
 				return $this->error( __( 'A field group with this ID already exists. Choose to update it explicitly.', 'lazy-blocks' ) );
 			}
 			if ( ! $other['active'] || ! array_intersect( $definition['post_types'], $other['post_types'] ) ) {
@@ -539,7 +551,8 @@ class LazyBlocks_Field_Groups {
 		$matched = false;
 		foreach ( array( $this->external_meta[''] ?? array(), $this->external_meta[ $post_type ] ?? array() ) as $registrations ) {
 			foreach ( $registrations as $name => $registered ) {
-				if ( strcasecmp( $name, $key ) !== 0 ) {
+				$alias = is_array( $registered['show_in_rest'] ) ? ( $registered['show_in_rest']['name'] ?? $name ) : $name;
+				if ( strcasecmp( $name, $key ) !== 0 && strcasecmp( $alias, $key ) !== 0 ) {
 					continue;
 				}
 				if ( $name !== $key || ! $field['existing_meta'] ||
@@ -632,7 +645,7 @@ class LazyBlocks_Field_Groups {
 		}
 		$data = is_string( $raw ) ? json_decode( $raw, true ) : $stored;
 		if ( is_array( $data ) ) {
-			$data['title']  = isset( $post->post_title ) ? wp_unslash( $post->post_title ) : $data['title'];
+			$data['title']  = $post->post_title ?? $data['title'];
 			$data['active'] = 'publish' === ( $post->post_status ?? get_post_status( $id ) );
 		}
 		$definition = $this->normalize( $data, $stored );
@@ -790,6 +803,38 @@ class LazyBlocks_Field_Groups {
 		$id     = absint( $_POST['post_ID'] ?? 0 );
 		$status = sanitize_key( wp_unslash( $_POST['_status'] ?? '' ) );
 		// phpcs:enable WordPress.Security.NonceVerification.Missing
+		$this->validate_list_publication( $id, $status );
+	}
+
+	/**
+	 * Check the selected posts before WordPress applies a bulk status change.
+	 */
+	public function validate_bulk_edit() {
+		// The native bulk edit form uses a separate nonce from Quick Edit.
+		// phpcs:disable WordPress.Security.NonceVerification.Recommended
+		$action = sanitize_key( wp_unslash( $_REQUEST['action'] ?? '' ) );
+		$other  = sanitize_key( wp_unslash( $_REQUEST['action2'] ?? '' ) );
+		if ( 'edit' !== $action && 'edit' !== $other ) {
+			return;
+		}
+		$nonce = sanitize_text_field( wp_unslash( $_REQUEST['_wpnonce'] ?? '' ) );
+		if ( ! wp_verify_nonce( $nonce, 'bulk-posts' ) ) {
+			return;
+		}
+		$status = sanitize_key( wp_unslash( $_REQUEST['_status'] ?? '' ) );
+		foreach ( array_map( 'absint', (array) ( $_REQUEST['post'] ?? array() ) ) as $id ) {
+			$this->validate_list_publication( $id, $status );
+		}
+		// phpcs:enable WordPress.Security.NonceVerification.Recommended
+	}
+
+	/**
+	 * Validate first publication from either native post-list action.
+	 *
+	 * @param int    $id     Post ID.
+	 * @param string $status Proposed post status.
+	 */
+	private function validate_list_publication( $id, $status ) {
 		if ( ! $id || ! in_array( $status, array( 'publish', 'future' ), true ) || ! current_user_can( 'edit_post', $id ) ||
 			in_array( get_post_status( $id ), array( 'publish', 'future' ), true )
 		) {
@@ -841,16 +886,18 @@ class LazyBlocks_Field_Groups {
 					: $field['initial_value'];
 
 				if ( array_key_exists( $key, $submitted ) ) {
-					$incoming  = $submitted[ $key ];
-					$unchanged = ! $has_value && null === $incoming ||
-						array_key_exists( $key, $rest_values ) && $rest_values[ $key ] === $incoming;
+					$incoming     = $submitted[ $key ];
+					$can_edit     = $id && current_user_can( 'edit_post_meta', $id, $key );
+					$empty_number = ! $has_value && $can_edit && '' === $value && 'number' === $field['value_type'];
+					$unchanged    = ! $has_value && null === $incoming ||
+						! $empty_number && array_key_exists( $key, $rest_values ) && $rest_values[ $key ] === $incoming;
 					if ( $unchanged ) {
 						unset( $writes[ $key ] );
 					} else {
 						if ( ! $id && $publishing && $field['existing_meta'] ) {
 							return new WP_Error( 'lzb_field_group_create_draft', __( 'Save a draft before publishing with an existing custom field key.', 'lazy-blocks' ), array( 'status' => 400 ) );
 						}
-						if ( $id && ! current_user_can( 'edit_post_meta', $id, $key ) ) {
+						if ( $id && ! $can_edit ) {
 							return new WP_Error( 'lzb_field_group_forbidden', __( 'You cannot edit one of these custom fields.', 'lazy-blocks' ), array( 'status' => 403 ) );
 						}
 						if ( null === $incoming ) {
@@ -861,6 +908,9 @@ class LazyBlocks_Field_Groups {
 							if ( is_wp_error( $valid ) ) {
 								$valid->add_data( array( 'status' => 400 ) );
 								return $valid;
+							}
+							if ( ! LazyBlocks_Field_Group_Controls::in_bounds( $incoming, $field ) ) {
+								return new WP_Error( 'lzb_field_group_value', __( 'A custom field value is outside its allowed range.', 'lazy-blocks' ), array( 'status' => 400 ) );
 							}
 							$value = $field['existing_meta']
 								? sanitize_meta( $key, $incoming, 'post', $type )
