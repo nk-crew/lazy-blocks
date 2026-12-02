@@ -235,8 +235,13 @@ class FieldGroupsTest extends WP_UnitTestCase {
 
 		$normalized = $this->groups->normalize( $group );
 		$icon       = $normalized['panels'][0]['icon'];
-		$this->assertStringStartsWith( '<svg width="24" height="24" viewbox="0 0 24 24" fill="none">', $icon );
-		$this->assertStringContainsString( '<path fill="none" d="M4 4h16" />', $icon );
+		// WordPress 7.2 sorts sanitized attributes, so check them one by one.
+		$this->assertMatchesRegularExpression( '/^<svg [^>]+>/', $icon );
+		preg_match( '/^<svg ([^>]+)>/', $icon, $svg );
+		foreach ( array( 'width="24"', 'height="24"', 'viewbox="0 0 24 24"', 'fill="none"' ) as $attribute ) {
+			$this->assertStringContainsString( $attribute, $svg[1] );
+		}
+		$this->assertMatchesRegularExpression( '/<path (?=[^>]*fill="none")(?=[^>]*d="M4 4h16")[^>]*\/>/', $icon );
 		$this->assertStringNotContainsString( 'onload', $icon );
 		$this->assertStringNotContainsString( '<script', $icon );
 		$this->assertSame( $normalized, $this->groups->normalize( $normalized ) );

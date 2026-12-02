@@ -4,7 +4,9 @@ import {
 	MenuItem,
 	Notice,
 	PanelBody,
+	Path,
 	RadioControl,
+	SVG,
 	ToggleControl,
 } from '@wordpress/components';
 import { useDispatch, useRegistry, useSelect } from '@wordpress/data';
@@ -38,7 +40,6 @@ import { ControlSettingsInspector } from '../block-builder/boxes/selected-contro
 import {
 	check,
 	drawerRight,
-	plus,
 	postList,
 	scheduled,
 } from '../components/wordpress-icons';
@@ -394,6 +395,17 @@ function ControlList({
 	);
 }
 
+// The class marks the toolbar button, which WordPress renders without one.
+const addSidebarIcon = (
+	<SVG
+		viewBox="0 0 24 24"
+		fill="currentColor"
+		className="lzb-field-group-add-sidebar-icon"
+	>
+		<Path d="M11 12.5V17.5H12.5V12.5H17.5V11H12.5V6H11V11H6V12.5H11Z" />
+	</SVG>
+);
+
 // A toolbar button that adds a plugin sidebar when it is pressed.
 function AddSidebarButton({ onAdd }) {
 	const identifier = `${plugin}/add-sidebar`;
@@ -414,13 +426,16 @@ function AddSidebarButton({ onAdd }) {
 
 	return (
 		<>
-			<PluginSidebarMoreMenuItem target="add-sidebar" icon={plus}>
+			<PluginSidebarMoreMenuItem
+				target="add-sidebar"
+				icon={addSidebarIcon}
+			>
 				{addSidebarLabel}
 			</PluginSidebarMoreMenuItem>
 			<PluginSidebar
 				name="add-sidebar"
 				title={addSidebarLabel}
-				icon={plus}
+				icon={addSidebarIcon}
 				className="lzb-field-group-add-sidebar"
 			/>
 		</>
@@ -1383,7 +1398,13 @@ export default function Builder() {
 							</ConditionalPluginSidebar>
 						);
 					})}
-					{!preview && <AddSidebarButton onAdd={addSidebar} />}
+					{!preview && (
+						// Registers again after the sidebars so it stays after them.
+						<AddSidebarButton
+							key={sidebarOrder}
+							onAdd={addSidebar}
+						/>
+					)}
 					{moveDialog && (
 						<MoveControl
 							fields={movableFields(moveDialog.panel)}

@@ -246,14 +246,14 @@ test('lists field groups like blocks and switches them on and off in bulk', asyn
 		).toHaveCount(0);
 
 		await bulk('activate');
-		await expect(page.locator('#message')).toHaveText(
+		await expect(page.locator('#message p')).toHaveText(
 			'2 field groups activated.'
 		);
 		await expect(row('alpha').locator('.post-state')).toHaveCount(0);
 		await expect(row('beta').locator('.post-state')).toHaveCount(0);
 
 		await bulk('deactivate');
-		await expect(page.locator('#message')).toHaveText(
+		await expect(page.locator('#message p')).toHaveText(
 			'2 field groups deactivated.'
 		);
 		const statuses = await Promise.all(
@@ -463,7 +463,9 @@ test('builds configurable panels and publishes after completing a required field
 	await label.fill('Shelf mark');
 	await page.getByRole('button', { name: 'Back to placement' }).click();
 	const catalogueMenu = panelMenu(page, 'Catalogue');
-	await catalogueMenu.click();
+	// WordPress 7.2 moves focus into a menu only when it opens from the keyboard.
+	await catalogueMenu.focus();
+	await page.keyboard.press('Enter');
 	await expect(
 		page.getByRole('menuitem', { name: 'Panel settings' })
 	).toBeFocused();
@@ -854,6 +856,12 @@ test('reorders plugin sidebars and adds panels after the last one', async ({
 					].includes(name)
 				)
 		);
+	// Before WordPress 6.6 the post editor shows Settings before plugin buttons.
+	const settingsLast = () => page.evaluate(() => !!wp.editor.PluginSidebar);
+	const expected = async (names) =>
+		(await settingsLast())
+			? [...names, 'Settings']
+			: ['Settings', ...names];
 	const meta = () =>
 		page.evaluate(
 			(name) =>
@@ -873,7 +881,7 @@ test('reorders plugin sidebars and adds panels after the last one', async ({
 		if (await guide.isVisible()) await guide.click();
 		await expect
 			.poll(order)
-			.toEqual(['First', 'Second', 'Add plugin sidebar', 'Settings']);
+			.toEqual(await expected(['First', 'Second', 'Add plugin sidebar']));
 
 		await page
 			.locator('.interface-pinned-items')
@@ -890,7 +898,7 @@ test('reorders plugin sidebars and adds panels after the last one', async ({
 		await expect(menu).toBeFocused();
 		await expect
 			.poll(order)
-			.toEqual(['Second', 'First', 'Add plugin sidebar', 'Settings']);
+			.toEqual(await expected(['Second', 'First', 'Add plugin sidebar']));
 		expect((await meta()).panels.map(({ id }) => id)).toEqual([
 			'second',
 			'first',

@@ -175,7 +175,7 @@
 		order: 2;
 	}
 
-	> .components-button[aria-controls="lazyblocks-field-groups:add-sidebar"] {
+	> .components-button:has(> .lzb-field-group-add-sidebar-icon) {
 		order: 1;
 		color: var(--wp-admin-theme-color);
 		border: 1px dashed currentColor;
