@@ -88,12 +88,15 @@ function ControlAppender({
 		? __('Add advanced control', 'lazy-blocks')
 		: __('Add control', 'lazy-blocks'),
 }) {
-	const inInspector = placement === 'inspector';
+	const inInspector = fieldGroup || placement === 'inspector';
 
 	function renderPicker(onClose) {
 		return (
 			<ControlTypePicker
-				data={{ placement, child_of: childOf }}
+				data={{
+					placement: fieldGroup ? '' : placement,
+					child_of: childOf,
+				}}
 				allowedTypes={types}
 				onPick={(type) => {
 					onClose();
@@ -114,7 +117,12 @@ function ControlAppender({
 			<InspectorPopover
 				className="lzb-block-builder-controls-add lzb-inspector-controls-add"
 				contentClassName={pickerClass}
-				toggleClassName="lzb-block-builder-inspector-appender"
+				toggleClassName={
+					fieldGroup
+						? 'lzb-block-builder-inspector-appender lzb-field-group-appender'
+						: 'lzb-block-builder-inspector-appender'
+				}
+				icon={fieldGroup ? plusIcon : undefined}
 				buttonText={label}
 				label={label}
 			>
@@ -127,25 +135,17 @@ function ControlAppender({
 		<Dropdown
 			className="lzb-block-builder-controls-add"
 			contentClassName={pickerClass}
-			popoverProps={{
-				placement: fieldGroup ? 'left-start' : 'bottom-start',
-			}}
+			popoverProps={{ placement: 'bottom-start' }}
 			renderToggle={({ isOpen, onToggle }) => (
 				<Button
-					className={
-						fieldGroup
-							? 'lzb-block-builder-inspector-appender lzb-field-group-appender'
-							: 'lzb-block-builder-controls-item-appender'
-					}
+					className="lzb-block-builder-controls-item-appender"
 					icon={plusIcon}
 					label={label}
 					showTooltip
 					onClick={onToggle}
 					aria-expanded={isOpen}
 					aria-haspopup="dialog"
-				>
-					{fieldGroup ? label : null}
-				</Button>
+				/>
 			)}
 			renderContent={({ onClose }) => renderPicker(onClose)}
 		/>

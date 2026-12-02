@@ -329,3 +329,42 @@ test('blocks first publication without confirmation and shows saved post-publish
 		});
 	}
 });
+
+test('keeps the control picker on screen and restores focus on a phone', async ({
+	admin,
+	page,
+}) => {
+	await page.setViewportSize({ width: 390, height: 844 });
+	await admin.visitAdminPage('post-new.php', `post_type=${postType}`);
+	await expect(page.locator('.lzb-field-group-sample')).toBeVisible();
+	const guide = page
+		.locator('.components-guide')
+		.getByRole('button', { name: 'Close', exact: true });
+	if (await guide.isVisible()) await guide.click();
+	await page.evaluate(() =>
+		wp.data
+			.dispatch('core/interface')
+			.enableComplementaryArea('core', 'edit-post/document')
+	);
+	const add = page
+		.locator('.lzb-field-group-summary')
+		.getByRole('button', { name: 'Add control' });
+	await add.focus();
+	await page.keyboard.press('Enter');
+
+	const picker = page.locator('.lzb-control-type-picker');
+	await expect(picker).toBeVisible();
+	await expect
+		.poll(async () => {
+			const bounds = await picker.boundingBox();
+			return (
+				bounds &&
+				bounds.x >= 0 &&
+				bounds.x + bounds.width <= 390 &&
+				bounds.y + bounds.height <= 844
+			);
+		})
+		.toBe(true);
+	await page.keyboard.press('Escape');
+	await expect(add).toBeFocused();
+});
