@@ -805,6 +805,84 @@ test('stores an unsaved panel only when a control moves into it', async ({
 	}
 });
 
+test('the icon picker marks a saved panel icon as selected', async ({
+	admin,
+	page,
+	requestUtils,
+}) => {
+	const { response: icons } = await requestUtils.rest({
+		path: '/lazy-blocks/v1/get-icons/',
+	});
+	const panels = [
+		['WordPress', 'megaphone'],
+		['content', 'font_download'],
+	].map(([category, name]) => ({
+		id: name,
+		location: 'sidebar',
+		title: `Icon ${name}`,
+		icon: icons[category][name],
+	}));
+	const record = await requestUtils.rest({
+		method: 'POST',
+		path: `/wp/v2/${postType}`,
+		data: {
+			title: 'Saved panel icons',
+			status: 'draft',
+			meta: {
+				[key]: JSON.stringify({
+					id: 'saved-panel-icons',
+					version: 1,
+					post_types: ['post'],
+					panels,
+					controls: [],
+				}),
+			},
+		},
+	});
+	try {
+		expect(JSON.parse(record.meta[key]).panels[1].icon).not.toContain(
+			'baseProfile'
+		);
+
+		await admin.visitAdminPage('post.php', `post=${record.id}&action=edit`);
+		await expect(page.locator('.lzb-field-group-sample')).toBeVisible();
+		const guide = page
+			.locator('.components-guide')
+			.getByRole('button', { name: 'Close', exact: true });
+		if (await guide.isVisible()) await guide.click();
+		for (const { id, title } of panels) {
+			await page
+				.locator('.interface-pinned-items')
+				.getByRole('button', { name: title, exact: true })
+				.click();
+			await page
+				.locator('.interface-complementary-area-header')
+				.getByRole('button', { name: 'Panel actions' })
+				.click();
+			await page
+				.getByRole('menuitem', { name: 'Panel settings' })
+				.click();
+			await page.getByRole('button', { name: 'Change icon' }).click();
+			await page.getByRole('searchbox', { name: 'Search Icon' }).fill(id);
+			await expect(
+				page
+					.locator('.lazyblocks-component-icon-picker-list')
+					.getByRole('button', { name: id, exact: true })
+			).toHaveAttribute('aria-pressed', 'true');
+			await page.keyboard.press('Escape');
+			await page
+				.getByRole('button', { name: 'Back to placement' })
+				.click();
+		}
+	} finally {
+		await requestUtils.rest({
+			method: 'DELETE',
+			path: `/wp/v2/${postType}/${record.id}`,
+			data: { force: true },
+		});
+	}
+});
+
 test('returns keyboard focus while reordering and moving an existing field', async ({
 	admin,
 	page,
