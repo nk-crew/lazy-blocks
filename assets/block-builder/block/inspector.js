@@ -8,7 +8,8 @@ import {
 	SVG,
 } from '@wordpress/components';
 import { useDispatch, useSelect } from '@wordpress/data';
-import { useLayoutEffect, useRef, useState } from '@wordpress/element';
+import { RawHTML, useLayoutEffect, useRef, useState } from '@wordpress/element';
+import { decodeEntities } from '@wordpress/html-entities';
 import { __ } from '@wordpress/i18n';
 import ProNotice from '../../components/pro-notice';
 import RenderControls from '../../components/render-controls';
@@ -23,6 +24,31 @@ import { fileEditor } from '../file-editor';
 import { moreVertical } from './icons';
 import InspectorBack from './inspector-back';
 import BuilderTabs from './tabs';
+
+// A panel control groups the controls after it, so the list shows its header.
+function PanelPreview({ control }) {
+	if (control.endpoint === 'true') {
+		return (
+			<p className="lzb-block-builder-panel-end">
+				{__('End of panel', 'lazy-blocks')}
+			</p>
+		);
+	}
+	return (
+		<PanelBody
+			title={
+				decodeEntities(control.label || '') ||
+				__('(no title)', 'lazy-blocks')
+			}
+			icon={
+				control.icon ? (
+					<RawHTML>{decodeEntities(control.icon)}</RawHTML>
+				) : undefined
+			}
+			opened={control.initial_open === 'true'}
+		/>
+	);
+}
 
 const closeIcon = (
 	<SVG viewBox="0 0 24 24">
@@ -216,15 +242,19 @@ export default function BuilderInspector({
 				onSelect={(_, target) => {
 					selectionOrigin.current = target;
 				}}
-				renderPreview={(id, control) =>
-					['panel', 'undefined'].includes(control.type) ? null : (
+				renderPreview={(id, control) => {
+					if (control.type === 'undefined') return null;
+					if (control.type === 'panel') {
+						return <PanelPreview control={control} />;
+					}
+					return (
 						<RenderedControlPreview
 							{...renderProps}
 							controlId={id}
 							control={control}
 						/>
-					)
-				}
+					);
+				}}
 			/>
 		);
 	}

@@ -99,6 +99,7 @@ export function ControlSettingsInspector(rowProps) {
 					)
 				}
 			/>
+			{renderRows(rows.panels, rowProps, controlTypeData)}
 			{behavior.length ? (
 				<ToolsPanel
 					label={__('Behavior', 'lazy-blocks')}

@@ -196,6 +196,10 @@
 	min-width: 0;
 }
 
+.lzb-hybrid-option-fields:empty {
+	display: none;
+}
+
 .lzb-hybrid-options-panel .lzb-hybrid-optional {
 	min-width: 0;
 }

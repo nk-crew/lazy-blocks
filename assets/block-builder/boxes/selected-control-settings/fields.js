@@ -117,6 +117,7 @@ export default function ControlSettings({ rowProps, rows, renderRows }) {
 			{definition.length ||
 			TypeRow ||
 			rows.layout.length ||
+			rows.summary.length ||
 			fieldGroup ? (
 				<section
 					aria-label={__('Settings', 'lazy-blocks')}
@@ -186,6 +187,7 @@ export default function ControlSettings({ rowProps, rows, renderRows }) {
 									: renderRows(rows.layout)}
 							</SettingRow>
 						) : null}
+						{renderRows(rows.summary)}
 					</div>
 				</section>
 			) : null}

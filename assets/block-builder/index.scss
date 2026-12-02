@@ -709,6 +709,10 @@ html {
 	.lzb-block-builder-controls-empty {
 		display: block;
 		padding: 0;
+
+		.lzb-inspector-controls-add {
+			margin-top: 16px;
+		}
 	}
 
 	.lzb-block-builder-controls-item.lzb-block-builder-controls-item-preview {
@@ -771,6 +775,41 @@ html {
 				touch-action: none;
 			}
 		}
+	}
+
+	.lzb-block-builder-controls-item-preview[data-control-type="panel"] {
+		min-height: 0;
+
+		> .lzb-block-builder-inspector-field {
+			padding: 0;
+		}
+
+		> .lzb-block-builder-controls-item-buttons {
+			top: 8px;
+			inset-inline-end: 48px;
+		}
+
+		.components-panel__body {
+			margin-block: -1px 0;
+			padding: 0;
+
+			> .components-panel__body-title {
+				margin: 0;
+			}
+		}
+	}
+
+	.lzb-block-builder-controls-item-wrap:first-child > [data-control-type="panel"] .components-panel__body {
+		border-top-color: transparent;
+	}
+
+	.lzb-block-builder-panel-end {
+		margin: 0;
+		padding-block: 4px;
+		font-size: 11px;
+		color: #757575;
+		text-align: center;
+		border-top: 1px solid #e0e0e0;
 	}
 
 	.lzb-block-builder-inspector-field {

@@ -751,6 +751,12 @@ test.describe('block builder tabs', () => {
 		await expect(
 			inspector.getByRole('button', { name: 'Edit Second style' })
 		).toHaveCount(0);
+		// An empty group keeps the panel gutter above its Add control.
+		const tabs = await inspector.getByRole('tablist').last().boundingBox();
+		const empty = await inspector
+			.locator('.lzb-block-builder-controls-empty button:visible')
+			.boundingBox();
+		expect(Math.round(empty.y - (tabs.y + tabs.height))).toBe(16);
 		const field = inspector.getByRole('button', {
 			name: 'Edit Advanced field',
 		});
