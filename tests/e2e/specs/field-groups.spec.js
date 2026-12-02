@@ -115,6 +115,14 @@ test('imports field groups in Export / Import and replaces a matching group only
 		expect(updatedRecords.map(({ id }) => id)).toEqual([created.id]);
 		const stored = JSON.parse(updatedRecords[0].meta[key]);
 		expect(stored).toMatchObject(updated);
+		await expect(page).toHaveURL(
+			new RegExp(`&lzb_field_group_imported=${created.id}(?:#|$)`)
+		);
+		const refreshed = await page.reload();
+		expect(refreshed.request().method()).toBe('GET');
+		await expect(
+			panel.getByRole('link', { name: updatedTitle })
+		).toBeVisible();
 
 		await admin.visitAdminPage('edit.php', `post_type=${postType}`);
 		const row = page.getByRole('row').filter({ hasText: updatedTitle });

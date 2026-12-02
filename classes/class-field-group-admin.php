@@ -251,7 +251,7 @@ class LazyBlocks_Field_Group_Admin {
 			return;
 		}
 		?>
-		<a class="button" href="<?php echo esc_url( admin_url( 'edit.php?post_type=lazyblocks&page=lazyblocks_tools#lzb-import-field-group' ) ); ?>"><?php esc_html_e( 'Import Field Group', 'lazy-blocks' ); ?></a>
+		<a class="button" href="<?php echo esc_url( admin_url( LazyBlocks_Tools::FIELD_GROUP_IMPORT_PATH ) ); ?>"><?php esc_html_e( 'Import Field Group', 'lazy-blocks' ); ?></a>
 		<?php
 	}
 

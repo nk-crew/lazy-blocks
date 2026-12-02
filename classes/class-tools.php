@@ -13,6 +13,8 @@ if ( ! defined( 'ABSPATH' ) ) {
  * LazyBlocks_Tools class. Class to work with LazyBlocks CPT.
  */
 class LazyBlocks_Tools {
+	const FIELD_GROUP_IMPORT_PATH = 'edit.php?post_type=lazyblocks&page=lazyblocks_tools#lzb-import-field-group';
+
 	/**
 	 * Admin notices
 	 *
@@ -35,11 +37,11 @@ class LazyBlocks_Tools {
 	private $field_groups;
 
 	/**
-	 * Result shown beside the field group file picker.
+	 * Error shown beside the field group file picker.
 	 *
-	 * @var array|null
+	 * @var string
 	 */
-	private $field_group_import_result;
+	private $field_group_import_error = '';
 
 	/**
 	 * LazyBlocks_Tools constructor.
@@ -318,7 +320,7 @@ class LazyBlocks_Tools {
 		}
 		if ( current_user_can( 'edit_lazyblocks' ) ) {
 			$data['field_group_nonce']         = wp_create_nonce( 'lzb-field-group-import' );
-			$data['field_group_import_result'] = $this->field_group_import_result;
+			$data['field_group_import_result'] = $this->get_field_group_import_result();
 		}
 
 		LazyBlocks_Assets::enqueue_script( 'lazyblocks-tools', 'build/admin-tools' );
@@ -427,12 +429,35 @@ class LazyBlocks_Tools {
 		$replace = $_POST['replace'] ?? '';
 		$result  = $this->field_groups->import_json( $file, '1' === $replace );
 
-		$this->field_group_import_result = is_wp_error( $result )
-			? array( 'error' => $result->get_error_message() )
-			: array(
-				'title' => get_post_field( 'post_title', $result, 'raw' ),
-				'url'   => get_edit_post_link( $result, 'raw' ),
-			);
+		if ( is_wp_error( $result ) ) {
+			$this->field_group_import_error = $result->get_error_message();
+			return;
+		}
+
+		wp_safe_redirect( add_query_arg( 'lzb_field_group_imported', $result, admin_url( self::FIELD_GROUP_IMPORT_PATH ) ), 303 );
+		exit;
+	}
+
+	/**
+	 * Read the feedback for the field group form.
+	 *
+	 * @return array|null
+	 */
+	private function get_field_group_import_result() {
+		if ( $this->field_group_import_error ) {
+			return array( 'error' => $this->field_group_import_error );
+		}
+
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- This GET parameter only displays feedback.
+		$post_id = isset( $_GET['lzb_field_group_imported'] ) && is_string( $_GET['lzb_field_group_imported'] ) ? absint( $_GET['lzb_field_group_imported'] ) : 0;
+		if ( ! $post_id || LazyBlocks_Field_Groups::POST_TYPE !== get_post_type( $post_id ) || ! current_user_can( 'edit_post', $post_id ) ) {
+			return null;
+		}
+
+		return array(
+			'title' => get_post_field( 'post_title', $post_id, 'raw' ),
+			'url'   => get_edit_post_link( $post_id, 'raw' ),
+		);
 	}
 
 	/**
