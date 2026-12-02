@@ -36,11 +36,8 @@ class LazyBlocks_Field_Group_Admin {
 				remove_meta_box( 'postcustom', LazyBlocks_Field_Groups::POST_TYPE, 'normal' );
 			}
 		);
-		add_action( 'admin_notices', array( $this, 'list_php_definitions' ) );
-		add_action( 'manage_posts_extra_tablenav', array( $this, 'list_import_link' ) );
-		add_filter( 'post_row_actions', array( $this, 'row_actions' ), 10, 2 );
+		add_action( 'load-edit.php', array( $this, 'load_list' ) );
 		add_action( 'admin_post_lzb_field_group', array( $this, 'list_action' ) );
-		add_filter( 'display_post_states', array( $this, 'post_states' ), 10, 2 );
 		add_filter( 'rest_request_before_callbacks', array( $this, 'protect_definitions' ), 10, 3 );
 	}
 
@@ -158,51 +155,180 @@ class LazyBlocks_Field_Group_Admin {
 	}
 
 	/**
-	 * Mark definition sources and status in the native list table.
-	 *
-	 * @param array   $states Post states.
-	 * @param WP_Post $post   Definition post.
-	 * @return array
+	 * Render the field group list in the layout of the Blocks list.
 	 */
-	public function post_states( $states, $post ) {
-		if ( LazyBlocks_Field_Groups::POST_TYPE !== $post->post_type ) {
-			return $states;
+	public function load_list() {
+		$screen = get_current_screen();
+		if ( ! $screen || 'edit-' . LazyBlocks_Field_Groups::POST_TYPE !== $screen->id || ! current_user_can( 'edit_lazyblocks' ) ) {
+			return;
 		}
-		$definition = $this->groups->database_groups()[ $post->ID ] ?? array();
-		if ( isset( $this->groups->code_groups()[ $definition['id'] ?? '' ] ) ) {
-			$states[] = __( 'Defined in PHP', 'lazy-blocks' );
-		}
-		if ( $this->groups->registration_error( $post->ID ) ) {
-			$states[] = $this->groups->registration_error( $post->ID );
-		} elseif ( 'publish' === $post->post_status ) {
-			$states[] = __( 'Active', 'lazy-blocks' );
-		}
-		return $states;
+
+		require_once __DIR__ . '/class-definitions-list-table.php';
+		require_once __DIR__ . '/class-field-groups-list-table.php';
+		$table = new LazyBlocks_Field_Groups_List_Table( $this->groups, array( $this, 'definition_actions' ) );
+		$this->handle_bulk_action( $table );
+		add_screen_option(
+			'per_page',
+			array(
+				'default' => 20,
+				'option'  => 'edit_lzb_field_group_per_page',
+			)
+		);
+		$table->prepare_items();
+
+		global $title, $parent_file, $submenu_file;
+		$title        = __( 'Field Groups', 'lazy-blocks' );
+		$parent_file  = 'edit.php?post_type=lazyblocks';
+		$submenu_file = 'edit.php?post_type=' . LazyBlocks_Field_Groups::POST_TYPE;
+		$status       = LazyBlocks_Definitions_List_Table::requested_status();
+		$notice       = $this->list_notice();
+		require ABSPATH . 'wp-admin/admin-header.php';
+		?>
+		<div class="wrap">
+			<h1 class="wp-heading-inline"><?php esc_html_e( 'Field Groups', 'lazy-blocks' ); ?></h1>
+			<?php if ( current_user_can( 'edit_lazyblocks' ) ) : ?>
+				<a class="page-title-action" href="<?php echo esc_url( admin_url( 'post-new.php?post_type=' . LazyBlocks_Field_Groups::POST_TYPE ) ); ?>"><?php esc_html_e( 'Add field group', 'lazy-blocks' ); ?></a>
+			<?php endif; ?>
+			<hr class="wp-header-end">
+			<?php if ( $notice ) : ?>
+				<div id="message" class="notice notice-success is-dismissible"><p><?php echo esc_html( $notice ); ?></p></div>
+			<?php endif; ?>
+			<?php $table->views(); ?>
+			<form id="lzb-field-group-filters" method="get" action="<?php echo esc_url( admin_url( 'edit.php' ) ); ?>">
+				<input type="hidden" name="post_type" value="<?php echo esc_attr( LazyBlocks_Field_Groups::POST_TYPE ); ?>">
+				<input type="hidden" name="post_status" value="<?php echo esc_attr( $status ); ?>">
+				<?php $table->search_box( __( 'Search Field Groups', 'lazy-blocks' ), 'lzb-field-group' ); ?>
+			</form>
+			<form id="posts-filter" method="post" action="<?php echo esc_url( remove_query_arg( array( 'lzb_bulk', 'lzb_count', 'trashed', 'untrashed', 'deleted', 'ids' ) ) ); ?>">
+				<?php $table->display(); ?>
+			</form>
+		</div>
+		<?php
+		require ABSPATH . 'wp-admin/admin-footer.php';
+		exit;
 	}
 
 	/**
-	 * List-table actions for a saved definition.
+	 * Result of the last list action, including the core Trash links.
 	 *
-	 * @param array   $actions Row actions.
-	 * @param WP_Post $post    Definition post.
-	 * @return array
+	 * @return string
 	 */
-	public function row_actions( $actions, $post ) {
-		if ( LazyBlocks_Field_Groups::POST_TYPE !== $post->post_type || ! current_user_can( 'edit_post', $post->ID ) ) {
-			return $actions;
+	private function list_notice() {
+		$messages = array(
+			/* translators: %s: number of field groups. */
+			'activate'   => _n_noop( '%s field group activated.', '%s field groups activated.', 'lazy-blocks' ),
+			/* translators: %s: number of field groups. */
+			'deactivate' => _n_noop( '%s field group deactivated.', '%s field groups deactivated.', 'lazy-blocks' ),
+			/* translators: %s: number of field groups. */
+			'trash'      => _n_noop( '%s field group moved to the Trash.', '%s field groups moved to the Trash.', 'lazy-blocks' ),
+			/* translators: %s: number of field groups. */
+			'untrash'    => _n_noop( '%s field group restored from the Trash.', '%s field groups restored from the Trash.', 'lazy-blocks' ),
+			/* translators: %s: number of field groups. */
+			'delete'     => _n_noop( '%s field group permanently deleted.', '%s field groups permanently deleted.', 'lazy-blocks' ),
+		);
+		// phpcs:disable WordPress.Security.NonceVerification.Recommended -- Read-only result of a redirect.
+		$action = sanitize_key( wp_unslash( $_GET['lzb_bulk'] ?? '' ) );
+		$count  = absint( $_GET['lzb_count'] ?? 0 );
+		foreach ( array(
+			'trashed'   => 'trash',
+			'untrashed' => 'untrash',
+			'deleted'   => 'delete',
+		) as $param => $core ) {
+			if ( ! empty( $_GET[ $param ] ) ) {
+				$action = $core;
+				$count  = absint( $_GET[ $param ] );
+			}
+		}
+		// phpcs:enable WordPress.Security.NonceVerification.Recommended
+		if ( ! $count || ! isset( $messages[ $action ] ) ) {
+			return '';
+		}
+		return sprintf( translate_nooped_plural( $messages[ $action ], $count, 'lazy-blocks' ), number_format_i18n( $count ) );
+	}
+
+	/**
+	 * Apply a bulk action to the selected saved field groups.
+	 *
+	 * @param LazyBlocks_Field_Groups_List_Table $table Field group list.
+	 */
+	private function handle_bulk_action( $table ) {
+		$action = $table->current_action();
+		if ( ! $action || empty( $_POST['post'] ) ) {
+			return;
+		}
+		check_admin_referer( 'bulk-posts' );
+
+		$ids    = array_filter(
+			array_map( 'absint', (array) wp_unslash( $_POST['post'] ) ),
+			static fn( $id ) => LazyBlocks_Field_Groups::POST_TYPE === get_post_type( $id ) && current_user_can( 'edit_post', $id )
+		);
+		$done   = 0;
+		$errors = array();
+		foreach ( $ids as $id ) {
+			$status = get_post_status( $id );
+			switch ( $action ) {
+				case 'activate':
+					$group = $this->groups->database_groups()[ $id ] ?? null;
+					if ( 'publish' === $status ) {
+						break;
+					}
+					$result = $group ? $this->store( array( 'active' => true ) + $group, $id ) : new WP_Error( 'lzb_field_group_invalid', $this->groups->registration_error( $id ) );
+					if ( is_wp_error( $result ) ) {
+						$errors[] = get_the_title( $id ) . ': ' . $result->get_error_message();
+						break;
+					}
+					++$done;
+					break;
+				case 'deactivate':
+					$result = 'publish' === $status ? wp_update_post(
+						array(
+							'ID'          => $id,
+							'post_status' => 'draft',
+						),
+						true
+					) : 0;
+					if ( $result && ! is_wp_error( $result ) ) {
+						++$done;
+					}
+					break;
+				case 'trash':
+					if ( current_user_can( 'delete_post', $id ) && wp_trash_post( $id ) ) {
+						++$done;
+					}
+					break;
+				case 'untrash':
+					if ( current_user_can( 'delete_post', $id ) && wp_untrash_post( $id ) ) {
+						++$done;
+					}
+					break;
+				case 'delete':
+					if ( current_user_can( 'delete_post', $id ) && 'trash' === $status && wp_delete_post( $id, true ) ) {
+						++$done;
+					}
+					break;
+			}
 		}
 
-		$definition = $this->groups->database_groups()[ $post->ID ] ?? null;
-		if ( ! $definition ) {
-			return $actions;
+		if ( $errors ) {
+			wp_die(
+				'<p>' . esc_html__( 'These field groups were not activated:', 'lazy-blocks' ) . '</p><ul><li>' . implode( '</li><li>', array_map( 'esc_html', $errors ) ) . '</li></ul>',
+				'',
+				array(
+					'back_link' => true,
+					'response'  => 400,
+				)
+			);
 		}
-		unset( $actions['inline hide-if-no-js'] );
-		if ( isset( $this->groups->code_groups()[ $definition['id'] ] ) ) {
-			unset( $actions['edit'] );
-			return $actions;
-		}
-
-		return $actions + $this->definition_actions( (string) $post->ID, $definition, false );
+		wp_safe_redirect(
+			add_query_arg(
+				array(
+					'lzb_bulk'  => $action,
+					'lzb_count' => $done,
+				),
+				LazyBlocks_Field_Groups_List_Table::list_url()
+			)
+		);
+		exit;
 	}
 
 	/**
@@ -213,16 +339,13 @@ class LazyBlocks_Field_Group_Admin {
 	 * @param bool   $source Whether this group is defined in PHP.
 	 * @return array
 	 */
-	private function definition_actions( $id, $group, $source ) {
+	public function definition_actions( $id, $group, $source ) {
 		$labels = array(
 			'json' => __( 'Export JSON', 'lazy-blocks' ),
 			'php'  => __( 'Export PHP', 'lazy-blocks' ),
 		);
 		if ( ! $source ) {
 			$labels['duplicate'] = __( 'Duplicate', 'lazy-blocks' );
-			if ( $group['active'] ) {
-				$labels['disable'] = __( 'Deactivate', 'lazy-blocks' );
-			}
 		}
 		$actions = array();
 		foreach ( $labels as $operation => $label ) {
@@ -238,51 +361,6 @@ class LazyBlocks_Field_Group_Admin {
 			$actions[ $operation ] = sprintf( '<a href="%s">%s</a>', esc_url( wp_nonce_url( $url, 'lzb-field-group-' . $operation . '-' . $id ) ), esc_html( $label ) );
 		}
 		return $actions;
-	}
-
-	/**
-	 * Link to the shared import screen from the field groups list toolbar.
-	 *
-	 * @param string $which Position of the toolbar.
-	 */
-	public function list_import_link( $which ) {
-		$screen = get_current_screen();
-		if ( 'top' !== $which || LazyBlocks_Field_Groups::POST_TYPE !== ( $screen->post_type ?? '' ) || ! current_user_can( 'edit_lazyblocks' ) ) {
-			return;
-		}
-		?>
-		<a class="button" href="<?php echo esc_url( admin_url( LazyBlocks_Tools::FIELD_GROUP_IMPORT_PATH ) ); ?>"><?php esc_html_e( 'Import Field Group', 'lazy-blocks' ); ?></a>
-		<?php
-	}
-
-	/**
-	 * Render PHP sources on the field groups list.
-	 */
-	public function list_php_definitions() {
-		$screen = get_current_screen();
-		if ( ! $screen || 'edit' !== $screen->base || LazyBlocks_Field_Groups::POST_TYPE !== $screen->post_type ||
-			! current_user_can( 'edit_lazyblocks' )
-		) {
-			return;
-		}
-
-		?>
-		<?php if ( $this->groups->code_groups() ) : ?>
-			<div class="notice notice-info">
-				<p><strong><?php esc_html_e( 'Field groups defined in PHP', 'lazy-blocks' ); ?></strong></p>
-				<ul>
-					<?php foreach ( $this->groups->code_groups() as $id => $group ) : ?>
-						<li>
-							<?php echo esc_html( $group['title'] ); ?>
-							<span class="description"><?php echo esc_html( $id ); ?></span>
-							<?php echo wp_kses_post( implode( ' | ', $this->definition_actions( (string) $id, $group, true ) ) ); ?>
-							<?php echo esc_html( $this->groups->registration_error( $id, true ) ); ?>
-						</li>
-					<?php endforeach; ?>
-				</ul>
-			</div>
-		<?php endif; ?>
-		<?php
 	}
 
 	/**
@@ -307,17 +385,6 @@ class LazyBlocks_Field_Group_Admin {
 
 		if ( 'json' === $operation || 'php' === $operation ) {
 			$this->export( $group, $operation );
-		}
-
-		if ( ! $code && 'disable' === $operation ) {
-			$result = wp_update_post(
-				array(
-					'ID'          => (int) $id,
-					'post_status' => 'draft',
-				),
-				true
-			);
-			$this->finish_action( $result );
 		}
 
 		if ( ! $code && 'duplicate' === $operation ) {
