@@ -3,6 +3,7 @@
 		'lodash',
 		'react',
 		'react-dom',
+		'wp-api-fetch',
 		'wp-block-editor',
 		'wp-components',
 		'wp-compose',
@@ -17,5 +18,5 @@
 		'wp-plugins',
 		'wp-rich-text'
 	),
-	'version' => 'a03601ec8fe9ea8c920f'
+	'version' => '3e6010c96e155d9c08ce'
 );

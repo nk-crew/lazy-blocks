@@ -77,12 +77,14 @@ function getTileInNextRow(tiles, current, direction) {
  * @param {Object}   props.data    Data of the control the type is for (`child_of`, `placement`).
  * @param {string}   props.current Current type, when changing the type of a control.
  * @param {Function} props.onPick  Called with the picked type name.
+ * @param {Array}    props.extraTypes Types the editor adds to the registered controls.
  */
 export default function ControlTypePicker({
 	data,
 	current,
 	onPick,
 	allowedTypes,
+	extraTypes = [],
 }) {
 	const [search, setSearch] = useState('');
 	const listRef = useRef();
@@ -96,7 +98,13 @@ export default function ControlTypePicker({
 	);
 
 	const query = search.trim().toLowerCase();
-	const types = getControlTypes(data, blockData).filter(
+	const extraNames = extraTypes.map(({ name }) => name);
+	const types = [
+		...getControlTypes(data, blockData).filter(
+			({ name }) => !extraNames.includes(name)
+		),
+		...extraTypes,
+	].filter(
 		(type) =>
 			(!allowedTypes || allowedTypes.includes(type.name)) &&
 			(!query ||

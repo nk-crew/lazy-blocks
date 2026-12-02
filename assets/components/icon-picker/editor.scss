@@ -24,7 +24,7 @@
 		display: block;
 	}
 
-	path {
+	path:not([fill="none"]) {
 		fill: currentcolor;
 	}
 

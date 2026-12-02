@@ -14,6 +14,10 @@ Every editor that configures Lazy Blocks controls uses the Block Builder's appen
 
 Use the shared inspector header for return navigation and the shared control row menu for removal. Keep sections on the WordPress 16 px sidebar gutter. Give related fields a consistent gap and remove their inherited bottom margin so consecutive sections do not double that space. Check the same settings in both builders with the narrow sidebar open.
 
+A panel is a control. Add it from the Add control picker and edit its title, icon and placement in the control settings inspector. Every stored panel stays editable. Put panel actions in the panel header beside the collapse toggle, or in the sidebar header for a sidebar, without a row of their own. Give each plugin sidebar its own toolbar button and Options menu entry. Preview publication stages with tabs and the real panels only; leave WordPress's own publish controls out of the builder.
+
+Icon settings open the shared icon picker with the WordPress and Lazy Blocks sets. Store the chosen icon's sanitized SVG so it travels with exports.
+
 ## WordPress admin
 
 WordPress admin lists follow the core list table layout. Use its heading actions, views, search placement, table navigation, and row actions. Place source filters in the same top toolbar as the bulk actions.

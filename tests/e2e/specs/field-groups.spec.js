@@ -217,21 +217,23 @@ async function openPanel(page, name) {
 	}
 }
 
-async function addPanel(page, title, icon) {
-	const name = icon ? 'Add plugin panel' : 'Add panel';
-	await page.getByRole('button', { name, exact: true }).click();
-	const dialog = page.getByRole('dialog', { name, exact: true });
-	await expect(
-		dialog.getByRole('button', { name, exact: true })
-	).toBeDisabled();
-	await dialog.getByRole('textbox', { name: 'Panel title' }).fill(title);
-	if (icon)
-		await dialog.getByRole('radio', { name: icon, exact: true }).check();
-	await dialog.getByRole('button', { name, exact: true }).click();
-	await expect(dialog).toHaveCount(0);
+// Adds a panel through the Add control picker and names it in the inspector.
+async function addPanel(page, add, title) {
+	await add.click();
+	await pick(page, 'Panel');
+	const name = page
+		.locator('.lzb-field-group-inspector')
+		.getByRole('textbox', { name: 'Title', exact: true });
+	await expect(name).toBeFocused();
+	await name.fill(title);
+	await page.getByRole('button', { name: 'Back to placement' }).click();
+}
+
+function panelMenu(page, title) {
 	return page
 		.getByRole('button', { name: title, exact: true })
-		.locator('xpath=../..');
+		.locator('xpath=..')
+		.getByRole('button', { name: 'Panel actions' });
 }
 
 async function pick(page, label) {
@@ -265,6 +267,13 @@ test('builds configurable panels and publishes after completing a required field
 	await expect(
 		page.getByRole('heading', { name: 'A Field Guide to Tides' })
 	).toBeVisible();
+	const toolbar = page.locator('.interface-pinned-items');
+	await expect(
+		toolbar.getByRole('button', { name: 'Plugin sidebar', exact: true })
+	).toBeVisible();
+	await expect(
+		toolbar.getByRole('button', { name: 'Plugin panels' })
+	).toHaveCount(0);
 
 	await openPanel(page, 'Field group');
 	await page
@@ -273,18 +282,20 @@ test('builds configurable panels and publishes after completing a required field
 	await expect(
 		page.getByRole('button', { name: 'Book details', exact: true })
 	).toHaveCount(0);
-	const addDocumentPanel = page.getByRole('button', {
-		name: 'Add panel',
-		exact: true,
-	});
-	await addDocumentPanel.click();
-	await page.keyboard.press('Escape');
-	await expect(addDocumentPanel).toBeFocused();
-	const documentPanel = await addPanel(page, 'Identifiers');
-	await expect(
-		documentPanel.getByRole('button', { name: 'Add control' })
-	).toBeFocused();
 
+	// An unsaved panel waits in Post settings with the panel menu in its header.
+	await openPanel(page, 'Panel');
+	const draftMenu = panelMenu(page, 'Panel');
+	await draftMenu.focus();
+	await page.keyboard.press('Shift+Tab');
+	await expect(
+		page.getByRole('button', { name: 'Panel', exact: true })
+	).toBeFocused();
+	await page.keyboard.press('Tab');
+	await expect(draftMenu).toBeFocused();
+	const documentPanel = page
+		.getByRole('button', { name: 'Panel', exact: true })
+		.locator('xpath=../..');
 	const add = documentPanel.getByRole('button', { name: 'Add control' });
 	await add.focus();
 	await page.keyboard.press('Enter');
@@ -299,14 +310,10 @@ test('builds configurable panels and publishes after completing a required field
 	await expect(label).toBeFocused();
 	await label.fill('ISBN');
 	await page.getByRole('button', { name: 'Back to placement' }).click();
-	const isbnPreview = documentPanel.getByRole('button', {
-		name: 'Edit ISBN',
-	});
+	const isbnPreview = page.getByRole('button', { name: 'Edit ISBN' });
 	await expect(isbnPreview).toBeFocused();
 	await expect(
-		documentPanel.locator(
-			'[inert] [data-lazyblocks-control-name="isbn"] input'
-		)
+		page.locator('[inert] [data-lazyblocks-control-name="isbn"] input')
 	).toBeVisible();
 	await page.keyboard.press('Space');
 	await expect(label).toHaveText('ISBN');
@@ -316,41 +323,62 @@ test('builds configurable panels and publishes after completing a required field
 	await page.keyboard.press('Escape');
 	await expect(isbnPreview).toBeFocused();
 
+	const panelTitle = page
+		.locator('.lzb-field-group-inspector')
+		.getByRole('textbox', { name: 'Title', exact: true });
+	await panelMenu(page, 'Panel').click();
+	await page.getByRole('menuitem', { name: 'Panel settings' }).click();
+	await expect(
+		page.getByRole('button', { name: 'Back to placement' })
+	).toBeFocused();
+	await panelTitle.fill('Identifiers');
+	await page.keyboard.press('Escape');
+	const identifiersMenu = panelMenu(page, 'Identifiers');
+	await expect(identifiersMenu).toBeFocused();
+
 	await page.getByLabel('Author preview').check();
-	const sample = documentPanel.getByRole('textbox', { name: 'ISBN' });
+	const sample = page.getByRole('textbox', { name: 'ISBN' });
 	await sample.fill('Sample ISBN');
 	await expect(sample).toHaveValue('Sample ISBN');
 	await expect(isbnPreview).toHaveCount(0);
-	await expect(add).toHaveCount(0);
+	await expect(identifiersMenu).toHaveCount(0);
 	await page.getByLabel('Author preview').uncheck();
 	await expect(
-		documentPanel.locator(
-			'[inert] [data-lazyblocks-control-name="isbn"] input'
-		)
+		page.locator('[inert] [data-lazyblocks-control-name="isbn"] input')
 	).toHaveValue('');
 
-	const otherPanel = await addPanel(page, 'Catalogue');
+	await addPanel(
+		page,
+		page
+			.locator('[data-location="document"]')
+			.getByRole('button', { name: 'Add control' }),
+		'Catalogue'
+	);
+	const otherPanel = page
+		.getByRole('button', { name: 'Catalogue', exact: true })
+		.locator('xpath=../..');
+	await expect(
+		otherPanel.getByRole('button', { name: 'Add control' })
+	).toBeFocused();
 	await page.getByLabel('Author preview').check();
 	await expect(otherPanel).toHaveCount(0);
 	await page.getByLabel('Author preview').uncheck();
-	await expect(otherPanel).toBeVisible();
 	await otherPanel.getByRole('button', { name: 'Add control' }).click();
 	await pick(page, 'Text');
 	await label.fill('Shelf mark');
 	await page.getByRole('button', { name: 'Back to placement' }).click();
-	const catalogueMenu = otherPanel.getByRole('button', {
-		name: 'Panel actions',
-	});
+	const catalogueMenu = panelMenu(page, 'Catalogue');
 	await catalogueMenu.click();
-	await page.getByRole('menuitem', { name: 'Panel settings' }).click();
-	let panelSettings = page.getByRole('dialog', { name: 'Panel settings' });
 	await expect(
-		panelSettings.getByRole('button', { name: 'Remove panel' })
+		page.getByRole('menuitem', { name: 'Panel settings' })
+	).toBeFocused();
+	await expect(
+		page.getByRole('menuitem', { name: 'Remove panel' })
 	).toBeDisabled();
 	await page.keyboard.press('Escape');
 	await expect(catalogueMenu).toBeFocused();
 
-	await documentPanel.getByRole('button', { name: 'Panel actions' }).click();
+	await identifiersMenu.click();
 	await page
 		.getByRole('menuitem', { name: 'Move an existing control here' })
 		.click();
@@ -364,14 +392,15 @@ test('builds configurable panels and publishes after completing a required field
 		.getByRole('button', { name: 'Move control', exact: true })
 		.click();
 	await expect(
-		documentPanel.getByRole('button', { name: 'Edit Shelf mark' })
+		page
+			.getByRole('button', { name: 'Identifiers', exact: true })
+			.locator('xpath=../..')
+			.getByRole('button', { name: 'Edit Shelf mark' })
 	).toBeFocused();
 	await catalogueMenu.click();
-	await page.getByRole('menuitem', { name: 'Panel settings' }).click();
-	panelSettings = page.getByRole('dialog', { name: 'Panel settings' });
-	await panelSettings.getByRole('button', { name: 'Remove panel' }).click();
+	await page.getByRole('menuitem', { name: 'Remove panel' }).click();
 	await expect(otherPanel).toHaveCount(0);
-	await expect(addDocumentPanel).toBeFocused();
+	await expect(identifiersMenu).toBeFocused();
 	await page.getByRole('button', { name: 'Undo', exact: true }).click();
 	await expect(otherPanel).toBeVisible();
 	await openPanel(page, 'Catalogue');
@@ -399,69 +428,99 @@ test('builds configurable panels and publishes after completing a required field
 	await expect(
 		page.getByRole('button', { name: 'Image', exact: true })
 	).toHaveCount(0);
+	await expect(
+		page.getByRole('button', { name: 'Panel', exact: true })
+	).toHaveCount(0);
+	await page.keyboard.press('Escape');
+	await summary.click();
 	await pick(page, 'Toggle');
 	await label.fill('Featured');
 	await page.getByRole('button', { name: 'Back to placement' }).click();
 
-	await page
-		.getByRole('button', { name: 'Plugin panels', exact: true })
+	// Each plugin sidebar is its own toolbar entry, created like a control.
+	await toolbar
+		.getByRole('button', { name: 'Plugin sidebar', exact: true })
 		.click();
-	await expect(
-		page.getByRole('button', { name: 'Book details', exact: true })
-	).toHaveCount(0);
-	const pluginPanel = await addPanel(
-		page,
-		'Collection notes <2024>',
-		'Plugin'
+	const sidebar = page.locator(
+		'.lzb-field-group-placement[data-location="sidebar"]'
 	);
-	await pluginPanel.getByRole('button', { name: 'Panel actions' }).click();
-	await page.getByRole('menuitem', { name: 'Panel settings' }).click();
-	panelSettings = page.getByRole('dialog', { name: 'Panel settings' });
-	await expect(
-		panelSettings.getByRole('textbox', { name: 'Panel title' })
-	).toHaveValue('Collection notes <2024>');
-	await panelSettings
-		.getByRole('radio', { name: 'Star', exact: true })
-		.check();
-	await panelSettings.getByRole('button', { name: 'Save panel' }).click();
-	await expect(
-		pluginPanel
-			.getByRole('button', { name: 'Collection notes <2024>' })
-			.locator('svg path[d^="M11.776"]')
-	).toHaveCount(1);
-	await pluginPanel
-		.getByRole('button', { name: 'Add control', exact: true })
-		.click();
+	await sidebar.getByRole('button', { name: 'Add control' }).click();
 	await pick(page, 'Text');
 	await label.fill('Collection');
 	await page.getByRole('button', { name: 'Back to placement' }).click();
-
+	await expect(
+		sidebar.getByRole('button', { name: 'Edit Collection' })
+	).toBeFocused();
+	const sidebarMenu = page
+		.locator('.interface-complementary-area-header')
+		.getByRole('button', { name: 'Panel actions' });
+	await sidebarMenu.click();
+	await page.getByRole('menuitem', { name: 'Panel settings' }).click();
+	await panelTitle.fill('Collection notes <2024>');
+	await page.getByRole('button', { name: 'Change icon' }).click();
+	await page.getByRole('searchbox', { name: 'Search Icon' }).fill('archive');
 	await page
+		.locator('.lazyblocks-component-icon-picker-list')
+		.getByRole('button', { name: 'archive', exact: true })
+		.first()
+		.click();
+	await page.keyboard.press('Escape');
+	await page.getByRole('button', { name: 'Back to placement' }).click();
+	const collection = toolbar.getByRole('button', {
+		name: 'Collection notes <2024>',
+		exact: true,
+	});
+	await expect(collection).toHaveAttribute('aria-expanded', 'true');
+	await expect(collection.locator('svg path').first()).toHaveAttribute(
+		'fill',
+		'none'
+	);
+	await expect(sidebarMenu).toBeFocused();
+	await addPanel(
+		page,
+		sidebar.getByRole('button', { name: 'Add control' }),
+		'Reading tools'
+	);
+	await expect(
+		toolbar.getByRole('button', { name: 'Reading tools', exact: true })
+	).toHaveAttribute('aria-expanded', 'true');
+	await expect(collection).toBeVisible();
+	await expect(
+		toolbar.getByRole('button', { name: 'Plugin sidebar', exact: true })
+	).toHaveCount(0);
+
+	await toolbar
 		.getByRole('button', { name: 'Publish panels', exact: true })
 		.click();
-	const mock = page.getByRole('region', { name: 'Publication preview' });
-	await expect(mock.getByText('Are you ready to publish?')).toBeVisible();
+	const publication = page.locator('.lzb-field-group-publication-sidebar');
 	await expect(
-		mock.getByRole('button', { name: 'Publish', exact: true })
+		publication.getByText('Are you ready to publish?')
 	).toHaveCount(0);
-	await mock.getByRole('button', { name: 'Add control' }).click();
+	await expect(
+		publication.getByRole('button', { name: 'Cancel', exact: true })
+	).toHaveCount(0);
+	await publication.getByRole('button', { name: 'Add control' }).click();
 	await pick(page, 'Text');
 	await label.fill('Editorial note');
 	await page.getByRole('button', { name: 'Back to placement' }).click();
+	await panelMenu(page, 'Panel').click();
+	await page.getByRole('menuitem', { name: 'Panel settings' }).click();
+	await panelTitle.fill('Editorial checklist');
+	await page.getByRole('button', { name: 'Back to placement' }).click();
+	await expect(
+		publication.getByRole('button', {
+			name: 'Editorial checklist',
+			exact: true,
+		})
+	).toBeVisible();
 	await page
 		.getByRole('tab', { name: 'After publishing', exact: true })
 		.click();
-	await expect(
-		mock.getByText('is now live.', { exact: false })
-	).toBeVisible();
-	await expect(
-		mock.getByRole('button', { name: 'View Post', exact: true })
-	).toHaveCount(0);
-	await mock.getByRole('button', { name: 'Add control' }).click();
+	await publication.getByRole('button', { name: 'Add control' }).click();
 	await pick(page, 'Text');
 	await label.fill('Release note');
 	await page.getByRole('button', { name: 'Back to placement' }).click();
-	await expect(mock.locator('.lzb-field-group-value dt')).toHaveText(
+	await expect(publication.locator('.lzb-field-group-value dt')).toHaveText(
 		'Release note'
 	);
 
@@ -470,26 +529,33 @@ test('builds configurable panels and publishes after completing a required field
 	const record = await saved.json();
 	const group = JSON.parse(record.meta[key]);
 	expect(
-		group.panels.map(({ title, location, icon }) => [title, location, icon])
+		group.panels.map(({ title, location }) => [title, location])
 	).toEqual([
-		['Identifiers', 'document', 'plugins'],
-		['Catalogue', 'document', 'plugins'],
-		['Collection notes &lt;2024>', 'sidebar', 'star'],
+		['Identifiers', 'document'],
+		['Catalogue', 'document'],
+		['Collection notes &lt;2024>', 'sidebar'],
+		['Reading tools', 'sidebar'],
+		['Editorial checklist', 'pre_publish'],
+		['Panel', 'post_publish'],
 	]);
+	expect(group.panels[2].icon).toMatch(/^<svg[^>]* fill="none"/);
+	const panelOf = Object.fromEntries(
+		group.panels.map(({ id, title }) => [id, title])
+	);
 	expect(
 		group.controls.map(({ name, location, field_group_panel_id }) => [
 			name,
 			location,
-			field_group_panel_id,
+			panelOf[field_group_panel_id],
 		])
 	).toEqual([
-		['isbn', 'document', group.panels[0].id],
-		['shelf-mark', 'document', group.panels[0].id],
-		['edition', 'document', group.panels[1].id],
+		['isbn', 'document', 'Identifiers'],
+		['shelf-mark', 'document', 'Identifiers'],
+		['edition', 'document', 'Catalogue'],
 		['featured', 'summary', undefined],
-		['collection', 'sidebar', group.panels[2].id],
-		['editorial-note', 'pre_publish', undefined],
-		['release-note', 'post_publish', undefined],
+		['collection', 'sidebar', 'Collection notes &lt;2024>'],
+		['editorial-note', 'pre_publish', 'Editorial checklist'],
+		['release-note', 'post_publish', 'Panel'],
 	]);
 
 	await requestUtils.rest({
@@ -516,6 +582,30 @@ test('builds configurable panels and publishes after completing a required field
 		postId = await page.evaluate(() =>
 			wp.data.select('core/editor').getCurrentPostId()
 		);
+		await expect(
+			toolbar.getByRole('button', {
+				name: 'Collection notes <2024>',
+				exact: true,
+			})
+		).toBeVisible();
+		await expect(
+			toolbar.getByRole('button', { name: 'Reading tools' })
+		).toHaveCount(0);
+		await page
+			.locator('.editor-header, .edit-post-header')
+			.getByRole('button', { name: 'Publish', exact: true })
+			.click();
+		const prepublish = page.getByRole('region', {
+			name: 'Editor publish',
+		});
+		await openPanel(prepublish, 'Editorial checklist');
+		await prepublish
+			.getByRole('textbox', { name: 'Editorial note' })
+			.fill('Checked against the proof');
+		await prepublish
+			.getByRole('button', { name: 'Cancel', exact: true })
+			.click();
+
 		await openDocumentSettings(page);
 		await page.evaluate(() => {
 			const editor = wp.data.dispatch('core/editor');
@@ -559,6 +649,7 @@ test('builds configurable panels and publishes after completing a required field
 			featured: true,
 			edition: 'Spring',
 			collection: 'Reference desk',
+			'editorial-note': 'Checked against the proof',
 		});
 		expect(post.content.raw).toBe('');
 
@@ -837,7 +928,7 @@ test('returns keyboard focus while reordering and moving an existing field', asy
 	}
 });
 
-test('removing the last legacy document field returns focus to Field group settings', async ({
+test('removing the last legacy document field focuses the panel that replaces it', async ({
 	admin,
 	page,
 	requestUtils,
@@ -893,7 +984,13 @@ test('removing the last legacy document field returns focus to Field group setti
 		await expect(
 			page.getByRole('button', { name: group.title, exact: true })
 		).toHaveCount(0);
-		await expect(settings).toBeFocused();
+		// Focus stays on the panel that takes the removed panel's place.
+		await expect(
+			page
+				.getByRole('button', { name: 'Panel', exact: true })
+				.locator('xpath=../..')
+				.locator(':focus')
+		).toHaveCount(1);
 	} finally {
 		await requestUtils.rest({
 			method: 'DELETE',

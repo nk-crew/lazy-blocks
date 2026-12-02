@@ -1,9 +1,20 @@
+export const panelLocations = [
+	'document',
+	'sidebar',
+	'pre_publish',
+	'post_publish',
+];
+
 export function fieldsAt(group, location, panelId = null) {
 	return group.controls.filter(
 		(field) =>
 			field.location === location &&
 			(field.field_group_panel_id ?? null) === panelId
 	);
+}
+
+export function panelsAt(group, location) {
+	return (group.panels || []).filter((panel) => panel.location === location);
 }
 
 export function moveField(group, id, location, panelId = null) {
@@ -27,6 +38,50 @@ export function moveField(group, id, location, panelId = null) {
 	return group.controls.map((control) =>
 		control.id === id ? moved : control
 	);
+}
+
+export function addPanel(group, panel, afterId = null) {
+	const panels = group.panels || [];
+	let index = panels.findIndex(({ id }) => id === afterId);
+	if (index >= 0) index += 1;
+	else if (afterId === null) {
+		index = panels.findIndex(({ location }) => location === panel.location);
+	}
+	return index < 0
+		? [...panels, panel]
+		: [...panels.slice(0, index), panel, ...panels.slice(index)];
+}
+
+// Gives the controls of a group-titled legacy panel a panel of their own.
+export function adoptLegacy(group, panel) {
+	return {
+		panels: addPanel(group, panel),
+		controls: group.controls.map((field) =>
+			field.location === panel.location && !field.field_group_panel_id
+				? { ...field, field_group_panel_id: panel.id }
+				: field
+		),
+	};
+}
+
+export function newPanelTitle(group, label) {
+	const titles = (group.panels || []).map(({ title }) => title);
+	let title = label;
+	for (let i = 2; titles.includes(title); i++) title = `${label} ${i}`;
+	return title;
+}
+
+export function placePanel(group, id, location) {
+	const panel = group.panels?.find((item) => item.id === id);
+	if (!panel || panel.location === location) return {};
+	return {
+		panels: group.panels.map((item) =>
+			item.id === id ? { ...item, location } : item
+		),
+		controls: group.controls.map((field) =>
+			field.field_group_panel_id === id ? { ...field, location } : field
+		),
+	};
 }
 
 export function removePanel(group, id) {

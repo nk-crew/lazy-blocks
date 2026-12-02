@@ -17,6 +17,8 @@ class LazyBlocks_Field_Groups {
 	const META_KEY  = '_lzb_field_group';
 	const VERSION   = 1;
 
+	const PANEL_LOCATIONS = array( 'document', 'sidebar', 'pre_publish', 'post_publish' );
+
 	/**
 	 * Definitions registered by PHP.
 	 *
@@ -229,11 +231,15 @@ class LazyBlocks_Field_Groups {
 				return $this->error( __( 'Editor panels must be a list.', 'lazy-blocks' ) );
 			}
 			foreach ( $data['panels'] as $panel ) {
+				$icon = $panel['icon'] ?? 'plugins';
+				if ( is_string( $icon ) && str_starts_with( $icon, '<svg' ) ) {
+					$icon = lazyblocks()->blocks()->prepare_block_icon( $icon );
+				}
 				if ( ! is_array( $panel ) || ! $this->valid_id( $panel['id'] ?? null ) ||
 					isset( $panels[ $panel['id'] ] ) ||
-					! in_array( $panel['location'] ?? null, array( 'document', 'sidebar' ), true ) ||
+					! in_array( $panel['location'] ?? null, self::PANEL_LOCATIONS, true ) ||
 					! is_string( $panel['title'] ?? null ) || '' === sanitize_text_field( $panel['title'] ) ||
-					! $this->valid_id( $panel['icon'] ?? 'plugins' )
+					! ( $this->valid_id( $icon ) || ( is_string( $icon ) && str_starts_with( $icon, '<svg' ) ) )
 				) {
 					return $this->error( __( 'Each editor panel needs a unique ID, placement, title, and valid icon.', 'lazy-blocks' ) );
 				}
@@ -241,7 +247,7 @@ class LazyBlocks_Field_Groups {
 					'id'       => $panel['id'],
 					'location' => $panel['location'],
 					'title'    => sanitize_text_field( $panel['title'] ),
-					'icon'     => $panel['icon'] ?? 'plugins',
+					'icon'     => $icon,
 				);
 			}
 			$definition['panels'] = array_values( $panels );

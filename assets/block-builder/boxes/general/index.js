@@ -13,13 +13,9 @@ import {
 	Button,
 	Notice,
 	PanelBody,
-	Path,
 	SelectControl,
-	SVG,
-	ToolbarButton,
 } from '@wordpress/components';
 import { useSelect } from '@wordpress/data';
-import { useRef } from '@wordpress/element';
 import { escapeHTML } from '@wordpress/escape-html';
 import { applyFilters } from '@wordpress/hooks';
 import { __ } from '@wordpress/i18n';
@@ -29,14 +25,10 @@ import { create, getTextContent } from '@wordpress/rich-text';
  * Internal dependencies.
  */
 import BlockSlugControl from '../../../components/block-slug';
-import IconPicker from '../../../components/icon-picker';
 import Select from '../../../components/select';
 import { isValidSlug } from '../../../utils/block-slug';
+import IconSetting from '../../block/icon-setting';
 import InspectorCard, { InspectorCardTitle } from '../../block/inspector-card';
-import {
-	InspectorPopoverContent,
-	useInspectorAnchor,
-} from '../../block/inspector-popover';
 import SettingRow from '../../block/inspector-setting-row';
 import { fileEditor } from '../../file-editor';
 import useTitleSettings from '../title';
@@ -158,73 +150,10 @@ export const KeywordsSettingsControl = ({ value, onChange }) => {
 	);
 };
 
-const defaultBlockIcon = (
-	<SVG xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
-		<Path d="M19 8h-1V6h-5v2h-2V6H6v2H5c-1.1 0-2 .9-2 2v8c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2v-8c0-1.1-.9-2-2-2zm.5 10c0 .3-.2.5-.5.5H5c-.3 0-.5-.2-.5-.5v-8c0-.3.2-.5.5-.5h14c.3 0 .5.2.5.5v8z" />
-	</SVG>
-);
-
-const IconSettingsControl = ({ value, onChange, toolbar = false }) => {
-	const toggle = useRef(null);
-	const anchor = useInspectorAnchor(toggle);
-	const label = __('Change icon', 'lazy-blocks');
-	const Trigger = toolbar ? ToolbarButton : Button;
-	let preview = defaultBlockIcon;
-
-	if (/^dashicons/.test(value)) {
-		preview = <span className={`dashicons ${value}`} />;
-	} else if (value) {
-		// eslint-disable-next-line react/no-danger
-		preview = <span dangerouslySetInnerHTML={{ __html: value }} />;
-	}
-
-	return (
-		<IconPicker.Dropdown
-			compact
-			className="lazyblocks-component-icon-picker-wrapper"
-			value={value}
-			onChange={onChange}
-			popoverProps={{
-				...(toolbar
-					? {
-							placement: 'bottom-start',
-							shift: true,
-							focusOnMount: 'firstElement',
-						}
-					: anchor),
-				className:
-					'lzb-block-builder-block-icon-picker lzb-hybrid-icon-picker',
-			}}
-			renderContent={(picker, onClose) => (
-				<InspectorPopoverContent
-					label={label}
-					toggle={toggle}
-					onClose={onClose}
-				>
-					{picker}
-				</InspectorPopoverContent>
-			)}
-			renderToggle={({ isOpen, onToggle }) => (
-				<Trigger
-					ref={toggle}
-					size={toolbar ? undefined : 'small'}
-					className="lzb-block-builder-block-card-icon"
-					label={label}
-					showTooltip
-					aria-expanded={isOpen}
-					onClick={onToggle}
-				>
-					{preview}
-				</Trigger>
-			)}
-		/>
-	);
-};
-
 export function renderBlockIconSetting(data, updateData, toolbar = false) {
 	return applyFilters(
 		'lzb.constructor.general-settings.icon',
-		<IconSettingsControl
+		<IconSetting
 			value={data.icon}
 			onChange={(value) => updateData({ icon: value })}
 			toolbar={toolbar}

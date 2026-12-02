@@ -1,6 +1,6 @@
 import { Button, Notice, PanelBody } from '@wordpress/components';
 import { useDispatch, useRegistry, useSelect } from '@wordpress/data';
-import { useCallback, useEffect } from '@wordpress/element';
+import { Fragment, useCallback, useEffect } from '@wordpress/element';
 import { decodeEntities } from '@wordpress/html-entities';
 import { __ } from '@wordpress/i18n';
 import GroupFields, { fieldAddress, visibleField } from './fields';
@@ -18,6 +18,15 @@ import {
 
 const { groups, taxonomy } = window.lazyblocksFieldGroups;
 const title = __('Custom Fields', 'lazy-blocks');
+const documentLocations = ['document', 'pre_publish', 'post_publish'];
+
+// Publication fields stay editable in Post settings when the publish panel is skipped.
+function inDocumentPanel(field) {
+	return (
+		!!field.field_group_panel_id &&
+		documentLocations.includes(field.location)
+	);
+}
 
 export default function Author() {
 	const { postId, postType, meta, savedMeta, terms, error } = useSelect(
@@ -68,7 +77,7 @@ export default function Author() {
 			const definition = groups.find((item) => item.id === group);
 			const field = definition?.controls.find((item) => item.id === id);
 			const panelId =
-				field?.location === 'document'
+				field && inDocumentPanel(field)
 					? field.field_group_panel_id
 					: null;
 			const name = `${pluginName}/${authorPanelName(group, panelId)}`;
@@ -180,17 +189,15 @@ export default function Author() {
 				const summary = fieldsAt(group, 'summary');
 				const before = fieldsAt(group, 'pre_publish');
 				const after = fieldsAt(group, 'post_publish');
-				const fallbackFields = group.controls.filter((field) =>
-					field.location === 'document'
-						? !field.field_group_panel_id
-						: ['pre_publish', 'post_publish'].includes(
-								field.location
-							) ||
+				const fallbackFields = group.controls.filter(
+					(field) =>
+						!inDocumentPanel(field) &&
+						(documentLocations.includes(field.location) ||
 							errors.some(
 								(error) =>
 									error.group === group.id &&
 									error.id === field.id
-							)
+							))
 				);
 				return (
 					<div key={group.id} hidden>
@@ -212,16 +219,35 @@ export default function Author() {
 							if (!fields.length) return null;
 							const name = authorPanelName(group.id, panel.id);
 							const panelTitle = decodeEntities(panel.title);
-							if (panel.location === 'document') {
+							if (documentLocations.includes(panel.location)) {
+								const Publication = {
+									pre_publish: PluginPrePublishPanel,
+									post_publish: PluginPostPublishPanel,
+								}[panel.location];
 								return (
-									<PluginDocumentSettingPanel
-										key={panel.id}
-										name={name}
-										title={panelTitle}
-										className="lzb-field-group-document"
-									>
-										{documentFields(group, fields)}
-									</PluginDocumentSettingPanel>
+									<Fragment key={panel.id}>
+										<PluginDocumentSettingPanel
+											name={name}
+											title={panelTitle}
+											className="lzb-field-group-document"
+										>
+											{documentFields(group, fields)}
+										</PluginDocumentSettingPanel>
+										{Publication && (
+											<Publication
+												title={panelTitle}
+												icon={panelIcon(panel.icon)}
+												initialOpen
+											>
+												{renderFields(
+													group,
+													fields,
+													panel.location ===
+														'post_publish'
+												)}
+											</Publication>
+										)}
+									</Fragment>
 								);
 							}
 							return (

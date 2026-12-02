@@ -183,6 +183,36 @@ class FieldGroupsTest extends WP_UnitTestCase {
 		$this->assertWPError( $this->groups->normalize( $group ) );
 	}
 
+	public function test_publication_panels_keep_sanitized_svg_icons() {
+		$group           = $this->definition( 'publication-panels' );
+		$group['panels'] = array(
+			array(
+				'id'       => 'checklist',
+				'location' => 'pre_publish',
+				'title'    => 'Checklist',
+				'icon'     => '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" onload="alert(1)"><path fill="none" d="M4 4h16" /><script>alert(2)</script></svg>',
+			),
+		);
+		$group['controls'][0]['location']             = 'pre_publish';
+		$group['controls'][0]['field_group_panel_id'] = 'checklist';
+
+		$normalized = $this->groups->normalize( $group );
+		$icon       = $normalized['panels'][0]['icon'];
+		$this->assertStringStartsWith( '<svg width="24" height="24" viewbox="0 0 24 24" fill="none">', $icon );
+		$this->assertStringContainsString( '<path fill="none" d="M4 4h16" />', $icon );
+		$this->assertStringNotContainsString( 'onload', $icon );
+		$this->assertStringNotContainsString( '<script', $icon );
+		$this->assertSame( $normalized, $this->groups->normalize( $normalized ) );
+
+		$group['panels'][0]['icon'] = '<script>alert(1)</script>';
+		$this->assertWPError( $this->groups->normalize( $group ) );
+		$group['panels'][0]['icon'] = array( 'star' );
+		$this->assertWPError( $this->groups->normalize( $group ) );
+		$group['panels'][0]['icon']     = 'star';
+		$group['panels'][0]['location'] = 'summary';
+		$this->assertWPError( $this->groups->normalize( $group ) );
+	}
+
 	public function test_incompatible_external_registration_keeps_its_original_schema() {
 		register_post_meta(
 			'post',

@@ -75,6 +75,7 @@ export function ControlAppender({
 	fieldGroup,
 	onAdd,
 	types,
+	extraTypes,
 	childOf = '',
 	label = group === 'advanced'
 		? __('Add advanced control', 'lazy-blocks')
@@ -90,6 +91,7 @@ export function ControlAppender({
 					child_of: childOf,
 				}}
 				allowedTypes={types}
+				extraTypes={extraTypes}
 				onPick={(type) => {
 					onClose();
 					onAdd(type, {

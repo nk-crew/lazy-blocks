@@ -1,7 +1,11 @@
 import { expect, test } from '@playwright/test';
 import {
+	addPanel,
+	adoptLegacy,
 	fieldsAt,
 	moveField,
+	panelLocations,
+	placePanel,
 	removePanel,
 } from '../../../assets/field-groups/panels.mjs';
 
@@ -45,6 +49,12 @@ function actions(group) {
 			`Remove ${panel.id}`,
 			{ ...group, panels: removePanel(group, panel.id) },
 		]),
+		...group.panels.flatMap((panel) =>
+			panelLocations.map((location) => [
+				`Place ${panel.id} in ${location}`,
+				{ ...group, ...placePanel(group, panel.id, location) },
+			])
+		),
 	];
 }
 
@@ -84,4 +94,49 @@ test('moving controls and removing empty panels preserves each field and its des
 	console.log(
 		`Panel assignments hold to depth ${depth} (${states.size} states, ${paths} paths).`
 	);
+});
+
+test('a legacy panel becomes the first stored panel of its placement', () => {
+	const group = {
+		panels: [
+			{ id: 'notes', location: 'sidebar' },
+			{ id: 'identifiers', location: 'document' },
+		],
+		controls: [
+			{ id: 'isbn', location: 'document' },
+			{
+				id: 'series',
+				location: 'document',
+				field_group_panel_id: 'identifiers',
+			},
+			{ id: 'audience', location: 'sidebar' },
+		],
+	};
+	const adopted = adoptLegacy(group, { id: 'book', location: 'document' });
+
+	expect(adopted.panels.map(({ id }) => id)).toEqual([
+		'notes',
+		'book',
+		'identifiers',
+	]);
+	expect(
+		adopted.controls.map(({ id, field_group_panel_id }) => [
+			id,
+			field_group_panel_id,
+		])
+	).toEqual([
+		['isbn', 'book'],
+		['series', 'identifiers'],
+		['audience', undefined],
+	]);
+	expect(
+		addPanel(group, { id: 'after', location: 'sidebar' }, 'notes').map(
+			({ id }) => id
+		)
+	).toEqual(['notes', 'after', 'identifiers']);
+	expect(
+		addPanel(group, { id: 'first', location: 'pre_publish' }).map(
+			({ id }) => id
+		)
+	).toEqual(['notes', 'identifiers', 'first']);
 });

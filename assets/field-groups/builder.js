@@ -1,6 +1,5 @@
 import { arrayMove } from '@dnd-kit/sortable';
 import {
-	Button,
 	CheckboxControl,
 	MenuGroup,
 	MenuItem,
@@ -13,12 +12,12 @@ import {
 import { useDispatch, useRegistry, useSelect } from '@wordpress/data';
 import {
 	createPortal,
-	useCallback,
 	useEffect,
 	useLayoutEffect,
 	useRef,
 	useState,
 } from '@wordpress/element';
+import { escapeHTML } from '@wordpress/escape-html';
 import { decodeEntities } from '@wordpress/html-entities';
 import { __, sprintf } from '@wordpress/i18n';
 import { v4 as uuid } from 'uuid';
@@ -39,7 +38,7 @@ import {
 } from '../block-builder/boxes/controls/control-types';
 import SortableControls from '../block-builder/boxes/controls/sortable-controls';
 import { ControlSettingsInspector } from '../block-builder/boxes/selected-control-settings';
-import { plus, scheduled } from '../components/wordpress-icons';
+import { scheduled } from '../components/wordpress-icons';
 import getCheckedDefault from '../utils/get-checked-default';
 import getControlTypeData from '../utils/get-control-type-data';
 import GroupFields, {
@@ -47,13 +46,28 @@ import GroupFields, {
 	renderableFields,
 	visibleField,
 } from './fields';
-import PanelEditor, {
+import {
+	HeaderActions,
 	MoveControl,
 	PanelActions,
+	PanelSettings,
+	panelHeader,
 	panelIcon,
+	panelType,
+	sidebarHeader,
 } from './panel-editor';
-import { canPlace, fieldsAt, moveField, removePanel } from './panels.mjs';
-import PublicationPreview, { sampleTitle } from './publication-preview';
+import {
+	addPanel,
+	adoptLegacy,
+	canPlace,
+	fieldsAt,
+	moveField,
+	newPanelTitle,
+	panelLocations,
+	panelsAt,
+	placePanel,
+	removePanel,
+} from './panels.mjs';
 import {
 	ConditionalPluginSidebar,
 	PluginDocumentSettingPanel,
@@ -77,15 +91,23 @@ const {
 
 const catalog = Object.assign(Object.create(null), registeredPlacements);
 const customFields = __('Custom Fields', 'lazy-blocks');
-const pluginPanels = __('Plugin panels', 'lazy-blocks');
 const publicationPanels = __('Publish panels', 'lazy-blocks');
 const controlTitle = __('Control', 'lazy-blocks');
-const panelLocations = ['document', 'sidebar'];
-const documentPanelName = (id) => (id ? `panel-${id}` : 'document');
+const sampleTitle = __('A Field Guide to Tides', 'lazy-blocks');
 const publishTabs = ['pre_publish', 'post_publish'].map((name) => ({
 	name,
 	title: placements[name],
 }));
+
+function documentPanelName(panel) {
+	if (panel.legacy) return 'document';
+	return panel.id ? `panel-${panel.id}` : 'panel-new';
+}
+
+function sidebarName(location, panelId) {
+	if (panelId) return `panel-${panelId}`;
+	return location === 'sidebar' ? 'custom-fields' : null;
+}
 
 function PostExample() {
 	const [canvas, setCanvas] = useState(null);
@@ -302,6 +324,7 @@ function ControlList({
 	const values = Object.fromEntries(
 		controls.map((field) => [field.name, previewDefault(field)])
 	);
+	const canAddPanel = panelLocations.includes(location);
 
 	return (
 		<div
@@ -383,8 +406,12 @@ function ControlList({
 			)}
 			<ControlAppender
 				fieldGroup
-				types={allowedTypes(location)}
-				onAdd={(type) => onAdd(location, panelId, type)}
+				types={[
+					...allowedTypes(location),
+					...(canAddPanel ? [panelType.name] : []),
+				]}
+				extraTypes={canAddPanel ? [panelType] : []}
+				onAdd={onAdd}
 			/>
 		</div>
 	);
@@ -392,24 +419,12 @@ function ControlList({
 
 export default function Builder() {
 	const [groupId] = useState(() => definition?.id || uuid());
-	const [selectedId, setSelectedId] = useState(null);
-	const [newId, setNewId] = useState(null);
+	const [selection, setSelection] = useState(null);
 	const [preview, setPreview] = useState(false);
 	const [sample, setSample] = useState({});
 	const [publication, setPublication] = useState('pre_publish');
-	const [panelDialog, setPanelDialog] = useState(null);
+	const [moveDialog, setMoveDialog] = useState(null);
 	const originalLocation = useRef(null);
-	const panelTrigger = useRef(null);
-	const closePanelDialog = useCallback((focus = panelTrigger.current) => {
-		setPanelDialog(null);
-		requestAnimationFrame(() => {
-			const target =
-				typeof focus === 'string'
-					? document.querySelector(focus)
-					: focus;
-			target?.focus();
-		});
-	}, []);
 	const { data, title, persisted } = useSelect((select) => {
 		const editor = select('core/editor');
 		const post = editor.getCurrentPost();
@@ -453,18 +468,29 @@ export default function Builder() {
 	const group = data ? JSON.parse(data) : initialGroup;
 	const controls = group.controls;
 	const panels = group.panels || [];
-	const selected = controls.find(({ id }) => id === selectedId);
-	const locked = persisted
-		? JSON.parse(persisted).controls.some(({ id }) => id === selectedId)
-		: false;
+	const selected =
+		selection?.type === 'control' &&
+		controls.find(({ id }) => id === selection.id);
+	const selectedPanel =
+		selection?.type === 'panel' &&
+		panels.find(({ id }) => id === selection.id);
+	const locked =
+		selected && persisted
+			? JSON.parse(persisted).controls.some(
+					({ id }) => id === selected.id
+				)
+			: false;
 	const label = title || placements.document;
 
 	useEffect(() => {
-		const panel = panelDialog?.panel;
-		if (panel?.id && !group.panels?.some(({ id }) => id === panel.id)) {
-			closePanelDialog(`[data-add-panel="${panel.location}"]`);
+		if (
+			moveDialog?.panel.id &&
+			!panels.some(({ id }) => id === moveDialog.panel.id)
+		) {
+			setMoveDialog(null);
 		}
-	}, [closePanelDialog, group.panels, panelDialog]);
+	}, [moveDialog, panels]);
+
 	const destinations = Object.entries(placements).flatMap(
 		([location, placementLabel]) => {
 			const options = [];
@@ -480,9 +506,7 @@ export default function Builder() {
 					panelId: null,
 				});
 			}
-			for (const panel of panels.filter(
-				(item) => item.location === location
-			)) {
+			for (const panel of panelsAt(group, location)) {
 				options.push({
 					value: `panel:${panel.id}`,
 					label: sprintf(
@@ -512,11 +536,15 @@ export default function Builder() {
 		return () => unlockPostSaving('lzb-php-field-group');
 	}, [lockPostSaving, unlockPostSaving]);
 
-	function updateGroup(changes, nextTitle = title) {
+	function latestGroup() {
 		const current = registry
 			.select('core/editor')
 			.getEditedPostAttribute('meta')?.[metaKey];
-		const latest = current ? JSON.parse(current) : initialGroup;
+		return current ? JSON.parse(current) : initialGroup;
+	}
+
+	function updateGroup(changes, nextTitle = title) {
+		const latest = latestGroup();
 		const patch = typeof changes === 'function' ? changes(latest) : changes;
 		editPost({
 			meta: {
@@ -530,17 +558,58 @@ export default function Builder() {
 		});
 	}
 
+	function openInspector(next) {
+		setSelection(next);
+		enableComplementaryArea(sidebarScope, `${plugin}/control`);
+	}
+
 	function openControl(id, isNew = false) {
 		const field = controls.find((control) => control.id === id);
 		originalLocation.current = !field?.field_group_panel_id
 			? field?.location
 			: null;
-		setSelectedId(id);
-		setNewId(isNew ? id : null);
-		enableComplementaryArea(sidebarScope, `${plugin}/control`);
+		openInspector({ type: 'control', id, isNew });
 	}
 
-	function addControl(location, panelId, type) {
+	// A draft panel is stored once something is added to it.
+	function storePanel(panel) {
+		if (panel.id) return panel.id;
+		const id = uuid();
+		updateGroup((latest) => {
+			const stored = { id, location: panel.location };
+			if (!panel.legacy) {
+				stored.title = escapeHTML(panel.title);
+				return { panels: addPanel(latest, stored) };
+			}
+			stored.title = escapeHTML(
+				panel.location === 'sidebar' ? customFields : label
+			);
+			return adoptLegacy(latest, stored);
+		});
+		if (panel.location === 'sidebar') {
+			enableComplementaryArea(sidebarScope, `${plugin}/panel-${id}`);
+		}
+		return id;
+	}
+
+	function addControl(location, panel, type) {
+		if (type === panelType.name) {
+			const id = uuid();
+			updateGroup((latest) => ({
+				panels: addPanel(
+					latest,
+					{
+						id,
+						location,
+						title: newPanelTitle(latest, panelType.label),
+					},
+					panel?.id ?? null
+				),
+			}));
+			openInspector({ type: 'panel', id, isNew: true });
+			return;
+		}
+		const panelId = panel && !panel.legacy ? storePanel(panel) : null;
 		const id = uuid();
 		markNewControl(id);
 		updateGroup((latest) => ({
@@ -553,7 +622,8 @@ export default function Builder() {
 				}),
 			],
 		}));
-		openControl(id, true);
+		originalLocation.current = panelId ? null : location;
+		openInspector({ type: 'control', id, isNew: true });
 	}
 
 	function move(location, panelId, id, otherId) {
@@ -584,6 +654,26 @@ export default function Builder() {
 		}
 	}
 
+	function showLocation(location, panelId) {
+		let area = 'edit-post/document';
+		if (location === 'sidebar') {
+			area = `${plugin}/${sidebarName(location, panelId) || 'panel-new'}`;
+		} else if (['pre_publish', 'post_publish'].includes(location)) {
+			area = `${plugin}/publish-panels`;
+			setPublication(location);
+		}
+		enableComplementaryArea(sidebarScope, area);
+		if (location === 'document') {
+			openDocumentPanel(
+				panelId
+					? `panel-${panelId}`
+					: documentPanelName({
+							legacy: fieldsAt(latestGroup(), location).length,
+						})
+			);
+		}
+	}
+
 	function focusPlacement(location, panelId, id) {
 		requestAnimationFrame(() => {
 			const panel = panelId
@@ -602,100 +692,119 @@ export default function Builder() {
 		});
 	}
 
+	// The header menu renders one commit after its panel, so wait for it.
+	function focusPanelMenu(location, panelId) {
+		const menu = `.lzb-field-group-header-actions[data-location="${location}"][data-panel-id="${CSS.escape(panelId || '')}"] button`;
+		let frames = 10;
+		function attempt() {
+			const target =
+				document.querySelector(menu) ||
+				(--frames > 0
+					? null
+					: document.querySelector(
+							`.lzb-field-group-placement[data-location="${location}"]:not([data-panel-id]) .lzb-block-builder-inspector-appender`
+						) ||
+						document.querySelector(
+							'.lzb-field-group-definition .components-panel__body-toggle'
+						));
+			if (target) target.focus();
+			else if (frames > 0) requestAnimationFrame(attempt);
+		}
+		requestAnimationFrame(attempt);
+	}
+
 	function returnToField(field) {
 		const { location, field_group_panel_id: panelId } = field;
-		let area = 'edit-post/document';
-		if (location === 'sidebar') {
-			area = `${plugin}/plugin-panels`;
-		} else if (['pre_publish', 'post_publish'].includes(location)) {
-			area = `${plugin}/publish-panels`;
-			setPublication(location);
-		}
-		setSelectedId(null);
-		setNewId(null);
+		setSelection(null);
 		originalLocation.current = null;
-		enableComplementaryArea(sidebarScope, area);
-		if (location === 'document')
-			openDocumentPanel(documentPanelName(panelId));
+		showLocation(location, panelId);
 		focusPlacement(location, panelId, field.id);
 	}
 
-	function showPanelDialog(panel, mode, trigger) {
-		panelTrigger.current = trigger;
-		setPanelDialog({ panel, mode });
+	function returnToPanel(panel, isNew) {
+		setSelection(null);
+		showLocation(panel.location, panel.id);
+		if (isNew) focusPlacement(panel.location, panel.id);
+		else focusPanelMenu(panel.location, panel.id);
 	}
 
-	function savePanel(panel) {
-		const id = panel.id || uuid();
+	function updatePanel(id, changes) {
 		updateGroup((latest) => ({
-			panels: panel.id
-				? latest.panels?.map((item) => (item.id === id ? panel : item))
-				: [...(latest.panels || []), { ...panel, id }],
+			panels: latest.panels.map((panel) =>
+				panel.id === id ? { ...panel, ...changes } : panel
+			),
 		}));
-		if (panel.id) {
-			closePanelDialog();
-			return;
+	}
+
+	function deletePanel(panel) {
+		const siblings = panelsAt(group, panel.location);
+		const index = siblings.findIndex(({ id }) => id === panel.id);
+		const next = siblings[index - 1] || siblings[index + 1];
+		updateGroup((latest) => ({ panels: removePanel(latest, panel.id) }));
+		if (panel.location === 'sidebar') {
+			const name =
+				sidebarName('sidebar', next?.id) ||
+				(fieldsAt(group, 'sidebar').length
+					? 'custom-fields'
+					: 'panel-new');
+			enableComplementaryArea(sidebarScope, `${plugin}/${name}`);
 		}
-		closePanelDialog(null);
-		if (panel.location === 'document')
-			openDocumentPanel(documentPanelName(id));
-		focusPlacement(panel.location, id);
+		focusPanelMenu(panel.location, next?.id);
+	}
+
+	function movableFields(panel) {
+		return controls.filter(
+			(field) =>
+				!(
+					field.location === panel.location &&
+					(field.field_group_panel_id ?? null) === (panel.id ?? null)
+				) && canPlace(field, panel.location, catalog)
+		);
 	}
 
 	function moveIntoPanel(id, panel) {
 		updateGroup((latest) => ({
 			controls: moveField(latest, id, panel.location, panel.id),
 		}));
-		closePanelDialog(null);
+		setMoveDialog(null);
 		focusPlacement(panel.location, panel.id, id);
 	}
 
-	function addPanelButton(location) {
+	function panelActions(panel) {
+		if (preview) return null;
+		const empty = !fieldsAt(group, panel.location, panel.id).length;
 		return (
-			<Button
-				data-add-panel={location}
-				variant="secondary"
-				icon={plus}
-				__next40pxDefaultSize
-				onClick={(event) =>
-					showPanelDialog(
-						{ location, title: '', icon: 'plugins' },
-						'settings',
-						event.currentTarget
-					)
+			<PanelActions
+				canMove={movableFields(panel).length > 0}
+				canRemove={empty}
+				onEdit={() =>
+					openInspector({
+						type: 'panel',
+						id: storePanel(panel),
+						isNew: false,
+					})
 				}
-			>
-				{location === 'sidebar'
-					? __('Add plugin panel', 'lazy-blocks')
-					: __('Add panel', 'lazy-blocks')}
-			</Button>
+				onMove={(trigger) => {
+					const id = storePanel(panel);
+					setMoveDialog({ panel: { ...panel, id }, trigger });
+				}}
+				onRemove={panel.id ? () => deletePanel(panel) : null}
+			/>
 		);
 	}
 
-	function movableFields(panel) {
-		return controls.filter(
-			(field) =>
-				field.field_group_panel_id !== panel.id &&
-				canPlace(field, panel.location, catalog)
-		);
-	}
-
-	function panelContent(panel) {
+	function headerActions(panel, locate) {
+		const actions = panelActions(panel);
 		return (
-			<>
-				{!preview && (
-					<PanelActions
-						hasFields={movableFields(panel).length > 0}
-						onEdit={(trigger) =>
-							showPanelDialog(panel, 'settings', trigger)
-						}
-						onMove={(trigger) =>
-							showPanelDialog(panel, 'move', trigger)
-						}
-					/>
-				)}
-				{placementContent(panel.location, panel.id)}
-			</>
+			actions && (
+				<HeaderActions
+					locate={locate}
+					location={panel.location}
+					panelId={panel.id}
+				>
+					{actions}
+				</HeaderActions>
+			)
 		);
 	}
 
@@ -745,7 +854,43 @@ export default function Builder() {
 		])
 	);
 
-	function placementContent(location, panelId = null) {
+	function hasFields(location, panelId = null) {
+		return fieldsAt(group, location, panelId).some(
+			(field) =>
+				!preview ||
+				(catalog[field.type] &&
+					(location !== 'sidebar' ||
+						visibleField(field, previewGroup, previewValues, {})))
+		);
+	}
+
+	// Legacy controls without a panel keep their group-titled panel.
+	function hostsAt(location, keepHidden = false) {
+		const legacy = fieldsAt(group, location).length
+			? [{ legacy: true, location, title: label }]
+			: [];
+		const hosts = [...legacy, ...panelsAt(group, location)];
+		if (!hosts.length) {
+			hosts.push({
+				id: null,
+				location,
+				title:
+					location === 'sidebar'
+						? placements.sidebar
+						: newPanelTitle(group, panelType.label),
+			});
+		}
+		return preview && !keepHidden
+			? hosts.filter((panel) => isVisible(panel))
+			: hosts;
+	}
+
+	function isVisible(panel) {
+		return !preview || hasFields(panel.location, panel.id || null);
+	}
+
+	function placementContent(location, panel = null) {
+		const panelId = panel?.id || null;
 		const fields = fieldsAt(group, location, panelId);
 
 		if (preview) {
@@ -782,25 +927,64 @@ export default function Builder() {
 					}))
 				}
 				getRemovalFocus={() =>
-					document.querySelector(`[data-add-panel="${location}"]`) ||
+					document
+						.querySelector(
+							`.lzb-field-group-panel-anchor[data-location="${location}"]`
+						)
+						?.closest('.components-panel__body-toggle') ||
 					document.querySelector(
 						'.lzb-field-group-definition .components-panel__body-toggle'
 					)
 				}
-				onAdd={addControl}
+				onAdd={(type) => addControl(location, panel, type)}
 			/>
 		);
 	}
 
-	function locationExists(location, panelId = null) {
-		return fieldsAt(group, location, panelId).some(
-			(field) =>
-				!preview ||
-				(catalog[field.type] &&
-					(location !== 'sidebar' ||
-						visibleField(field, previewGroup, previewValues, {})))
+	function panelTitle(panel) {
+		const text = panel.legacy ? panel.title : decodeEntities(panel.title);
+		return (
+			<>
+				{text}
+				{headerActions(panel, panelHeader)}
+			</>
 		);
 	}
+
+	function sidebarProps(panel) {
+		if (panel.legacy) {
+			return {
+				name: 'custom-fields',
+				title: customFields,
+				icon: panelIcon('plugins'),
+			};
+		}
+		return {
+			name: panel.id ? `panel-${panel.id}` : 'panel-new',
+			title: decodeEntities(panel.title),
+			icon: panelIcon(panel.icon),
+		};
+	}
+
+	const selectedPanelPlacements = selectedPanel
+		? panelLocations
+				.filter(
+					(location) =>
+						location === selectedPanel.location ||
+						fieldsAt(
+							group,
+							selectedPanel.location,
+							selectedPanel.id
+						).every((field) => canPlace(field, location, catalog))
+				)
+				.map((location) => ({
+					value: location,
+					label: placements[location],
+				}))
+		: [];
+	const publishHosts = Object.fromEntries(
+		publishTabs.map(({ name }) => [name, hostsAt(name)])
+	);
 
 	return (
 		<>
@@ -832,21 +1016,20 @@ export default function Builder() {
 										...group.post_types,
 									]),
 								].map((type) => {
-									const { label, missing } = postTypes[
-										type
-									] || {
-										label: type,
-										missing: [
-											__(
-												'Registered post type',
-												'lazy-blocks'
-											),
-										],
-									};
+									const { label: typeLabel, missing } =
+										postTypes[type] || {
+											label: type,
+											missing: [
+												__(
+													'Registered post type',
+													'lazy-blocks'
+												),
+											],
+										};
 									return (
 										<CheckboxControl
 											key={type}
-											label={label}
+											label={typeLabel}
 											__nextHasNoMarginBottom
 											checked={group.post_types.includes(
 												type
@@ -883,7 +1066,6 @@ export default function Builder() {
 							</fieldset>
 						</>
 					)}
-					{!preview && !codeConflict && addPanelButton('document')}
 					{error && (
 						<Notice status="warning" isDismissible={false}>
 							{error}
@@ -901,86 +1083,57 @@ export default function Builder() {
 			</PluginDocumentSettingPanel>
 			{!codeConflict && (
 				<>
-					{(!preview || locationExists('summary')) && (
-						<PluginPostStatusInfo className="lzb-field-group-summary">
-							{placementContent('summary')}
-						</PluginPostStatusInfo>
-					)}
-					{locationExists('document') && (
-						<PluginDocumentSettingPanel
-							name="document"
-							title={label}
-						>
-							{placementContent('document')}
-						</PluginDocumentSettingPanel>
-					)}
-					{panels
-						.filter(
-							({ id, location }) =>
-								location === 'document' &&
-								(!preview || locationExists(location, id))
-						)
-						.map((panel) => (
-							<PluginDocumentSettingPanel
-								key={panel.id}
-								name={documentPanelName(panel.id)}
-								title={decodeEntities(panel.title)}
-							>
-								{panelContent(panel)}
-							</PluginDocumentSettingPanel>
-						))}
-					<ConditionalPluginSidebar
-						name="plugin-panels"
-						className="lzb-field-group-custom-fields"
-						title={preview ? customFields : pluginPanels}
-						icon={panelIcon('plugins')}
-						visible={!preview || locationExists('sidebar')}
+					{/* Gutenberg closes a mobile sidebar if it first mounts active. Sidebars
+					    that come and go mount after it, so it keeps its state. */}
+					<PluginSidebar
+						name="control"
+						title={controlTitle}
+						isPinnable={false}
+						className="lzb-field-group-inspector"
 					>
-						{locationExists('sidebar') && (
-							<PanelBody title={label}>
-								{placementContent('sidebar')}
-							</PanelBody>
+						{selected && !preview && (
+							<Settings
+								key={selected.id}
+								id={selected.id}
+								group={group}
+								field={selected}
+								locked={locked}
+								onChange={updateField}
+								autoFocus={selection.isNew}
+								returnToField={() => returnToField(selected)}
+								destinations={destinations}
+							/>
 						)}
-						{!preview && (
-							<>
-								{panels
-									.filter(
-										({ location }) => location === 'sidebar'
-									)
-									.map((panel) => (
-										<PanelBody
-											key={panel.id}
-											title={decodeEntities(panel.title)}
-											icon={panelIcon(panel.icon)}
-										>
-											{panelContent(panel)}
-										</PanelBody>
-									))}
-								<PanelBody>
-									{addPanelButton('sidebar')}
-								</PanelBody>
-							</>
-						)}
-					</ConditionalPluginSidebar>
-					{panels
-						.filter(({ location }) => location === 'sidebar')
-						.map((panel) => (
-							<ConditionalPluginSidebar
-								key={panel.id}
-								name={`panel-${panel.id}`}
-								title={decodeEntities(panel.title)}
-								icon={panelIcon(panel.icon)}
-								visible={
-									preview &&
-									locationExists('sidebar', panel.id)
+						{selectedPanel && !preview && (
+							<PanelSettings
+								key={selectedPanel.id}
+								panel={selectedPanel}
+								destinations={selectedPanelPlacements}
+								autoFocus={selection.isNew}
+								onChange={(changes) =>
+									updatePanel(selectedPanel.id, changes)
 								}
-							>
-								<PanelBody>{panelContent(panel)}</PanelBody>
-							</ConditionalPluginSidebar>
-						))}
+								onPlace={(location) =>
+									updateGroup((latest) =>
+										placePanel(
+											latest,
+											selectedPanel.id,
+											location
+										)
+									)
+								}
+								returnToPanel={() =>
+									returnToPanel(
+										selectedPanel,
+										selection.isNew
+									)
+								}
+							/>
+						)}
+					</PluginSidebar>
 					{(!preview ||
-						publishTabs.some(({ name }) =>
-							locationExists(name)
+						publishTabs.some(
+							({ name }) => publishHosts[name].length
 						)) && (
 						<>
 							<PluginSidebarMoreMenuItem
@@ -1001,81 +1154,72 @@ export default function Builder() {
 									onSelect={setPublication}
 									tabs={publishTabs}
 								>
-									{({ name }) => (
-										<PublicationPreview
-											after={name === 'post_publish'}
-										>
-											{(!preview ||
-												locationExists(name)) && (
-												<PanelBody
-													initialOpen
-													title={label}
-													icon={panelIcon('plugins')}
-												>
-													{placementContent(name)}
-												</PanelBody>
-											)}
-										</PublicationPreview>
-									)}
+									{({ name }) =>
+										publishHosts[name].map((panel) => (
+											<PanelBody
+												key={panel.id || 'new'}
+												initialOpen
+												title={panelTitle(panel)}
+												icon={panelIcon(
+													panel.legacy
+														? 'plugins'
+														: panel.icon
+												)}
+											>
+												{placementContent(name, panel)}
+											</PanelBody>
+										))
+									}
 								</BuilderTabs>
 							</PluginSidebar>
 						</>
 					)}
-					{panelDialog?.mode === 'settings' && (
-						<PanelEditor
-							panel={panelDialog.panel}
-							count={
-								fieldsAt(
-									group,
-									panelDialog.panel.location,
-									panelDialog.panel.id
-								).length
-							}
-							onSave={savePanel}
-							onClose={() => closePanelDialog()}
-							onRemove={() => {
-								updateGroup((latest) => ({
-									panels: removePanel(
-										latest,
-										panelDialog.panel.id
-									),
-								}));
-								closePanelDialog(
-									`[data-add-panel="${panelDialog.panel.location}"]`
+					{(!preview || hasFields('summary')) && (
+						<PluginPostStatusInfo className="lzb-field-group-summary">
+							{placementContent('summary')}
+						</PluginPostStatusInfo>
+					)}
+					{hostsAt('document').map((panel, index) => (
+						<PluginDocumentSettingPanel
+							// Positional keys keep a stored draft in its slot.
+							key={index}
+							name={documentPanelName(panel)}
+							title={panelTitle(panel)}
+						>
+							{placementContent('document', panel)}
+						</PluginDocumentSettingPanel>
+					))}
+					{hostsAt('sidebar', true).map((panel, index) => {
+						const props = sidebarProps(panel);
+						return (
+							<ConditionalPluginSidebar
+								// Positional keys keep a stored draft in its toolbar slot.
+								key={index}
+								{...props}
+								visible={isVisible(panel)}
+							>
+								{headerActions(panel, sidebarHeader)}
+								<PanelBody>
+									{placementContent('sidebar', panel)}
+								</PanelBody>
+							</ConditionalPluginSidebar>
+						);
+					})}
+					{moveDialog && (
+						<MoveControl
+							fields={movableFields(moveDialog.panel)}
+							onClose={() => {
+								setMoveDialog(null);
+								requestAnimationFrame(() =>
+									focusPanelMenu(
+										moveDialog.panel.location,
+										moveDialog.panel.id
+									)
 								);
 							}}
+							onMove={(id) => moveIntoPanel(id, moveDialog.panel)}
 						/>
 					)}
-					{panelDialog?.mode === 'move' && (
-						<MoveControl
-							fields={movableFields(panelDialog.panel)}
-							onClose={() => closePanelDialog()}
-							onMove={(id) =>
-								moveIntoPanel(id, panelDialog.panel)
-							}
-						/>
-					)}
-					{/* Gutenberg closes a mobile sidebar if it first mounts active. */}
-					<PluginSidebar
-						name="control"
-						title={controlTitle}
-						isPinnable={false}
-						className="lzb-field-group-inspector"
-					>
-						{selected && !preview && (
-							<Settings
-								key={selected.id}
-								id={selected.id}
-								group={group}
-								field={selected}
-								locked={locked}
-								onChange={updateField}
-								autoFocus={newId === selected.id}
-								returnToField={() => returnToField(selected)}
-								destinations={destinations}
-							/>
-						)}
-					</PluginSidebar>
 				</>
 			)}
 		</>
