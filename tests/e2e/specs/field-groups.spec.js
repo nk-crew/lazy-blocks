@@ -367,4 +367,10 @@ test('keeps the control picker on screen and restores focus on a phone', async (
 		.toBe(true);
 	await page.keyboard.press('Escape');
 	await expect(add).toBeFocused();
+	await page.keyboard.press('Enter');
+	await pick(page, 'Text');
+	const label = page.getByLabel('Label', { exact: true });
+	await expect(label).toBeFocused();
+	await label.fill('Phone title');
+	await expect(label).toHaveText('Phone title');
 });

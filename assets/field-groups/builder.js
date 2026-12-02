@@ -601,13 +601,14 @@ export default function Builder() {
 							</PluginSidebar>
 						</>
 					)}
-					{selected && !preview && (
-						<PluginSidebar
-							name="control"
-							title={controlTitle}
-							isPinnable={false}
-							className="lzb-field-group-inspector"
-						>
+					{/* Gutenberg closes a mobile sidebar if it first mounts active. */}
+					<PluginSidebar
+						name="control"
+						title={controlTitle}
+						isPinnable={false}
+						className="lzb-field-group-inspector"
+					>
+						{selected && !preview && (
 							<Settings
 								key={selected.id}
 								id={selected.id}
@@ -627,8 +628,8 @@ export default function Builder() {
 									returnToField(selected, false);
 								}}
 							/>
-						</PluginSidebar>
-					)}
+						)}
+					</PluginSidebar>
 				</>
 			)}
 		</>

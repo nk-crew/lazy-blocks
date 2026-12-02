@@ -269,7 +269,7 @@ class FieldGroupsTest extends WP_UnitTestCase {
 			200,
 			$this->save_post(
 				$id,
-				array( 'status' => 'publish', 'meta' => array( 'lzb_isbn' => '9780123456789', 'lzb_pages' => 0 ) )
+				array( 'status' => 'publish', 'meta' => array( 'lzb_isbn' => '9780123456789', 'lzb_pages' => 0.0 ) )
 			)->get_status()
 		);
 		$this->assertSame( '0', get_post_meta( $id, 'lzb_pages', true ) );
@@ -290,6 +290,23 @@ class FieldGroupsTest extends WP_UnitTestCase {
 
 		$this->assertArrayNotHasKey( $id, $this->groups->database_groups() );
 		$this->assertNotEmpty( $this->groups->registration_error( $id ) );
+	}
+
+	public function test_existing_number_below_a_new_minimum_does_not_block_another_edit() {
+		$group = $this->definition();
+		$group['controls'][2]['min'] = '4';
+		$this->groups->add( $group );
+		$this->groups->register_values();
+		$id = self::factory()->post->create( array( 'post_status' => 'draft' ) );
+		update_post_meta( $id, 'lzb_pages', 3 );
+
+		$saved = $this->save_post(
+			$id,
+			array( 'meta' => array( 'lzb_isbn' => 'updated', 'lzb_pages' => 3 ) )
+		);
+		$this->assertSame( 200, $saved->get_status() );
+		$this->assertSame( 'updated', get_post_meta( $id, 'lzb_isbn', true ) );
+		$this->assertSame( '3', get_post_meta( $id, 'lzb_pages', true ) );
 	}
 
 }

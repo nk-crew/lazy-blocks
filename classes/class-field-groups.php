@@ -193,9 +193,10 @@ class LazyBlocks_Field_Groups {
 	 *
 	 * @param mixed $data Raw definition.
 	 * @param array $stored Previously saved definition.
+	 * @param bool  $check_bounds Whether numeric defaults must meet current bounds.
 	 * @return array|WP_Error
 	 */
-	public function normalize( $data, $stored = array() ) {
+	public function normalize( $data, $stored = array(), $check_bounds = true ) {
 		if ( ! is_array( $data ) || self::VERSION !== ( $data['version'] ?? null ) ||
 			! $this->valid_id( $data['id'] ?? null ) || ! is_string( $data['title'] ?? null ) ||
 			! is_array( $data['post_types'] ?? null ) || ! is_array( $data['controls'] ?? null )
@@ -303,7 +304,7 @@ class LazyBlocks_Field_Groups {
 			if ( $schema && isset( $field['default'] ) ) {
 				$provided = $field['default'];
 				if ( 'number' === $schema['type'] && '' !== $provided &&
-					( ! is_numeric( $provided ) || ! LazyBlocks_Field_Group_Controls::in_bounds( $provided, $field ) )
+					( ! is_numeric( $provided ) || ( $check_bounds && ! LazyBlocks_Field_Group_Controls::in_bounds( $provided, $field ) ) )
 				) {
 					return $this->error( __( 'Enter a numeric default within the control’s allowed range.', 'lazy-blocks' ) );
 				}
@@ -823,7 +824,9 @@ class LazyBlocks_Field_Groups {
 		}
 		$status = sanitize_key( wp_unslash( $_REQUEST['_status'] ?? '' ) );
 		foreach ( array_map( 'absint', (array) ( $_REQUEST['post'] ?? array() ) ) as $id ) {
-			$this->validate_list_publication( $id, $status );
+			if ( ! wp_check_post_lock( $id ) ) {
+				$this->validate_list_publication( $id, $status );
+			}
 		}
 		// phpcs:enable WordPress.Security.NonceVerification.Recommended
 	}
@@ -889,8 +892,11 @@ class LazyBlocks_Field_Groups {
 					$incoming     = $submitted[ $key ];
 					$can_edit     = $id && current_user_can( 'edit_post_meta', $id, $key );
 					$empty_number = ! $has_value && $can_edit && '' === $value && 'number' === $field['value_type'];
-					$unchanged    = ! $has_value && null === $incoming ||
-						! $empty_number && array_key_exists( $key, $rest_values ) && $rest_values[ $key ] === $incoming;
+					$rest_value   = $rest_values[ $key ] ?? null;
+					$same         = array_key_exists( $key, $rest_values ) && ( $rest_value === $incoming ||
+						( 'number' === $field['value_type'] && is_numeric( $rest_value ) && is_numeric( $incoming ) && (float) $rest_value === (float) $incoming )
+					);
+					$unchanged    = ! $has_value && null === $incoming || ! $empty_number && $same;
 					if ( $unchanged ) {
 						unset( $writes[ $key ] );
 					} else {
