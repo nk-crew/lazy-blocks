@@ -169,6 +169,7 @@ export function ControlItem(props) {
 		id,
 		addControl,
 		removeControl,
+		getRemovalFocus,
 		updateData,
 		controls,
 		preview,
@@ -236,9 +237,7 @@ export function ControlItem(props) {
 					list.querySelector(
 						'.lzb-block-builder-inspector-appender, .lzb-block-builder-controls-item-appender'
 					)) ||
-				row?.ownerDocument.querySelector(
-					`[data-add-panel="${list?.dataset.location}"]`
-				);
+				getRemovalFocus?.();
 			target?.focus();
 		});
 	}

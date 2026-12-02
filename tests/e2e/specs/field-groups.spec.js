@@ -608,6 +608,12 @@ test('returns keyboard focus while reordering and moving an existing field', asy
 							icon: 'plugins',
 							location: 'sidebar',
 						},
+						{
+							id: 'archive',
+							title: 'Archived controls',
+							icon: 'plugins',
+							location: 'document',
+						},
 					],
 					controls: [
 						{
@@ -761,6 +767,17 @@ test('returns keyboard focus while reordering and moving an existing field', asy
 			.focus();
 		await page.keyboard.press('ArrowDown');
 		await expect(
+			places.getByRole('radio', {
+				name: 'Post settings · Archived controls',
+			})
+		).toBeChecked();
+		await page.keyboard.press('ArrowUp');
+		await expect(
+			places.getByRole('radio', { name: 'Post settings', exact: true })
+		).toBeChecked();
+		await page.keyboard.press('ArrowDown');
+		await page.keyboard.press('ArrowDown');
+		await expect(
 			places.getByRole('radio', { name: 'Summary', exact: true })
 		).toBeChecked();
 		await page.keyboard.press('ArrowDown');
@@ -776,6 +793,24 @@ test('returns keyboard focus while reordering and moving an existing field', asy
 				.getByRole('button', { name: 'Edit Reference' })
 		).toBeFocused();
 
+		await openDocumentSettings(page);
+		await unavailable.press('Enter');
+		await placement.click();
+		const archive = page
+			.getByRole('dialog', { name: 'Placement' })
+			.getByRole('radio', { name: 'Post settings · Archived controls' });
+		await expect(
+			page.getByRole('dialog', { name: 'Placement' }).getByRole('radio')
+		).toHaveCount(2);
+		await archive.check();
+		await page.keyboard.press('Escape');
+		await back.click();
+		await expect(
+			page
+				.locator('[data-panel-id="archive"]')
+				.getByRole('button', { name: 'Edit Imported repeater' })
+		).toBeFocused();
+
 		const saved = await save(page, /^(Save|Update)$/, `wp/v2/${postType}/`);
 		expect(saved.ok()).toBe(true);
 		const record = await saved.json();
@@ -784,15 +819,85 @@ test('returns keyboard focus while reordering and moving an existing field', asy
 				({ id, name, location }) => [id, name, location]
 			)
 		).toEqual([
+			['three', 'lzb_order_three', 'sidebar'],
 			['two', 'lzb_order_two', 'summary'],
 			['one', 'lzb_order_one', 'document'],
 			['unavailable', 'lzb_order_repeater', 'document'],
-			['three', 'lzb_order_three', 'sidebar'],
 		]);
+		expect(JSON.parse(record.meta[key]).controls[3]).toMatchObject({
+			type: 'repeater',
+			field_group_panel_id: 'archive',
+		});
 	} finally {
 		await requestUtils.rest({
 			method: 'DELETE',
 			path: `/wp/v2/${postType}/${definition.id}`,
+			data: { force: true },
+		});
+	}
+});
+
+test('removing the last legacy document field returns focus to Field group settings', async ({
+	admin,
+	page,
+	requestUtils,
+}) => {
+	const group = {
+		id: 'legacy-removal',
+		version: 1,
+		title: 'Legacy fields',
+		active: false,
+		post_types: ['post'],
+		controls: [
+			{
+				id: 'legacy',
+				name: 'legacy_only',
+				type: 'text',
+				label: 'Legacy field',
+				location: 'document',
+			},
+		],
+	};
+	const record = await requestUtils.rest({
+		method: 'POST',
+		path: `/wp/v2/${postType}`,
+		data: {
+			title: group.title,
+			status: 'draft',
+			meta: { [key]: JSON.stringify(group) },
+		},
+	});
+	try {
+		await admin.visitAdminPage('post.php', `post=${record.id}&action=edit`);
+		await expect(page.locator('.lzb-field-group-sample')).toBeVisible();
+		const guide = page
+			.locator('.components-guide')
+			.getByRole('button', { name: 'Close', exact: true });
+		if (await guide.isVisible()) await guide.click();
+		await openDocumentSettings(page);
+		await openPanel(page, group.title);
+		const settings = page.getByRole('button', {
+			name: 'Field group',
+			exact: true,
+		});
+		if ((await settings.getAttribute('aria-expanded')) === 'true')
+			await settings.click();
+		await page
+			.locator('[data-control-id="legacy"]')
+			.getByRole('button', { name: 'Control actions' })
+			.click();
+		page.once('dialog', (dialog) => dialog.accept());
+		await page
+			.getByRole('menuitem', { name: 'Remove', exact: true })
+			.click();
+		await expect(
+			page.getByRole('button', { name: group.title, exact: true })
+		).toHaveCount(0);
+		await expect(settings).toBeFocused();
+	} finally {
+		await requestUtils.rest({
+			method: 'DELETE',
+			path: `/wp/v2/${postType}/${record.id}`,
 			data: { force: true },
 		});
 	}

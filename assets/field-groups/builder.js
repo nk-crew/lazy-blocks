@@ -23,6 +23,7 @@ import { decodeEntities } from '@wordpress/html-entities';
 import { __, sprintf } from '@wordpress/i18n';
 import { v4 as uuid } from 'uuid';
 import InspectorBack from '../block-builder/block/inspector-back';
+import SettingRow from '../block-builder/block/inspector-setting-row';
 import BuilderTabs from '../block-builder/block/tabs';
 import {
 	ControlAppender,
@@ -41,7 +42,11 @@ import { ControlSettingsInspector } from '../block-builder/boxes/selected-contro
 import { plus, scheduled } from '../components/wordpress-icons';
 import getCheckedDefault from '../utils/get-checked-default';
 import getControlTypeData from '../utils/get-control-type-data';
-import GroupFields, { FieldValue, renderableFields } from './fields';
+import GroupFields, {
+	FieldValue,
+	renderableFields,
+	visibleField,
+} from './fields';
 import PanelEditor, {
 	MoveControl,
 	PanelActions,
@@ -58,7 +63,7 @@ import {
 } from './slots';
 
 const {
-	catalog,
+	catalog: registeredPlacements,
 	codeConflict,
 	definition,
 	error,
@@ -68,6 +73,7 @@ const {
 	schemas,
 } = window.lazyblocksFieldGroups;
 
+const catalog = Object.assign(Object.create(null), registeredPlacements);
 const customFields = __('Custom Fields', 'lazy-blocks');
 const pluginPanels = __('Plugin panels', 'lazy-blocks');
 const publicationPanels = __('Publish panels', 'lazy-blocks');
@@ -193,6 +199,10 @@ function Settings({
 		/>
 	);
 
+	const locationLabel = destinations.find(
+		({ value }) => value === location
+	)?.label;
+
 	return (
 		<div
 			className="lzb-block-builder-inspector"
@@ -221,10 +231,7 @@ function Settings({
 						fieldGroup={group}
 						locked={locked}
 						allowedTypes={types}
-						locationLabel={
-							destinations.find(({ value }) => value === location)
-								?.label
-						}
+						locationLabel={locationLabel}
 						locationSettings={locationSettings}
 					/>
 					<PanelBody
@@ -254,12 +261,20 @@ function Settings({
 				</>
 			) : (
 				<PanelBody>
-					<Notice status="warning" isDismissible={false}>
-						{__(
-							'This control is unavailable in your current edition of Lazy Blocks. Its definition is saved.',
-							'lazy-blocks'
-						)}
-					</Notice>
+					<div className="lzb-block-builder-control-group">
+						<Notice status="warning" isDismissible={false}>
+							{__(
+								'This control is unavailable in your current edition of Lazy Blocks. Its definition is saved.',
+								'lazy-blocks'
+							)}
+						</Notice>
+						<SettingRow
+							label={__('Placement', 'lazy-blocks')}
+							value={locationLabel}
+						>
+							{locationSettings}
+						</SettingRow>
+					</div>
 				</PanelBody>
 			)}
 		</div>
@@ -274,6 +289,7 @@ function ControlList({
 	onMove,
 	onAdd,
 	onRemove,
+	getRemovalFocus,
 }) {
 	const data = {
 		controls: renderableFields(
@@ -308,6 +324,7 @@ function ControlList({
 								showName
 								onSelect={onSelect}
 								removeControl={() => onRemove(field.id)}
+								getRemovalFocus={getRemovalFocus}
 								preview={
 									location === 'post_publish' &&
 									catalog[field.type] ? (
@@ -714,24 +731,28 @@ export default function Builder() {
 		});
 	}
 
+	const available = preview
+		? controls.filter((field) => catalog[field.type])
+		: [];
+	const previewGroup = { ...group, controls: available };
+	const previewValues = Object.fromEntries(
+		available.map((field) => [
+			field.name,
+			Object.hasOwn(sample, field.id)
+				? sample[field.id]
+				: previewDefault(field),
+		])
+	);
+
 	function placementContent(location, panelId = null) {
 		const fields = fieldsAt(group, location, panelId);
 
 		if (preview) {
-			const available = controls.filter((field) => catalog[field.type]);
-			const values = Object.fromEntries(
-				available.map((field) => [
-					field.name,
-					Object.hasOwn(sample, field.id)
-						? sample[field.id]
-						: previewDefault(field),
-				])
-			);
 			return (
 				<GroupFields
-					group={{ ...group, controls: available }}
+					group={previewGroup}
 					fields={fields.filter((field) => catalog[field.type])}
-					values={values}
+					values={previewValues}
 					update={(key, value) => {
 						const field = fields.find(({ name }) => name === key);
 						setSample((values) => ({
@@ -759,6 +780,12 @@ export default function Builder() {
 						),
 					}))
 				}
+				getRemovalFocus={() =>
+					document.querySelector(`[data-add-panel="${location}"]`) ||
+					document.querySelector(
+						'.lzb-field-group-definition .components-panel__body-toggle'
+					)
+				}
 				onAdd={addControl}
 			/>
 		);
@@ -766,7 +793,11 @@ export default function Builder() {
 
 	function locationExists(location, panelId = null) {
 		return fieldsAt(group, location, panelId).some(
-			(field) => !preview || catalog[field.type]
+			(field) =>
+				!preview ||
+				(catalog[field.type] &&
+					(location !== 'sidebar' ||
+						visibleField(field, previewGroup, previewValues, {})))
 		);
 	}
 
@@ -775,6 +806,7 @@ export default function Builder() {
 			<PostExample />
 			<PluginDocumentSettingPanel
 				name="field-group"
+				className="lzb-field-group-definition"
 				title={__('Field group', 'lazy-blocks')}
 			>
 				<div className="lzb-field-group-settings">

@@ -69,6 +69,10 @@ test('moving controls and removing empty panels preserves each field and its des
 			['edition', 'edition-meta'],
 			['isbn', 'isbn-meta'],
 		]);
+		expect(
+			group.controls.map(({ id }) => id),
+			path.join(' → ')
+		).toEqual(['isbn', 'edition']);
 		const fingerprint = JSON.stringify(group);
 		if (states.has(fingerprint)) continue;
 		states.add(fingerprint);

@@ -24,7 +24,9 @@ export function moveField(group, id, location, panelId = null) {
 	if (panelId === null) delete moved.field_group_panel_id;
 	else moved.field_group_panel_id = panelId;
 
-	return [...group.controls.filter((control) => control.id !== id), moved];
+	return group.controls.map((control) =>
+		control.id === id ? moved : control
+	);
 }
 
 export function removePanel(group, id) {
@@ -38,8 +40,10 @@ export function authorPanelName(groupId, panelId) {
 }
 
 export function canPlace(field, location, catalog) {
-	return (
-		catalog[field.type]?.includes(location) &&
-		(location !== 'summary' || field.multiple !== 'true')
-	);
+	const placements =
+		Object.hasOwn(catalog, field.type) && catalog[field.type];
+	return placements
+		? placements.includes(location) &&
+				(location !== 'summary' || field.multiple !== 'true')
+		: field.location === location;
 }

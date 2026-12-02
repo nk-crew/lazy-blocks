@@ -224,6 +224,7 @@ export default function Author() {
 									</PluginDocumentSettingPanel>
 								);
 							}
+							if (!visibleFields(fields, group)) return null;
 							const sidebarIcon = panelIcon(panel.icon);
 							return (
 								<div key={panel.id} hidden>
