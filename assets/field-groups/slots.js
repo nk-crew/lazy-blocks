@@ -1,5 +1,10 @@
+import { useDispatch, useSelect } from '@wordpress/data';
 import * as editPost from '@wordpress/edit-post';
 import * as editor from '@wordpress/editor';
+import { useLayoutEffect, useRef } from '@wordpress/element';
+import { __ } from '@wordpress/i18n';
+
+export const pluginName = 'lazyblocks-field-groups';
 
 export const PluginDocumentSettingPanel =
 	editor.PluginDocumentSettingPanel || editPost.PluginDocumentSettingPanel;
@@ -13,3 +18,50 @@ export const PluginPrePublishPanel =
 	editor.PluginPrePublishPanel || editPost.PluginPrePublishPanel;
 export const PluginPostPublishPanel =
 	editor.PluginPostPublishPanel || editPost.PluginPostPublishPanel;
+
+export function ConditionalPluginSidebar({ visible, children, ...props }) {
+	const { name, title, icon } = props;
+	const identifier = `${pluginName}/${name}`;
+	const active = useSelect(
+		(select) =>
+			select('core/interface').getActiveComplementaryArea(
+				sidebarScope
+			) === identifier,
+		[identifier]
+	);
+	const { disableComplementaryArea } = useDispatch('core/interface');
+	const content = useRef(null);
+
+	useLayoutEffect(() => {
+		if (visible || !active) return;
+		const sidebar = content.current?.closest(
+			'.editor-sidebar, .edit-post-sidebar'
+		);
+		const hadFocus = sidebar?.contains(document.activeElement);
+		disableComplementaryArea(sidebarScope);
+		if (hadFocus) {
+			requestAnimationFrame(() => {
+				const settings = `button[aria-label="${CSS.escape(__('Settings'))}"]`;
+				document
+					.querySelector(
+						`.editor-header ${settings}, .edit-post-header ${settings}`
+					)
+					?.focus();
+			});
+		}
+	}, [active, disableComplementaryArea, visible]);
+
+	if (!visible && !active) return null;
+	return (
+		<>
+			{visible && (
+				<PluginSidebarMoreMenuItem target={name} icon={icon}>
+					{title}
+				</PluginSidebarMoreMenuItem>
+			)}
+			<PluginSidebar {...props}>
+				<div ref={content}>{children}</div>
+			</PluginSidebar>
+		</>
+	);
+}

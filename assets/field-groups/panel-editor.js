@@ -23,6 +23,7 @@ import {
 	sidebar,
 	star,
 } from '../components/wordpress-icons';
+import { pluginName } from './slots';
 
 const icons = {
 	plugins: { label: __('Plugin', 'lazy-blocks') },
@@ -37,7 +38,7 @@ const icons = {
 export function panelIcon(name) {
 	return (
 		(Object.hasOwn(icons, name) && icons[name].icon) ||
-		getPlugin('lazyblocks-field-groups').icon
+		getPlugin(pluginName).icon
 	);
 }
 

@@ -7,12 +7,12 @@ import GroupFields, { fieldAddress, visibleField } from './fields';
 import { panelIcon } from './panel-editor';
 import { authorPanelName, fieldsAt } from './panels.mjs';
 import {
+	ConditionalPluginSidebar,
 	PluginDocumentSettingPanel,
 	PluginPostPublishPanel,
 	PluginPostStatusInfo,
 	PluginPrePublishPanel,
-	PluginSidebar,
-	PluginSidebarMoreMenuItem,
+	pluginName,
 	sidebarScope,
 } from './slots';
 
@@ -71,7 +71,7 @@ export default function Author() {
 				field?.location === 'document'
 					? field.field_group_panel_id
 					: null;
-			const name = `lazyblocks-field-groups/${authorPanelName(group, panelId)}`;
+			const name = `${pluginName}/${authorPanelName(group, panelId)}`;
 			const togglePanel =
 				editor.toggleEditorPanelOpened ||
 				editPost.toggleEditorPanelOpened;
@@ -224,26 +224,18 @@ export default function Author() {
 									</PluginDocumentSettingPanel>
 								);
 							}
-							if (!visibleFields(fields, group)) return null;
-							const sidebarIcon = panelIcon(panel.icon);
 							return (
-								<div key={panel.id} hidden>
-									<PluginSidebarMoreMenuItem
-										target={name}
-										icon={sidebarIcon}
-									>
-										{panelTitle}
-									</PluginSidebarMoreMenuItem>
-									<PluginSidebar
-										name={name}
-										title={panelTitle}
-										icon={sidebarIcon}
-									>
-										<PanelBody>
-											{renderFields(group, fields)}
-										</PanelBody>
-									</PluginSidebar>
-								</div>
+								<ConditionalPluginSidebar
+									key={panel.id}
+									name={name}
+									title={panelTitle}
+									icon={panelIcon(panel.icon)}
+									visible={visibleFields(fields, group)}
+								>
+									<PanelBody>
+										{renderFields(group, fields)}
+									</PanelBody>
+								</ConditionalPluginSidebar>
 							);
 						})}
 						{summary.length > 0 && (
@@ -272,34 +264,22 @@ export default function Author() {
 					</div>
 				);
 			})}
-			{sidebarGroups.length > 0 && (
-				<>
-					<PluginSidebarMoreMenuItem
-						target="custom-fields"
-						icon={icon}
+			<ConditionalPluginSidebar
+				name="custom-fields"
+				title={title}
+				icon={icon}
+				visible={sidebarGroups.length > 0}
+			>
+				{sidebarGroups.map((group) => (
+					<PanelBody
+						key={group.id}
+						title={decodeEntities(group.title)}
+						initialOpen
 					>
-						{title}
-					</PluginSidebarMoreMenuItem>
-					<PluginSidebar
-						name="custom-fields"
-						title={title}
-						icon={icon}
-					>
-						{sidebarGroups.map((group) => (
-							<PanelBody
-								key={group.id}
-								title={decodeEntities(group.title)}
-								initialOpen
-							>
-								{renderFields(
-									group,
-									fieldsAt(group, 'sidebar')
-								)}
-							</PanelBody>
-						))}
-					</PluginSidebar>
-				</>
-			)}
+						{renderFields(group, fieldsAt(group, 'sidebar'))}
+					</PanelBody>
+				))}
+			</ConditionalPluginSidebar>
 		</>
 	);
 }

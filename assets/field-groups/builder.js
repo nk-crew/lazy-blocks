@@ -55,10 +55,12 @@ import PanelEditor, {
 import { canPlace, fieldsAt, moveField, removePanel } from './panels.mjs';
 import PublicationPreview, { sampleTitle } from './publication-preview';
 import {
+	ConditionalPluginSidebar,
 	PluginDocumentSettingPanel,
 	PluginPostStatusInfo,
 	PluginSidebar,
 	PluginSidebarMoreMenuItem,
+	pluginName as plugin,
 	sidebarScope,
 } from './slots';
 
@@ -78,7 +80,6 @@ const customFields = __('Custom Fields', 'lazy-blocks');
 const pluginPanels = __('Plugin panels', 'lazy-blocks');
 const publicationPanels = __('Publish panels', 'lazy-blocks');
 const controlTitle = __('Control', 'lazy-blocks');
-const plugin = 'lazyblocks-field-groups';
 const panelLocations = ['document', 'sidebar'];
 const documentPanelName = (id) => (id ? `panel-${id}` : 'document');
 const publishTabs = ['pre_publish', 'post_publish'].map((name) => ({
@@ -928,77 +929,55 @@ export default function Builder() {
 								{panelContent(panel)}
 							</PluginDocumentSettingPanel>
 						))}
-					{(!preview || locationExists('sidebar')) && (
-						<>
-							<PluginSidebarMoreMenuItem
-								target="plugin-panels"
-								icon={panelIcon('plugins')}
-							>
-								{preview ? customFields : pluginPanels}
-							</PluginSidebarMoreMenuItem>
-							<PluginSidebar
-								name="plugin-panels"
-								className="lzb-field-group-custom-fields"
-								title={preview ? customFields : pluginPanels}
-								icon={panelIcon('plugins')}
-							>
-								{locationExists('sidebar') && (
-									<PanelBody title={label}>
-										{placementContent('sidebar')}
-									</PanelBody>
-								)}
-								{!preview && (
-									<>
-										{panels
-											.filter(
-												({ location }) =>
-													location === 'sidebar'
-											)
-											.map((panel) => (
-												<PanelBody
-													key={panel.id}
-													title={decodeEntities(
-														panel.title
-													)}
-													icon={panelIcon(panel.icon)}
-												>
-													{panelContent(panel)}
-												</PanelBody>
-											))}
-										<PanelBody>
-											{addPanelButton('sidebar')}
-										</PanelBody>
-									</>
-								)}
-							</PluginSidebar>
-						</>
-					)}
-					{preview &&
-						panels
-							.filter(
-								({ id, location }) =>
-									location === 'sidebar' &&
-									locationExists(location, id)
-							)
-							.map((panel) => (
-								<div key={panel.id} hidden>
-									<PluginSidebarMoreMenuItem
-										target={`panel-${panel.id}`}
-										icon={panelIcon(panel.icon)}
-									>
-										{decodeEntities(panel.title)}
-									</PluginSidebarMoreMenuItem>
-									<PluginSidebar
-										name={`panel-${panel.id}`}
-										title={decodeEntities(panel.title)}
-										icon={panelIcon(panel.icon)}
-									>
-										<PanelBody>
+					<ConditionalPluginSidebar
+						name="plugin-panels"
+						className="lzb-field-group-custom-fields"
+						title={preview ? customFields : pluginPanels}
+						icon={panelIcon('plugins')}
+						visible={!preview || locationExists('sidebar')}
+					>
+						{locationExists('sidebar') && (
+							<PanelBody title={label}>
+								{placementContent('sidebar')}
+							</PanelBody>
+						)}
+						{!preview && (
+							<>
+								{panels
+									.filter(
+										({ location }) => location === 'sidebar'
+									)
+									.map((panel) => (
+										<PanelBody
+											key={panel.id}
+											title={decodeEntities(panel.title)}
+											icon={panelIcon(panel.icon)}
+										>
 											{panelContent(panel)}
 										</PanelBody>
-									</PluginSidebar>
-								</div>
-							))}
+									))}
+								<PanelBody>
+									{addPanelButton('sidebar')}
+								</PanelBody>
+							</>
+						)}
+					</ConditionalPluginSidebar>
+					{panels
+						.filter(({ location }) => location === 'sidebar')
+						.map((panel) => (
+							<ConditionalPluginSidebar
+								key={panel.id}
+								name={`panel-${panel.id}`}
+								title={decodeEntities(panel.title)}
+								icon={panelIcon(panel.icon)}
+								visible={
+									preview &&
+									locationExists('sidebar', panel.id)
+								}
+							>
+								<PanelBody>{panelContent(panel)}</PanelBody>
+							</ConditionalPluginSidebar>
+						))}
 					{(!preview ||
 						publishTabs.some(({ name }) =>
 							locationExists(name)
