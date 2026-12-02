@@ -725,7 +725,8 @@ html {
 			height: 24px;
 			opacity: 0;
 
-			> span {
+			> button {
+				opacity: 1;
 				transform: none;
 			}
 
@@ -742,6 +743,12 @@ html {
 			inset-inline-end: 16px;
 			bottom: auto;
 			margin: 0;
+		}
+
+		> .lzb-block-builder-controls-item-name {
+			z-index: 1;
+			max-width: calc(100% - 32px);
+			margin: 0 16px 8px;
 		}
 
 		&:hover > .lzb-block-builder-controls-item-icon,

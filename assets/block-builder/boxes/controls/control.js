@@ -75,6 +75,7 @@ function CopyName({ name }) {
 		<button
 			ref={ref}
 			type="button"
+			title={name}
 			className={classnames(
 				'lzb-block-builder-controls-item-name',
 				copied ? 'is-copied' : ''
@@ -123,19 +124,18 @@ function focusSiblingControl(label, direction) {
 }
 
 export default function Control(props) {
-	const selectedId = useSelect(
-		(select) => select('lazy-blocks/block-data').getSelectedControlId(),
-		[]
+	const { id } = props;
+	const isSelected = useSelect(
+		(select) =>
+			select('lazy-blocks/block-data').getSelectedControlId() === id,
+		[id]
 	);
 	const { selectControl } = useDispatch('lazy-blocks/block-data');
 	return (
 		<ControlItem
 			{...props}
-			isSelected={props.id === selectedId}
-			onSelect={(id, target) => {
-				props.onSelect?.(id, target);
-				selectControl(id);
-			}}
+			isSelected={isSelected}
+			selectControl={selectControl}
 		/>
 	);
 }
@@ -174,12 +174,15 @@ export function ControlItem(props) {
 		preview,
 		onSelect,
 		isSelected,
+		selectControl,
 		renderMenu,
+		showName,
 	} = props;
 
 	const {
 		attributes,
 		listeners,
+		setActivatorNodeRef,
 		setNodeRef,
 		transform,
 		transition,
@@ -202,6 +205,7 @@ export function ControlItem(props) {
 				'.lzb-block-builder-controls-item-label'
 			) || event.currentTarget;
 		onSelect?.(id, target);
+		selectControl?.(id);
 	}
 
 	const {
@@ -257,7 +261,7 @@ export function ControlItem(props) {
 			if (
 				event.currentTarget.contains(event.target) &&
 				!event.target.closest(
-					'.lzb-block-builder-controls-item-buttons, .lzb-block-builder-controls-item-handler'
+					'.lzb-block-builder-controls-item-buttons, .lzb-block-builder-controls-item-handler, .lzb-block-builder-controls-item-preview > .lzb-block-builder-controls-item-name'
 				)
 			) {
 				selectItem(event);
@@ -293,10 +297,19 @@ export function ControlItem(props) {
 						}}
 					/>
 				) : null}
-				<span
+				<button
+					type="button"
 					className="lzb-block-builder-controls-item-handler"
+					ref={setActivatorNodeRef}
+					aria-label={__('Reorder control', 'lazy-blocks')}
 					{...attributes}
 					{...listeners}
+					onKeyDown={(event) => {
+						if (isDragging && event.key === 'Escape') {
+							event.preventDefault();
+						}
+						listeners?.onKeyDown?.(event);
+					}}
 				>
 					<svg
 						width="24"
@@ -330,7 +343,7 @@ export function ControlItem(props) {
 							fill="currentColor"
 						/>
 					</svg>
-				</span>
+				</button>
 			</div>
 			{preview ? (
 				<div className="lzb-block-builder-inspector-field">
@@ -345,6 +358,7 @@ export function ControlItem(props) {
 					<button
 						type="button"
 						className="lzb-block-builder-controls-item-label"
+						aria-description={showName ? controlName : undefined}
 						aria-label={sprintf(
 							// translators: %s: control label.
 							__('Edit %s', 'lazy-blocks'),
@@ -446,7 +460,7 @@ export function ControlItem(props) {
 					)}
 				</div>
 			)}
-			{controlName && !isRenaming && !preview ? (
+			{controlName && !isRenaming && (!preview || showName) ? (
 				<CopyName name={controlName} />
 			) : null}
 			<div className="lzb-block-builder-controls-item-buttons">

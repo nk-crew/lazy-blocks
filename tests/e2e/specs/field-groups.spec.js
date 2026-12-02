@@ -234,7 +234,7 @@ test('returns keyboard focus while reordering and moving an existing field', asy
 						{
 							id: 'one',
 							name: 'lzb_order_one',
-							label: 'First',
+							label: 'Reference',
 							type: 'text',
 							location: 'document',
 						},
@@ -248,7 +248,7 @@ test('returns keyboard focus while reordering and moving an existing field', asy
 						{
 							id: 'three',
 							name: 'lzb_order_three',
-							label: 'Second',
+							label: 'Reference',
 							type: 'text',
 							location: 'document',
 						},
@@ -263,38 +263,85 @@ test('returns keyboard focus while reordering and moving an existing field', asy
 			`post=${definition.id}&action=edit`
 		);
 		await expect(page.locator('.lzb-field-group-sample')).toBeVisible();
+		const guide = page
+			.locator('.components-guide')
+			.getByRole('button', { name: 'Close', exact: true });
+		if (await guide.isVisible()) await guide.click();
 		await openPanel(page, 'Order and placement');
-		const first = page.getByRole('button', {
-			name: 'Edit First',
-			exact: true,
+		const firstRow = page.locator('[data-control-id="one"]');
+		const secondRow = page.locator('[data-control-id="three"]');
+		const first = firstRow.getByRole('button', { name: 'Edit Reference' });
+		const second = secondRow.getByRole('button', {
+			name: 'Edit Reference',
 		});
-		const second = page.getByRole('button', {
-			name: 'Edit Second',
-			exact: true,
+		const firstKey = firstRow.getByRole('button', {
+			name: 'Copy name lzb_order_one',
 		});
+		const secondKey = secondRow.getByRole('button', {
+			name: 'Copy name lzb_order_three',
+		});
+		await expect(firstKey).toHaveText('lzb_order_one');
+		await expect(secondKey).toHaveText('lzb_order_three');
+		await expect(second).toHaveAccessibleDescription('lzb_order_three');
 		const back = page.getByRole('button', { name: 'Back to placement' });
 		await first.focus();
 		await page.keyboard.press('ArrowDown');
-		await expect(page.getByLabel('Label', { exact: true })).toHaveText(
-			'Second'
-		);
+		await expect(
+			page.getByRole('textbox', { name: 'Label', exact: true })
+		).toHaveText('Reference');
 		await expect(back).toBeFocused();
 		await page.keyboard.press('Escape');
 		await expect(second).toBeFocused();
 		await page.keyboard.press('Tab');
+		await expect(secondKey).toBeFocused();
+		await page.keyboard.press('Tab');
 		await expect(
-			second
-				.locator('xpath=../../..')
-				.getByRole('button', { name: 'Control actions' })
+			secondRow.getByRole('button', { name: 'Control actions' })
 		).toBeFocused();
 		await page.keyboard.press('Enter');
 		await page.getByRole('menuitem', { name: 'Move up' }).press('Enter');
+		const documentRows = page.locator(
+			'[data-location="document"] [data-control-id]'
+		);
+		await expect(documentRows.first()).toHaveAttribute(
+			'data-control-id',
+			'three'
+		);
+
+		const firstHandle = firstRow.getByRole('button', {
+			name: 'Reorder control',
+		});
+		await firstHandle.hover();
+		await expect(firstHandle).toHaveCSS('opacity', '1');
+		const announcements = page.locator('[id^="DndLiveRegion-"]');
+		await firstHandle.press('Space');
+		await expect(firstRow).toHaveClass(/controls-item-dragging/);
 		await expect(
-			page.locator('[data-location="document"] [data-control-id]')
-		).toHaveCount(2);
+			announcements.filter({ hasText: 'moved over droppable area one' })
+		).toHaveCount(1);
+		await page.keyboard.press('ArrowUp');
 		await expect(
-			page.locator('[data-location="document"] [data-control-id]').first()
-		).toHaveAttribute('data-control-id', 'three');
+			announcements.filter({ hasText: 'moved over droppable area three' })
+		).toHaveCount(1);
+		await page.keyboard.press('Space');
+		await expect(documentRows.first()).toHaveAttribute(
+			'data-control-id',
+			'one'
+		);
+		await firstHandle.press('Space');
+		await expect(firstRow).toHaveClass(/controls-item-dragging/);
+		await expect(
+			announcements.filter({ hasText: 'moved over droppable area one' })
+		).toHaveCount(1);
+		await page.keyboard.press('ArrowDown');
+		await expect(
+			announcements.filter({ hasText: 'moved over droppable area three' })
+		).toHaveCount(1);
+		await page.keyboard.press('Space');
+		await expect(documentRows.first()).toHaveAttribute(
+			'data-control-id',
+			'three'
+		);
 
 		await second.click();
 		const placement = page.getByRole('button', {
@@ -311,7 +358,7 @@ test('returns keyboard focus while reordering and moving an existing field', asy
 		await expect(
 			page
 				.locator('[data-location="sidebar"]')
-				.getByRole('button', { name: 'Edit Second' })
+				.getByRole('button', { name: 'Edit Reference' })
 		).toBeFocused();
 
 		const saved = await save(page, 'Save', `wp/v2/${postType}/`);

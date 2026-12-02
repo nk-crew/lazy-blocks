@@ -274,6 +274,7 @@ function ControlList({ controls, location, onSelect, onMove, onAdd }) {
 							<ControlItem
 								id={field.id}
 								data={field}
+								showName
 								onSelect={onSelect}
 								preview={
 									<RenderedControlPreview

@@ -1,14 +1,23 @@
 import {
 	closestCenter,
 	DndContext,
+	KeyboardSensor,
 	useSensor,
 	useSensors,
 } from '@dnd-kit/core';
-import { SortableContext } from '@dnd-kit/sortable';
+import {
+	SortableContext,
+	sortableKeyboardCoordinates,
+} from '@dnd-kit/sortable';
 import CustomPointerSensor from '../../../utils/dnd-kit-custom-pointer-sensor';
 
 export default function SortableControls({ ids, onMove, children }) {
-	const sensors = useSensors(useSensor(CustomPointerSensor));
+	const sensors = useSensors(
+		useSensor(CustomPointerSensor),
+		useSensor(KeyboardSensor, {
+			coordinateGetter: sortableKeyboardCoordinates,
+		})
+	);
 
 	return (
 		<DndContext
