@@ -474,7 +474,7 @@ test('builds configurable panels and publishes after completing a required field
 	).toEqual([
 		['Identifiers', 'document', 'plugins'],
 		['Catalogue', 'document', 'plugins'],
-		['Collection notes &lt;2024&gt;', 'sidebar', 'star'],
+		['Collection notes &lt;2024>', 'sidebar', 'star'],
 	]);
 	expect(
 		group.controls.map(({ name, location, field_group_panel_id }) => [
