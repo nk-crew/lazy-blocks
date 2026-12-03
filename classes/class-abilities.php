@@ -146,7 +146,7 @@ class LazyBlocks_Abilities {
 			'lazy-blocks/list-blocks',
 			array(
 				'label'               => __( 'List Lazy Blocks', 'lazy-blocks' ),
-				'description'         => __( 'Lists blocks from the database, PHP registrations and block files, with their categories and controls.', 'lazy-blocks' ),
+				'description'         => __( 'Lists blocks from the database, PHP registrations and block files, with their categories and controls. Only database blocks have a post ID. Read other blocks by slug.', 'lazy-blocks' ),
 				'category'            => self::CATEGORY,
 				'input_schema'        => $no_input,
 				'output_schema'       => array(
@@ -157,7 +157,7 @@ class LazyBlocks_Abilities {
 							'items' => array(
 								'type'       => 'object',
 								'properties' => array(
-									'id'          => $nullable_id,
+									'id'          => $block_schema['properties']['id'],
 									'title'       => array( 'type' => 'string' ),
 									'status'      => array( 'type' => 'string' ),
 									'slug'        => array( 'type' => 'string' ),
@@ -317,9 +317,14 @@ class LazyBlocks_Abilities {
 			'lazy-blocks/delete-block',
 			array(
 				'label'               => __( 'Trash Lazy Block', 'lazy-blocks' ),
-				'description'         => __( 'Moves a database block to the WordPress trash so it can be restored. Code and file blocks are read-only.', 'lazy-blocks' ),
+				'description'         => __( 'Moves a database block to the WordPress trash by its post ID so it can be restored. Code and file blocks are read-only.', 'lazy-blocks' ),
 				'category'            => self::CATEGORY,
-				'input_schema'        => $block_selector,
+				'input_schema'        => array(
+					'type'                 => 'object',
+					'properties'           => array( 'id' => $block_selector['properties']['id'] ),
+					'required'             => array( 'id' ),
+					'additionalProperties' => false,
+				),
 				'output_schema'       => array(
 					'type'       => 'object',
 					'properties' => array(
@@ -490,6 +495,10 @@ class LazyBlocks_Abilities {
 	public function list_blocks() {
 		$blocks = array();
 		foreach ( $this->get_block_posts() as $post ) {
+			if ( ! current_user_can( 'edit_post', $post->ID ) ) {
+				continue;
+			}
+
 			$data     = $this->get_data( $post->ID );
 			$blocks[] = array(
 				'id'          => $post->ID,
@@ -506,7 +515,6 @@ class LazyBlocks_Abilities {
 		foreach ( lazyblocks()->blocks()->get_blocks( false, false, true ) as $block ) {
 			if ( empty( $block['id'] ) ) {
 				$blocks[] = array(
-					'id'          => null,
 					'title'       => (string) $block['title'],
 					'status'      => 'publish',
 					'slug'        => $block['slug'],
@@ -570,6 +578,10 @@ class LazyBlocks_Abilities {
 			return $block;
 		}
 		if ( $block instanceof WP_Post ) {
+			if ( ! current_user_can( 'edit_post', $block->ID ) ) {
+				return new WP_Error( 'lazy_blocks_read_forbidden', __( 'You are not allowed to read this block definition.', 'lazy-blocks' ), array( 'status' => 403 ) );
+			}
+
 			$definition = lazyblocks()->blocks()->marshal_block_data_with_controls( $block->ID, $block->post_title, null, lazyblocks()->controls()->get_controls() );
 			return $this->prepare_block( $block ) + $this->get_definition_info( $definition, 'database' );
 		}
@@ -593,6 +605,9 @@ class LazyBlocks_Abilities {
 				'styles'               => $block['styles'],
 				'condition_post_types' => $block['condition'],
 			);
+			if ( 'php' === ( $block['code']['output_method'] ?? '' ) ) {
+				unset( $block['code']['frontend_html'], $block['code']['editor_html'] );
+			}
 			foreach ( array( 'code', 'style', 'script' ) as $section ) {
 				foreach ( (array) $block[ $section ] as $key => $value ) {
 					if ( ! str_ends_with( $key, '_callback' ) ) {
@@ -703,11 +718,14 @@ class LazyBlocks_Abilities {
 	 * @return array|WP_Error
 	 */
 	public function render_block( $input ) {
-		$html = LazyBlocks_Rest::render_block(
-			$this->get_block_name( $input['name'] ),
-			$input['attributes'] ?? array(),
-			$input['post_id'] ?? 0
-		);
+		$name       = $this->get_block_name( $input['name'] );
+		$attributes = $input['attributes'] ?? array();
+		$type       = WP_Block_Type_Registry::get_instance()->get_registered( $name );
+		if ( $type ) {
+			$attributes = $type->prepare_attributes_for_render( $attributes );
+		}
+
+		$html = LazyBlocks_Rest::render_block( $name, $attributes, $input['post_id'] ?? 0 );
 
 		return is_wp_error( $html ) ? $html : array( 'html' => $html );
 	}
@@ -719,9 +737,9 @@ class LazyBlocks_Abilities {
 	 * @return bool
 	 */
 	public function delete_permission( $input ) {
-		$block = $this->find_block( $input );
+		$block = $this->get_block_post( $input['id'] );
 
-		return $block instanceof WP_Post ? current_user_can( 'delete_post', $block->ID ) : $this->permission();
+		return is_wp_error( $block ) ? $this->permission() : current_user_can( 'delete_post', $block->ID );
 	}
 
 	/**
@@ -731,15 +749,9 @@ class LazyBlocks_Abilities {
 	 * @return array|WP_Error
 	 */
 	public function delete_block( $input ) {
-		$block = $this->find_block( $input );
+		$block = $this->get_block_post( $input['id'] );
 		if ( is_wp_error( $block ) ) {
 			return $block;
-		}
-		if ( ! $block instanceof WP_Post ) {
-			$message = empty( $block['file_backed'] )
-				? __( 'This block was registered in code and cannot be moved to the trash.', 'lazy-blocks' )
-				: __( 'This block is backed by files and cannot be moved to the trash.', 'lazy-blocks' );
-			return new WP_Error( 'lazy_blocks_read_only', $message, array( 'status' => 400 ) );
 		}
 		if ( ! current_user_can( 'delete_post', $block->ID ) ) {
 			return new WP_Error( 'lazy_blocks_delete_forbidden', __( 'You are not allowed to move this block to the trash.', 'lazy-blocks' ), array( 'status' => 403 ) );
@@ -747,9 +759,10 @@ class LazyBlocks_Abilities {
 		if ( ! EMPTY_TRASH_DAYS ) {
 			return new WP_Error( 'lazy_blocks_trash_disabled', __( 'WordPress trash is disabled on this site.', 'lazy-blocks' ), array( 'status' => 409 ) );
 		}
-		$retained_meta = lazyblocks()->blocks()->filter_block_data_before_write( $block->ID, array(), 'ability_delete' );
-		if ( $retained_meta ) {
-			return new WP_Error( 'lazy_blocks_delete_blocked', __( 'This block has protected settings and cannot be moved to the trash.', 'lazy-blocks' ), array( 'status' => 403 ) );
+
+		require_once ABSPATH . 'wp-admin/includes/post.php';
+		if ( wp_check_post_lock( $block->ID ) ) {
+			return new WP_Error( 'lazy_blocks_block_locked', __( 'This block is currently being edited by another user.', 'lazy-blocks' ), array( 'status' => 409 ) );
 		}
 
 		wp_trash_post( $block->ID );
@@ -775,7 +788,7 @@ class LazyBlocks_Abilities {
 				/* translators: %s: the requested block description. */
 				__( 'Create a Lazy Blocks block from this description: %s', 'lazy-blocks' ),
 				$input['description']
-			) . "\n\n" . __( 'Call lazy-blocks/list-controls first. Choose registered control types and use their settings and restrictions. On the default MCP server, call mcp-adapter-get-ability-info with {"ability_name":"lazy-blocks/create-block"} to read the input schema. Then call lazy-blocks/create-block with {"title":"Block title","data":{"slug":"block-slug","controls":{"control_1":{"type":"text","name":"heading","label":"Heading"}}}}. Put builder settings under data and give each control its own ID. Use the control name in HTML placeholders such as {{heading}}. For HTML output set data.code_output_method to "html" and data.code_frontend_html to the markup. Code fields, including frontend HTML, editor HTML and view scripts, require the unfiltered_html capability. If permission is denied, explain which fields require it. PHP output executes on the server, so use it only if the request calls for PHP.', 'lazy-blocks' ),
+			) . "\n\n" . __( 'First call mcp-adapter-execute-ability with {"ability_name":"lazy-blocks/list-controls","parameters":{}}. Choose registered control types and use their settings and restrictions. On the default MCP server, call mcp-adapter-get-ability-info with {"ability_name":"lazy-blocks/create-block"} to read the input schema. Then call mcp-adapter-execute-ability with {"ability_name":"lazy-blocks/create-block","parameters":{"title":"Block title","data":{"slug":"block-slug","controls":{"control_1":{"type":"text","name":"heading","label":"Heading"}}}}}. Put builder settings under data and give each control its own ID. Use the control name in HTML placeholders such as {{heading}}. For HTML output set data.code_output_method to "html" and data.code_frontend_html to the markup. Code fields, including frontend HTML, editor HTML and view scripts, require the unfiltered_html capability. If permission is denied, explain which fields require it. PHP output executes on the server, so use it only if the request calls for PHP.', 'lazy-blocks' ),
 		);
 	}
 
@@ -1190,12 +1203,18 @@ class LazyBlocks_Abilities {
 	 * @return array
 	 */
 	private function get_definition_info( $block, $source ) {
+		$type       = WP_Block_Type_Registry::get_instance()->get_registered( $block['slug'] );
+		$attributes = null;
+		if ( $type && ( 'database' !== $source || ( lazyblocks()->blocks()->get_block( $block['slug'] )['id'] ?? null ) === $block['id'] ) ) {
+			$attributes = $type->get_attributes();
+		}
+
 		return array(
 			'source'            => $source,
 			'name'              => $block['slug'],
 			'attributes_schema' => array(
 				'type'       => 'object',
-				'properties' => $this->get_attribute_properties( $block ),
+				'properties' => $this->get_attribute_properties( $block, '', $attributes ),
 			),
 		);
 	}
@@ -1203,12 +1222,13 @@ class LazyBlocks_Abilities {
 	/**
 	 * Describe the attributes registered for a block or stored in a repeater row.
 	 *
-	 * @param array         $block    Runtime block definition.
-	 * @param string|number $child_of Parent repeater ID for row attributes.
+	 * @param array         $block      Runtime block definition.
+	 * @param string|number $child_of   Parent repeater ID for row attributes.
+	 * @param array|null    $attributes Registered attributes, when available.
 	 * @return array
 	 */
-	private function get_attribute_properties( $block, $child_of = '' ) {
-		$attributes = lazyblocks()->blocks()->prepare_block_attributes( $block['controls'], $child_of, $block );
+	private function get_attribute_properties( $block, $child_of = '', $attributes = null ) {
+		$attributes = $attributes ?? lazyblocks()->blocks()->prepare_block_attributes( $block['controls'], $child_of, $block );
 		if ( '' !== $child_of ) {
 			$attributes = array_intersect_key(
 				$attributes,
