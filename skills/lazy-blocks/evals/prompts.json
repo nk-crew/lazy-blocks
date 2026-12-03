@@ -1,0 +1,68 @@
+[
+	{
+		"id": "testimonials",
+		"prompt": "Build an editor-insertable Testimonials block. Editors need a repeater of quotes, author names and optional portraits. Use two rows in the sample: ‘We booked again’ by ‘Morgan Vale’ with a portrait and ‘A smooth handoff’ by ‘Lee Chen’ without one.",
+		"expected": [
+			"We booked again",
+			"Morgan Vale",
+			"A smooth handoff",
+			"Lee Chen"
+		]
+	},
+	{
+		"id": "pricing-table",
+		"prompt": "Build an editor-insertable Pricing Table block where editors can add plans with a name, numeric monthly price and a short description. Use sample plans ‘Studio’ at 19 and ‘Agency’ at 49.",
+		"expected": ["Studio", "19", "Agency", "49"]
+	},
+	{
+		"id": "faq",
+		"prompt": "Build an editor-insertable FAQ block. Editors can add question and answer pairs and readers can expand each item. Include ‘Can I change dates?’ with ‘Yes, until Friday.’ and ‘Is parking included?’ with ‘Street parking is free.’",
+		"expected": [
+			"Can I change dates?",
+			"Yes, until Friday.",
+			"Is parking included?",
+			"Street parking is free."
+		]
+	},
+	{
+		"id": "hero",
+		"prompt": "Build an editor-insertable Hero block with a heading, introduction and background image. Use ‘Meet the Makers’ and ‘Handmade by the coast’ with a sample image URL.",
+		"expected": ["Meet the Makers", "Handmade by the coast"]
+	},
+	{
+		"id": "team-grid",
+		"prompt": "Build an editor-insertable Team Grid block with repeatable name, role and optional photo fields. In the sample include ‘Riley Brooks’, ‘Design Lead’, ‘Sam Wright’ and ‘Studio Manager’.",
+		"expected": [
+			"Riley Brooks",
+			"Design Lead",
+			"Sam Wright",
+			"Studio Manager"
+		]
+	},
+	{
+		"id": "cta",
+		"prompt": "Build an editor-insertable Call to Action block with heading, button text and an editable URL. Use ‘Start your trial’, ‘See the plans’ and https://example.org/plans in the sample.",
+		"expected": ["Start your trial", "See the plans"]
+	},
+	{
+		"id": "gallery-slider",
+		"prompt": "Build an editor-insertable Gallery Slider block using a gallery field, with previous and next slide controls. Use the heading ‘Workshop Gallery’ and include two sample images with visible captions ‘Kiln room’ and ‘Glazing bench’.",
+		"expected": ["Workshop Gallery", "Kiln room", "Glazing bench"]
+	},
+	{
+		"id": "notice",
+		"prompt": "Build an editor-insertable Notice block with a message and a select with ‘Information’ and ‘Maintenance’ options. Show the selected option’s human-readable label. In the sample render ‘Orders resume Monday.’ with Maintenance selected.",
+		"expected": ["Maintenance", "Orders resume Monday."]
+	},
+	{
+		"id": "stats",
+		"prompt": "Build an editor-insertable Stats block with repeatable label and numeric value fields. Use ‘Orders’ at 42 and ‘Returns’ at 0. Make sure zero is visible.",
+		"expected": ["Orders", "42", "Returns", "0"]
+	},
+	{
+		"id": "book-details",
+		"prompt": "Add a Book Details field group to the WordPress post editor with text field ‘ISBN’ (meta key eval_isbn) and numeric field ‘Page count’ (eval_page_count). Render those values on single posts when they are present. The sample values will be 9780321125217 and 248.",
+		"expected": ["9780321125217", "248"],
+		"meta": { "eval_isbn": "9780321125217", "eval_page_count": 248 }
+	}
+]

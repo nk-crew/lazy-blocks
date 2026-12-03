@@ -29,6 +29,16 @@ Lazy Blocks is a WordPress plugin that helps you create custom blocks for the Gu
 - 🔄 Output blocks with PHP, HTML, or theme templates
 - ⚡ Extensive filters and actions for developers
 
+## Use with AI agents
+
+Install the [Lazy Blocks skill](skills/lazy-blocks/SKILL.md) for Claude Code, Cursor or Codex from your WordPress project:
+
+```bash
+npx skills add nk-crew/lazy-blocks
+```
+
+On WordPress 6.9+ with Lazy Blocks 5.0+, an agent connected through the WordPress MCP Adapter can also inspect, create, update and render blocks using the plugin's abilities.
+
 ## Development
 
 ### Prerequisites
