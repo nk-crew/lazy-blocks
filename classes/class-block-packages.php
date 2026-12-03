@@ -191,7 +191,7 @@ class LazyBlocks_Block_Packages {
 			}
 			$definition['condition_post_types'] = $item['condition'] ?? array();
 			unset( $definition['id'], $definition['edit_url'], $definition['style'], $definition['script'], $definition['condition'], $definition['file_backed'] );
-			$files[ $folder . LazyBlocks_File_Blocks::MANIFEST ] = wp_json_encode( $definition );
+			$files[ $folder . LazyBlocks_File_Blocks::MANIFEST ] = lazyblocks()->file_blocks()->encode_manifest( $definition, true );
 		}
 
 		return $this->group_files( $files );

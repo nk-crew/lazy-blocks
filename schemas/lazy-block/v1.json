@@ -1,0 +1,810 @@
+{
+	"$schema": "https://json-schema.org/draft/2020-12/schema",
+	"$id": "https://www.lazyblocks.com/schemas/lazy-block/v1.json",
+	"title": "Lazy Blocks block definition",
+	"description": "A version 1 lazy-block.json file. Put the frontend template (block.html or block.php) beside this file. Optional files are the editor template (editor.html or editor.php), block and editor stylesheets (block.css and editor.css), and view script (view.js).",
+	"type": "object",
+	"required": ["version", "slug", "title"],
+	"properties": {
+		"$schema": {
+			"title": "JSON Schema URL",
+			"description": "Optional reference for editors. Lazy Blocks ignores this property."
+		},
+		"version": {
+			"title": "Format version",
+			"type": "integer",
+			"enum": [1]
+		},
+		"slug": {
+			"title": "Block name",
+			"description": "Full WordPress block name, including its namespace.",
+			"type": "string",
+			"pattern": "^[a-z][a-z0-9-]*/[a-z][a-z0-9-]*$"
+		},
+		"title": {
+			"title": "Block title",
+			"type": "string"
+		},
+		"icon": {
+			"title": "Block icon",
+			"description": "An icon identifier or SVG markup.",
+			"type": "string"
+		},
+		"description": {
+			"title": "Block description",
+			"type": "string"
+		},
+		"category": {
+			"title": "Inserter category",
+			"type": "string"
+		},
+		"keywords": {
+			"title": "Search keywords",
+			"description": "Comma-separated words for finding the block in the inserter.",
+			"type": "string"
+		},
+		"controls": {
+			"title": "Controls",
+			"description": "Control definitions keyed by stable control ID.",
+			"type": ["object", "array"],
+			"maxItems": 0,
+			"additionalProperties": {
+				"type": "object",
+				"required": ["type", "name"],
+				"properties": {
+					"type": {
+						"title": "Type",
+						"type": "string"
+					},
+					"name": {
+						"title": "Name",
+						"type": "string"
+					},
+					"default": {
+						"title": "Default",
+						"default": ""
+					},
+					"label": {
+						"title": "Label",
+						"type": "string",
+						"default": ""
+					},
+					"help": {
+						"title": "Help",
+						"type": "string",
+						"default": ""
+					},
+					"child_of": {
+						"title": "Child of",
+						"type": "string",
+						"default": ""
+					},
+					"placement": {
+						"title": "Placement",
+						"type": "string",
+						"default": "content"
+					},
+					"group": {
+						"title": "Group",
+						"type": "string",
+						"default": "settings"
+					},
+					"width": {
+						"title": "Width",
+						"type": ["string", "number"],
+						"default": "100"
+					},
+					"hide_if_not_selected": {
+						"title": "Hide if not selected",
+						"type": ["string", "boolean"],
+						"default": "false"
+					},
+					"required": {
+						"title": "Required",
+						"type": ["string", "boolean"],
+						"default": "false"
+					},
+					"translate": {
+						"title": "Translate",
+						"type": ["string", "boolean"],
+						"default": "false"
+					},
+					"save_in_meta": {
+						"title": "Save in meta",
+						"type": ["string", "boolean"],
+						"default": "false"
+					},
+					"save_in_meta_name": {
+						"title": "Save in meta name",
+						"type": "string",
+						"default": ""
+					}
+				},
+				"allOf": [
+					{
+						"if": {
+							"type": "object",
+							"required": ["type"],
+							"properties": {
+								"type": {
+									"const": "text"
+								}
+							}
+						},
+						"then": {
+							"type": "object",
+							"properties": {
+								"placeholder": {
+									"title": "Placeholder",
+									"type": "string",
+									"default": ""
+								},
+								"characters_limit": {
+									"title": "Characters limit",
+									"type": ["string", "number"],
+									"default": ""
+								}
+							}
+						}
+					},
+					{
+						"if": {
+							"type": "object",
+							"required": ["type"],
+							"properties": {
+								"type": {
+									"const": "textarea"
+								}
+							}
+						},
+						"then": {
+							"type": "object",
+							"properties": {
+								"placeholder": {
+									"title": "Placeholder",
+									"type": "string",
+									"default": ""
+								},
+								"characters_limit": {
+									"title": "Characters limit",
+									"type": ["string", "number"],
+									"default": ""
+								}
+							}
+						}
+					},
+					{
+						"if": {
+							"type": "object",
+							"required": ["type"],
+							"properties": {
+								"type": {
+									"const": "number"
+								}
+							}
+						},
+						"then": {
+							"type": "object",
+							"properties": {
+								"min": {
+									"title": "Min",
+									"type": ["string", "number"],
+									"default": ""
+								},
+								"max": {
+									"title": "Max",
+									"type": ["string", "number"],
+									"default": ""
+								},
+								"step": {
+									"title": "Step",
+									"type": ["string", "number"],
+									"default": ""
+								},
+								"placeholder": {
+									"title": "Placeholder",
+									"type": "string",
+									"default": ""
+								}
+							}
+						}
+					},
+					{
+						"if": {
+							"type": "object",
+							"required": ["type"],
+							"properties": {
+								"type": {
+									"const": "range"
+								}
+							}
+						},
+						"then": {
+							"type": "object",
+							"properties": {
+								"min": {
+									"title": "Min",
+									"type": ["string", "number"],
+									"default": ""
+								},
+								"max": {
+									"title": "Max",
+									"type": ["string", "number"],
+									"default": ""
+								},
+								"step": {
+									"title": "Step",
+									"type": ["string", "number"],
+									"default": ""
+								}
+							}
+						}
+					},
+					{
+						"if": {
+							"type": "object",
+							"required": ["type"],
+							"properties": {
+								"type": {
+									"const": "email"
+								}
+							}
+						},
+						"then": {
+							"type": "object",
+							"properties": {
+								"placeholder": {
+									"title": "Placeholder",
+									"type": "string",
+									"default": ""
+								},
+								"characters_limit": {
+									"title": "Characters limit",
+									"type": ["string", "number"],
+									"default": ""
+								}
+							}
+						}
+					},
+					{
+						"if": {
+							"type": "object",
+							"required": ["type"],
+							"properties": {
+								"type": {
+									"const": "password"
+								}
+							}
+						},
+						"then": {
+							"type": "object",
+							"properties": {
+								"placeholder": {
+									"title": "Placeholder",
+									"type": "string",
+									"default": ""
+								},
+								"characters_limit": {
+									"title": "Characters limit",
+									"type": ["string", "number"],
+									"default": ""
+								}
+							}
+						}
+					},
+					{
+						"if": {
+							"type": "object",
+							"required": ["type"],
+							"properties": {
+								"type": {
+									"const": "image"
+								}
+							}
+						},
+						"then": {
+							"type": "object",
+							"properties": {
+								"insert_from_url": {
+									"title": "Insert from url",
+									"type": ["string", "boolean"],
+									"default": "false"
+								},
+								"preview_size": {
+									"title": "Preview size",
+									"type": "string",
+									"default": "medium"
+								}
+							}
+						}
+					},
+					{
+						"if": {
+							"type": "object",
+							"required": ["type"],
+							"properties": {
+								"type": {
+									"const": "gallery"
+								}
+							}
+						},
+						"then": {
+							"type": "object",
+							"properties": {
+								"preview_rows": {
+									"title": "Preview rows",
+									"type": ["string", "number"],
+									"default": ""
+								},
+								"preview_columns": {
+									"title": "Preview columns",
+									"type": ["string", "number"],
+									"default": ""
+								}
+							}
+						}
+					},
+					{
+						"if": {
+							"type": "object",
+							"required": ["type"],
+							"properties": {
+								"type": {
+									"const": "file"
+								}
+							}
+						},
+						"then": {
+							"type": "object",
+							"properties": {
+								"allowed_mime_types": {
+									"title": "Allowed mime types",
+									"type": "array",
+									"default": []
+								}
+							}
+						}
+					},
+					{
+						"if": {
+							"type": "object",
+							"required": ["type"],
+							"properties": {
+								"type": {
+									"const": "select"
+								}
+							}
+						},
+						"then": {
+							"type": "object",
+							"properties": {
+								"choices": {
+									"title": "Choices",
+									"type": "array",
+									"default": []
+								},
+								"allow_null": {
+									"title": "Allow null",
+									"type": ["string", "boolean"],
+									"default": "false"
+								},
+								"multiple": {
+									"title": "Multiple",
+									"type": ["string", "boolean"],
+									"default": "false"
+								},
+								"output_format": {
+									"title": "Output format",
+									"type": "string",
+									"default": ""
+								}
+							}
+						}
+					},
+					{
+						"if": {
+							"type": "object",
+							"required": ["type"],
+							"properties": {
+								"type": {
+									"const": "radio"
+								}
+							}
+						},
+						"then": {
+							"type": "object",
+							"properties": {
+								"choices": {
+									"title": "Choices",
+									"type": "array",
+									"default": []
+								},
+								"allow_null": {
+									"title": "Allow null",
+									"type": ["string", "boolean"],
+									"default": "false"
+								},
+								"output_format": {
+									"title": "Output format",
+									"type": "string",
+									"default": ""
+								}
+							}
+						}
+					},
+					{
+						"if": {
+							"type": "object",
+							"required": ["type"],
+							"properties": {
+								"type": {
+									"const": "checkbox"
+								}
+							}
+						},
+						"then": {
+							"type": "object",
+							"properties": {
+								"checked": {
+									"title": "Checked",
+									"type": ["string", "boolean"],
+									"default": "false"
+								},
+								"alongside_text": {
+									"title": "Alongside text",
+									"type": "string",
+									"default": ""
+								},
+								"choices": {
+									"title": "Choices",
+									"type": "array",
+									"default": []
+								},
+								"multiple": {
+									"title": "Multiple",
+									"type": ["string", "boolean"],
+									"default": "false"
+								},
+								"output_format": {
+									"title": "Output format",
+									"type": "string",
+									"default": ""
+								}
+							}
+						}
+					},
+					{
+						"if": {
+							"type": "object",
+							"required": ["type"],
+							"properties": {
+								"type": {
+									"const": "toggle"
+								}
+							}
+						},
+						"then": {
+							"type": "object",
+							"properties": {
+								"checked": {
+									"title": "Checked",
+									"type": ["string", "boolean"],
+									"default": "false"
+								},
+								"alongside_text": {
+									"title": "Alongside text",
+									"type": "string",
+									"default": ""
+								}
+							}
+						}
+					},
+					{
+						"if": {
+							"type": "object",
+							"required": ["type"],
+							"properties": {
+								"type": {
+									"const": "color"
+								}
+							}
+						},
+						"then": {
+							"type": "object",
+							"properties": {
+								"alpha": {
+									"title": "Alpha",
+									"type": ["string", "boolean"],
+									"default": "false"
+								},
+								"palette": {
+									"title": "Palette",
+									"type": ["string", "boolean"],
+									"default": "true"
+								},
+								"alongside_text": {
+									"title": "Alongside text",
+									"type": "string",
+									"default": ""
+								},
+								"output_format": {
+									"title": "Output format",
+									"type": "string",
+									"default": ""
+								}
+							}
+						}
+					},
+					{
+						"if": {
+							"type": "object",
+							"required": ["type"],
+							"properties": {
+								"type": {
+									"const": "date_time"
+								}
+							}
+						},
+						"then": {
+							"type": "object",
+							"properties": {
+								"date_time_picker": {
+									"title": "Date time picker",
+									"type": "string",
+									"default": "date_time"
+								}
+							}
+						}
+					},
+					{
+						"if": {
+							"type": "object",
+							"required": ["type"],
+							"properties": {
+								"type": {
+									"const": "repeater"
+								}
+							}
+						},
+						"then": {
+							"type": "object",
+							"properties": {
+								"rows_min": {
+									"title": "Rows min",
+									"type": ["string", "number"],
+									"default": ""
+								},
+								"rows_max": {
+									"title": "Rows max",
+									"type": ["string", "number"],
+									"default": ""
+								},
+								"rows_label": {
+									"title": "Rows label",
+									"type": "string",
+									"default": ""
+								},
+								"rows_add_button_label": {
+									"title": "Rows add button label",
+									"type": "string",
+									"default": ""
+								},
+								"rows_collapsible": {
+									"title": "Rows collapsible",
+									"type": ["string", "boolean"],
+									"default": "true"
+								},
+								"rows_collapsed": {
+									"title": "Rows collapsed",
+									"type": ["string", "boolean"],
+									"default": "true"
+								}
+							}
+						}
+					}
+				]
+			}
+		},
+		"supports": {
+			"title": "Block supports",
+			"description": "WordPress block editor features enabled for this block.",
+			"type": ["object", "array"],
+			"maxItems": 0,
+			"properties": {
+				"color": {
+					"title": "Color",
+					"type": ["object", "boolean", "string"],
+					"default": false
+				},
+				"typography": {
+					"title": "Typography",
+					"type": ["object", "boolean", "string"],
+					"default": false
+				},
+				"spacing": {
+					"title": "Spacing",
+					"type": ["object", "boolean", "string"],
+					"default": false
+				},
+				"dimensions": {
+					"title": "Dimensions",
+					"type": ["object", "boolean", "string"],
+					"default": false
+				},
+				"shadow": {
+					"title": "Shadow",
+					"type": ["boolean", "string"],
+					"default": false
+				},
+				"border": {
+					"title": "Border",
+					"type": ["object", "boolean", "string"],
+					"default": false
+				},
+				"background": {
+					"title": "Background",
+					"type": ["object", "boolean", "string"],
+					"default": false
+				},
+				"filter": {
+					"title": "Filter",
+					"type": ["object", "boolean", "string"],
+					"default": false
+				},
+				"position": {
+					"title": "Position",
+					"type": ["object", "boolean", "string"],
+					"default": false
+				},
+				"interactivity": {
+					"title": "Interactivity",
+					"type": ["object", "boolean", "string"],
+					"default": false
+				},
+				"layout": {
+					"title": "Layout",
+					"type": ["object", "boolean", "string"],
+					"default": false
+				},
+				"align": {
+					"title": "Align",
+					"type": ["array", "object", "boolean", "string"],
+					"default": ["wide", "full"],
+					"description": "Allowed alignments. Legacy exports may use an object keyed by alignment index."
+				},
+				"anchor": {
+					"title": "Anchor",
+					"type": ["boolean", "string"],
+					"default": false
+				},
+				"classname": {
+					"title": "Classname",
+					"type": ["boolean", "string"],
+					"default": true
+				},
+				"multiple": {
+					"title": "Multiple",
+					"type": ["boolean", "string"],
+					"default": true
+				},
+				"inserter": {
+					"title": "Inserter",
+					"type": ["boolean", "string"],
+					"default": true
+				},
+				"reusable": {
+					"title": "Reusable",
+					"type": ["boolean", "string"],
+					"default": true
+				},
+				"lock": {
+					"title": "Lock",
+					"type": ["boolean", "string"],
+					"default": true
+				},
+				"html": {
+					"title": "Html",
+					"type": ["boolean", "string"],
+					"default": false
+				},
+				"ghostkit_effects": {
+					"title": "Ghostkit effects",
+					"type": ["boolean", "string"],
+					"default": false
+				},
+				"ghostkit_position": {
+					"title": "Ghostkit position",
+					"type": ["boolean", "string"],
+					"default": false
+				},
+				"ghostkit_spacings": {
+					"title": "Ghostkit spacings",
+					"type": ["boolean", "string"],
+					"default": false
+				},
+				"ghostkit_frame": {
+					"title": "Ghostkit frame",
+					"type": ["boolean", "string"],
+					"default": false
+				},
+				"ghostkit_transform": {
+					"title": "Ghostkit transform",
+					"type": ["boolean", "string"],
+					"default": false
+				},
+				"ghostkit_custom_css": {
+					"title": "Ghostkit custom css",
+					"type": ["boolean", "string"],
+					"default": false
+				},
+				"ghostkit_display": {
+					"title": "Ghostkit display",
+					"type": ["boolean", "string"],
+					"default": false
+				},
+				"ghostkit_attributes": {
+					"title": "Ghostkit attributes",
+					"type": ["boolean", "string"],
+					"default": false
+				}
+			}
+		},
+		"styles": {
+			"title": "Style variations",
+			"type": "array",
+			"items": {
+				"type": "object",
+				"properties": {
+					"name": {
+						"title": "Style name",
+						"description": "Suffix of the is-style-* CSS class.",
+						"type": "string"
+					},
+					"label": {
+						"title": "Style label",
+						"type": "string"
+					},
+					"isDefault": {
+						"title": "Default style",
+						"type": "boolean"
+					}
+				}
+			}
+		},
+		"condition_post_types": {
+			"title": "Allowed post types",
+			"description": "Post type names where users can insert the block. An empty list or string allows every post type.",
+			"type": ["array", "string"],
+			"maxLength": 0,
+			"items": {
+				"type": "string"
+			}
+		},
+		"code": {
+			"title": "Rendering settings",
+			"type": ["object", "array"],
+			"maxItems": 0,
+			"properties": {
+				"output_method": {
+					"title": "Template format",
+					"description": "Selects the file extension for both templates.",
+					"type": "string",
+					"enum": ["html", "php"],
+					"default": "html"
+				},
+				"single_output": {
+					"title": "Use the frontend template in the editor",
+					"description": "Use a boolean in new definitions. Older manifests can use true, false, 1 or 0 as strings, or 1 or 0 as integers.",
+					"type": ["boolean", "string", "integer"],
+					"pattern": "^(?:[Tt][Rr][Uu][Ee]|[Ff][Aa][Ll][Ss][Ee]|[01])$",
+					"minimum": 0,
+					"maximum": 1
+				},
+				"show_preview": {
+					"title": "Editor preview visibility",
+					"type": "string"
+				}
+			}
+		}
+	}
+}

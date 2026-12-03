@@ -304,6 +304,7 @@ if ( ! class_exists( 'LazyBlocks' ) ) :
 			require_once $this->plugin_path() . '/classes/class-field-group-admin.php';
 			require_once $this->plugin_path() . '/classes/class-field-group-abilities.php';
 			require_once $this->plugin_path() . '/classes/class-file-blocks.php';
+			require_once $this->plugin_path() . '/classes/class-definition-schema.php';
 			require_once $this->plugin_path() . '/classes/class-block-packages.php';
 			require_once $this->plugin_path() . '/classes/class-templates.php';
 			require_once $this->plugin_path() . '/classes/class-tools.php';
@@ -393,6 +394,16 @@ if ( ! class_exists( 'LazyBlocks' ) ) :
 		 * @param array $data - block data.
 		 */
 		public function add_block( $data ) {
+			if ( WP_DEBUG && is_array( $data ) ) {
+				$valid = $this->file_blocks()->validate_exported_definition( $data, true );
+				if ( is_wp_error( $valid ) ) {
+					$slug    = is_string( $data['slug'] ?? null ) ? $data['slug'] : '(unknown slug)';
+					$message = sprintf( 'Lazy Blocks: Invalid definition for %1$s. %2$s', $slug, $valid->get_error_message() );
+					// phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log -- WP_DEBUG diagnostics for PHP registrations.
+					error_log( str_replace( array( "\r", "\n" ), ' ', $message ) );
+				}
+			}
+
 			return $this->blocks()->add_block( $data );
 		}
 

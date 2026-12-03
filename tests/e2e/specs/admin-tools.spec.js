@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process';
 import {
 	chmod,
 	mkdir,
@@ -8,6 +9,8 @@ import {
 } from 'node:fs/promises';
 import { basename, join, resolve } from 'node:path';
 import { expect, test } from '@wordpress/e2e-test-utils-playwright';
+import Ajv2020 from 'ajv/dist/2020';
+import schema from '../../../schemas/lazy-block/v1.json';
 import { createBlock } from '../utils/create-block';
 import { removeAllBlocks } from '../utils/remove-all-blocks';
 
@@ -192,9 +195,34 @@ test('exports mixed blocks in name order and round-trips a file definition throu
 		const toggle = page.getByRole('button', {
 			name: 'More export formats',
 		});
-		await expect(
-			page.getByRole('link', { name: 'Export Block', exact: true })
-		).toHaveAttribute('href', /lazyblocks_export_format=zip/);
+		const exportZip = page.getByRole('link', {
+			name: 'Export Block',
+			exact: true,
+		});
+		await expect(exportZip).toHaveAttribute(
+			'href',
+			/lazyblocks_export_format=zip/
+		);
+		const zipDownload = page.waitForEvent('download');
+		await exportZip.click();
+		const zip = await (await zipDownload).path();
+		const validate = new Ajv2020({
+			strict: true,
+			allowUnionTypes: true,
+		}).compile(schema);
+		for (const name of [slug, 'lazyblock/site-export-sample']) {
+			const member = `blocks/${name.replace('/', '-')}/lazy-block.json`;
+			const manifest = JSON.parse(
+				execFileSync('unzip', ['-p', zip, member], { encoding: 'utf8' })
+			);
+			expect(manifest.$schema).toBe(
+				'https://www.lazyblocks.com/schemas/lazy-block/v1.json'
+			);
+			expect(manifest.slug).toBe(name);
+			expect(validate(manifest), JSON.stringify(validate.errors)).toBe(
+				true
+			);
+		}
 		await toggle.focus();
 		await page.keyboard.press('Enter');
 		const json = page.getByRole('menuitem', { name: 'Export JSON' });

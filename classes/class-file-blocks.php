@@ -209,54 +209,7 @@ class LazyBlocks_File_Blocks {
 	 * @return array
 	 */
 	public function get_schema() {
-		return array(
-			'type'       => 'object',
-			'required'   => array( 'version', 'slug', 'title' ),
-			'properties' => array(
-				'version'     => array(
-					'type' => 'integer',
-					'enum' => array( self::VERSION ),
-				),
-				'slug'        => array(
-					'type'    => 'string',
-					'pattern' => '^[a-z][a-z0-9-]*/[a-z][a-z0-9-]*$',
-				),
-				'title'       => array( 'type' => 'string' ),
-				'icon'        => array( 'type' => 'string' ),
-				'description' => array( 'type' => 'string' ),
-				'category'    => array( 'type' => 'string' ),
-				'keywords'    => array( 'type' => 'string' ),
-				'controls'    => array(
-					'type'                 => 'object',
-					'additionalProperties' => array(
-						'type'       => 'object',
-						'required'   => array( 'type', 'name' ),
-						'properties' => array(
-							'type'              => array( 'type' => 'string' ),
-							'name'              => array( 'type' => 'string' ),
-							'child_of'          => array( 'type' => 'string' ),
-							'save_in_meta_name' => array( 'type' => 'string' ),
-						),
-					),
-				),
-				'supports'    => array( 'type' => 'object' ),
-				'styles'      => array(
-					'type'  => 'array',
-					'items' => array( 'type' => 'object' ),
-				),
-				'code'        => array(
-					'type'       => 'object',
-					'properties' => array(
-						'output_method' => array(
-							'type' => 'string',
-							'enum' => array( 'html', 'php' ),
-						),
-						'single_output' => array( 'type' => 'boolean' ),
-						'show_preview'  => array( 'type' => 'string' ),
-					),
-				),
-			),
-		);
+		return LazyBlocks_Definition_Schema::get( $this->get_source_files( 'html' ), $this->get_source_files( 'php' ) );
 	}
 
 	/**
@@ -279,9 +232,8 @@ class LazyBlocks_File_Blocks {
 	 * @return array|WP_Error
 	 */
 	public function decode_manifest( $content, $folder ) {
-		$data = is_string( $content ) ? json_decode( $content, true ) : null;
-
-		$valid = $this->validate_manifest( $data );
+		$data  = is_string( $content ) ? json_decode( $content ) : null;
+		$valid = LazyBlocks_Definition_Schema::validate( $data, $this->get_schema() );
 		if ( is_wp_error( $valid ) ) {
 			return new WP_Error(
 				'lazy_blocks_invalid_file_definition',
@@ -294,7 +246,7 @@ class LazyBlocks_File_Blocks {
 			);
 		}
 
-		return $data;
+		return json_decode( $content, true );
 	}
 
 	/**
@@ -304,22 +256,46 @@ class LazyBlocks_File_Blocks {
 	 * @return true|WP_Error
 	 */
 	private function validate_manifest( $definition ) {
-		if ( is_array( $definition ) ) {
-			foreach ( array( 'controls', 'supports', 'code' ) as $key ) {
-				if ( array_key_exists( $key, $definition ) && ! is_array( $definition[ $key ] ) ) {
-					return new WP_Error(
-						'lazy_blocks_invalid_file_definition',
-						sprintf(
-							/* translators: %s: manifest property. */
-							__( 'The %s setting must be a JSON object.', 'lazy-blocks' ),
-							$key
-						)
-					);
-				}
-			}
+		return LazyBlocks_Definition_Schema::validate( $this->manifest_objects( $definition ), $this->get_schema() );
+	}
+
+	/**
+	 * Validate the portable settings in a Site JSON or PHP export.
+	 *
+	 * @param array $definition Exported definition.
+	 * @param bool  $registration Whether the definition is for add_block().
+	 * @return true|WP_Error
+	 */
+	public function validate_exported_definition( $definition, $registration = false ) {
+		$schema = $this->get_schema();
+		if ( $registration ) {
+			$schema['required'] = array( 'slug' );
+		} else {
+			unset( $schema['properties']['slug']['pattern'] );
 		}
 
-		return rest_validate_value_from_schema( $definition, $this->get_schema(), self::MANIFEST );
+		$definition += array( 'version' => self::VERSION );
+		if ( is_array( $definition['keywords'] ?? null ) ) {
+			$definition['keywords'] = implode( ',', array_filter( $definition['keywords'], 'is_scalar' ) );
+		}
+		if ( isset( $definition['condition'] ) ) {
+			$definition['condition_post_types'] = $definition['condition'];
+		}
+		if ( is_array( $definition['code'] ?? null ) ) {
+			if ( 'template' === ( $definition['code']['output_method'] ?? null ) ) {
+				$definition['code']['output_method'] = 'php';
+			}
+		}
+		if ( ! $registration && is_array( $definition['controls'] ?? null ) ) {
+			foreach ( $definition['controls'] as &$control ) {
+				if ( is_array( $control ) ) {
+					$control += LazyBlocks_Definition_Schema::control_defaults();
+				}
+			}
+			unset( $control );
+		}
+
+		return LazyBlocks_Definition_Schema::validate( $this->manifest_objects( $definition ), $schema );
 	}
 
 	/**
@@ -558,7 +534,7 @@ class LazyBlocks_File_Blocks {
 		);
 		$method     = $definition['code']['output_method'] ?? 'html';
 		$folder     = 'blocks/' . str_replace( '/', '-', $slug ) . '/';
-		$files      = array( $folder . self::MANIFEST => $this->encode_manifest( $definition ) );
+		$files      = array( $folder . self::MANIFEST => $this->encode_manifest( $definition, true ) );
 		foreach ( $this->get_source_files( $method ) as $key => $file ) {
 			if ( ! str_starts_with( $key, 'code_' ) && ! lazyblocks()->is_pro() ) {
 				continue;
@@ -791,19 +767,34 @@ class LazyBlocks_File_Blocks {
 	}
 
 	/**
-	 * Encode a portable manifest.
+	 * Preserve map fields when encoding builder arrays as JSON.
 	 *
 	 * @param array $definition Block definition.
-	 * @return string
+	 * @return object
 	 */
-	private function encode_manifest( $definition ) {
+	private function manifest_objects( $definition ) {
 		foreach ( array( 'controls', 'supports', 'code' ) as $key ) {
-			if ( isset( $definition[ $key ] ) ) {
+			if ( is_array( $definition[ $key ] ?? null ) ) {
 				$definition[ $key ] = (object) $definition[ $key ];
 			}
 		}
 
-		return wp_json_encode( $definition, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE ) . "\n";
+		return (object) $definition;
+	}
+
+	/**
+	 * Encode a portable manifest.
+	 *
+	 * @param array $definition Block definition.
+	 * @param bool  $export Whether to include the published schema reference.
+	 * @return string
+	 */
+	public function encode_manifest( $definition, $export = false ) {
+		if ( $export ) {
+			$definition = array( '$schema' => LazyBlocks_Definition_Schema::ID ) + $definition;
+		}
+
+		return wp_json_encode( $this->manifest_objects( $definition ), JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE ) . "\n";
 	}
 
 	/**
@@ -1004,7 +995,7 @@ class LazyBlocks_File_Blocks {
 			return $valid;
 		}
 
-		$files[ $folder . '/' . self::MANIFEST ] = $this->encode_manifest( $definition );
+		$files[ $folder . '/' . self::MANIFEST ] = $this->encode_manifest( $definition, true );
 
 		return $files;
 	}
@@ -1047,7 +1038,7 @@ class LazyBlocks_File_Blocks {
 			return $this->changed_on_disk();
 		}
 
-		$files = array( self::MANIFEST => $snapshot[ self::MANIFEST ] );
+		$files = array( self::MANIFEST => $this->encode_manifest( (array) json_decode( $snapshot[ self::MANIFEST ] ), true ) );
 		foreach ( $this->get_source_files( $definition['code']['output_method'] ?? 'html' ) as $key => $file ) {
 			if ( false === $snapshot[ $file ] ) {
 				return new WP_Error( 'lazy_blocks_file_unreadable', __( 'A block source file could not be read.', 'lazy-blocks' ) );

@@ -576,6 +576,8 @@ class LazyBlocks_Tools {
 
 	/**
 	 * Import JSON.
+	 *
+	 * @return WP_Error|void Validation error on an invalid block.
 	 */
 	public function import_json() {
 		// Check for nonce security.
@@ -641,6 +643,18 @@ class LazyBlocks_Tools {
 			return;
 		}
 
+		foreach ( $json as $data ) {
+			if ( ! isset( $data['id'] ) || ! $this->is_exported_block( $data ) ) {
+				continue;
+			}
+
+			$valid = lazyblocks()->file_blocks()->validate_exported_definition( $data );
+			if ( is_wp_error( $valid ) ) {
+				$this->add_notice( esc_html( $valid->get_error_message() ), 'error' );
+				return $valid;
+			}
+		}
+
 		// Remember imported ids.
 		$imported_blocks    = array();
 		$imported_templates = array();
@@ -661,7 +675,7 @@ class LazyBlocks_Tools {
 		foreach ( $json as $data ) {
 			if ( isset( $data['id'] ) ) {
 				// check if block data.
-				if ( isset( $data['icon'] ) || isset( $data['category'] ) || isset( $data['supports'] ) || isset( $data['controls'] ) ) {
+				if ( $this->is_exported_block( $data ) ) {
 					$imported_id = $this->import_block( $data );
 
 					if ( $imported_id ) {
@@ -976,6 +990,16 @@ class LazyBlocks_Tools {
 	}
 
 	/**
+	 * Distinguish blocks from templates in a Site export.
+	 *
+	 * @param array $data Exported item.
+	 * @return bool
+	 */
+	private function is_exported_block( $data ) {
+		return isset( $data['icon'] ) || isset( $data['category'] ) || isset( $data['supports'] ) || isset( $data['controls'] );
+	}
+
+	/**
 	 * Import block.
 	 *
 	 * @param array $data - new block data.
@@ -991,23 +1015,7 @@ class LazyBlocks_Tools {
 			)
 		);
 
-		// TODO - reuse this data from /controls/_base/index.php .
-		$default_control_attributes = array(
-			'type'                 => 'text',
-			'name'                 => '',
-			'default'              => '',
-			'label'                => '',
-			'help'                 => '',
-			'child_of'             => '',
-			'placement'            => 'content',
-			'group'                => 'settings',
-			'width'                => '100',
-			'hide_if_not_selected' => 'false',
-			'required'             => 'false',
-			'translate'            => 'false',
-			'save_in_meta'         => 'false',
-			'save_in_meta_name'    => '',
-		);
+		$default_control_attributes = LazyBlocks_Definition_Schema::control_defaults();
 
 		if ( 0 < $post_id ) {
 			// add 'lazyblocks_' prefix.
@@ -1020,7 +1028,7 @@ class LazyBlocks_Tools {
 					if ( 'slug' === $k ) {
 						$val = substr( $val, strpos( $val, '/' ) + 1 );
 					} elseif ( 'keywords' === $k ) {
-						$val = implode( ',', $val );
+						$val = implode( ',', (array) $val );
 					} elseif ( 'controls' === $k ) {
 						$controls = array();
 
