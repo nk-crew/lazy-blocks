@@ -248,7 +248,7 @@ class LazyBlocks_Field_Group_Abilities {
 			array( $this, 'update_post_fields' ),
 			false,
 			true,
-			true,
+			false,
 			array( $this, 'post_permission' )
 		);
 	}
@@ -523,12 +523,11 @@ class LazyBlocks_Field_Group_Abilities {
 	 */
 	public function update_post_fields( $input ) {
 		$id      = (int) $input['post_id'];
+		$type    = get_post_type( $id );
 		$fields  = $this->post_field_controls( $id );
 		$meta    = $this->post_meta( $id, $fields );
 		$schemas = $meta->get_field_schema()['properties'];
 		$values  = (array) $input['values'];
-		$before  = array();
-		$resets  = array();
 		foreach ( $values as $key => $value ) {
 			if ( ! isset( $schemas[ $key ] ) ) {
 				return new WP_Error(
@@ -552,17 +551,13 @@ class LazyBlocks_Field_Group_Abilities {
 					array( 'status' => rest_authorization_required_code() )
 				);
 			}
-			$stored = get_metadata_raw( 'post', $id, $key );
 			if ( null === $value ) {
-				if ( null === $stored ) {
+				if ( ! metadata_exists( 'post', $id, $key ) ) {
 					unset( $values[ $key ] );
 					continue;
 				}
-				$before[ $key ] = $stored;
-				$current        = get_post_meta( $id, $key, true );
+				$current = get_post_meta( $id, $key, true );
 				if ( 'boolean' === $schemas[ $key ]['type'] && '' === $current ) {
-					$resets[] = $key;
-					unset( $values[ $key ] );
 					continue;
 				}
 				if ( is_wp_error( rest_validate_value_from_schema( $current, $schemas[ $key ] ) ) ) {
@@ -583,25 +578,168 @@ class LazyBlocks_Field_Group_Abilities {
 			if ( is_wp_error( $valid ) ) {
 				return $valid;
 			}
-			$before[ $key ] = $stored;
-		}
-
-		$result = $values ? $meta->update_value( $values, $id ) : null;
-		foreach ( $resets as $key ) {
-			if ( is_wp_error( $result ) ) {
-				break;
+			$typed = rest_sanitize_value_from_schema( $value, $schemas[ $key ], 'values.' . $key );
+			if ( is_wp_error( $typed ) ) {
+				return $typed;
 			}
-			$result = $meta->reset_value( $id, $key );
-		}
-		foreach ( $before as $key => $stored ) {
-			$current = get_metadata_raw( 'post', $id, $key );
-			if ( $current !== $stored ) {
-				wp_save_post_revision( $id );
-				break;
+			$sanitized = sanitize_meta( $key, $typed, 'post', $type );
+			if ( is_wp_error( $sanitized ) ) {
+				return $sanitized;
 			}
 		}
 
-		return is_wp_error( $result ) ? $result : $this->get_post_fields( $input );
+		$changed = $this->write_post_fields( $id, $meta, $values );
+		if ( is_wp_error( $changed ) ) {
+			return $changed;
+		}
+		if ( $changed && post_type_supports( $type, 'revisions' ) && array_intersect( $changed, wp_post_revision_meta_keys( $type ) ) ) {
+			wp_save_post_revision( $id );
+		}
+
+		return $this->get_post_fields( $input );
+	}
+
+	/**
+	 * Write the validated batch and restore changed rows on a write failure.
+	 *
+	 * @param int                      $id     Post ID.
+	 * @param WP_REST_Post_Meta_Fields $meta   REST meta handler.
+	 * @param array                    $values Values by meta key.
+	 * @return array|WP_Error Changed meta keys, or the write error.
+	 */
+	private function write_post_fields( $id, $meta, $values ) {
+		$changes = array();
+		$error   = null;
+		foreach ( $values as $key => $value ) {
+			$before = $this->post_meta_rows( $id, $key );
+			if ( is_wp_error( $before ) ) {
+				$error = $before;
+				break;
+			}
+			try {
+				$result = null === $value ? $meta->reset_value( $id, $key ) : $this->write_post_field( $meta, $id, $key, $value );
+			} catch ( Throwable $exception ) {
+				$result = new WP_Error( 'rest_meta_database_error', __( 'A post field failed during the write.', 'lazy-blocks' ), array( 'status' => 500 ) );
+			}
+			$after = $this->post_meta_rows( $id, $key );
+			if ( $before !== $after ) {
+				$changes[ $key ] = array( $before, $after );
+			}
+			if ( is_wp_error( $result ) || is_wp_error( $after ) ) {
+				$error = is_wp_error( $result ) ? $result : $after;
+				break;
+			}
+		}
+
+		if ( is_wp_error( $error ) ) {
+			if ( $changes && ! $this->restore_post_meta_rows( $id, $changes ) ) {
+				return new WP_Error(
+					'lzb_post_fields_rollback_failed',
+					__( 'Some post fields could not be restored after the failed update.', 'lazy-blocks' ),
+					array(
+						'status' => 500,
+						'cause'  => $error->get_error_code(),
+					)
+				);
+			}
+			return $error;
+		}
+		return array_keys( $changes );
+	}
+
+	/**
+	 * Reject sanitizer errors that arise only when core re-runs the sanitizer.
+	 *
+	 * @param WP_REST_Post_Meta_Fields $meta  REST meta handler.
+	 * @param int                      $id    Post ID.
+	 * @param string                   $key   Meta key.
+	 * @param mixed                    $value Submitted value.
+	 * @return null|WP_Error
+	 */
+	private function write_post_field( $meta, $id, $key, $value ) {
+		$error  = null;
+		$reject = static function ( $check, $post_id, $meta_key, $sanitized ) use ( $id, $key, &$error ) {
+			if ( $id === $post_id && $key === $meta_key && is_wp_error( $sanitized ) ) {
+				$error = $sanitized;
+				return false;
+			}
+			return $check;
+		};
+
+		add_filter( 'update_post_metadata', $reject, PHP_INT_MAX, 4 );
+		add_filter( 'add_post_metadata', $reject, PHP_INT_MAX, 4 );
+		try {
+			$result = $meta->update_value( array( $key => $value ), $id );
+		} finally {
+			remove_filter( 'update_post_metadata', $reject, PHP_INT_MAX );
+			remove_filter( 'add_post_metadata', $reject, PHP_INT_MAX );
+		}
+		return $error ?? $result;
+	}
+
+	/**
+	 * Snapshot the stored rows so rollback preserves IDs and original values.
+	 *
+	 * @param int    $id  Post ID.
+	 * @param string $key Meta key.
+	 * @return array|WP_Error Rows keyed by meta ID.
+	 */
+	private function post_meta_rows( $id, $key ) {
+		global $wpdb;
+
+		// Read the actual rows, bypassing cache and get_post_metadata filters.
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+		$rows = $wpdb->get_results( $wpdb->prepare( 'SELECT meta_id, meta_key, meta_value FROM %i WHERE post_id = %d AND meta_key = %s ORDER BY meta_id', $wpdb->postmeta, $id, $key ), ARRAY_A );
+		if ( $wpdb->last_error ) {
+			return new WP_Error( 'rest_meta_database_error', __( 'Could not read the stored post field.', 'lazy-blocks' ), array( 'status' => 500 ) );
+		}
+		return array_column( $rows, null, 'meta_id' );
+	}
+
+	/**
+	 * Restore the raw rows, retaining newer values if another writer changed them.
+	 *
+	 * @param int   $id      Post ID.
+	 * @param array $changes Before and after rows for each attempted write.
+	 * @return bool Whether all affected rows were restored.
+	 */
+	private function restore_post_meta_rows( $id, $changes ) {
+		global $wpdb;
+
+		$restored = true;
+		foreach ( array_reverse( $changes, true ) as $key => list( $before, $after ) ) {
+			$current = $this->post_meta_rows( $id, $key );
+			if ( $current === $before ) {
+				continue;
+			}
+			if ( is_wp_error( $current ) || $current !== $after ) {
+				$restored = false;
+				continue;
+			}
+			foreach ( $after as $meta_id => $row ) {
+				$original = $before[ $meta_id ] ?? null;
+				if ( $original === $row ) {
+					continue;
+				}
+				$where = $row + array( 'post_id' => $id );
+				// Restore stored data without re-running the sanitizer or refused write.
+				// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+				if ( $original ) {
+					$wpdb->update( $wpdb->postmeta, $original, $where );
+				} else {
+					$wpdb->delete( $wpdb->postmeta, $where );
+				}
+				// phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+			}
+			foreach ( array_diff_key( $before, $after ) as $row ) {
+				// Preserve the IDs of rows deleted by a reset.
+				// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+				$wpdb->insert( $wpdb->postmeta, $row + array( 'post_id' => $id ) );
+			}
+			$restored = $restored && $before === $this->post_meta_rows( $id, $key );
+		}
+		wp_cache_delete( $id, 'post_meta' );
+		return $restored;
 	}
 
 	/**
@@ -663,7 +801,7 @@ class LazyBlocks_Field_Group_Abilities {
 			}
 
 			/**
-			 * Reset a stored false value, which core represents as an empty string.
+			 * Delete a value that the batch has checked for reset.
 			 *
 			 * @param int    $id  Post ID.
 			 * @param string $key Meta key.
