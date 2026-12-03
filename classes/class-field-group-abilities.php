@@ -248,7 +248,7 @@ class LazyBlocks_Field_Group_Abilities {
 			array( $this, 'update_post_fields' ),
 			false,
 			true,
-			false,
+			true,
 			array( $this, 'post_permission' )
 		);
 	}
@@ -504,7 +504,8 @@ class LazyBlocks_Field_Group_Abilities {
 	 */
 	public function get_post_fields( $input ) {
 		$id      = (int) $input['post_id'];
-		$meta    = $this->post_meta( $id, static fn( $key ) => current_user_can( 'edit_post_meta', $id, $key ) );
+		$fields  = array_filter( $this->post_field_controls( $id ), static fn( $key ) => current_user_can( 'edit_post_meta', $id, $key ), ARRAY_FILTER_USE_KEY );
+		$meta    = $this->post_meta( $id, $fields );
 		$request = new WP_REST_Request( 'GET', rest_get_route_for_post( $id ) );
 		$request->set_query_params( array( 'context' => 'edit' ) );
 		$request->set_url_params( array( 'id' => $id ) );
@@ -522,8 +523,12 @@ class LazyBlocks_Field_Group_Abilities {
 	 */
 	public function update_post_fields( $input ) {
 		$id      = (int) $input['post_id'];
-		$schemas = $this->post_meta( $id )->get_field_schema()['properties'];
+		$fields  = $this->post_field_controls( $id );
+		$meta    = $this->post_meta( $id, $fields );
+		$schemas = $meta->get_field_schema()['properties'];
 		$values  = (array) $input['values'];
+		$before  = array();
+		$resets  = array();
 		foreach ( $values as $key => $value ) {
 			if ( ! isset( $schemas[ $key ] ) ) {
 				return new WP_Error(
@@ -547,12 +552,20 @@ class LazyBlocks_Field_Group_Abilities {
 					array( 'status' => rest_authorization_required_code() )
 				);
 			}
+			$stored = get_metadata_raw( 'post', $id, $key );
 			if ( null === $value ) {
-				if ( ! metadata_exists( 'post', $id, $key ) ) {
+				if ( null === $stored ) {
 					unset( $values[ $key ] );
 					continue;
 				}
-				if ( is_wp_error( rest_validate_value_from_schema( get_post_meta( $id, $key, true ), $schemas[ $key ] ) ) ) {
+				$before[ $key ] = $stored;
+				$current        = get_post_meta( $id, $key, true );
+				if ( 'boolean' === $schemas[ $key ]['type'] && '' === $current ) {
+					$resets[] = $key;
+					unset( $values[ $key ] );
+					continue;
+				}
+				if ( is_wp_error( rest_validate_value_from_schema( $current, $schemas[ $key ] ) ) ) {
 					return new WP_Error(
 						'rest_invalid_stored_value',
 						sprintf(
@@ -566,45 +579,58 @@ class LazyBlocks_Field_Group_Abilities {
 				continue;
 			}
 
-			$valid = rest_validate_value_from_schema( $value, $schemas[ $key ], 'values.' . $key );
+			$valid = LazyBlocks_Field_Group_Controls::validate_value( $value, $schemas[ $key ], $fields[ $key ], 'values.' . $key );
 			if ( is_wp_error( $valid ) ) {
-				$valid->add_data( array( 'status' => 400 ) );
 				return $valid;
+			}
+			$before[ $key ] = $stored;
+		}
+
+		$result = $values ? $meta->update_value( $values, $id ) : null;
+		foreach ( $resets as $key ) {
+			if ( is_wp_error( $result ) ) {
+				break;
+			}
+			$result = $meta->reset_value( $id, $key );
+		}
+		foreach ( $before as $key => $stored ) {
+			$current = get_metadata_raw( 'post', $id, $key );
+			if ( $current !== $stored ) {
+				wp_save_post_revision( $id );
+				break;
 			}
 		}
 
-		if ( $values ) {
-			$request = new WP_REST_Request( 'POST', rest_get_route_for_post( $id ) );
-			$request->set_body_params( array( 'meta' => $values ) );
-			$response = rest_do_request( $request );
-			if ( $response->is_error() ) {
-				return $response->as_error();
-			}
-		}
-		return $this->get_post_fields( $input );
+		return is_wp_error( $result ) ? $result : $this->get_post_fields( $input );
 	}
 
 	/**
-	 * Use core's REST meta methods for the keys supplied by active field groups.
+	 * Get controls in active field groups by meta key.
 	 *
-	 * @param int      $id      Post ID.
-	 * @param callable $allowed Optional per-key filter.
-	 * @return WP_REST_Post_Meta_Fields
+	 * @param int $id Post ID.
+	 * @return array
 	 */
-	private function post_meta( $id, $allowed = null ) {
+	private function post_field_controls( $id ) {
 		rest_get_server();
 
-		$type = get_post_type( $id );
-		$keys = array();
-		foreach ( $this->groups->groups_for( $type ) as $group ) {
+		$fields = array();
+		foreach ( $this->groups->groups_for( get_post_type( $id ) ) as $group ) {
 			foreach ( $group['controls'] as $field ) {
-				if ( ! $allowed || $allowed( $field['name'] ) ) {
-					$keys[ $field['name'] ] = true;
-				}
+				$fields[ $field['name'] ] = $field;
 			}
 		}
+		return $fields;
+	}
 
-		return new class( $type, $keys ) extends WP_REST_Post_Meta_Fields {
+	/**
+	 * Use core's REST meta methods for active field group keys.
+	 *
+	 * @param int   $id     Post ID.
+	 * @param array $fields Active controls by meta key.
+	 * @return WP_REST_Post_Meta_Fields
+	 */
+	private function post_meta( $id, $fields ) {
+		return new class( get_post_type( $id ), $fields ) extends WP_REST_Post_Meta_Fields {
 			/**
 			 * Keys supplied by active field groups.
 			 *
@@ -629,7 +655,22 @@ class LazyBlocks_Field_Group_Abilities {
 			 * @return array
 			 */
 			protected function get_registered_fields() {
-				return array_intersect_key( parent::get_registered_fields(), $this->keys );
+				return array_filter(
+					array_intersect_key( parent::get_registered_fields(), $this->keys ),
+					static fn( $field, $key ) => $field['name'] === $key,
+					ARRAY_FILTER_USE_BOTH
+				);
+			}
+
+			/**
+			 * Reset a stored false value, which core represents as an empty string.
+			 *
+			 * @param int    $id  Post ID.
+			 * @param string $key Meta key.
+			 * @return true|WP_Error
+			 */
+			public function reset_value( $id, $key ) {
+				return $this->delete_meta_value( $id, $key, $key );
 			}
 		};
 	}

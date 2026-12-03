@@ -989,13 +989,9 @@ class LazyBlocks_Field_Groups {
 							$value = $field['existing_meta'] ? get_metadata_default( 'post', $id, $key, true ) : $field['initial_value'];
 						} else {
 							$schema = $field['value_schema'];
-							$valid  = rest_validate_value_from_schema( $incoming, $schema, 'meta.' . $key );
+							$valid  = LazyBlocks_Field_Group_Controls::validate_value( $incoming, $schema, $field, 'meta.' . $key );
 							if ( is_wp_error( $valid ) ) {
-								$valid->add_data( array( 'status' => 400 ) );
 								return $valid;
-							}
-							if ( ! LazyBlocks_Field_Group_Controls::in_bounds( $incoming, $field ) ) {
-								return new WP_Error( 'lzb_field_group_value', __( 'A custom field value is outside its allowed range.', 'lazy-blocks' ), array( 'status' => 400 ) );
 							}
 							$value = $field['existing_meta']
 								? sanitize_meta( $key, $incoming, 'post', $type )

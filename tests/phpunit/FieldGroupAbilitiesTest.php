@@ -88,7 +88,7 @@ class FieldGroupAbilitiesTest extends WP_UnitTestCase {
 			'update-field-group'  => array( false, true, false ),
 			'delete-field-group'  => array( false, true, true ),
 			'get-post-fields'     => array( true, false, true ),
-			'update-post-fields'  => array( false, true, false ),
+			'update-post-fields'  => array( false, true, true ),
 		);
 		foreach ( $annotations as $name => $flags ) {
 			$ability = wp_get_ability( 'lazy-blocks/' . $name );
@@ -420,6 +420,66 @@ class FieldGroupAbilitiesTest extends WP_UnitTestCase {
 		$this->assertFalse( metadata_exists( 'post', $post_id, 'ability_isbn' ) );
 	}
 
+	public function test_updating_fields_preserves_a_post_scheduled_within_a_minute() {
+		global $wpdb;
+
+		$this->create_group();
+		$post_id = self::factory()->post->create(
+			array(
+				'post_status'   => 'future',
+				'post_date_gmt' => gmdate( 'Y-m-d H:i:s', time() + HOUR_IN_SECONDS ),
+			)
+		);
+		$date_gmt = gmdate( 'Y-m-d H:i:s', time() + 45 );
+		$date     = get_date_from_gmt( $date_gmt );
+		$wpdb->update( $wpdb->posts, array( 'post_date' => $date, 'post_date_gmt' => $date_gmt ), array( 'ID' => $post_id ) );
+		clean_post_cache( $post_id );
+
+		$result = $this->execute( 'update-post-fields', array( 'post_id' => $post_id, 'values' => array( 'ability_isbn' => 'scheduled' ) ) );
+
+		$this->assertNotWPError( $result );
+		$this->assertSame( 'future', get_post_status( $post_id ) );
+		$this->assertSame( $date, get_post_field( 'post_date', $post_id, 'raw' ) );
+		$this->assertSame( $date_gmt, get_post_field( 'post_date_gmt', $post_id, 'raw' ) );
+		$this->assertSame( 'scheduled', get_post_meta( $post_id, 'ability_isbn', true ) );
+	}
+
+	public function test_updating_fields_leaves_the_entire_undated_draft_row_unchanged() {
+		$this->create_group();
+		$post_id = self::factory()->post->create(
+			array(
+				'post_status'   => 'draft',
+				'post_date'     => '2025-01-02 03:04:05',
+				'post_date_gmt' => '0000-00-00 00:00:00',
+			)
+		);
+		$draft = get_post( $post_id, ARRAY_A );
+		$this->assertSame( '2025-01-02 03:04:05', $draft['post_date'] );
+
+		$result = $this->execute( 'update-post-fields', array( 'post_id' => $post_id, 'values' => array( 'ability_isbn' => 'draft' ) ) );
+
+		$this->assertNotWPError( $result );
+		$this->assertSame( $draft, get_post( $post_id, ARRAY_A ) );
+		$this->assertSame( 'draft', get_post_meta( $post_id, 'ability_isbn', true ) );
+	}
+
+	public function test_updating_fields_leaves_the_global_post_unchanged() {
+		$this->create_group();
+		$post_id  = self::factory()->post->create();
+		$previous = $GLOBALS['post'] ?? null;
+		$other    = self::factory()->post->create_and_get();
+		$GLOBALS['post'] = $other;
+
+		try {
+			$result = $this->execute( 'update-post-fields', array( 'post_id' => $post_id, 'values' => array( 'ability_isbn' => 'changed' ) ) );
+			$this->assertNotWPError( $result );
+			$this->assertSame( $other, $GLOBALS['post'] );
+			$this->assertSame( $other->ID, get_the_ID() );
+		} finally {
+			$GLOBALS['post'] = $previous;
+		}
+	}
+
 	public function test_update_post_fields_rejects_out_of_bounds_values_before_writing() {
 		$this->create_group( $this->definition_with_number() );
 		$post_id = self::factory()->post->create();
@@ -440,17 +500,105 @@ class FieldGroupAbilitiesTest extends WP_UnitTestCase {
 		$this->assertFalse( metadata_exists( 'post', $post_id, 'ability_rating' ) );
 	}
 
+	public function test_update_rejects_an_unchanged_number_outside_the_new_bounds() {
+		$definition = $this->definition_with_number();
+		$group      = $this->create_group( $definition );
+		$post_id    = self::factory()->post->create();
+		update_post_meta( $post_id, 'ability_rating', 8 );
+
+		$definition['controls'][1]['max'] = 7;
+		$updated = $this->execute(
+			'update-field-group',
+			array( 'id' => $group['id'], 'definition' => array( 'controls' => $definition['controls'] ) )
+		);
+		$this->assertNotWPError( $updated );
+
+		$result = $this->execute(
+			'update-post-fields',
+			array(
+				'post_id' => $post_id,
+				'values'  => array(
+					'ability_isbn'   => 'new',
+					'ability_rating' => 8,
+				),
+			)
+		);
+
+		$this->assertWPError( $result );
+		$this->assertSame( 'lzb_field_group_value', $result->get_error_code() );
+		$this->assertSame( '8', get_post_meta( $post_id, 'ability_rating', true ) );
+		$this->assertFalse( metadata_exists( 'post', $post_id, 'ability_isbn' ) );
+	}
+
+	public function test_resetting_a_stored_false_toggle_restores_its_true_default() {
+		$definition                = $this->definition();
+		$definition['controls'][0] = array(
+			'id'       => 'featured',
+			'name'     => 'ability_featured',
+			'type'     => 'toggle',
+			'location' => 'document',
+			'checked'  => 'true',
+		);
+		$this->create_group( $definition );
+		$post_id = self::factory()->post->create();
+		$result  = $this->execute( 'update-post-fields', array( 'post_id' => $post_id, 'values' => array( 'ability_featured' => false ) ) );
+		$this->assertNotWPError( $result );
+		$this->assertSame( '', get_post_meta( $post_id, 'ability_featured', true ) );
+		$this->assertTrue( metadata_exists( 'post', $post_id, 'ability_featured' ) );
+
+		$result = $this->execute( 'update-post-fields', array( 'post_id' => $post_id, 'values' => array( 'ability_featured' => null ) ) );
+		$this->assertNotWPError( $result );
+		$this->assertTrue( $result['values']->ability_featured );
+		$this->assertFalse( metadata_exists( 'post', $post_id, 'ability_featured' ) );
+	}
+
+	public function test_resending_the_same_value_keeps_modified_and_revision_count() {
+		global $wpdb;
+
+		$this->create_group();
+		$post_id = self::factory()->post->create();
+		$input   = array( 'post_id' => $post_id, 'values' => array( 'ability_isbn' => 'same' ) );
+		$this->assertNotWPError( $this->execute( 'update-post-fields', $input ) );
+		$modified = '2025-01-02 03:04:05';
+		$wpdb->update( $wpdb->posts, array( 'post_modified' => $modified ), array( 'ID' => $post_id ) );
+		clean_post_cache( $post_id );
+		$before = count( wp_get_post_revisions( $post_id ) );
+		add_filter( 'wp_save_post_revision_check_for_changes', '__return_false' );
+
+		try {
+			$result = $this->execute( 'update-post-fields', $input );
+			$this->assertNotWPError( $result );
+			$this->assertSame( 'same', get_post_meta( $post_id, 'ability_isbn', true ) );
+			$this->assertSame( $modified, get_post_field( 'post_modified', $post_id, 'raw' ) );
+			$this->assertCount( $before, wp_get_post_revisions( $post_id ) );
+		} finally {
+			remove_filter( 'wp_save_post_revision_check_for_changes', '__return_false' );
+		}
+	}
+
 	public function test_update_post_fields_records_a_revision_with_each_changed_value() {
 		$this->create_group();
 		$post_id = self::factory()->post->create( array( 'post_status' => 'publish' ) );
 		$before  = count( wp_get_post_revisions( $post_id ) );
 
-		foreach ( array( 'first', 'second' ) as $index => $value ) {
-			$result = $this->execute( 'update-post-fields', array( 'post_id' => $post_id, 'values' => array( 'ability_isbn' => $value ) ) );
-			$this->assertNotWPError( $result );
-			$revisions = wp_get_post_revisions( $post_id );
-			$this->assertCount( $before + $index + 1, $revisions );
-			$this->assertSame( $value, get_post_meta( reset( $revisions )->ID, 'ability_isbn', true ) );
+		$saved = array();
+		$track = static function ( $saved_id ) use ( $post_id, &$saved ) {
+			if ( $saved_id === $post_id ) {
+				$saved[] = get_post_meta( $post_id, 'ability_isbn', true );
+			}
+		};
+		add_action( 'save_post', $track );
+		try {
+			foreach ( array( 'first', 'second' ) as $index => $value ) {
+				$result = $this->execute( 'update-post-fields', array( 'post_id' => $post_id, 'values' => array( 'ability_isbn' => $value ) ) );
+				$this->assertNotWPError( $result );
+				$revisions = wp_get_post_revisions( $post_id );
+				$this->assertCount( $before + $index + 1, $revisions );
+				$this->assertSame( $value, get_post_meta( reset( $revisions )->ID, 'ability_isbn', true ) );
+			}
+			$this->assertSame( array(), $saved );
+		} finally {
+			remove_action( 'save_post', $track );
 		}
 	}
 
@@ -540,9 +688,8 @@ class FieldGroupAbilitiesTest extends WP_UnitTestCase {
 				'url' => 'https://example.test/cover.jpg',
 			),
 		);
-		$request = new WP_REST_Request( 'POST', '/wp-abilities/v1/abilities/lazy-blocks/update-post-fields/run' );
-		$request->set_header( 'Content-Type', 'application/json' );
-		$request->set_body( wp_json_encode( array( 'input' => array( 'post_id' => $post_id, 'values' => $values ) ) ) );
+		$request = new WP_REST_Request( 'DELETE', '/wp-abilities/v1/abilities/lazy-blocks/update-post-fields/run' );
+		$request->set_query_params( array( 'input' => array( 'post_id' => (string) $post_id, 'values' => $values ) ) );
 		$response = rest_do_request( $request );
 		$this->assertSame( 200, $response->get_status(), wp_json_encode( $response->get_data() ) );
 		$this->assertSame( $values, (array) $response->get_data()['values'] );

@@ -159,6 +159,27 @@ class LazyBlocks_Field_Group_Controls {
 	}
 
 	/**
+	 * Validate the meta schema and the control's configured limits.
+	 *
+	 * @param mixed  $value  Incoming value.
+	 * @param array  $schema Field value schema.
+	 * @param array  $field  Control settings.
+	 * @param string $param  Parameter name for validation errors.
+	 * @return true|WP_Error
+	 */
+	public static function validate_value( $value, $schema, $field, $param ) {
+		$valid = rest_validate_value_from_schema( $value, $schema, $param );
+		if ( is_wp_error( $valid ) ) {
+			$valid->add_data( array( 'status' => 400 ) );
+			return $valid;
+		}
+		if ( ! self::in_bounds( $value, $field ) ) {
+			return new WP_Error( 'lzb_field_group_value', __( 'A custom field value is outside its allowed range.', 'lazy-blocks' ), array( 'status' => 400 ) );
+		}
+		return true;
+	}
+
+	/**
 	 * Check configured numeric bounds without changing the registered storage type.
 	 *
 	 * @param mixed $value Incoming value.
