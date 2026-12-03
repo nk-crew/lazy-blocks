@@ -420,34 +420,66 @@ class FieldGroupAbilitiesTest extends WP_UnitTestCase {
 		$this->assertFalse( metadata_exists( 'post', $post_id, 'ability_isbn' ) );
 	}
 
-	public function test_batch_rejects_a_sanitizer_error_before_writing_other_values() {
-		$this->create_group( $this->definition_with_number() );
+	public function test_preflight_sanitizer_refusals_fire_no_meta_write_hooks() {
+		$definition = $this->definition_with_number();
+		$text       = $definition['controls'][0];
+		$definition['controls'][] = array_replace( $text, array( 'id' => 'added', 'name' => 'ability_added' ) );
+		$definition['controls'][] = array_replace( $text, array( 'id' => 'removed', 'name' => 'ability_removed' ) );
+		$this->create_group( $definition );
+
 		$post_id = self::factory()->post->create();
-		$reject  = static fn() => new WP_Error( 'rating_sanitizer_rejected', 'Rating is unavailable.' );
-		add_filter( 'sanitize_post_meta_ability_rating_for_post', $reject, 11 );
+		update_post_meta( $post_id, 'ability_isbn', 'original' );
+		update_post_meta( $post_id, 'ability_removed', 'keep' );
+		$values = array(
+			'ability_isbn'    => 'replacement',
+			'ability_added'   => 'new',
+			'ability_removed' => null,
+			'ability_rating'  => 8,
+		);
+		$events    = array();
+		$hooks     = array( 'added_post_meta', 'updated_post_meta', 'deleted_post_meta' );
+		$track     = static function ( $meta_ids, $object_id, $key ) use ( $post_id, $values, &$events ) {
+			if ( $post_id === $object_id && array_key_exists( $key, $values ) ) {
+				$events[] = array( current_filter(), $key );
+			}
+		};
+		$sanitized = new WP_Error( 'rating_sanitizer_rejected', 'Rating is unavailable.' );
+		$sanitize  = static function () use ( &$sanitized ) {
+			return $sanitized;
+		};
+		foreach ( $hooks as $hook ) {
+			add_action( $hook, $track, 10, 3 );
+		}
+		add_filter( 'sanitize_post_meta_ability_rating_for_post', $sanitize, 11 );
 
 		try {
-			$result = $this->execute(
-				'update-post-fields',
-				array(
-					'post_id' => $post_id,
-					'values'  => array(
-						'ability_isbn'   => 'new',
-						'ability_rating' => 8,
-					),
-				)
-			);
+			$input  = array( 'post_id' => $post_id, 'values' => $values );
+			$result = $this->execute( 'update-post-fields', $input );
 			$this->assertWPError( $result );
 			$this->assertSame( 'rating_sanitizer_rejected', $result->get_error_code() );
-			$this->assertFalse( metadata_exists( 'post', $post_id, 'ability_isbn' ) );
+			$this->assertSame( array(), $events );
+
+			$sanitized = 'not a number';
+			$result    = $this->execute( 'update-post-fields', $input );
+			$this->assertWPError( $result );
+			$this->assertSame( 'rest_invalid_type', $result->get_error_code() );
+			$this->assertSame( array(), $events );
+			$this->assertSame( 'original', get_post_meta( $post_id, 'ability_isbn', true ) );
+			$this->assertSame( 'keep', get_post_meta( $post_id, 'ability_removed', true ) );
+			$this->assertFalse( metadata_exists( 'post', $post_id, 'ability_added' ) );
 			$this->assertFalse( metadata_exists( 'post', $post_id, 'ability_rating' ) );
 		} finally {
-			remove_filter( 'sanitize_post_meta_ability_rating_for_post', $reject, 11 );
+			remove_filter( 'sanitize_post_meta_ability_rating_for_post', $sanitize, 11 );
+			foreach ( $hooks as $hook ) {
+				remove_action( $hook, $track, 10 );
+			}
 		}
 	}
 
-	public function test_batch_rolls_back_a_sanitizer_rejection_that_depends_on_an_earlier_write() {
-		$this->create_group( $this->definition_with_number() );
+	public function test_write_failure_reports_written_and_failed_keys_and_stops_the_batch() {
+		$definition = $this->definition_with_number();
+		$definition['controls'][] = array_replace( $definition['controls'][0], array( 'id' => 'last', 'name' => 'ability_last' ) );
+		$this->create_group( $definition );
 		$post_id = self::factory()->post->create();
 		$reject  = static fn( $value ) => metadata_exists( 'post', $post_id, 'ability_isbn' )
 			? new WP_Error( 'rating_sanitizer_rejected', 'Rating is unavailable after the ISBN is set.' )
@@ -462,63 +494,26 @@ class FieldGroupAbilitiesTest extends WP_UnitTestCase {
 					'values'  => array(
 						'ability_isbn'   => 'new',
 						'ability_rating' => 8,
+						'ability_last'   => 'unwritten',
 					),
 				)
 			);
 			$this->assertWPError( $result );
 			$this->assertSame( 'rating_sanitizer_rejected', $result->get_error_code() );
-			$this->assertFalse( metadata_exists( 'post', $post_id, 'ability_isbn' ) );
+			$this->assertSame(
+				array(
+					'status'       => 500,
+					'written_keys' => array( 'ability_isbn' ),
+					'failed_key'   => 'ability_rating',
+				),
+				$result->get_error_data()
+			);
+			$this->assertSame( 'Could not write field “ability_rating”. Wrote ability_isbn. Rating is unavailable after the ISBN is set.', $result->get_error_message() );
+			$this->assertSame( 'new', get_post_meta( $post_id, 'ability_isbn', true ) );
 			$this->assertFalse( metadata_exists( 'post', $post_id, 'ability_rating' ) );
+			$this->assertFalse( metadata_exists( 'post', $post_id, 'ability_last' ) );
 		} finally {
 			remove_filter( 'sanitize_post_meta_ability_rating_for_post', $reject, 11 );
-		}
-	}
-
-	public function test_batch_restores_original_meta_rows_when_a_later_write_fails() {
-		$definition = $this->definition_with_number();
-		$added      = $definition['controls'][0];
-		$added['id']   = 'added';
-		$added['name'] = 'ability_added';
-		$changed         = $added;
-		$changed['id']   = 'changed';
-		$changed['name'] = 'ability_changed';
-		array_splice( $definition['controls'], 1, 0, array( $added, $changed ) );
-		$this->create_group( $definition );
-
-		$post_id = self::factory()->post->create();
-		$meta_id = add_post_meta( $post_id, 'ability_isbn', 'original' );
-		update_post_meta( $post_id, 'ability_changed', 'previous' );
-		update_post_meta( $post_id, 'ability_rating', 2 );
-		$before = count( wp_get_post_revisions( $post_id ) );
-		$reject = static fn( $check, $object_id, $key ) => $post_id === $object_id && 'ability_rating' === $key ? false : $check;
-		$prefix = static fn( $value ) => 'sanitized:' . $value;
-		add_filter( 'update_post_metadata', $reject, 10, 3 );
-		add_filter( 'sanitize_post_meta_ability_changed_for_post', $prefix, 11 );
-
-		try {
-			$result = $this->execute(
-				'update-post-fields',
-				array(
-					'post_id' => $post_id,
-					'values'  => array(
-						'ability_isbn'   => null,
-						'ability_added'  => 'added',
-						'ability_changed' => 'replacement',
-						'ability_rating' => 8,
-					),
-				)
-			);
-			$this->assertWPError( $result );
-			$this->assertSame( 'rest_meta_database_error', $result->get_error_code() );
-			$this->assertSame( 'original', get_post_meta( $post_id, 'ability_isbn', true ) );
-			$this->assertSame( 'original', get_metadata_by_mid( 'post', $meta_id )->meta_value );
-			$this->assertFalse( metadata_exists( 'post', $post_id, 'ability_added' ) );
-			$this->assertSame( 'previous', get_post_meta( $post_id, 'ability_changed', true ) );
-			$this->assertSame( '2', get_post_meta( $post_id, 'ability_rating', true ) );
-			$this->assertCount( $before, wp_get_post_revisions( $post_id ) );
-		} finally {
-			remove_filter( 'update_post_metadata', $reject, 10 );
-			remove_filter( 'sanitize_post_meta_ability_changed_for_post', $prefix, 11 );
 		}
 	}
 
@@ -535,40 +530,6 @@ class FieldGroupAbilitiesTest extends WP_UnitTestCase {
 		$this->assertSame( 200, $response->get_status(), wp_json_encode( $response->get_data() ) );
 		$this->assertSame( '', $response->get_data()['values']->ability_isbn );
 		$this->assertFalse( metadata_exists( 'post', $post_id, 'ability_isbn' ) );
-	}
-
-	public function test_batch_reports_an_incomplete_restore_without_overwriting_a_newer_value() {
-		$this->create_group( $this->definition_with_number() );
-		$post_id = self::factory()->post->create();
-		update_post_meta( $post_id, 'ability_isbn', 'original' );
-		$reject = static function ( $check, $object_id, $key ) use ( $post_id ) {
-			if ( $post_id === $object_id && 'ability_rating' === $key ) {
-				update_post_meta( $post_id, 'ability_isbn', 'newer' );
-				return false;
-			}
-			return $check;
-		};
-		add_filter( 'update_post_metadata', $reject, 10, 3 );
-
-		try {
-			$result = $this->execute(
-				'update-post-fields',
-				array(
-					'post_id' => $post_id,
-					'values'  => array(
-						'ability_isbn'   => 'batch value',
-						'ability_rating' => 8,
-					),
-				)
-			);
-			$this->assertWPError( $result );
-			$this->assertSame( 'lzb_post_fields_rollback_failed', $result->get_error_code() );
-			$this->assertSame( 'rest_meta_database_error', $result->get_error_data()['cause'] );
-			$this->assertSame( 'newer', get_post_meta( $post_id, 'ability_isbn', true ) );
-			$this->assertSame( array(), wp_get_post_revisions( $post_id ) );
-		} finally {
-			remove_filter( 'update_post_metadata', $reject, 10 );
-		}
 	}
 
 	public function test_only_changed_revisioned_meta_creates_a_revision() {
