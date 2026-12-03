@@ -248,7 +248,7 @@ class LazyBlocks_Field_Group_Abilities {
 			array( $this, 'update_post_fields' ),
 			false,
 			true,
-			true,
+			false,
 			array( $this, 'post_permission' )
 		);
 	}
@@ -315,7 +315,7 @@ class LazyBlocks_Field_Group_Abilities {
 	public function list_groups() {
 		$result = array();
 		foreach ( $this->groups->database_groups() as $id => $group ) {
-			if ( 'trash' !== get_post_status( $id ) ) {
+			if ( 'trash' !== get_post_status( $id ) && current_user_can( 'edit_post', $id ) ) {
 				$result[] = $this->summary( $id, $group );
 			}
 		}
@@ -334,7 +334,7 @@ class LazyBlocks_Field_Group_Abilities {
 	public function get_group( $input ) {
 		$id    = $input['group_id'] ?? (int) $input['id'];
 		$group = is_string( $id ) ? ( $this->groups->code_groups()[ $id ] ?? null ) : ( $this->groups->database_groups()[ $id ] ?? null );
-		if ( ! $group || ( ! is_string( $id ) && 'trash' === get_post_status( $id ) ) ) {
+		if ( ! $group || ( is_int( $id ) && ( 'trash' === get_post_status( $id ) || ! current_user_can( 'edit_post', $id ) ) ) ) {
 			return $this->not_found();
 		}
 		$schemas = array();
@@ -522,8 +522,7 @@ class LazyBlocks_Field_Group_Abilities {
 	 */
 	public function update_post_fields( $input ) {
 		$id      = (int) $input['post_id'];
-		$meta    = $this->post_meta( $id );
-		$schemas = $meta->get_field_schema()['properties'];
+		$schemas = $this->post_meta( $id )->get_field_schema()['properties'];
 		$values  = (array) $input['values'];
 		foreach ( $values as $key => $value ) {
 			if ( ! isset( $schemas[ $key ] ) ) {
@@ -548,15 +547,41 @@ class LazyBlocks_Field_Group_Abilities {
 					array( 'status' => rest_authorization_required_code() )
 				);
 			}
-			$valid = null === $value ? true : rest_validate_value_from_schema( $value, $schemas[ $key ], 'values.' . $key );
+			if ( null === $value ) {
+				if ( ! metadata_exists( 'post', $id, $key ) ) {
+					unset( $values[ $key ] );
+					continue;
+				}
+				if ( is_wp_error( rest_validate_value_from_schema( get_post_meta( $id, $key, true ), $schemas[ $key ] ) ) ) {
+					return new WP_Error(
+						'rest_invalid_stored_value',
+						sprintf(
+							/* translators: %s: post meta key. */
+							__( 'The stored value for “%s” does not match its registered type and cannot be reset.', 'lazy-blocks' ),
+							$key
+						),
+						array( 'status' => 500 )
+					);
+				}
+				continue;
+			}
+
+			$valid = rest_validate_value_from_schema( $value, $schemas[ $key ], 'values.' . $key );
 			if ( is_wp_error( $valid ) ) {
 				$valid->add_data( array( 'status' => 400 ) );
 				return $valid;
 			}
 		}
 
-		$result = $meta->update_value( $values, $id );
-		return is_wp_error( $result ) ? $result : $this->get_post_fields( $input );
+		if ( $values ) {
+			$request = new WP_REST_Request( 'POST', rest_get_route_for_post( $id ) );
+			$request->set_body_params( array( 'meta' => $values ) );
+			$response = rest_do_request( $request );
+			if ( $response->is_error() ) {
+				return $response->as_error();
+			}
+		}
+		return $this->get_post_fields( $input );
 	}
 
 	/**
@@ -567,6 +592,8 @@ class LazyBlocks_Field_Group_Abilities {
 	 * @return WP_REST_Post_Meta_Fields
 	 */
 	private function post_meta( $id, $allowed = null ) {
+		rest_get_server();
+
 		$type = get_post_type( $id );
 		$keys = array();
 		foreach ( $this->groups->groups_for( $type ) as $group ) {

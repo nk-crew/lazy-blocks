@@ -32,11 +32,11 @@ class LazyBlocks_Field_Groups {
 	 */
 	private $database_groups;
 	/**
-	 * Meta registered before loading the groups.
+	 * Post meta registrations made by this instance.
 	 *
 	 * @var array
 	 */
-	private $external_meta = array();
+	private $registered_meta = array();
 	/**
 	 * Active groups by target post type.
 	 *
@@ -143,7 +143,7 @@ class LazyBlocks_Field_Groups {
 
 			foreach ( $posts as $post ) {
 				$definition = json_decode( get_post_meta( $post->ID, self::META_KEY, true ), true );
-				if ( ! is_array( $definition ) || empty( $definition['id'] ) || self::VERSION !== ( $definition['version'] ?? null ) ) {
+				if ( ! is_array( $definition ) || ! $this->valid_id( $definition['id'] ?? null ) || self::VERSION !== ( $definition['version'] ?? null ) ) {
 					continue;
 				}
 
@@ -597,10 +597,14 @@ class LazyBlocks_Field_Groups {
 		$key     = $field['name'];
 		$schema  = LazyBlocks_Field_Group_Controls::schema( $field );
 		$matched = false;
-		foreach ( array( $this->external_meta[''] ?? array(), $this->external_meta[ $post_type ] ?? array() ) as $registrations ) {
-			foreach ( $registrations as $name => $registered ) {
+		foreach ( array( '', $post_type ) as $subtype ) {
+			foreach ( get_registered_meta_keys( 'post', $subtype ) as $name => $registered ) {
 				$alias = is_array( $registered['show_in_rest'] ) ? ( $registered['show_in_rest']['name'] ?? $name ) : $name;
 				if ( strcasecmp( $name, $key ) !== 0 && strcasecmp( $alias, $key ) !== 0 ) {
+					continue;
+				}
+				$owned = $this->registered_meta[ $subtype ][ $name ] ?? null;
+				if ( $owned === $registered ) {
 					continue;
 				}
 				if ( $name !== $key || ! $field['existing_meta'] ||
@@ -720,24 +724,32 @@ class LazyBlocks_Field_Groups {
 	 * Register fields once post types and their metadata are registered.
 	 */
 	public function register_values() {
-		foreach ( $this->applicable as $type => $groups ) {
+		foreach ( array_keys( $this->applicable ) as $type ) {
 			remove_filter( 'rest_pre_insert_' . $type, array( $this, 'validate_publication' ), 10 );
-			foreach ( $groups as $group ) {
-				foreach ( $group['controls'] as $field ) {
-					if ( ! $field['existing_meta'] ) {
-						unregister_post_meta( $type, $field['name'] );
+		}
+		foreach ( $this->registered_meta as $type => $fields ) {
+			$current = get_registered_meta_keys( 'post', $type );
+			foreach ( $fields as $key => $args ) {
+				$registered = $current[ $key ] ?? array();
+				if ( $registered === $args ) {
+					unregister_post_meta( $type, $key );
+					continue;
+				}
+
+				foreach ( array( 'auth', 'sanitize' ) as $hook ) {
+					$callback         = $args[ $hook . '_callback' ];
+					$current_callback = $registered[ $hook . '_callback' ] ?? null;
+					if ( $callback && $current_callback !== $callback ) {
+						remove_filter( "{$hook}_post_meta_{$key}_for_{$type}", $callback );
 					}
 				}
 			}
 		}
 
-		$this->applicable        = array();
-		$this->external_meta[''] = get_registered_meta_keys( 'post' );
-		$types                   = $this->post_types();
-		foreach ( array_keys( $types ) as $type ) {
-			$this->external_meta[ $type ] = get_registered_meta_keys( 'post', $type );
-		}
+		$this->registered_meta = array();
+		$this->applicable      = array();
 
+		$types   = $this->post_types();
 		$catalog = LazyBlocks_Field_Group_Controls::catalog();
 		foreach ( $this->sources() as list( $source, $id, $group ) ) {
 			$from_code = 'php' === $source;
@@ -767,7 +779,9 @@ class LazyBlocks_Field_Groups {
 							$this->errors[ $source ][ $id ] = $this->key_error( $field['name'] )->get_error_message();
 							continue;
 						}
-						$this->register_value( $type, $field, $schema, $default );
+						if ( ! $this->register_value( $type, $field, $schema, $default ) ) {
+							continue;
+						}
 					}
 					$field['value_schema']  = $schema;
 					$field['value_type']    = $schema['type'];
@@ -793,6 +807,7 @@ class LazyBlocks_Field_Groups {
 	 * @param array  $field   Control settings.
 	 * @param array  $schema  Field schema.
 	 * @param mixed  $initial_value Default value.
+	 * @return bool
 	 */
 	private function register_value( $type, $field, $schema, $initial_value ) {
 		$args = array(
@@ -811,7 +826,12 @@ class LazyBlocks_Field_Groups {
 		if ( function_exists( 'wp_post_revision_meta_keys' ) && post_type_supports( $type, 'revisions' ) ) {
 			$args['revisions_enabled'] = true;
 		}
-		register_post_meta( $type, $field['name'], $args );
+		$key = $field['name'];
+		if ( ! register_post_meta( $type, $key, $args ) ) {
+			return false;
+		}
+		$this->registered_meta[ $type ][ $key ] = get_registered_meta_keys( 'post', $type )[ $key ];
+		return true;
 	}
 
 	/**

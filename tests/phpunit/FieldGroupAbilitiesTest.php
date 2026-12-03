@@ -50,6 +50,19 @@ class FieldGroupAbilitiesTest extends WP_UnitTestCase {
 		);
 	}
 
+	private function definition_with_number() {
+		$definition = $this->definition();
+		$definition['controls'][] = array(
+			'id'       => 'rating',
+			'name'     => 'ability_rating',
+			'type'     => 'number',
+			'location' => 'document',
+			'min'      => 0,
+			'max'      => 10,
+		);
+		return $definition;
+	}
+
 	private function execute( $name, $input = null ) {
 		return wp_get_ability( 'lazy-blocks/' . $name )->execute( $input );
 	}
@@ -75,7 +88,7 @@ class FieldGroupAbilitiesTest extends WP_UnitTestCase {
 			'update-field-group'  => array( false, true, false ),
 			'delete-field-group'  => array( false, true, true ),
 			'get-post-fields'     => array( true, false, true ),
-			'update-post-fields'  => array( false, true, true ),
+			'update-post-fields'  => array( false, true, false ),
 		);
 		foreach ( $annotations as $name => $flags ) {
 			$ability = wp_get_ability( 'lazy-blocks/' . $name );
@@ -131,6 +144,9 @@ class FieldGroupAbilitiesTest extends WP_UnitTestCase {
 		$this->assertSame( 1, $created['definition']['version'] );
 		$this->assertSame( 'book-metadata', $created['definition']['id'] );
 
+		clean_post_cache( $created['id'] );
+		$this->groups->clear_database_groups();
+
 		$request = new WP_REST_Request( 'GET', '/wp-abilities/v1/abilities/lazy-blocks/get-field-group/run' );
 		$request->set_query_params( array( 'input' => array( 'id' => (string) $created['id'] ) ) );
 		$response = rest_do_request( $request );
@@ -139,6 +155,14 @@ class FieldGroupAbilitiesTest extends WP_UnitTestCase {
 		$this->assertSame( $created['id'], $loaded['id'] );
 		$this->assertSame( $created['definition'], $loaded['definition'] );
 		$this->assertSame( array( 'ability_isbn' => array( 'type' => 'string' ) ), (array) $loaded['value_schemas'] );
+	}
+
+	public function test_a_database_definition_with_identifier_zero_can_be_read() {
+		$created = $this->create_group( $this->definition( '0' ) );
+		$this->groups->clear_database_groups();
+		$loaded = $this->execute( 'get-field-group', array( 'id' => $created['id'] ) );
+		$this->assertNotWPError( $loaded );
+		$this->assertSame( '0', $loaded['definition']['id'] );
 	}
 
 	public function test_update_replaces_the_whole_controls_list() {
@@ -187,6 +211,68 @@ class FieldGroupAbilitiesTest extends WP_UnitTestCase {
 		$this->assertSame( $builder->get_error_message(), $result->get_error_message() );
 	}
 
+	public function test_refresh_preserves_a_replaced_meta_registration() {
+		global $wp_rest_server;
+
+		$this->create_group();
+		$post_id = self::factory()->post->create( array( 'post_author' => $this->admin ) );
+		update_post_meta( $post_id, 'ability_isbn', 'private' );
+
+		$server         = $wp_rest_server;
+		$wp_rest_server = null;
+		$replace        = static fn() => register_post_meta(
+			'post',
+			'ability_isbn',
+			array(
+				'type'              => 'string',
+				'single'            => true,
+				'show_in_rest'      => true,
+				'auth_callback'     => '__return_false',
+				'sanitize_callback' => static fn( $value ) => 'external:' . $value,
+			)
+		);
+		add_action( 'rest_api_init', $replace, 99 );
+
+		try {
+			$read = $this->execute( 'get-post-fields', array( 'post_id' => $post_id ) );
+			$this->assertSame( array(), (array) $read['values'] );
+
+			$this->create_group( $this->definition( 'another-group', 'ability_another_key' ) );
+			$registered = get_registered_meta_keys( 'post', 'post' )['ability_isbn'];
+			$this->assertSame( '__return_false', $registered['auth_callback'] );
+			$this->assertFalse( current_user_can( 'edit_post_meta', $post_id, 'ability_isbn' ) );
+			update_post_meta( $post_id, 'ability_isbn', '<b>value</b>' );
+			$this->assertSame( 'external:<b>value</b>', get_post_meta( $post_id, 'ability_isbn', true ) );
+		} finally {
+			remove_action( 'rest_api_init', $replace, 99 );
+			$wp_rest_server = $server;
+			unregister_post_meta( 'post', 'ability_isbn' );
+		}
+	}
+
+	public function test_create_rejects_a_key_registered_after_field_groups_loaded() {
+		register_post_meta(
+			'post',
+			'ability_late_isbn',
+			array(
+				'type'          => 'string',
+				'single'        => true,
+				'show_in_rest'  => true,
+				'auth_callback' => '__return_false',
+			)
+		);
+
+		try {
+			$result = $this->execute( 'create-field-group', array( 'definition' => $this->definition( 'late-key', 'ability_late_isbn' ) ) );
+			$this->assertWPError( $result );
+			$this->assertSame( 'lzb_field_group_definition', $result->get_error_code() );
+			$this->assertSame( 'The meta key “ability_late_isbn” is already used by another field group, block, or registration. Choose a different key or connect to a compatible registered key.', $result->get_error_message() );
+			$this->assertSame( array(), $this->execute( 'list-field-groups' )['field_groups'] );
+		} finally {
+			unregister_post_meta( 'post', 'ability_late_isbn' );
+		}
+	}
+
 	public function test_update_and_delete_refuse_a_php_group() {
 		$restore = $this->register_code_group( $this->definition( 'php-managed', 'ability_php_isbn' ) );
 		try {
@@ -222,6 +308,28 @@ class FieldGroupAbilitiesTest extends WP_UnitTestCase {
 		$result = $this->execute( 'get-field-group', array( 'id' => $group['id'] ) );
 		$this->assertWPError( $result );
 		$this->assertSame( 'ability_invalid_permissions', $result->get_error_code() );
+	}
+
+	public function test_definition_reads_hide_groups_the_caller_cannot_edit() {
+		$hidden  = $this->create_group();
+		$visible = $this->create_group( $this->definition( 'visible-group', 'ability_visible_isbn' ) );
+		$edit_group = get_post_type_object( 'lzb_field_group' )->cap->edit_post;
+		$deny       = static function ( $caps, $cap, $user_id, $args ) use ( $hidden, $edit_group ) {
+			return in_array( $cap, array( 'edit_post', $edit_group ), true ) && $hidden['id'] === ( $args[0] ?? null ) ? array( 'do_not_allow' ) : $caps;
+		};
+		add_filter( 'map_meta_cap', $deny, 10, 4 );
+
+		try {
+			$this->assertTrue( current_user_can( 'edit_lazyblocks' ) );
+			$this->assertFalse( current_user_can( 'edit_post', $hidden['id'] ) );
+			$list = $this->execute( 'list-field-groups' );
+			$this->assertSame( array( $visible['id'] ), array_column( $list['field_groups'], 'id' ) );
+			$result = $this->execute( 'get-field-group', array( 'id' => $hidden['id'] ) );
+			$this->assertWPError( $result );
+			$this->assertSame( 'lzb_field_group_not_found', $result->get_error_code() );
+		} finally {
+			remove_filter( 'map_meta_cap', $deny, 10 );
+		}
 	}
 
 	public function test_post_fields_require_access_to_edit_the_target_post() {
@@ -311,4 +419,139 @@ class FieldGroupAbilitiesTest extends WP_UnitTestCase {
 		$this->assertSame( 'rest_invalid_type', $result->get_error_code() );
 		$this->assertFalse( metadata_exists( 'post', $post_id, 'ability_isbn' ) );
 	}
+
+	public function test_update_post_fields_rejects_out_of_bounds_values_before_writing() {
+		$this->create_group( $this->definition_with_number() );
+		$post_id = self::factory()->post->create();
+		$result  = $this->execute(
+			'update-post-fields',
+			array(
+				'post_id' => $post_id,
+				'values'  => array(
+					'ability_isbn'   => '123456',
+					'ability_rating' => 11,
+				),
+			)
+		);
+
+		$this->assertWPError( $result );
+		$this->assertSame( 'lzb_field_group_value', $result->get_error_code() );
+		$this->assertFalse( metadata_exists( 'post', $post_id, 'ability_isbn' ) );
+		$this->assertFalse( metadata_exists( 'post', $post_id, 'ability_rating' ) );
+	}
+
+	public function test_update_post_fields_records_a_revision_with_each_changed_value() {
+		$this->create_group();
+		$post_id = self::factory()->post->create( array( 'post_status' => 'publish' ) );
+		$before  = count( wp_get_post_revisions( $post_id ) );
+
+		foreach ( array( 'first', 'second' ) as $index => $value ) {
+			$result = $this->execute( 'update-post-fields', array( 'post_id' => $post_id, 'values' => array( 'ability_isbn' => $value ) ) );
+			$this->assertNotWPError( $result );
+			$revisions = wp_get_post_revisions( $post_id );
+			$this->assertCount( $before + $index + 1, $revisions );
+			$this->assertSame( $value, get_post_meta( reset( $revisions )->ID, 'ability_isbn', true ) );
+		}
+	}
+
+	public function test_resetting_an_empty_number_is_safe_to_repeat() {
+		$this->create_group( $this->definition_with_number() );
+		$post_id = self::factory()->post->create();
+		$input   = array(
+			'post_id' => $post_id,
+			'values'  => array(
+				'ability_isbn'   => '123456',
+				'ability_rating' => null,
+			),
+		);
+		$result = $this->execute( 'update-post-fields', $input );
+		$this->assertNotWPError( $result );
+		$this->assertSame( '123456', get_post_meta( $post_id, 'ability_isbn', true ) );
+
+		$input['values'] = array( 'ability_rating' => 8 );
+		$result          = $this->execute( 'update-post-fields', $input );
+		$this->assertNotWPError( $result );
+		$this->assertSame( '8', get_post_meta( $post_id, 'ability_rating', true ) );
+
+		$input['values'] = array( 'ability_rating' => null );
+		for ( $attempt = 0; $attempt < 2; ++$attempt ) {
+			$result = $this->execute( 'update-post-fields', $input );
+			$this->assertNotWPError( $result );
+			$this->assertNull( $result['values']->ability_rating );
+			$this->assertFalse( metadata_exists( 'post', $post_id, 'ability_rating' ) );
+		}
+	}
+
+	public function test_reset_of_invalid_stored_meta_is_rejected_before_other_values_change() {
+		$post_id = self::factory()->post->create();
+		update_post_meta( $post_id, 'ability_rating', 'legacy text' );
+		$definition = $this->definition_with_number();
+		wp_insert_post(
+			wp_slash(
+				array(
+					'post_type'   => 'lzb_field_group',
+					'post_title'  => $definition['title'],
+					'post_status' => 'publish',
+					'meta_input'  => array( '_lzb_field_group' => wp_json_encode( $definition + array( 'version' => 1 ) ) ),
+				)
+			)
+		);
+		$this->groups->register_values();
+		$result = $this->execute(
+			'update-post-fields',
+			array(
+				'post_id' => $post_id,
+				'values'  => array(
+					'ability_isbn'   => '123456',
+					'ability_rating' => null,
+				),
+			)
+		);
+
+		$this->assertWPError( $result );
+		$this->assertSame( 'rest_invalid_stored_value', $result->get_error_code() );
+		$this->assertFalse( metadata_exists( 'post', $post_id, 'ability_isbn' ) );
+		$this->assertSame( 'legacy text', get_post_meta( $post_id, 'ability_rating', true ) );
+	}
+
+	public function test_post_fields_preserve_array_and_object_values_in_a_revision() {
+		$definition             = $this->definition();
+		$definition['controls'] = array(
+			array(
+				'id'       => 'tags',
+				'name'     => 'ability_tags',
+				'type'     => 'select',
+				'multiple' => 'true',
+				'location' => 'document',
+			),
+			array(
+				'id'       => 'cover',
+				'name'     => 'ability_cover',
+				'type'     => 'image',
+				'location' => 'document',
+			),
+		);
+		$this->create_group( $definition );
+		$post_id = self::factory()->post->create( array( 'post_status' => 'publish' ) );
+		$values  = array(
+			'ability_tags'  => array( 'fiction', 'new' ),
+			'ability_cover' => array(
+				'id'  => 42,
+				'url' => 'https://example.test/cover.jpg',
+			),
+		);
+		$request = new WP_REST_Request( 'POST', '/wp-abilities/v1/abilities/lazy-blocks/update-post-fields/run' );
+		$request->set_header( 'Content-Type', 'application/json' );
+		$request->set_body( wp_json_encode( array( 'input' => array( 'post_id' => $post_id, 'values' => $values ) ) ) );
+		$response = rest_do_request( $request );
+		$this->assertSame( 200, $response->get_status(), wp_json_encode( $response->get_data() ) );
+		$this->assertSame( $values, (array) $response->get_data()['values'] );
+
+		$revisions = wp_get_post_revisions( $post_id );
+		$revision  = reset( $revisions );
+		$this->assertInstanceOf( WP_Post::class, $revision );
+		$this->assertSame( array( 'fiction', 'new' ), get_post_meta( $revision->ID, 'ability_tags', true ) );
+		$this->assertSame( array( 'id' => 42, 'url' => 'https://example.test/cover.jpg' ), get_post_meta( $revision->ID, 'ability_cover', true ) );
+	}
+
 }
