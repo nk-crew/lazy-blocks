@@ -300,7 +300,16 @@ class LazyBlocks_Rest extends WP_REST_Controller {
 			$request->get_param( 'context' )
 		);
 
-		return is_wp_error( $result ) ? $this->error( $result->get_error_code(), $result->get_error_message() ) : $this->success( $result );
+		if ( is_wp_error( $result ) ) {
+			return $this->error( $result->get_error_code(), $result->get_error_message() );
+		}
+
+		$output = $result['output'];
+		if ( is_wp_error( $output ) && 'lazy_block_render_failed' === $output->get_error_code() ) {
+			return $this->error( $output->get_error_code(), $output->get_error_message() );
+		}
+
+		return null === $output ? $this->error( 'lazy_block_no_render_callback', esc_html__( 'Render callback is not specified.', 'lazy-blocks' ) ) : $this->success( $output );
 	}
 
 	/**
@@ -311,7 +320,7 @@ class LazyBlocks_Rest extends WP_REST_Controller {
 	 * @param int         $post_id          Context post ID.
 	 * @param string|null $render_location  Editor or frontend.
 	 * @param array|null  $context          Block context.
-	 * @return string|WP_Error
+	 * @return array{output:mixed}|WP_Error Render callback output, or an error when the block cannot be found.
 	 */
 	public static function render_block( $block_name, $block_attributes, $post_id, $render_location = 'frontend', $context = null ) {
 		// setup_postdata() writes these WordPress globals when rendering with a post ID.
@@ -355,7 +364,7 @@ class LazyBlocks_Rest extends WP_REST_Controller {
 				}
 			);
 
-			return $result ?? new WP_Error( 'lazy_block_no_render_callback', esc_html__( 'Render callback is not specified.', 'lazy-blocks' ), array( 'status' => 400 ) );
+			return array( 'output' => $result );
 		} finally {
 			foreach ( $global_keys as $key ) {
 				if ( array_key_exists( $key, $previous ) ) {

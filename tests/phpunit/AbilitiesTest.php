@@ -176,6 +176,54 @@ class AbilitiesTest extends WP_UnitTestCase {
 		}
 	}
 
+	public function test_list_omits_code_blocks_shadowed_by_the_active_database_definition() {
+		wp_set_current_user( $this->admin_user );
+		$name = 'lazyblock/existing-block';
+		lazyblocks()->add_block( array( 'slug' => $name, 'title' => 'Shadowed code block' ) );
+		try {
+			$list = $this->run_ability( 'lazy-blocks/list-blocks' );
+			$this->assertNotWPError( $list );
+			$this->assertSame( array( 'Existing Block' ), array_column( $list['blocks'], 'title' ) );
+
+			$block = $this->run_ability( 'lazy-blocks/get-block', array( 'slug' => $list['blocks'][0]['slug'] ) );
+			$this->assertNotWPError( $block );
+			$this->assertSame( $this->block_id, $block['id'] );
+			$this->assertSame( 'database', $block['source'] );
+		} finally {
+			lazyblocks()->blocks()->remove_block( $name );
+		}
+	}
+
+	public function test_minimal_code_block_has_a_string_title_and_default_fields() {
+		wp_set_current_user( $this->admin_user );
+		$name = 'lazyblock/minimal-ability-code-fixture';
+		lazyblocks()->add_block( array( 'slug' => $name ) );
+		try {
+			$list = $this->run_ability( 'lazy-blocks/list-blocks' );
+			$this->assertNotWPError( $list );
+			$expected = array(
+				'title'       => '',
+				'status'      => 'publish',
+				'slug'        => $name,
+				'category'    => 'text',
+				'description' => '',
+				'controls'    => array(),
+				'source'      => 'code',
+			);
+			$this->assertSame( $expected, array_column( $list['blocks'], null, 'slug' )[ $name ] );
+
+			$result = $this->run_ability( 'lazy-blocks/get-block', array( 'slug' => $name ) );
+			$this->assertNotWPError( $result );
+			$this->assertSame( '', $result['title'] );
+			$this->assertSame( 'text', $result['data']['category'] );
+			$this->assertSame( '', $result['data']['description'] );
+			$this->assertSame( array(), $result['data']['controls'] );
+			$this->assertSame( array( 'html' => '' ), $this->run_ability( 'lazy-blocks/render-block', array( 'name' => $name ) ) );
+		} finally {
+			lazyblocks()->blocks()->remove_block( $name );
+		}
+	}
+
 	public function test_list_and_get_code_registered_block() {
 		wp_set_current_user( $this->admin_user );
 		$name = 'example/code-fixture';
@@ -314,6 +362,59 @@ class AbilitiesTest extends WP_UnitTestCase {
 		}
 	}
 
+	public function test_empty_file_block_renders_empty_html_and_keeps_the_legacy_rest_error() {
+		wp_set_current_user( $this->admin_user );
+		$root = WP_PLUGIN_DIR . '/' . wp_unique_id( 'lazy-blocks-empty-ability-test-' );
+		$folder = $root . '/fixture';
+		$name = 'lazyblock/empty-ability-file-fixture';
+		wp_mkdir_p( $folder );
+		file_put_contents( $folder . '/lazy-block.json', '{"version":1,"slug":"lazyblock/empty-ability-file-fixture"}' );
+		file_put_contents( $folder . '/block.html', '' );
+		$files = lazyblocks()->file_blocks();
+		$files->add_plugin_directory( $root );
+		try {
+			$missing = $this->run_ability( 'lazy-blocks/get-block', array( 'slug' => $name ) );
+			$this->assertWPError( $missing );
+			$this->assertSame( 'lazy_blocks_block_not_found', $missing->get_error_code() );
+
+			file_put_contents( $folder . '/lazy-block.json', '{"version":1,"slug":"lazyblock/empty-ability-file-fixture","title":""}' );
+			$files->invalidate_discovery();
+			$list = $this->run_ability( 'lazy-blocks/list-blocks' );
+			$this->assertNotWPError( $list );
+			$this->assertSame(
+				array(
+					'title'       => '',
+					'status'      => 'publish',
+					'slug'        => $name,
+					'category'    => 'text',
+					'description' => '',
+					'controls'    => array(),
+					'source'      => 'file',
+				),
+				array_column( $list['blocks'], null, 'slug' )[ $name ]
+			);
+			$definition = $this->run_ability( 'lazy-blocks/get-block', array( 'slug' => $name ) );
+			$this->assertNotWPError( $definition );
+			$this->assertSame( '', $definition['title'] );
+			$this->assertSame( 'text', $definition['data']['category'] );
+			$this->assertSame( '', $definition['data']['description'] );
+			$this->assertSame( array(), $definition['data']['controls'] );
+
+			$request = new WP_REST_Request( 'POST', '/lazy-blocks/v1/block-render' );
+			$request->set_body_params( array( 'name' => $name, 'attributes' => array() ) );
+			$response = rest_do_request( $request );
+			$this->assertSame( 401, $response->get_status() );
+			$this->assertSame( 'lazy_block_no_render_callback', $response->get_data()['error_code'] );
+			$this->assertSame( array( 'html' => '' ), $this->run_ability( 'lazy-blocks/render-block', array( 'name' => $name ) ) );
+		} finally {
+			wp_delete_file( $folder . '/lazy-block.json' );
+			wp_delete_file( $folder . '/block.html' );
+			rmdir( $folder );
+			rmdir( $root );
+			$files->invalidate_discovery();
+		}
+	}
+
 	public function test_list_controls_uses_the_filtered_registry() {
 		wp_set_current_user( $this->admin_user );
 		$custom = static function ( $registry ) {
@@ -405,7 +506,7 @@ class AbilitiesTest extends WP_UnitTestCase {
 			array( 'attributes' => array( 'heading' => array( 'type' => 'string', 'default' => 'Welcome' ) ) )
 		);
 		try {
-			foreach ( array( array(), array( 'heading' => 42 ) ) as $attributes ) {
+			foreach ( array( array(), new stdClass(), '', array( 'heading' => 42 ) ) as $attributes ) {
 				$result = $this->run_ability( 'lazy-blocks/render-block', array( 'name' => $name, 'attributes' => $attributes ) );
 				$this->assertSame( array( 'html' => '<p class="fixture">Welcome</p>' ), $result );
 			}
@@ -444,6 +545,34 @@ class AbilitiesTest extends WP_UnitTestCase {
 			$this->assertSame( $original_post_id, get_the_ID() );
 		} finally {
 			remove_filter( 'lazyblock/existing-block/callback', $callback, 10 );
+		}
+	}
+
+	public function test_editor_rest_preserves_wp_errors_returned_by_output_filters() {
+		wp_set_current_user( $this->admin_user );
+		$output = static function () {
+			return new WP_Error( 'fixture_output', 'Editor output fixture', array( 'reason' => 'preview' ) );
+		};
+		add_filter( 'lazyblock/existing-block/editor_output', $output );
+		try {
+			$request = new WP_REST_Request( 'POST', '/lazy-blocks/v1/block-render' );
+			$request->set_body_params(
+				array(
+					'name'            => 'lazyblock/existing-block',
+					'attributes'      => array(),
+					'render_location' => 'editor',
+				)
+			);
+			$response = rest_do_request( $request );
+			$this->assertSame( 200, $response->get_status() );
+			$data = $response->get_data();
+			$this->assertTrue( $data['success'] );
+			$this->assertWPError( $data['response'] );
+			$this->assertSame( 'fixture_output', $data['response']->get_error_code() );
+			$this->assertSame( 'Editor output fixture', $data['response']->get_error_message() );
+			$this->assertSame( array( 'reason' => 'preview' ), $data['response']->get_error_data() );
+		} finally {
+			remove_filter( 'lazyblock/existing-block/editor_output', $output );
 		}
 	}
 

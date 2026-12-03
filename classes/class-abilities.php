@@ -512,7 +512,7 @@ class LazyBlocks_Abilities {
 			);
 		}
 
-		foreach ( lazyblocks()->blocks()->get_blocks( false, false, true ) as $block ) {
+		foreach ( lazyblocks()->blocks()->get_blocks() as $block ) {
 			if ( empty( $block['id'] ) ) {
 				$blocks[] = array(
 					'title'       => (string) $block['title'],
@@ -619,7 +619,7 @@ class LazyBlocks_Abilities {
 
 		return array(
 			'id'     => null,
-			'title'  => $block['title'],
+			'title'  => (string) $block['title'],
 			'status' => 'publish',
 			'data'   => $data,
 		) + $this->get_definition_info( $block, $is_file ? 'file' : 'code' );
@@ -719,14 +719,18 @@ class LazyBlocks_Abilities {
 	 */
 	public function render_block( $input ) {
 		$name       = $this->get_block_name( $input['name'] );
-		$attributes = $input['attributes'] ?? array();
+		$attributes = rest_sanitize_object( $input['attributes'] ?? array() );
 		$type       = WP_Block_Type_Registry::get_instance()->get_registered( $name );
 		if ( $type ) {
 			$attributes = $type->prepare_attributes_for_render( $attributes );
 		}
 
-		$html = LazyBlocks_Rest::render_block( $name, $attributes, $input['post_id'] ?? 0 );
+		$result = LazyBlocks_Rest::render_block( $name, $attributes, $input['post_id'] ?? 0 );
+		if ( is_wp_error( $result ) ) {
+			return $result;
+		}
 
+		$html = $result['output'] ?? '';
 		return is_wp_error( $html ) ? $html : array( 'html' => $html );
 	}
 
