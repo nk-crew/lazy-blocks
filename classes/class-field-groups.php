@@ -720,6 +720,18 @@ class LazyBlocks_Field_Groups {
 	 * Register fields once post types and their metadata are registered.
 	 */
 	public function register_values() {
+		foreach ( $this->applicable as $type => $groups ) {
+			remove_filter( 'rest_pre_insert_' . $type, array( $this, 'validate_publication' ), 10 );
+			foreach ( $groups as $group ) {
+				foreach ( $group['controls'] as $field ) {
+					if ( ! $field['existing_meta'] ) {
+						unregister_post_meta( $type, $field['name'] );
+					}
+				}
+			}
+		}
+
+		$this->applicable        = array();
 		$this->external_meta[''] = get_registered_meta_keys( 'post' );
 		$types                   = $this->post_types();
 		foreach ( array_keys( $types ) as $type ) {

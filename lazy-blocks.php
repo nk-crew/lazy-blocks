@@ -201,6 +201,8 @@ if ( ! class_exists( 'LazyBlocks' ) ) :
 			$this->field_groups = new LazyBlocks_Field_Groups();
 			$this->tools        = new LazyBlocks_Tools( new LazyBlocks_Field_Group_Admin( $this->field_groups ) );
 
+			new LazyBlocks_Field_Group_Abilities( $this->field_groups );
+
 			add_action( 'init', array( $this, 'init_hook' ), 5 );
 		}
 
@@ -300,6 +302,7 @@ if ( ! class_exists( 'LazyBlocks' ) ) :
 			require_once $this->plugin_path() . '/classes/class-field-group-controls.php';
 			require_once $this->plugin_path() . '/classes/class-field-groups.php';
 			require_once $this->plugin_path() . '/classes/class-field-group-admin.php';
+			require_once $this->plugin_path() . '/classes/class-field-group-abilities.php';
 			require_once $this->plugin_path() . '/classes/class-file-blocks.php';
 			require_once $this->plugin_path() . '/classes/class-block-packages.php';
 			require_once $this->plugin_path() . '/classes/class-templates.php';
