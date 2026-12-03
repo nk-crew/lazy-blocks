@@ -167,11 +167,20 @@ class FileBlocksTest extends WP_UnitTestCase {
 		$this->assertSame( '<p>{{author}}</p>', $files[ $root . 'block.html' ] );
 		$this->assertSame( '', $files[ $root . 'editor.html' ] );
 		$manifest = json_decode( $files[ $root . 'lazy-block.json' ], true );
+		$this->assertSame( 'https://www.lazyblocks.com/schemas/lazy-block/v1.json', $manifest['$schema'] );
 		$this->assertSame( 1, $manifest['version'] );
 		$this->assertSame( 'lazyblock/portable-testimonial', $manifest['slug'] );
 		$this->assertSame( 'text', $manifest['controls']['author']['type'] );
 		$this->assertArrayNotHasKey( 'id', $manifest );
 		$this->assertArrayNotHasKey( 'frontend_html', $manifest['code'] );
+	}
+
+	public function test_folder_export_adds_the_schema_without_rewriting_the_source() {
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
+		$files = lazyblocks()->file_blocks()->get_bundle_files( $this->name );
+		$manifest = json_decode( $files['blocks/lazyblock-file-backed-testimonial/lazy-block.json'], true );
+		$this->assertSame( 'https://www.lazyblocks.com/schemas/lazy-block/v1.json', $manifest['$schema'] );
+		$this->assertArrayNotHasKey( '$schema', json_decode( file_get_contents( $this->folder . '/lazy-block.json' ), true ) );
 	}
 
 	public function test_editor_uses_definition_from_the_same_snapshot_as_the_revision() {

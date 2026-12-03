@@ -1,0 +1,84 @@
+[
+	{
+		"id": 42,
+		"title": "Legacy import fixture",
+		"icon": "<svg width=\"24\" height=\"24\" viewbox=\"0 0 24 24\" fill=\"none\" xmlns=\"http://www.w3.org/2000/svg\">\n\t<rect opacity=\"0.25\" width=\"15\" height=\"15\" rx=\"4\" transform=\"matrix(-1 0 0 1 22 7)\" fill=\"currentColor\" />\n\t<rect width=\"15\" height=\"15\" rx=\"4\" transform=\"matrix(-1 0 0 1 17 2)\" fill=\"currentColor\" />\n</svg>",
+		"keywords": ["heading", "example"],
+		"slug": "lazyblock/legacy-import",
+		"description": "",
+		"category": "text",
+		"category_label": "text",
+		"supports": {
+			"customClassName": true,
+			"anchor": false,
+			"html": false,
+			"multiple": true,
+			"inserter": true,
+			"reusable": true,
+			"color": false,
+			"layout": false,
+			"shadow": false,
+			"spacing": false,
+			"dimensions": false,
+			"border": false,
+			"background": false,
+			"filter": false,
+			"position": false,
+			"interactivity": false,
+			"typography": false,
+			"lock": true,
+			"align": {
+				"1": "wide"
+			},
+			"ghostkit": {
+				"effects": false,
+				"position": false,
+				"spacings": false,
+				"frame": false,
+				"transform": false,
+				"customCSS": false,
+				"display": false,
+				"attributes": false
+			},
+			"__experimentalBorder": false
+		},
+		"controls": {
+			"control_1": {
+				"type": "text",
+				"name": "message",
+				"default": "",
+				"label": "Message",
+				"help": "",
+				"child_of": "",
+				"placement": "content",
+				"group": "settings",
+				"width": "100",
+				"hide_if_not_selected": "false",
+				"required": "false",
+				"translate": "false",
+				"save_in_meta": "false",
+				"save_in_meta_name": "",
+				"placeholder": "",
+				"characters_limit": ""
+			}
+		},
+		"code": {
+			"output_method": "html",
+			"editor_html": "",
+			"editor_callback": "",
+			"frontend_html": "<p>{{message}}</p>",
+			"frontend_callback": "",
+			"show_preview": "always",
+			"single_output": true
+		},
+		"style": {
+			"block": "",
+			"editor": ""
+		},
+		"script": {
+			"view": ""
+		},
+		"styles": [],
+		"condition": []
+	}
+]
