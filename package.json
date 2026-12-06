@@ -82,7 +82,7 @@
 		"del": "^6.1.1",
 		"emmet-core": "^1.0.0",
 		"filenamify": "^4.2.0",
-		"glob": "^14.0.6",
+		"glob": "^14.0.7",
 		"gulp": "^5.0.1",
 		"gulp-change-file-content": "^1.0.1",
 		"gulp-zip": "^5.1.0",
