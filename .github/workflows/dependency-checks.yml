@@ -1,0 +1,23 @@
+name: Dependency checks
+
+on:
+  pull_request:
+    paths:
+      - package.json
+      - package-lock.json
+      - .github/workflows/dependency-checks.yml
+
+permissions:
+  contents: read
+
+jobs:
+  lint-build:
+    name: Lint and build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: ./.github/setup-node
+      - run: npm run lint
+      - run: npm run build
