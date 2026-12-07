@@ -27,6 +27,8 @@ class FieldGroupAbilitiesTest extends WP_UnitTestCase {
 		wp_set_current_user( 0 );
 		parent::tear_down();
 		if ( $this->groups ) {
+			// WordPress may retain cached posts after the test transaction rolls back.
+			self::flush_cache();
 			$this->groups->clear_database_groups();
 			$this->groups->register_values();
 		}
