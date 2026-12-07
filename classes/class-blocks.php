@@ -2571,7 +2571,20 @@ class LazyBlocks_Blocks {
 			// Before WP 6.3 remove_attribute() leaves duplicate attributes, so skip quoted values to find the tag end.
 			'/<([^\s\/>]+)\s+data-lzb-block-props="' . preg_quote( $token, '/' ) . '-(\d+)"(?:[^>"\']|"[^"]*"|\'[^\']*\')*>/',
 			function ( $matches ) use ( $wrappers ) {
-				return '<' . $matches[1] . ' ' . get_block_wrapper_attributes( $wrappers[ (int) $matches[2] ] ) . '>';
+				$outside_block_render = null === WP_Block_Supports::$block_to_render;
+
+				if ( $outside_block_render ) {
+					// WordPress through 7.0 reads the block name even outside a block render.
+					WP_Block_Supports::$block_to_render = array( 'blockName' => '' );
+				}
+
+				try {
+					return '<' . $matches[1] . ' ' . get_block_wrapper_attributes( $wrappers[ (int) $matches[2] ] ) . '>';
+				} finally {
+					if ( $outside_block_render ) {
+						WP_Block_Supports::$block_to_render = null;
+					}
+				}
 			},
 			$processor->get_updated_html()
 		);
