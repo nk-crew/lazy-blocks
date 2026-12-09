@@ -103,6 +103,13 @@ Replace `code.use_php => true` with `code.output_method => 'php'` and
 `code.use_php => false` with `code.output_method => 'html'`. If the export
 already defines `code.output_method`, keep that value and remove `code.use_php`.
 
+## Reading block definitions through REST
+
+Both `GET /wp/v2/lazyblocks` and `GET /wp/v2/lazyblocks/<id>` require an
+authenticated WordPress user with the `edit_lazyblocks` capability. Authenticate
+requests using an account with that capability. Signed-out requests receive
+401 and signed-in users without the capability receive 403.
+
 ## Role capabilities
 
 Use `lazyblocks()->blocks()->sync_role_caps()` instead of

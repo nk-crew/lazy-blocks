@@ -341,25 +341,27 @@ class LazyBlocks_Blocks {
 		register_post_type(
 			'lazyblocks',
 			array(
-				'labels'            => array(
+				'labels'                => array(
 					'menu_name'     => __( 'Lazy Blocks', 'lazy-blocks' ),
 					'name'          => __( 'Blocks', 'lazy-blocks' ),
 					'all_items'     => __( 'Blocks', 'lazy-blocks' ),
 					'singular_name' => __( 'Block', 'lazy-blocks' ),
 					'add_new_item'  => __( 'Add Block', 'lazy-blocks' ),
 				),
-				'public'            => false,
-				'has_archive'       => false,
-				'show_ui'           => true,
+				'public'                => false,
+				'has_archive'           => false,
+				'show_ui'               => true,
+
+				'rest_controller_class' => 'LazyBlocks_Posts_REST_Controller',
 
 				// adding to custom menu manually.
-				'show_in_menu'      => true,
-				'show_in_admin_bar' => true,
-				'show_in_rest'      => true,
+				'show_in_menu'          => true,
+				'show_in_admin_bar'     => true,
+				'show_in_rest'          => true,
 				// phpcs:ignore
 				'menu_icon'         => 'data:image/svg+xml;base64,' . base64_encode( file_get_contents( lazyblocks()->plugin_path() . 'assets/svg/icon-lazyblocks.svg' ) ),
-				'menu_position'     => 80,
-				'capabilities'      => array(
+				'menu_position'         => 80,
+				'capabilities'          => array(
 					'edit_post'          => 'edit_lazyblock',
 					'edit_posts'         => 'edit_lazyblocks',
 					'edit_others_posts'  => 'edit_other_lazyblocks',
@@ -369,13 +371,13 @@ class LazyBlocks_Blocks {
 					'delete_posts'       => 'delete_lazyblocks',
 					'delete_post'        => 'delete_lazyblock',
 				),
-				'rewrite'           => true,
-				'supports'          => array(
+				'rewrite'               => true,
+				'supports'              => array(
 					'title',
 					'editor',
 					'revisions',
 				),
-				'template'          => array(
+				'template'              => array(
 					array(
 						'lzb-block-builder/main',
 					),
