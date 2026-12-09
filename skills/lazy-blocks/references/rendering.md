@@ -14,12 +14,11 @@ Lazy Blocks registers these helpers:
 | `do_shortcode` | `{{{do_shortcode "my_shortcode" this}}}` |
 | `date_i18n` | `{{date_i18n "M j, Y" date_string}}` |
 | `wp_get_attachment_image` | `{{{wp_get_attachment_image portrait.id "thumbnail"}}}` |
+| `var_dump` | `{{var_dump rows}}` for local debugging. Remove it before publishing. |
 
 Use `==` to compare a Number control with a numeric literal, for example `{{#compare years "==" 5}}`. The parser passes the literal as text, so strict equality compares it as a different type.
 
 For another condition in an `else` branch, put a new `#if` inside that branch. The PHP Handlebars parser supports separate `else` and `#if` tags.
-
-| `var_dump` | `{{var_dump rows}}` for local debugging. Remove it before publishing. |
 
 ## PHP
 

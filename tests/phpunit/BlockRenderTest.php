@@ -241,7 +241,7 @@ class BlockRenderTest extends WP_UnitTestCase {
 	public function test_saved_php_error_keeps_surrounding_content_visible() {
 		wp_set_current_user( 0 );
 		$this->add_test_block(
-			array( 'code' => array( 'output_method' => 'php', 'frontend_html' => '<?php throw new RuntimeException( "Fixture template error" ); ?>' ) )
+			array( 'code' => array( 'output_method' => 'php', 'frontend_html' => '<?php $buffer_level = ob_get_level(); echo "Incomplete output"; throw new RuntimeException( "Fixture template error" ); ?>' ) )
 		);
 		$level = ob_get_level();
 		try {
@@ -249,6 +249,7 @@ class BlockRenderTest extends WP_UnitTestCase {
 				'<p>Before</p><p>After</p>',
 				do_blocks( '<p>Before</p><!-- wp:lazyblock/test /--><p>After</p>' )
 			);
+			$this->assertSame( $level, ob_get_level() );
 		} finally {
 			while ( ob_get_level() > $level ) {
 				ob_end_clean();
@@ -330,6 +331,38 @@ class BlockRenderTest extends WP_UnitTestCase {
 		$request->set_param( 'attributes', array() );
 		$result = rest_do_request( $request )->get_data();
 		$this->assertSame( 'Could not render the block PHP code.', $result['message'] );
+	}
+
+	public function test_saved_numeric_meta_keeps_the_number_type_in_php() {
+		wp_set_current_user( 0 );
+		$this->add_test_block(
+			array(
+				'controls' => array(
+					'quantity' => array(
+						'name' => 'quantity',
+						'type' => 'number',
+						'save_in_meta' => 'true',
+						'save_in_meta_name' => 'fixture_quantity',
+					),
+				),
+				'code' => array(
+					'output_method' => 'php',
+					'frontend_html' => '<?php if ( 4.5 === $attributes["quantity"] ) echo "<p>Expected quantity</p>"; ?>',
+				),
+			)
+		);
+		$post = self::factory()->post->create_and_get();
+		update_post_meta( $post->ID, 'fixture_quantity', 4.5 );
+		$previous = $GLOBALS['post'] ?? null;
+		$GLOBALS['post'] = $post;
+		try {
+			$this->assertStringContainsString(
+				'<p>Expected quantity</p>',
+				do_blocks( '<!-- wp:lazyblock/test {"quantity":1} /-->' )
+			);
+		} finally {
+			$GLOBALS['post'] = $previous;
+		}
 	}
 
 	public function test_simple_block_render() {

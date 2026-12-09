@@ -2053,15 +2053,18 @@ class LazyBlocks_Blocks {
 	 */
 	// phpcs:disable
 	public function php_eval( $code, $attributes, $context, $args = null ) {
-		if ( null !== $args ) {
-			$block           = $args['block'];
-			$render_location = $args['render_location'];
-		}
+		$evaluate = function () use ( $code, $attributes, $context, $args ) {
+			if ( null !== $args ) {
+				$block           = $args['block'];
+				$render_location = $args['render_location'];
+			}
+			eval( '?>' . $code );
+		};
 		$buffer_level = ob_get_level();
 		ob_start();
 
 		try {
-			eval( '?>' . $code );
+			$evaluate();
 			return ob_get_clean();
 		} catch ( Throwable $error ) {
 			while ( ob_get_level() > $buffer_level && ob_end_clean() ) {
@@ -2240,9 +2243,18 @@ class LazyBlocks_Blocks {
 						$meta_key     = ! empty( $control['save_in_meta_name'] ) ? $control['save_in_meta_name'] : $control['name'];
 						$current_post = get_post();
 
-						if ( $current_post && ( null === $control_val ||
-							( 'frontend' === $render_location && ! $is_builder_preview && null === $handlebars_error_handler && metadata_exists( 'post', $current_post->ID, $meta_key ) ) ) ) {
+						$use_saved_meta = $current_post && 'frontend' === $render_location && ! $is_builder_preview &&
+							null === $handlebars_error_handler && metadata_exists( 'post', $current_post->ID, $meta_key );
+						if ( $current_post && ( null === $control_val || $use_saved_meta ) ) {
 							$control_val = get_post_meta( $current_post->ID, $meta_key, true );
+							if ( $use_saved_meta && is_scalar( $control_val ) ) {
+								$type = lazyblocks()->controls()->get_controls()[ $control['type'] ]['type'] ?? null;
+								if ( 'number' === $type && is_numeric( $control_val ) ) {
+									$control_val = (float) $control_val;
+								} elseif ( 'boolean' === $type ) {
+									$control_val = rest_sanitize_boolean( $control_val );
+								}
+							}
 						}
 					}
 
