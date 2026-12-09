@@ -1010,6 +1010,25 @@ class LazyBlocks_Tools {
 	 * @param array $data - new block data.
 	 */
 	public function import_block( $data ) {
+		$slug = $data['slug'] ?? '';
+		if ( is_string( $slug ) && str_contains( $slug, '/' ) && ! str_starts_with( $slug, 'lazyblock/' ) ) {
+			$name     = lazyblocks()->blocks()->sanitize_slug( $slug );
+			$existing = lazyblocks()->blocks()->get_block( $name );
+			if ( ( $existing && empty( $existing['id'] ) ) ||
+				( ! $existing && WP_Block_Type_Registry::get_instance()->is_registered( $name ) )
+			) {
+				$this->add_notice(
+					sprintf(
+						/* translators: %s: block name. */
+						esc_html__( 'A block named %s already exists. Choose a different name before importing this block.', 'lazy-blocks' ),
+						$name
+					),
+					'warning'
+				);
+				return false;
+			}
+		}
+
 		$meta        = array();
 		$meta_prefix = 'lazyblocks_';
 		$post_id     = wp_insert_post(

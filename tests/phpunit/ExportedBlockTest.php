@@ -154,6 +154,28 @@ class ExportedBlockTest extends WP_UnitTestCase {
 		}
 	}
 
+	public function test_import_does_not_replace_a_registered_namespaced_definition() {
+		$slug = 'acme/card';
+		lazyblocks()->add_block(
+			array(
+				'slug' => $slug,
+				'title' => 'Theme card',
+				'code' => array( 'frontend_html' => '<p>Theme card</p>' ),
+			)
+		);
+		try {
+			$id = lazyblocks()->tools()->import_block( array( 'slug' => $slug, 'title' => 'Imported card' ) );
+			if ( $id ) {
+				wp_delete_post( $id, true );
+			}
+			$this->assertFalse( $id );
+			$this->assertSame( 'Theme card', lazyblocks()->blocks()->get_block( $slug )['title'] );
+		} finally {
+			lazyblocks()->blocks()->remove_block( $slug );
+			lazyblocks()->blocks()->clear_blocks_cache();
+		}
+	}
+
 	public static function imported_slugs() {
 		return array(
 			'default namespace' => array( 'lazyblock/card', 'card' ),
