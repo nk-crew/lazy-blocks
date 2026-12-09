@@ -11,6 +11,48 @@ test.describe('block builder tabs', () => {
 		await removeAllBlocks({ requestUtils });
 	});
 
+	test('a locked stylesheet remains focusable without file actions', async ({
+		page,
+		editor,
+		admin,
+		requestUtils,
+	}) => {
+		const blockID = await createBlock({
+			requestUtils,
+			title: 'Code lock fixture',
+			slug: 'code-lock-fixture',
+			code: '<p>Copyable source</p>',
+		});
+		await requestUtils.rest({
+			path: '/lazy-blocks/v1/update-block-data',
+			method: 'POST',
+			data: {
+				post_id: blockID,
+				data: { style_editor: 'p { color: teal; }' },
+			},
+		});
+		await openBlockBuilder({ page, editor, admin, blockID });
+		await page.evaluate(() =>
+			wp.hooks.addFilter(
+				'lzb.constructor.code-settings.read-only',
+				'test/code-lock',
+				(locked, tab) => locked || tab === 'editor-style'
+			)
+		);
+		await page
+			.getByRole('tab', { name: 'editor.css', exact: true })
+			.click();
+		await expect(
+			editor.canvas.getByRole('button', { name: 'File actions' })
+		).toHaveCount(0);
+		const code = editor.canvas.locator('.ace_editor');
+		await expect(code).toBeVisible();
+		const input = code.locator('.ace_text-input');
+		await expect(input).toHaveJSProperty('readOnly', true);
+		await input.focus();
+		await expect(input).toBeFocused();
+	});
+
 	test('keeps each tab icon and label on one line', async ({
 		page,
 		editor,
