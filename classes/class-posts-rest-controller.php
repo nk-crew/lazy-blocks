@@ -32,6 +32,11 @@ class LazyBlocks_Posts_REST_Controller extends WP_REST_Posts_Controller {
 	 * @return bool|WP_Error
 	 */
 	public function get_item_permissions_check( $request ) {
+		$post_id = (int) $request['id'];
+		if ( 'edit' === $request['context'] && $post_id > 0 && current_user_can( 'edit_post', $post_id ) ) {
+			return parent::get_item_permissions_check( $request );
+		}
+
 		$permission = $this->check_definition_access();
 
 		return is_wp_error( $permission ) ? $permission : parent::get_item_permissions_check( $request );

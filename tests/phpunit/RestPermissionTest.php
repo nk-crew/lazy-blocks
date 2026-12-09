@@ -196,6 +196,23 @@ class RestPermissionTest extends WP_UnitTestCase {
 		}
 	}
 
+	public function test_block_definition_edit_read_allows_existing_block_edit_permission() {
+		get_userdata( $this->editor_user )->add_cap( 'edit_lazyblock' );
+		wp_set_current_user( $this->editor_user );
+		$this->assertTrue( current_user_can( 'edit_post', $this->block_id ) );
+		$this->assertFalse( current_user_can( 'edit_lazyblocks' ) );
+		$route = '/wp/v2/lazyblocks/' . $this->block_id;
+
+		$request = new WP_REST_Request( 'GET', $route );
+		$request->set_query_params( array( 'context' => 'edit' ) );
+		$edit = rest_do_request( $request );
+
+		$this->assertSame( 200, $edit->get_status() );
+		$this->assertSame( $this->block_id, $edit->get_data()['id'] );
+		$this->assertSame( 403, rest_do_request( new WP_REST_Request( 'GET', $route ) )->get_status() );
+		$this->assertSame( 403, rest_do_request( new WP_REST_Request( 'GET', '/wp/v2/lazyblocks' ) )->get_status() );
+	}
+
 	public function test_update_block_data_refuses_regular_post() {
 		wp_set_current_user( $this->editor_user );
 
