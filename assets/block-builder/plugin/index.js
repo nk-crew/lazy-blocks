@@ -72,7 +72,8 @@ export default function UpdateEditor() {
 
 	const switchEditorMode =
 		editorDispatch.switchEditorMode || editPostDispatch.switchEditorMode;
-	const { createErrorNotice, removeNotice } = useDispatch('core/notices');
+	const { createErrorNotice, createWarningNotice, removeNotice } =
+		useDispatch('core/notices');
 	useEffect(() => {
 		if (fileEditor) {
 			lockPostAutosaving('lazy-blocks-file');
@@ -216,10 +217,18 @@ export default function UpdateEditor() {
 					post_id: postId,
 				},
 			})
-				.then(() => {
+				.then((response) => {
 					// An older request must not hide the error of a newer one.
 					if (saveRequest === lastSaveRequest.current) {
 						removeNotice('lzb-update-block-data');
+						if (response?.warning) {
+							createWarningNotice(response.warning, {
+								id: 'lzb-update-block-code',
+								isDismissible: true,
+							});
+						} else {
+							removeNotice('lzb-update-block-code');
+						}
 					}
 				})
 				.catch((response) => {
@@ -250,6 +259,7 @@ export default function UpdateEditor() {
 		postId,
 		blockData,
 		createErrorNotice,
+		createWarningNotice,
 		removeNotice,
 	]);
 

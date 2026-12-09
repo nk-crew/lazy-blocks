@@ -125,44 +125,46 @@ addFilter(
 						/>
 					</PanelBody>
 				</OptionalSetting>
-				<OptionalSetting
-					enabled={props.optionsPanel}
-					data={data}
-					updateData={updateData}
-					label={__('Output format', 'lazy-blocks')}
-					initial={{ output_format: '' }}
-				>
-					<PanelBody>
-						<BaseControl
-							id="lazyblocks-control-color-output-format"
-							label={__('Output format', 'lazy-blocks')}
-							help={__(
-								'Choose what the control returns to your block template.',
-								'lazy-blocks'
-							)}
-						>
-							<RadioControl
-								options={[
-									{
-										label: __('Color', 'lazy-blocks'),
-										value: '',
-									},
-									{
-										label: __(
-											'Array (Color + Slug)',
-											'lazy-blocks'
-										),
-										value: 'array',
-									},
-								]}
-								selected={data.output_format || ''}
-								onChange={(value) =>
-									updateData({ output_format: value })
-								}
-							/>
-						</BaseControl>
-					</PanelBody>
-				</OptionalSetting>
+				{!props.fieldGroup ? (
+					<OptionalSetting
+						enabled={props.optionsPanel}
+						data={data}
+						updateData={updateData}
+						label={__('Output format', 'lazy-blocks')}
+						initial={{ output_format: '' }}
+					>
+						<PanelBody>
+							<BaseControl
+								id="lazyblocks-control-color-output-format"
+								label={__('Output format', 'lazy-blocks')}
+								help={__(
+									'Choose what the control returns to your block template.',
+									'lazy-blocks'
+								)}
+							>
+								<RadioControl
+									options={[
+										{
+											label: __('Color', 'lazy-blocks'),
+											value: '',
+										},
+										{
+											label: __(
+												'Array (Color + Slug)',
+												'lazy-blocks'
+											),
+											value: 'array',
+										},
+									]}
+									selected={data.output_format || ''}
+									onChange={(value) =>
+										updateData({ output_format: value })
+									}
+								/>
+							</BaseControl>
+						</PanelBody>
+					</OptionalSetting>
+				) : null}
 			</>
 		);
 	}

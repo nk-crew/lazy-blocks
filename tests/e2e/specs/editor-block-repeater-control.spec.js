@@ -135,6 +135,41 @@ test.describe('editor block with Repeater control', () => {
 			/lzb-gutenberg-repeater-btn-active/
 		);
 		await expect(page.getByLabel('Text control nested in')).toHaveCount(0);
+
+		await page.getByRole('button', { name: 'Toggle all rows' }).click();
+		await expect(rows.nth(0)).toHaveClass(
+			/lzb-gutenberg-repeater-btn-active/
+		);
+		await expect(rows.nth(1)).toHaveClass(
+			/lzb-gutenberg-repeater-btn-active/
+		);
+
+		await rows.nth(0).press('Enter');
+		await expect(rows.nth(0)).not.toHaveClass(
+			/lzb-gutenberg-repeater-btn-active/
+		);
+		await expect(rows.nth(1)).toHaveClass(
+			/lzb-gutenberg-repeater-btn-active/
+		);
+		await rows.nth(0).press('Space');
+		await expect(rows.nth(0)).toHaveClass(
+			/lzb-gutenberg-repeater-btn-active/
+		);
+		await expect(rows.nth(1)).toHaveClass(
+			/lzb-gutenberg-repeater-btn-active/
+		);
+
+		await page.getByRole('button', { name: '+ Add Row' }).click();
+		await rows.nth(2).press('Enter');
+		await expect(rows.nth(2)).not.toHaveClass(
+			/lzb-gutenberg-repeater-btn-active/
+		);
+		await page.getByRole('button', { name: 'Undo', exact: true }).click();
+		await expect(rows).toHaveCount(2);
+		await page.getByRole('button', { name: '+ Add Row' }).click();
+		await expect(rows.nth(2)).toHaveClass(
+			/lzb-gutenberg-repeater-btn-active/
+		);
 	});
 
 	test('should render Repeater block correctly', async ({

@@ -7,6 +7,92 @@ test.afterEach(async ({ requestUtils }) => {
 	await removeAllBlocks({ requestUtils });
 });
 
+test('displays the CSV defaults of a multiple Checkbox in a new Repeater row', async ({
+	admin,
+	editor,
+	page,
+	requestUtils,
+}) => {
+	await createBlock({
+		requestUtils,
+		title: 'Repeater Checkbox defaults fixture',
+		slug: 'repeater-checkbox-defaults',
+		code: '<p>Repeater fixture</p>',
+		controls: {
+			rows: {
+				type: 'repeater',
+				name: 'rows',
+				placement: 'content',
+				rows_collapsible: 'false',
+			},
+			choices: {
+				type: 'checkbox',
+				name: 'choices',
+				placement: 'content',
+				child_of: 'rows',
+				multiple: 'true',
+				default: 'a,b',
+				choices: [
+					{ label: 'Alpha', value: 'a' },
+					{ label: 'Beta', value: 'b' },
+				],
+			},
+		},
+	});
+	await createNewPost({ admin, page });
+	await editor.insertBlock({ name: 'lazyblock/repeater-checkbox-defaults' });
+	await editor.canvas.getByRole('button', { name: '+ Add Row' }).click();
+	await expect(
+		editor.canvas.getByRole('checkbox', { name: 'Alpha' })
+	).toBeChecked();
+	await expect(
+		editor.canvas.getByRole('checkbox', { name: 'Beta' })
+	).toBeChecked();
+	await expect(
+		editor.canvas.getByRole('checkbox', { name: /Removed option/ })
+	).toHaveCount(0);
+});
+
+test('lets editors clear an option removed from a multiple Checkbox', async ({
+	admin,
+	editor,
+	page,
+	requestUtils,
+}) => {
+	await createBlock({
+		requestUtils,
+		title: 'Removed checkbox fixture',
+		slug: 'removed-checkbox-fixture',
+		code: '<p>Checkbox fixture</p>',
+		controls: {
+			choices: {
+				type: 'checkbox',
+				name: 'choices',
+				placement: 'content',
+				multiple: 'true',
+				choices: [{ label: 'Current choice', value: 'current' }],
+			},
+		},
+	});
+	await createNewPost({ admin, page });
+	await editor.insertBlock({
+		name: 'lazyblock/removed-checkbox-fixture',
+		attributes: { choices: ['current', 'retired'] },
+	});
+	const removed = editor.canvas.getByRole('checkbox', {
+		name: 'Removed option: retired',
+	});
+	await expect(removed).toBeChecked();
+	await removed.click();
+	await expect(removed).toHaveCount(0);
+	const choices = await page.evaluate(
+		() =>
+			wp.data.select('core/block-editor').getSelectedBlock().attributes
+				.choices
+	);
+	expect(choices).toEqual(['current']);
+});
+
 test('allows saving while a required control has Hidden placement', async ({
 	admin,
 	editor,

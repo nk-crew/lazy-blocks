@@ -27,6 +27,7 @@ import PreviewServerCallback from '../../../components/preview-server-callback';
 import RenderControls from '../../../components/render-controls';
 import checkControlValidity from '../../../utils/check-control-validity';
 import getControlValue from '../../../utils/get-control-value';
+import reservedAttributes from '../../../utils/reserved-block-attributes';
 
 let options = window.lazyblocksGutenberg;
 if (!options || !options.blocks || !options.blocks.length) {
@@ -296,15 +297,6 @@ export default function BlockEdit(props) {
 		}
 	});
 
-	// reserved attributes.
-	const reservedAttributes = [
-		'lazyblock',
-		'className',
-		'align',
-		'anchor',
-		'blockId',
-		'blockUniqueClass',
-	];
 	reservedAttributes.forEach((attr) => {
 		attsForRender[attr] = attributes[attr];
 	});

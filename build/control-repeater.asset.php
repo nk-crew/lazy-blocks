@@ -10,5 +10,5 @@
 		'wp-hooks',
 		'wp-i18n'
 	),
-	'version' => '61b38d20a945e67722ce'
+	'version' => 'd2c8f4ceec0feaccfc59'
 );

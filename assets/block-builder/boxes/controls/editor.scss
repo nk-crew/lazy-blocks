@@ -321,7 +321,11 @@ $items_gap: 8px;
 
 // repeater child items.
 .lzb-block-builder-controls-item-childs {
-	padding-left: 20px;
+	padding-inline-start: 20px;
+
+	.lzb-block-builder-controls-inspector & {
+		padding-inline-end: 16px;
+	}
 }
 
 // repeater toggle child button.

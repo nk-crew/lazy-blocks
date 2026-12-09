@@ -403,6 +403,7 @@ class LazyBlocks_Rest extends WP_REST_Controller {
 		$post_id  = isset( $request['post_id'] ) ? intval( $request['post_id'] ) : 0;
 		$data     = isset( $request['data'] ) ? $request['data'] : false;
 		$response = array();
+		$warning  = '';
 
 		if ( 0 < $post_id && $data ) {
 			$meta_prefix = 'lazyblocks_';
@@ -413,7 +414,18 @@ class LazyBlocks_Rest extends WP_REST_Controller {
 				$submitted[ $meta_prefix . $k ] = $val;
 			}
 
-			$blocks   = lazyblocks()->blocks();
+			$blocks = lazyblocks()->blocks();
+			if ( ! $blocks->is_allowed_unfiltered_html() ) {
+				$protected_keys = array_unique(
+					array_merge( LazyBlocks_Blocks::UNFILTERED_BLOCK_META_KEYS, $blocks->get_unfiltered_block_meta_keys() )
+				);
+				foreach ( $protected_keys as $key ) {
+					if ( array_key_exists( $key, $submitted ) && get_post_meta( $post_id, $key, true ) !== $submitted[ $key ] ) {
+						$warning = __( 'The block settings were saved. Your account cannot save changes to block code.', 'lazy-blocks' );
+						break;
+					}
+				}
+			}
 			$filtered = $blocks->save_meta_boxes( $post_id, $submitted, 'rest' );
 			$defaults = $blocks->get_block_defaults();
 
@@ -427,7 +439,11 @@ class LazyBlocks_Rest extends WP_REST_Controller {
 			$blocks->clear_blocks_cache();
 		}
 
-		return $this->success( $response );
+		$result = $this->success( $response );
+		if ( $warning ) {
+			$result->set_data( $result->get_data() + array( 'warning' => $warning ) );
+		}
+		return $result;
 	}
 
 	/**

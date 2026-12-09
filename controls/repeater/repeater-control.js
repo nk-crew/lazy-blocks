@@ -16,7 +16,7 @@ import {
 import { CSS } from '@dnd-kit/utilities';
 import { Button, Tooltip } from '@wordpress/components';
 import { withInstanceId } from '@wordpress/compose';
-import { useEffect, useState } from '@wordpress/element';
+import { useEffect, useReducer, useRef } from '@wordpress/element';
 /**
  * WordPress dependencies.
  */
@@ -27,6 +27,7 @@ import classnames from 'classnames/dedupe';
  * Internal dependencies
  */
 import CustomPointerSensor from '../../assets/utils/dnd-kit-custom-pointer-sensor';
+import updateRowExpansion, { isRowExpanded } from './row-expansion';
 
 const RepeaterItem = (props) => {
 	const {
@@ -191,15 +192,21 @@ function RepeaterControl(props) {
 
 	const sensors = useSensors(useSensor(CustomPointerSensor));
 
-	let activeItemDefault = -1;
-
-	if (controlData.rows_collapsible === 'false') {
-		activeItemDefault = -2;
-	} else if (controlData.rows_collapsed === 'false') {
-		activeItemDefault = -2;
-	}
-
-	const [activeItem, setActiveItem] = useState(activeItemDefault);
+	const [expansion, dispatchExpansion] = useReducer(
+		updateRowExpansion,
+		controlData.rows_collapsible === 'false' ||
+			controlData.rows_collapsed === 'false'
+			? new Set()
+			: -1
+	);
+	const expectedCount = useRef(count);
+	useEffect(() => {
+		if (expectedCount.current !== count) {
+			expectedCount.current = count;
+			dispatchExpansion({ type: 'external-count-change' });
+		}
+	}, [count]);
+	const allExpanded = expansion instanceof Set && !expansion.size;
 
 	function getRowTitle(i) {
 		const valObjectVariants = [
@@ -270,7 +277,7 @@ function RepeaterControl(props) {
 
 	const items = [];
 	for (let i = 0; i < count; i += 1) {
-		const active = activeItem === -2 || activeItem === i;
+		const active = isRowExpanded(expansion, i);
 
 		items.push({
 			id: i + 1,
@@ -283,25 +290,25 @@ function RepeaterControl(props) {
 				e.stopPropagation();
 
 				if (controlData.rows_collapsible === 'true') {
-					setActiveItem(active ? -1 : i);
+					dispatchExpansion({ type: 'toggle-row', index: i });
 				}
 			},
 			onRemove: (e) => {
 				e.preventDefault();
 				e.stopPropagation();
 
+				expectedCount.current = count - 1;
 				removeRow(i);
+				dispatchExpansion({ type: 'remove', index: i });
 			},
 			onDuplicate: (e) => {
 				e.preventDefault();
 				e.stopPropagation();
 
+				expectedCount.current = count + 1;
 				duplicateRow(i);
 
-				// Open newly added row.
-				if (activeItem === i) {
-					setActiveItem(i + 1);
-				}
+				dispatchExpansion({ type: 'duplicate', index: i });
 			},
 			renderContent: () => (
 				<div className="lzb-gutenberg-repeater-item-content">
@@ -319,12 +326,13 @@ function RepeaterControl(props) {
 				onDragEnd={(event) => {
 					const { active, over } = event;
 
-					if (active.id !== over.id) {
+					if (over && active.id !== over.id) {
 						resortRow(active.id - 1, over.id - 1);
-
-						if (activeItem > -1) {
-							setActiveItem(over.id - 1);
-						}
+						dispatchExpansion({
+							type: 'move',
+							index: active.id - 1,
+							to: over.id - 1,
+						});
 					}
 				}}
 			>
@@ -357,12 +365,13 @@ function RepeaterControl(props) {
 						controlData.rows_max && count >= controlData.rows_max
 					}
 					onClick={() => {
+						expectedCount.current = count + 1;
 						addRow();
 
-						// Open newly added row.
-						if (activeItem !== -2) {
-							setActiveItem(items.length);
-						}
+						dispatchExpansion({
+							type: 'append',
+							index: items.length,
+						});
 					}}
 				>
 					{controlData.rows_add_button_label ||
@@ -373,13 +382,14 @@ function RepeaterControl(props) {
 				items.length > 1 ? (
 					<Tooltip text={__('Toggle all rows', 'lazy-blocks')}>
 						<Button
-							variant={activeItem === -2 ? 'primary' : ''}
+							variant={allExpanded ? 'primary' : ''}
 							size="compact"
 							className="lzb-gutenberg-repeater-options-expand"
 							aria-label={__('Toggle all rows', 'lazy-blocks')}
-							onClick={() => {
-								setActiveItem(activeItem === -2 ? -1 : -2);
-							}}
+							aria-pressed={allExpanded}
+							onClick={() =>
+								dispatchExpansion({ type: 'toggle-all' })
+							}
 						>
 							<svg
 								xmlns="http://www.w3.org/2000/svg"

@@ -10,7 +10,7 @@ import {
 	ToggleControl,
 } from '@wordpress/components';
 import { addFilter } from '@wordpress/hooks';
-import { __ } from '@wordpress/i18n';
+import { __, sprintf } from '@wordpress/i18n';
 
 /**
  * Internal dependencies.
@@ -29,41 +29,47 @@ addFilter(
 	'lzb.editor.control.checkbox.render',
 	'lzb.editor',
 	(render, props) => {
-		const { choices } = props.data;
-
-		// Return null if multiple is true and no choices available.
-		if (props.data.multiple === 'true' && (!choices || !choices.length)) {
-			return null;
-		}
-
 		const val = props.getValue();
 
 		// Multiple checkbox.
 		if (props.data.multiple === 'true') {
+			const choices = Array.isArray(props.data.choices)
+				? props.data.choices
+				: [];
+			const indexMap = new Map(choices.map(({ value }, i) => [value, i]));
+			const selected = Array.isArray(val)
+				? val
+				: typeof val === 'string' && val
+					? indexMap.has(val)
+						? [val]
+						: val.split(',')
+					: [];
+			const removedChoices = [...new Set(selected)]
+				.filter((value) => !indexMap.has(value))
+				.map((value) => ({
+					value,
+					label: sprintf(
+						// translators: %s: saved value of a removed Checkbox option.
+						__('Removed option: %s', 'lazy-blocks'),
+						value
+					),
+				}));
+			const visibleChoices = [...choices, ...removedChoices];
+			if (!visibleChoices.length) return null;
+
 			return (
 				<BaseControl {...useBlockControlProps(props)}>
-					{choices.map((choice) => (
+					{visibleChoices.map((choice) => (
 						<CheckboxControl
 							key={choice.value}
 							label={choice.label}
-							checked={val.includes(choice.value)}
+							checked={selected.includes(choice.value)}
 							onChange={(checked) => {
-								const index = val.indexOf(choice.value);
-
-								// Only create new array when needed
-								const newVal =
-									checked && index === -1
-										? [...val, choice.value]
-										: [...val];
-
-								if (!checked && index !== -1) {
-									newVal.splice(index, 1);
-								}
-
-								// Create index map once for more efficient sorting
-								const indexMap = new Map(
-									choices.map((c, i) => [c.value, i])
-								);
+								const newVal = checked
+									? [...new Set([...selected, choice.value])]
+									: selected.filter(
+											(value) => value !== choice.value
+										);
 
 								newVal.sort((a, b) => {
 									const indexA = indexMap.get(a) ?? 0;
