@@ -12,7 +12,7 @@ Lazy Blocks registers these helpers:
 | `compare` | `{{#compare severity "===" "warning"}}Warning{{else}}Notice{{/compare}}` |
 | `math` | `{{math subtotal "*" 2}}` |
 | `do_shortcode` | `{{{do_shortcode "my_shortcode" this}}}` |
-| `date_i18n` | `{{date_i18n "M j, Y" timestamp}}` |
+| `date_i18n` | `{{date_i18n "M j, Y" date_string}}` |
 | `wp_get_attachment_image` | `{{{wp_get_attachment_image portrait.id "thumbnail"}}}` |
 | `var_dump` | `{{var_dump rows}}` for local debugging. Remove it before publishing. |
 
@@ -27,7 +27,7 @@ A simple file-backed template:
 ```
 
 - `$attributes` holds the prepared values, keyed by control name. `$block` is the Lazy Blocks definition array. `$render_location` is `frontend` or `editor`. Inline PHP and file templates also have access to `$context`.
-- In a file-backed PHP bundle, `$content` holds rendered inner block content on the frontend. Use `<InnerBlocks />` in the template for both editor and frontend, including inline PHP and Theme Template output where `$content` is outside the template scope. Use the marker once, and add an `inner_blocks` control when defining the block.
+- In a file-backed PHP bundle, `$content` holds rendered inner block content on the frontend. Use `<InnerBlocks />` in the template for both editor and frontend, including inline PHP and Theme Template output where `$content` is outside the template scope. Use the marker once.
 - For a separately registered block using the Theme Template method, replace the slash in its full name with a hyphen. For `acme/feature-card`, use `blocks/acme-feature-card/block.php`. The editor prefers `editor.php` in that folder and falls back to `block.php`. A file-backed PHP block looks beside its own manifest.
 - Use `useBlockProps` on a template element to receive the wrapper attributes. Lazy Blocks supplies a wrapper when needed if there is no marker.
 

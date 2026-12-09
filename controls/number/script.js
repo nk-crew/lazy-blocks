@@ -5,7 +5,7 @@ import OptionalSetting from '../../assets/components/control-option';
 
 import { PanelBody, TextControl } from '@wordpress/components';
 import { addFilter } from '@wordpress/hooks';
-import { __ } from '@wordpress/i18n';
+import { __, sprintf } from '@wordpress/i18n';
 
 /**
  * Internal dependencies.
@@ -58,20 +58,22 @@ function validate(validationData, value, data) {
 	if (data.min !== '' && value < parseInt(data.min, 10)) {
 		return {
 			valid: false,
-			message: `Value must be greater than or equal to ${parseInt(
-				data.min,
-				10
-			)}.`,
+			message: sprintf(
+				/* translators: %s: Minimum value. */
+				__('Value must be greater than or equal to %s.', 'lazy-blocks'),
+				parseInt(data.min, 10)
+			),
 		};
 	}
 
 	if (data.max !== '' && value > parseInt(data.max, 10)) {
 		return {
 			valid: false,
-			message: `Value must be less than or equal to ${parseInt(
-				data.max,
-				10
-			)}.`,
+			message: sprintf(
+				/* translators: %s: Maximum value. */
+				__('Value must be less than or equal to %s.', 'lazy-blocks'),
+				parseInt(data.max, 10)
+			),
 		};
 	}
 
@@ -100,7 +102,7 @@ addFilter(
 				>
 					<PanelBody>
 						<TextControl
-							label={__('Minimum Value', 'lazy-blocks')}
+							label={__('Minimum value', 'lazy-blocks')}
 							type="number"
 							step={data.step}
 							value={data.min}
@@ -117,7 +119,7 @@ addFilter(
 				>
 					<PanelBody>
 						<TextControl
-							label={__('Maximum Value', 'lazy-blocks')}
+							label={__('Maximum value', 'lazy-blocks')}
 							type="number"
 							step={data.step}
 							value={data.max}
@@ -134,7 +136,7 @@ addFilter(
 				>
 					<PanelBody>
 						<TextControl
-							label={__('Step Size', 'lazy-blocks')}
+							label={__('Step size', 'lazy-blocks')}
 							type="number"
 							value={data.step}
 							onChange={(value) => updateData({ step: value })}

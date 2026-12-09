@@ -190,7 +190,7 @@ class LazyBlocks_Deprecations {
 			$this->show_deprecated_error(
 				sprintf(
 					/* translators: 1: WordPress hook name, 2: Version number, 3: Alternative hook name. */
-					esc_html__( 'Hook %1$s is <strong>deprecated</strong> since version %2$s! Use %3$s instead.', 'lazy-blocks' ),
+					__( 'Hook %1$s has been deprecated since version %2$s. Use %3$s instead.', 'lazy-blocks' ),
 					'lzb_handlebars_object',
 					'3.1.0',
 					'lzb/handlebars/object'

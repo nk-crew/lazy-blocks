@@ -572,10 +572,10 @@ class LazyBlocks_Blocks {
 					),
 					sprintf(
 						// translators: %1$ - post title.
-						esc_attr__( 'Export “%1$s”', 'lazy-blocks' ),
+						esc_attr__( 'Export “%1$s” as JSON', 'lazy-blocks' ),
 						get_the_title( $post->ID )
 					),
-					esc_html__( 'Export', 'lazy-blocks' )
+					esc_html__( 'Export JSON', 'lazy-blocks' )
 				),
 				'activate' => sprintf(
 					'<a href="%1$s" aria-label="%2$s" class="%3$s">%4$s</a>',
@@ -610,7 +610,7 @@ class LazyBlocks_Blocks {
 	public function bulk_actions_edit( $actions = array() ) {
 		unset( $actions['edit'] );
 
-		$actions['export'] = esc_html__( 'Export', 'lazy-blocks' );
+		$actions['export'] = esc_html__( 'Export JSON', 'lazy-blocks' );
 
 		$actions['activate'] = esc_html__( 'Activate', 'lazy-blocks' );
 

@@ -205,18 +205,18 @@ function validate(validationData, value, data) {
 		if ('date' === data.date_time_picker) {
 			return {
 				valid: false,
-				message: 'Please select date.',
+				message: __('Please select a date.', 'lazy-blocks'),
 			};
 		} else if ('time' === data.date_time_picker) {
 			return {
 				valid: false,
-				message: 'Please select time.',
+				message: __('Please select a time.', 'lazy-blocks'),
 			};
 		}
 
 		return {
 			valid: false,
-			message: 'Please select date and time.',
+			message: __('Please select a date and time.', 'lazy-blocks'),
 		};
 	}
 

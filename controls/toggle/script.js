@@ -41,7 +41,7 @@ addFilter(
 			<>
 				<PanelBody>
 					<TextControl
-						label={__('Alongside Text', 'lazy-blocks')}
+						label={__('Alongside text', 'lazy-blocks')}
 						help={__(
 							'Displays text alongside the toggle',
 							'lazy-blocks'

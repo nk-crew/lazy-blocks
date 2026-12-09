@@ -47,7 +47,7 @@ function validate(validationData, value) {
 	if (!value) {
 		return {
 			valid: false,
-			message: 'Please choose a color.',
+			message: __('Please choose a color.', 'lazy-blocks'),
 		};
 	}
 
@@ -75,7 +75,7 @@ addFilter(
 				>
 					<PanelBody>
 						<TextControl
-							label={__('Alongside Text', 'lazy-blocks')}
+							label={__('Alongside text', 'lazy-blocks')}
 							help={__(
 								'Displays text alongside the color indicator',
 								'lazy-blocks'
@@ -98,7 +98,7 @@ addFilter(
 						<ToggleControl
 							label={__('Alpha Channel', 'lazy-blocks')}
 							help={__(
-								'Allow set semi-transparent colors',
+								'Allow semi-transparent colors.',
 								'lazy-blocks'
 							)}
 							checked={data.alpha === 'true'}
@@ -135,9 +135,9 @@ addFilter(
 					<PanelBody>
 						<BaseControl
 							id="lazyblocks-control-color-output-format"
-							label={__('Output Format', 'lazy-blocks')}
+							label={__('Output format', 'lazy-blocks')}
 							help={__(
-								'Allows you to change attribute output format',
+								'Choose what the control returns to your block template.',
 								'lazy-blocks'
 							)}
 						>

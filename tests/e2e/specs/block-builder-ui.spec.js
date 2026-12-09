@@ -357,17 +357,17 @@ test.describe('block builder interface', () => {
 			.click();
 		const sidebar = page.locator('.lzb-block-builder-inspector');
 		await expect(
-			sidebar.getByLabel('Minimum Value', { exact: true })
+			sidebar.getByLabel('Minimum value', { exact: true })
 		).toBeVisible();
 		await expect(
-			sidebar.getByLabel('Maximum Value', { exact: true })
+			sidebar.getByLabel('Maximum value', { exact: true })
 		).toBeVisible();
 		await expect(
-			sidebar.getByLabel('Step Size', { exact: true })
+			sidebar.getByLabel('Step size', { exact: true })
 		).toHaveCount(0);
 		await showOption(page, 'Step size');
 		await expect(
-			sidebar.getByLabel('Step Size', { exact: true })
+			sidebar.getByLabel('Step size', { exact: true })
 		).toBeVisible();
 	});
 

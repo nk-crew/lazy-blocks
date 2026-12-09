@@ -10,7 +10,7 @@ add_action( 'lzb/init', static function () {
         'slug'     => 'acme/feature-card',
         'title'    => 'Feature Card',
         'category' => 'design',
-        'icon'     => 'dashicons-star-filled',
+        'icon'     => 'dashicons dashicons-star-filled',
         'supports' => array( 'anchor' => true ),
         'controls' => array(
             'card_title' => array(
@@ -29,7 +29,7 @@ add_action( 'lzb/init', static function () {
 } );
 ```
 
-Choose a category registered in the editor and a prefixed Dashicon such as `dashicons-star-filled`. Add keywords as a comma-separated string. For theme templates set `code.output_method` to `template`. For inline PHP use `php` with PHP tags around executable code in `frontend_html`. For a callback set `frontend_callback` and optionally `editor_callback` under `code`. Callbacks receive the prepared attributes and must echo markup.
+Choose a category registered in the editor and the Dashicon classes, such as `dashicons dashicons-star-filled`. Pass keywords as an array of strings. For theme templates set `code.output_method` to `template`. For inline PHP use `php` with PHP tags around executable code in `frontend_html`. For a callback set `frontend_callback` and optionally `editor_callback` under `code`. Callbacks receive the prepared attributes and must echo markup.
 
 ## File-backed block
 

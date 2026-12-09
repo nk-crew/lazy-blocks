@@ -245,7 +245,7 @@ class LazyBlocks_Blocks_List_Table extends LazyBlocks_Definitions_List_Table {
 	 */
 	protected function get_bulk_actions() {
 		$actions = $this->status_bulk_actions();
-		return isset( $actions['activate'] ) ? array( 'export' => __( 'Export Block', 'lazy-blocks' ) ) + $actions : $actions;
+		return isset( $actions['activate'] ) ? array( 'export' => __( 'Export Block (ZIP)', 'lazy-blocks' ) ) + $actions : $actions;
 	}
 
 	/**
@@ -336,7 +336,7 @@ class LazyBlocks_Blocks_List_Table extends LazyBlocks_Definitions_List_Table {
 					),
 					self::list_url()
 				);
-				$actions['export'] = '<a href="' . esc_url( $export_url ) . '">' . esc_html__( 'Export Block', 'lazy-blocks' ) . '</a>';
+				$actions['export'] = '<a href="' . esc_url( $export_url ) . '">' . esc_html__( 'Export Block (ZIP)', 'lazy-blocks' ) . '</a>';
 			}
 			if ( ! empty( $item['bundle']['parent'] ) && ! $item['conflict'] && current_user_can( 'edit_themes' ) ) {
 				$actions['customize'] = $this->action_link( 'customize', $slug, __( 'Customize in Child Theme…', 'lazy-blocks' ) );

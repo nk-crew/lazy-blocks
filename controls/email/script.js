@@ -51,7 +51,7 @@ function validate(validationData, value) {
 	if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)) {
 		return {
 			valid: false,
-			message: 'Please enter a valid email address.',
+			message: __('Please enter a valid email address.', 'lazy-blocks'),
 		};
 	}
 
@@ -96,9 +96,9 @@ addFilter(
 				>
 					<PanelBody>
 						<TextControl
-							label={__('Characters Limit', 'lazy-blocks')}
+							label={__('Character limit', 'lazy-blocks')}
 							help={__(
-								'Maximum number of characters allowed. Leave blank to no limit.',
+								'Leave blank for no character limit.',
 								'lazy-blocks'
 							)}
 							value={
