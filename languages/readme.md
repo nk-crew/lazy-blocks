@@ -13,7 +13,7 @@ JSON content example:
                   "": {
                       "domain": "lazy-blocks"
                   },
-                  "Alongside Text": [
+                  "Alongside text": [
                       "Alongside Text Translated"
                   ],
                   "Checked": [

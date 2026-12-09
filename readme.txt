@@ -6,7 +6,7 @@
 * Requires at least: 6.2
 * Tested up to: 7.2
 * Requires PHP: 8.3
-* Stable tag: 4.6.0
+* Stable tag: 4.6.1
 * License: GPLv2 or later
 * License URI: <http://www.gnu.org/licenses/gpl-2.0.html>
 
@@ -104,7 +104,9 @@ See the [Lazy Blocks 5.0 integration upgrade guide](https://github.com/nk-crew/l
   * **Users** - Search and select users based on user roles
   * **Units** - Advanced number input with possibility to select any CSS unit
   * **Message** - Display a helpful message between controls
-  * **Code Editor** - Insert code parts using editor with syntax highlighting
+
+* **Code Editor languages**
+Choose the syntax highlighting language for the Code Editor control.
 
 * **Controls Conditions**
 Conditionally display/hide controls. In order not to overload your block with a huge list of controls, you can hide some of them depending on the values of other controls.
@@ -148,6 +150,10 @@ To migrate the legacy Inner Blocks control, keep the block slug and add `<InnerB
 For the initial blocks of new posts, export the legacy template and use its `blocks` as the WordPress `template` argument. Keep `template_lock` and any required `custom-fields` support. Set these arguments through `register_post_type_args` for an existing post type or in your own `register_post_type()` call. Copy the exported blocks in order, including their attributes and nesting. On a staging site, disable the legacy definition and check the initial blocks and editing restrictions on a new post before updating the live site. For a page layout in a block theme, use the Site Editor.
 
 ## Changelog
+
+= 4.6.1 - Nov 26, 2026 =
+
+* fixed invalid Handlebars templates breaking the page and the editor preview
 
 = 4.6.0 - Nov 23, 2026 =
 

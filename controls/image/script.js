@@ -124,7 +124,7 @@ function AdditionalAttributes(props) {
 					<ToggleControl
 						label={__('Allow insert from URL', 'lazy-blocks')}
 						help={__(
-							'Will be added option that allow you to use custom URL to insert image',
+							'Adds an Insert from URL option to the control.',
 							'lazy-blocks'
 						)}
 						checked={data.insert_from_url === 'true'}
@@ -146,7 +146,7 @@ function AdditionalAttributes(props) {
 			>
 				<PanelBody>
 					<SelectControl
-						label={__('Preview Size', 'lazy-blocks')}
+						label={__('Preview size', 'lazy-blocks')}
 						options={imageSizes.map((sizeData) => {
 							let sizeLabel = sizeData.name;
 

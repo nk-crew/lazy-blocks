@@ -45,7 +45,7 @@ function validate(validationData, value, data) {
 	if (!value) {
 		return {
 			valid: false,
-			message: 'Please select an item in the list.',
+			message: __('Please select an option.', 'lazy-blocks'),
 		};
 	}
 
@@ -91,9 +91,9 @@ addFilter(
 				<PanelBody>
 					<BaseControl
 						id="lazyblocks-control-radio-output-format"
-						label={__('Output Format', 'lazy-blocks')}
+						label={__('Output format', 'lazy-blocks')}
 						help={__(
-							'Allows you to change attribute output format',
+							'Choose what the control returns to your block template.',
 							'lazy-blocks'
 						)}
 					>

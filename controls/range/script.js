@@ -44,7 +44,7 @@ addFilter(
 			<>
 				<PanelBody>
 					<TextControl
-						label={__('Minimum Value', 'lazy-blocks')}
+						label={__('Minimum value', 'lazy-blocks')}
 						type="number"
 						step={data.step}
 						value={data.min}
@@ -53,7 +53,7 @@ addFilter(
 				</PanelBody>
 				<PanelBody>
 					<TextControl
-						label={__('Maximum Value', 'lazy-blocks')}
+						label={__('Maximum value', 'lazy-blocks')}
 						type="number"
 						step={data.step}
 						value={data.max}
@@ -69,7 +69,7 @@ addFilter(
 				>
 					<PanelBody>
 						<TextControl
-							label={__('Step Size', 'lazy-blocks')}
+							label={__('Step size', 'lazy-blocks')}
 							type="number"
 							value={data.step}
 							onChange={(value) => updateData({ step: value })}

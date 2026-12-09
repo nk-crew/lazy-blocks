@@ -5,7 +5,7 @@ import OptionalSetting from '../../assets/components/control-option';
 
 import { PanelBody, TextControl } from '@wordpress/components';
 import { addFilter } from '@wordpress/hooks';
-import { __ } from '@wordpress/i18n';
+import { __, sprintf } from '@wordpress/i18n';
 
 /**
  * Internal dependencies.
@@ -54,7 +54,11 @@ function validate(validationData, value, data) {
 		if (value.length > limit) {
 			return {
 				valid: false,
-				message: `Please shorten this text to ${limit} characters or less (you are currently using ${value.length} characters).`,
+				message: sprintf(
+					/* translators: %s: Character limit. */
+					__('Please use at most %s characters.', 'lazy-blocks'),
+					limit
+				),
 			};
 		}
 	}
@@ -101,9 +105,9 @@ addFilter(
 				>
 					<PanelBody>
 						<TextControl
-							label={__('Characters Limit', 'lazy-blocks')}
+							label={__('Character limit', 'lazy-blocks')}
 							help={__(
-								'Maximum number of characters allowed. Leave blank to no limit.',
+								'Leave blank for no character limit.',
 								'lazy-blocks'
 							)}
 							value={

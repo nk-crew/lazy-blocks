@@ -24,7 +24,6 @@ The table covers the built-in controls in `controls/`. Use the live `lazy-blocks
 | `gallery` | `preview_rows`, `preview_columns` | Array of image objects. |
 | `file` | `allowed_mime_types` | Media object with `url` and, for an attachment, `id`. |
 | `repeater` | `rows_min`, `rows_max`, `rows_label`, `rows_add_button_label`, `rows_collapsible`, `rows_collapsed` | Array of row objects, keyed by child control name. |
-| `inner_blocks` | Content placement, one per block, top level | WordPress stores nested blocks as inner content. Render them with `<InnerBlocks />`. The control's named render attribute is also populated with the rendered inner HTML. |
 | `undefined` | Internal placeholder | String fallback for an unresolved control. Use a registered type for new definitions. |
 
 ## Shapes that matter in code

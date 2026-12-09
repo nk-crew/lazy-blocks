@@ -16,11 +16,11 @@ export default function GroupRow(props) {
 			label={__('Group', 'lazy-blocks')}
 			value={groupValue}
 			options={[
-				{ label: 'Settings', value: 'settings' },
-				{ label: 'Content', value: 'content' },
-				{ label: 'List View', value: 'list' },
-				{ label: 'Styles', value: 'styles' },
-				{ label: 'Advanced', value: 'advanced' },
+				{ label: __('Settings', 'lazy-blocks'), value: 'settings' },
+				{ label: __('Content', 'lazy-blocks'), value: 'content' },
+				{ label: __('List View', 'lazy-blocks'), value: 'list' },
+				{ label: __('Styles', 'lazy-blocks'), value: 'styles' },
+				{ label: __('Advanced', 'lazy-blocks'), value: 'advanced' },
 			]}
 			onChange={(value) =>
 				updateData({

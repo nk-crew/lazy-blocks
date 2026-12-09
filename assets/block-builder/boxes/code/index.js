@@ -574,7 +574,7 @@ export default function CustomCodeSettings(props) {
 								</p>
 								<p className="description">
 									{__(
-										'Note 2: supported custom PHP callback to output block',
+										'You can also render the block with a PHP callback.',
 										'lazy-blocks'
 									)}{' '}
 									<a
@@ -689,10 +689,10 @@ export default function CustomCodeSettings(props) {
 ├── blocks/
 │   └── ${getSlugWithNamespaceDash(data.slug)}/
 │       ├── block.php                # Frontend & Editor template (required)
-│       │                            # This file is always used for block render
+│       │                            # Used on the site and in the editor when there is no editor.php
 │       │
 │       ├── editor.php               # Editor-only template (optional)
-│       │                            # Loaded only in the editor, alongside block.php
+│       │                            # Replaces block.php in the editor
 │       │
 │       ├── block.css                # Frontend & Editor styles (optional)
 │       │                            # Automatically enqueued if present
