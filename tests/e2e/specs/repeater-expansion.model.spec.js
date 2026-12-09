@@ -36,6 +36,14 @@ test('models Repeater expansion through row edits and repeated toggles', async (
 					expandedMode = !rows.every(Boolean);
 					rows = rows.map(() => expandedMode);
 				},
+				'remove a row from another placement': () => {
+					if (!expandedMode || !rows.length) return;
+					expansion = updateRowExpansion(expansion, {
+						type: 'external-count-change',
+					});
+					rows.pop();
+					rows = rows.map(() => true);
+				},
 				'add a row': () => {
 					if (rows.length >= 5) return;
 					const index = rows.length;

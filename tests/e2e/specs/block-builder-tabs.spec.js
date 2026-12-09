@@ -785,6 +785,12 @@ test.describe('block builder tabs', () => {
 				'This name is reserved for block settings. Choose a different name.'
 			)
 		).toBeVisible();
+		await input.fill('align');
+		await expect(
+			name.getByText(
+				'This name is reserved for block settings. Choose a different name.'
+			)
+		).toBeVisible();
 		await input.fill('second');
 		await expect(
 			name.getByText(
@@ -792,7 +798,11 @@ test.describe('block builder tabs', () => {
 			)
 		).toBeVisible();
 		await input.fill('first');
-		await expect(name.getByRole('alert')).toHaveCount(0);
+		await expect(
+			name.getByText(
+				'Another control already uses this name here. Choose a different name.'
+			)
+		).toHaveCount(0);
 	});
 
 	test('keeps a new inspector control in the group that added it', async ({

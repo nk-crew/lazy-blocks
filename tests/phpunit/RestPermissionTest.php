@@ -251,6 +251,25 @@ class RestPermissionTest extends WP_UnitTestCase {
 				'The block settings were saved. Your account cannot save changes to block code.',
 				$response->get_data()['warning'] ?? null
 			);
+			$protected_style = static fn() => array( 'lazyblocks_style_block' );
+			add_filter( 'lzb/unfiltered_block_meta_keys', $protected_style );
+			try {
+				$response = $this->post(
+					'update-block-data',
+					array(
+						'post_id' => $this->block_id,
+						'data'    => array( 'style_block' => '.example { color: red; }' ),
+					)
+				);
+				$this->assertSame( 200, $response->get_status() );
+				$this->assertSame( '', get_post_meta( $this->block_id, 'lazyblocks_style_block', true ) );
+				$this->assertSame(
+					'The block settings were saved. Your account cannot save changes to block code.',
+					$response->get_data()['warning'] ?? null
+				);
+			} finally {
+				remove_filter( 'lzb/unfiltered_block_meta_keys', $protected_style );
+			}
 		} finally {
 			remove_filter( 'lzb/allow_unfiltered_html', '__return_false' );
 		}

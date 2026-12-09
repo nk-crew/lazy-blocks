@@ -158,6 +158,18 @@ test.describe('editor block with Repeater control', () => {
 		await expect(rows.nth(1)).toHaveClass(
 			/lzb-gutenberg-repeater-btn-active/
 		);
+
+		await page.getByRole('button', { name: '+ Add Row' }).click();
+		await rows.nth(2).press('Enter');
+		await expect(rows.nth(2)).not.toHaveClass(
+			/lzb-gutenberg-repeater-btn-active/
+		);
+		await page.getByRole('button', { name: 'Undo', exact: true }).click();
+		await expect(rows).toHaveCount(2);
+		await page.getByRole('button', { name: '+ Add Row' }).click();
+		await expect(rows.nth(2)).toHaveClass(
+			/lzb-gutenberg-repeater-btn-active/
+		);
 	});
 
 	test('should render Repeater block correctly', async ({

@@ -16,7 +16,7 @@ import {
 import { CSS } from '@dnd-kit/utilities';
 import { Button, Tooltip } from '@wordpress/components';
 import { withInstanceId } from '@wordpress/compose';
-import { useEffect, useReducer } from '@wordpress/element';
+import { useEffect, useReducer, useRef } from '@wordpress/element';
 /**
  * WordPress dependencies.
  */
@@ -199,6 +199,13 @@ function RepeaterControl(props) {
 			? new Set()
 			: -1
 	);
+	const expectedCount = useRef(count);
+	useEffect(() => {
+		if (expectedCount.current !== count) {
+			expectedCount.current = count;
+			dispatchExpansion({ type: 'external-count-change' });
+		}
+	}, [count]);
 	const allExpanded = expansion instanceof Set && !expansion.size;
 
 	function getRowTitle(i) {
@@ -290,6 +297,7 @@ function RepeaterControl(props) {
 				e.preventDefault();
 				e.stopPropagation();
 
+				expectedCount.current = count - 1;
 				removeRow(i);
 				dispatchExpansion({ type: 'remove', index: i });
 			},
@@ -297,6 +305,7 @@ function RepeaterControl(props) {
 				e.preventDefault();
 				e.stopPropagation();
 
+				expectedCount.current = count + 1;
 				duplicateRow(i);
 
 				dispatchExpansion({ type: 'duplicate', index: i });
@@ -356,6 +365,7 @@ function RepeaterControl(props) {
 						controlData.rows_max && count >= controlData.rows_max
 					}
 					onClick={() => {
+						expectedCount.current = count + 1;
 						addRow();
 
 						dispatchExpansion({

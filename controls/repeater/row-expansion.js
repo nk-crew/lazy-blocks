@@ -23,7 +23,11 @@ export default function updateRowExpansion(expansion, { type, index, to }) {
 			return closed;
 		}
 		case 'append':
-			return expandedMode ? expansion : index;
+			return expandedMode
+				? new Set([...expansion].filter((row) => row !== index))
+				: index;
+		case 'external-count-change':
+			return expandedMode ? new Set() : expansion;
 		case 'duplicate':
 			return expandedMode
 				? new Set(

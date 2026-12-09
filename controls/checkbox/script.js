@@ -36,12 +36,14 @@ addFilter(
 			const choices = Array.isArray(props.data.choices)
 				? props.data.choices
 				: [];
+			const indexMap = new Map(choices.map(({ value }, i) => [value, i]));
 			const selected = Array.isArray(val)
 				? val
 				: typeof val === 'string' && val
-					? [val]
+					? indexMap.has(val)
+						? [val]
+						: val.split(',')
 					: [];
-			const indexMap = new Map(choices.map(({ value }, i) => [value, i]));
 			const removedChoices = [...new Set(selected)]
 				.filter((value) => !indexMap.has(value))
 				.map((value) => ({

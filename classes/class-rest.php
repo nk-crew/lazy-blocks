@@ -416,7 +416,10 @@ class LazyBlocks_Rest extends WP_REST_Controller {
 
 			$blocks = lazyblocks()->blocks();
 			if ( ! $blocks->is_allowed_unfiltered_html() ) {
-				foreach ( LazyBlocks_Blocks::UNFILTERED_BLOCK_META_KEYS as $key ) {
+				$protected_keys = array_unique(
+					array_merge( LazyBlocks_Blocks::UNFILTERED_BLOCK_META_KEYS, $blocks->get_unfiltered_block_meta_keys() )
+				);
+				foreach ( $protected_keys as $key ) {
 					if ( array_key_exists( $key, $submitted ) && get_post_meta( $post_id, $key, true ) !== $submitted[ $key ] ) {
 						$warning = __( 'The block settings were saved. Your account cannot save changes to block code.', 'lazy-blocks' );
 						break;

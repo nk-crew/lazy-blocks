@@ -5,13 +5,10 @@
 import { Notice, PanelBody, TextControl } from '@wordpress/components';
 import { useSelect } from '@wordpress/data';
 import { __ } from '@wordpress/i18n';
+import reservedAttributes from '../../../../utils/reserved-block-attributes';
 
 const reservedBlockAttributes = new Set([
-	'lazyblock',
-	'className',
-	'anchor',
-	'blockId',
-	'blockUniqueClass',
+	...reservedAttributes,
 	'ghostkitSpacings',
 	'ghostkitSR',
 ]);
