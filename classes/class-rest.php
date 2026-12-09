@@ -48,6 +48,23 @@ class LazyBlocks_Rest extends WP_REST_Controller {
 				'methods'             => WP_REST_Server::EDITABLE,
 				'callback'            => array( $this, 'get_block' ),
 				'permission_callback' => array( $this, 'get_block_permission' ),
+				'args'                => array(
+					'name'            => array(
+						'required'  => true,
+						'type'      => 'string',
+						'minLength' => 1,
+					),
+					'attributes'      => array( 'type' => array( 'object', 'null' ) ),
+					'post_id'         => array(
+						'type'    => 'integer',
+						'minimum' => 0,
+					),
+					'render_location' => array(
+						'type' => array( 'string', 'null' ),
+						'enum' => array( 'frontend', 'editor', null ),
+					),
+					'context'         => array( 'type' => array( 'object', 'null' ) ),
+				),
 			)
 		);
 
@@ -292,25 +309,33 @@ class LazyBlocks_Rest extends WP_REST_Controller {
 	 * @return WP_REST_Response
 	 */
 	public function get_block( $request ) {
-		$result = self::render_block(
-			$request->get_param( 'name' ),
-			$request->get_param( 'attributes' ),
-			(int) $request->get_param( 'post_id' ),
-			$request->get_param( 'render_location' ) ?? 'frontend',
-			$request->get_param( 'context' ),
-			true
-		);
+		$buffer_level = ob_get_level();
+		try {
+			$result = self::render_block(
+				$request->get_param( 'name' ),
+				$request->get_param( 'attributes' ),
+				(int) $request->get_param( 'post_id' ),
+				$request->get_param( 'render_location' ) ?? 'frontend',
+				$request->get_param( 'context' ),
+				true
+			);
+		} catch ( Throwable ) {
+			while ( ob_get_level() > $buffer_level && ob_end_clean() ) {
+				continue;
+			}
+			return $this->error( 'lazy_block_render_failed', __( 'Could not render the block.', 'lazy-blocks' ), false, 500 );
+		}
 
 		if ( is_wp_error( $result ) ) {
-			return $this->error( $result->get_error_code(), $result->get_error_message() );
+			return $this->error( $result->get_error_code(), $result->get_error_message(), false, $result->get_error_data()['status'] );
 		}
 
 		$output = $result['output'];
 		if ( is_wp_error( $output ) && 'lazy_block_render_failed' === $output->get_error_code() ) {
-			return $this->error( $output->get_error_code(), $output->get_error_message() );
+			return $this->error( $output->get_error_code(), $output->get_error_message(), false, 500 );
 		}
 
-		return null === $output ? $this->error( 'lazy_block_no_render_callback', esc_html__( 'Render callback is not specified.', 'lazy-blocks' ) ) : $this->success( $output );
+		return null === $output ? $this->error( 'lazy_block_no_render_callback', esc_html__( 'Render callback is not specified.', 'lazy-blocks' ), false, 500 ) : $this->success( $output );
 	}
 
 	/**
@@ -669,9 +694,10 @@ class LazyBlocks_Rest extends WP_REST_Controller {
 	 * @param mixed   $code       error code.
 	 * @param mixed   $response   response data.
 	 * @param boolean $true_error use true error response to stop the code processing.
+	 * @param int     $status     HTTP status for the REST response.
 	 * @return mixed
 	 */
-	public function error( $code, $response, $true_error = false ) {
+	public function error( $code, $response, $true_error = false, $status = 401 ) {
 		if ( $true_error ) {
 			return new WP_Error( $code, $response, array( 'status' => rest_authorization_required_code() ) );
 		}
@@ -683,7 +709,7 @@ class LazyBlocks_Rest extends WP_REST_Controller {
 				'error_code' => $code,
 				'message'    => $response,
 			),
-			401
+			$status
 		);
 	}
 }

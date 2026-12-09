@@ -394,6 +394,27 @@ class RestPermissionTest extends WP_UnitTestCase {
 		}
 	}
 
+	public function test_block_render_returns_server_error_for_throwing_callback() {
+		wp_set_current_user( $this->editor_user );
+		$name = 'lazyblock/throwing-render';
+		lazyblocks()->add_block( array( 'slug' => $name ) );
+		$throw = static function () {
+			throw new RuntimeException( 'Private fixture error' );
+		};
+		add_filter( $name . '/callback', $throw );
+
+		try {
+			$response = $this->post( 'block-render', array( 'name' => $name ) );
+		} finally {
+			remove_filter( $name . '/callback', $throw );
+			lazyblocks()->blocks()->remove_block( $name );
+		}
+
+		$this->assertSame( 500, $response->get_status() );
+		$this->assertSame( 'lazy_block_render_failed', $response->get_data()['error_code'] );
+		$this->assertSame( 'Could not render the block.', $response->get_data()['message'] );
+	}
+
 	public function test_editor_preview_returns_handlebars_template_error() {
 		wp_set_current_user( $this->editor_user );
 		lazyblocks()->add_block(
