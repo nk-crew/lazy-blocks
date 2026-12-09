@@ -262,9 +262,10 @@ export default function CustomCodeSettings(props) {
 	const tab = tabs.some(({ name }) => name === selectedTab)
 		? selectedTab
 		: 'preview';
-	const isCodeReadOnly = (name) =>
+	const isAssetReadOnly = (name) =>
+		['block-style', 'editor-style', 'view-script'].includes(name) &&
 		applyFilters('lzb.constructor.code-settings.read-only', false, name);
-	const readOnly = isCodeReadOnly(tab);
+	const readOnly = isAssetReadOnly(tab);
 	const additions = [];
 	if (!inTheme && editorVisible && unifiedCode) {
 		additions.push({
@@ -280,7 +281,7 @@ export default function CustomCodeSettings(props) {
 		!inTheme &&
 		editorVisible &&
 		!withEditorStyle &&
-		!isCodeReadOnly('editor-style')
+		!isAssetReadOnly('editor-style')
 	) {
 		additions.push({
 			name: 'editor-style',

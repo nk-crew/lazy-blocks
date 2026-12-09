@@ -2,4 +2,4 @@
 "lazy-blocks": patch
 ---
 
-Read-only workspace tabs keep their code selectable and focusable. Locked files do not offer actions that change their contents.
+Locked CSS and JavaScript tabs keep their code selectable and focusable. Locked stylesheets have no file removal action.
