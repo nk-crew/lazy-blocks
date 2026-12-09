@@ -61,6 +61,24 @@ class FieldGroupsTest extends WP_UnitTestCase {
 		return rest_do_request( $request );
 	}
 
+	public function test_hidden_types_still_register_existing_field_group_values() {
+		$hide_text = static function ( $types ) {
+			$types['text']['restrictions']['hidden_from_select'] = true;
+			$types['text']['restrictions']['read_only_settings'] = true;
+			return $types;
+		};
+		$group = $this->definition();
+		$this->assertSame( 'book-details', $this->groups->add( $group ) );
+		add_filter( 'lzb/controls/all', $hide_text );
+		try {
+			$this->groups->register_values();
+			$name = $group['controls'][0]['name'];
+			$this->assertArrayHasKey( $name, get_registered_meta_keys( 'post', 'post' ) );
+		} finally {
+			remove_filter( 'lzb/controls/all', $hide_text );
+		}
+	}
+
 	public function test_draft_then_first_publication_keeps_two_values_and_accepts_zero() {
 		$this->assertSame( 'book-details', $this->groups->add( $this->definition() ) );
 		$this->groups->register_values();
