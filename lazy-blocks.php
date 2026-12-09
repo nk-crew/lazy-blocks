@@ -436,6 +436,15 @@ if ( ! class_exists( 'LazyBlocks' ) ) :
 		 * @param string $url  - url for the new root of the Lazy Blocks.
 		 */
 		public function include_within( $url ) {
+			/**
+			 * Whether an embedding request may change the plugin asset URLs.
+			 *
+			 * @param bool   $allow Whether to change the URLs.
+			 * @param string $url   Requested plugin directory URL.
+			 */
+			if ( ! apply_filters( 'lzb/include_within/allow', true, $url ) ) {
+				return;
+			}
 			// Customize the url setting to fix incorrect asset URLs.
 			add_filter(
 				'lzb/plugin_url',
