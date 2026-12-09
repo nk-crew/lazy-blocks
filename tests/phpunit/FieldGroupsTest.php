@@ -79,6 +79,37 @@ class FieldGroupsTest extends WP_UnitTestCase {
 		}
 	}
 
+	/**
+	 * @dataProvider field_rule_comparisons
+	 */
+	public function test_field_group_comparison_keeps_its_operator( $input, $operator ) {
+		$group = $this->definition();
+		$group['controls'][0]['conditional_logic'] = array(
+			array(
+				array(
+					'control'  => 'pages',
+					'operator' => $input,
+					'value'    => '7',
+				),
+			),
+		);
+
+		$normalized = $this->groups->normalize( $group );
+		$this->assertSame(
+			array( 'control' => 'pages', 'operator' => $operator, 'value' => '7' ),
+			$normalized['controls'][0]['conditional_logic'][0][0]
+		);
+	}
+
+	public static function field_rule_comparisons() {
+		return array(
+			'greater than'       => array( '>', '>' ),
+			'less than'          => array( '<', '<' ),
+			'saved greater than' => array( '&gt;', '>' ),
+			'saved less than'    => array( '&lt;', '<' ),
+		);
+	}
+
 	public function test_draft_then_first_publication_keeps_two_values_and_accepts_zero() {
 		$this->assertSame( 'book-details', $this->groups->add( $this->definition() ) );
 		$this->groups->register_values();

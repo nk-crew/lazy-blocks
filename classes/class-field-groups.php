@@ -336,7 +336,26 @@ class LazyBlocks_Field_Groups {
 			}
 
 			$code_default = 'code_editor' === $type && is_string( $field['default'] ?? null ) ? $field['default'] : null;
+			$conditions   = $field['conditional_logic'] ?? array();
 			$field        = map_deep( $field, static fn( $value ) => is_string( $value ) ? wp_kses_post( $value ) : $value );
+			$comparisons  = array(
+				'>'    => '>',
+				'<'    => '<',
+				'&gt;' => '>',
+				'&lt;' => '<',
+			);
+
+			foreach ( $conditions as $group_index => $rules ) {
+				if ( ! is_array( $rules ) ) {
+					continue;
+				}
+				foreach ( $rules as $rule_index => $rule ) {
+					$operator = is_array( $rule ) ? ( $rule['operator'] ?? null ) : null;
+					if ( is_string( $operator ) && isset( $comparisons[ $operator ] ) ) {
+						$field['conditional_logic'][ $group_index ][ $rule_index ]['operator'] = $comparisons[ $operator ];
+					}
+				}
+			}
 			if ( null !== $code_default ) {
 				$field['default'] = LazyBlocks_Field_Group_Controls::sanitize( $code_default, array( 'type' => 'string' ), $field );
 			}
