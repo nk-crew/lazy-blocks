@@ -2265,6 +2265,9 @@ class LazyBlocks_Blocks {
 
 					if ( null !== $control_val ) {
 						$attributes[ $control['name'] ] = $control_val;
+					} elseif ( 'object' === ( $control[ $control['type'] . '_output_format' ] ?? '' ) && isset( $attributes[ $control['name'] ] ) ) {
+						// An empty string keeps Handlebars from looking up fields in the parent context.
+						$attributes[ $control['name'] ] = '';
 					}
 				}
 			}

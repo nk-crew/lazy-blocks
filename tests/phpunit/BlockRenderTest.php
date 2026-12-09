@@ -39,6 +39,40 @@ class BlockRenderTest extends WP_UnitTestCase {
 		parent::tear_down();
 	}
 
+	public function test_null_object_output_clears_the_rendered_selection() {
+		$this->add_test_block(
+			array(
+				'controls' => array(
+					'selection' => array( 'type' => 'text', 'name' => 'selection', 'text_output_format' => 'object' ),
+					'title'     => array( 'type' => 'text', 'name' => 'title' ),
+				),
+				'code'     => array( 'frontend_html' => '<p>Selection: {{selection}}</p><p>Title: {{#with selection}}{{title}}{{/with}}</p>' ),
+			)
+		);
+		$markup = '<!-- wp:lazyblock/test {"selection":"123","title":"Parent"} /-->';
+		$this->assertStringContainsString( '<p>Selection: 123</p>', do_blocks( $markup ) );
+
+		$hook = 'lzb/control_value/control_name=selection';
+		add_filter( $hook, '__return_null' );
+		try {
+			$this->assertStringContainsString( '<p>Selection: </p><p>Title: </p>', do_blocks( $markup ) );
+		} finally {
+			remove_filter( $hook, '__return_null' );
+		}
+	}
+
+	public function test_empty_file_output_preserves_the_saved_empty_string() {
+		$this->add_test_block(
+			array(
+				'controls' => array(
+					'attachment' => array( 'type' => 'file', 'name' => 'attachment' ),
+				),
+				'code'     => array( 'frontend_html' => "<p>{{#compare attachment '===' ''}}No file{{else}}Has file{{/compare}}</p>" ),
+			)
+		);
+		$this->assertStringContainsString( '<p>No file</p>', do_blocks( '<!-- wp:lazyblock/test {"attachment":""} /-->' ) );
+	}
+
 	/**
 	 * @dataProvider legacy_wrapper_hooks
 	 */
