@@ -263,6 +263,13 @@ class BlockRenderTest extends WP_UnitTestCase {
 		);
 	}
 
+	public function test_handlebars_accepts_numeric_time() {
+		$this->assertSame(
+			'12:30',
+			lazyblocks()->handlebars()->object->render( "{{date_i18n 'H:i' date}}", array( 'date' => 1230 ) )
+		);
+	}
+
 	public function test_rest_frontend_render_has_the_registered_block_wrapper() {
 		$this->add_test_block( array( 'code' => array( 'frontend_html' => '<article>Fixture</article>' ) ) );
 		$previous = WP_Block_Supports::$block_to_render;
@@ -273,9 +280,17 @@ class BlockRenderTest extends WP_UnitTestCase {
 			$block['output']
 		);
 		$this->assertSame( $previous, WP_Block_Supports::$block_to_render );
+
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
+		$request = new WP_REST_Request( 'POST', '/lazy-blocks/v1/block-render' );
+		$request->set_param( 'name', 'lazyblock/test' );
+		$request->set_param( 'attributes', array() );
+		$response = rest_do_request( $request );
+		$this->assertSame( 200, $response->get_status() );
+		$this->assertSame( $block['output'], $response->get_data()['response'] );
 	}
 
-	public function test_saved_post_meta_takes_priority_over_a_legacy_block_attribute() {
+	public function test_saved_post_meta_takes_priority_only_for_saved_output() {
 		$this->add_test_block(
 			array(
 				'controls' => array(
@@ -298,9 +313,23 @@ class BlockRenderTest extends WP_UnitTestCase {
 				'<p>Saved role</p>',
 				do_blocks( '<!-- wp:lazyblock/test {"role":"Old role"} /-->' )
 			);
+			$preview = LazyBlocks_Rest::render_block( 'lazyblock/test', array( 'role' => 'Preview role' ), $post->ID );
+			$this->assertStringContainsString( '<p>Preview role</p>', $preview['output'] );
 		} finally {
 			$GLOBALS['post'] = $previous;
 		}
+	}
+
+	public function test_post_editor_php_preview_error_keeps_diagnostics_private() {
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'author' ) ) );
+		$this->add_test_block(
+			array( 'code' => array( 'output_method' => 'php', 'frontend_html' => '<?php throw new RuntimeException( "Fixture template error" ); ?>' ) )
+		);
+		$request = new WP_REST_Request( 'POST', '/lazy-blocks/v1/block-render' );
+		$request->set_param( 'name', 'lazyblock/test' );
+		$request->set_param( 'attributes', array() );
+		$result = rest_do_request( $request )->get_data();
+		$this->assertSame( 'Could not render the block PHP code.', $result['message'] );
 	}
 
 	public function test_simple_block_render() {

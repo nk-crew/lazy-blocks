@@ -2241,7 +2241,7 @@ class LazyBlocks_Blocks {
 						$current_post = get_post();
 
 						if ( $current_post && ( null === $control_val ||
-							( 'frontend' === $render_location && ! $is_builder_preview && metadata_exists( 'post', $current_post->ID, $meta_key ) ) ) ) {
+							( 'frontend' === $render_location && ! $is_builder_preview && null === $handlebars_error_handler && metadata_exists( 'post', $current_post->ID, $meta_key ) ) ) ) {
 							$control_val = get_post_meta( $current_post->ID, $meta_key, true );
 						}
 					}

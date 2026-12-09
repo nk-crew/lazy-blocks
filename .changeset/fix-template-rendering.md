@@ -6,6 +6,6 @@ Show block editors the expected file when a theme template is missing. Fix ellip
 
 Double braces escape the output of the Handlebars truncate helper. If your template passed formatted HTML to truncate, check how the result displays before updating.
 
-A PHP template error leaves the rest of the page and post editor available. Empty dates no longer display today, and frontend REST previews use the registered block wrapper.
+An error in saved inline PHP leaves the rest of the page and post editor available. Empty dates no longer display today, and frontend REST previews use the registered block wrapper.
 
 Block output uses saved post meta in preference to older values in the block when Save in post meta is enabled.

@@ -227,7 +227,7 @@ class LazyBlocks_Handlebars {
 		$this->object->registerHelper(
 			'date_i18n',
 			function ( $format, $time ) {
-				$timestamp = is_string( $time ) ? strtotime( $time ) : false;
+				$timestamp = is_scalar( $time ) ? strtotime( (string) $time ) : false;
 				return false === $timestamp ? '' : date_i18n( $format, $timestamp );
 			}
 		);
