@@ -1982,9 +1982,17 @@ class LazyBlocks_Blocks {
 		$password_storage_ids = array();
 		if ( null !== $password_keys ) {
 			foreach ( $controls as $id => $control ) {
-				if ( 'password' === ( $control['type'] ?? '' ) ) {
-					$parent_id = $control['child_of'] ?? '';
-					$password_storage_ids[ '' === $parent_id ? $id : $parent_id ] = true;
+				if ( 'password' !== ( $control['type'] ?? '' ) ) {
+					continue;
+				}
+
+				while ( isset( $controls[ $id ] ) && ! isset( $password_storage_ids[ $id ] ) ) {
+					$password_storage_ids[ $id ] = true;
+					$parent_id                   = $controls[ $id ]['child_of'] ?? '';
+					if ( '' === $parent_id ) {
+						break;
+					}
+					$id = $parent_id;
 				}
 			}
 		}

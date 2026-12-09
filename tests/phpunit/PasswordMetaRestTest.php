@@ -49,10 +49,15 @@ class PasswordMetaRestTest extends WP_UnitTestCase {
 						'save_in_meta'      => 'true',
 						'save_in_meta_name' => self::REPEATER_KEY,
 					),
+					'inner-rows' => array(
+						'name'     => 'items',
+						'type'     => 'repeater',
+						'child_of' => 'rows',
+					),
 					'row-password' => array(
 						'name'     => 'public',
 						'type'     => 'password',
-						'child_of' => 'rows',
+						'child_of' => 'inner-rows',
 					),
 				),
 			)
@@ -79,7 +84,7 @@ class PasswordMetaRestTest extends WP_UnitTestCase {
 		$this->assertSame( '', $schema['properties'][ self::KEY ]['default'] );
 	}
 
-	public function test_repeater_password_protects_the_parent_key_and_leaves_a_same_named_text_key_public() {
+	public function test_nested_password_protects_the_outer_repeater_and_leaves_a_same_named_text_key_public() {
 		$schema = ( new WP_REST_Post_Meta_Fields( 'post' ) )->get_field_schema();
 		$this->assertSame( array( 'edit' ), $schema['properties'][ self::REPEATER_KEY ]['context'] ?? array() );
 		$this->assertArrayNotHasKey( 'context', $schema['properties'][ self::PUBLIC_KEY ] );
@@ -133,7 +138,7 @@ class PasswordMetaRestTest extends WP_UnitTestCase {
 		foreach ( array( 'post', 'page', self::POST_TYPE ) as $post_type ) {
 			$post_id = self::factory()->post->create( array( 'post_type' => $post_type ) );
 			update_post_meta( $post_id, self::KEY, 'stored-fixture' );
-			update_post_meta( $post_id, self::REPEATER_KEY, rawurlencode( '[{"public":"row-fixture"}]' ) );
+			update_post_meta( $post_id, self::REPEATER_KEY, rawurlencode( '[{"items":[{"public":"row-fixture"}]}]' ) );
 			update_post_meta( $post_id, self::PUBLIC_KEY, 'public-fixture' );
 
 			$response = rest_do_request( rest_get_route_for_post( $post_id ) );
@@ -157,7 +162,7 @@ class PasswordMetaRestTest extends WP_UnitTestCase {
 		$this->assertSame( 'default-fixture', $response->get_data()['meta'][ self::KEY ] );
 
 		$save = new WP_REST_Request( 'POST', $route );
-		$row_value = rawurlencode( '[{"public":"row-fixture"}]' );
+		$row_value = rawurlencode( '[{"items":[{"public":"row-fixture"}]}]' );
 		$save->set_body_params( array( 'meta' => array( self::KEY => 'new-fixture', self::REPEATER_KEY => $row_value ) ) );
 		$response = rest_do_request( $save );
 		$this->assertSame( 200, $response->get_status() );
