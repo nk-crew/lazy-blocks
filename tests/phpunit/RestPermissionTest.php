@@ -285,6 +285,19 @@ class RestPermissionTest extends WP_UnitTestCase {
 		$this->assertSame( 'lazy_block_cannot_execute_php', $response->get_data()['code'] );
 	}
 
+	public function test_block_builder_preview_respects_unfiltered_html_filter() {
+		wp_set_current_user( $this->admin_user );
+		add_filter( 'lzb/allow_unfiltered_html', '__return_false' );
+
+		try {
+			$response = $this->post( 'block-builder-preview', $this->preview_params( 'php' ) );
+			$this->assertSame( 403, $response->get_status() );
+			$this->assertSame( 'lazy_block_cannot_execute_php', $response->get_data()['code'] );
+		} finally {
+			remove_filter( 'lzb/allow_unfiltered_html', '__return_false' );
+		}
+	}
+
 	public function test_editor_preview_returns_handlebars_template_error() {
 		wp_set_current_user( $this->editor_user );
 		lazyblocks()->add_block(

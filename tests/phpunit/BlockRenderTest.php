@@ -164,6 +164,39 @@ class BlockRenderTest extends WP_UnitTestCase {
 		);
 	}
 
+	public function test_missing_theme_template_names_the_expected_file() {
+		$this->add_test_block( array( 'code' => array( 'output_method' => 'template' ) ) );
+
+		$this->assertStringContainsString(
+			'Template file <code>blocks/lazyblock-test/block.php</code> not found.',
+			do_blocks( '<!-- wp:lazyblock/test /-->' )
+		);
+	}
+
+	public function test_truncate_adds_an_ellipsis_by_default() {
+		$engine = lazyblocks()->handlebars()->object;
+		$this->assertSame( 'First...', $engine->render( '{{truncate text 7}}', array( 'text' => 'First second' ) ) );
+		$this->assertSame( 'First', $engine->render( "{{truncate text 7 'false'}}", array( 'text' => 'First second' ) ) );
+	}
+
+	public function test_truncate_keeps_plain_text_escaped() {
+		$engine = lazyblocks()->handlebars()->object;
+		$this->assertSame(
+			'&lt;em&gt;Title&lt;/em&gt;',
+			$engine->render( "{{truncate text 15 'false'}}", array( 'text' => '<em>Title</em> and more' ) )
+		);
+	}
+
+	public function test_handlebars_image_helper_uses_alt_text_from_a_url_image() {
+		$this->assertSame(
+			'<img src="https://example.com/image.jpg" alt="A &amp; B">',
+			lazyblocks()->handlebars()->object->render(
+				'{{{wp_get_attachment_image image}}}',
+				array( 'image' => array( 'id' => 0, 'url' => 'https://example.com/image.jpg', 'alt' => 'A & B' ) )
+			)
+		);
+	}
+
 	public function test_simple_block_render() {
 		$this->add_test_block( array(
 			'code' => array(
