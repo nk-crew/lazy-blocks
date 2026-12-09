@@ -130,9 +130,8 @@ class LazyBlocks_Templates {
 			if ( ! empty( $template['blocks'] ) ) {
 				$args['template'] = $template['blocks'];
 
-				if ( ! isset( $args['supports'] ) ) {
-					$args['supports'] = array();
-				}
+				$supports         = $args['supports'] ?? array();
+				$args['supports'] = array() === $supports ? array( 'title', 'editor' ) : ( false === $supports ? array() : $supports );
 				if ( ! in_array( 'custom-fields', $args['supports'], true ) ) {
 					$args['supports'][] = 'custom-fields';
 				}
@@ -157,7 +156,7 @@ class LazyBlocks_Templates {
 			array(
 				'post_type'      => 'lazyblocks_templates',
 				'posts_per_page' => 1,
-				'post_status'    => 'any',
+				'post_status'    => array( 'publish', 'draft', 'pending', 'private', 'future', 'trash' ),
 			)
 		);
 
@@ -373,6 +372,8 @@ class LazyBlocks_Templates {
 				echo '<code>' . esc_html__( 'All', 'lazy-blocks' ) . '</code>';
 			} elseif ( 'insert' === $template_lock ) {
 				echo '<code>' . esc_html__( 'Insert', 'lazy-blocks' ) . '</code>';
+			} elseif ( 'contentOnly' === $template_lock ) {
+				echo '<code>' . esc_html__( 'Content Only', 'lazy-blocks' ) . '</code>';
 			} else {
 				echo '-';
 			}

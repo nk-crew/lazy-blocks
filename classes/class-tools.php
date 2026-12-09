@@ -1270,9 +1270,10 @@ class LazyBlocks_Tools {
 				}
 			}
 
+			$slug = $this->get_duplicate_slug( $block_id, $post_name );
 			$rows = array();
 			if ( has_filter( 'lzb/block_data_before_write' ) ) {
-				$rows      = $this->filter_duplicate_block_meta( $new_post_id, $block_id, $meta_keys );
+				$rows      = $this->filter_duplicate_block_meta( $new_post_id, $block_id, $meta_keys, $slug );
 				$meta_keys = array_unique( array_merge( $meta_keys, array_keys( $rows ) ) );
 			}
 
@@ -1289,7 +1290,7 @@ class LazyBlocks_Tools {
 
 				foreach ( $meta_values as $meta_value ) {
 					if ( ! $filtered ) {
-						$meta_value = 'lazyblocks_slug' === $meta_key ? get_post( $new_post_id )->post_name : maybe_unserialize( $meta_value );
+						$meta_value = 'lazyblocks_slug' === $meta_key ? $slug : maybe_unserialize( $meta_value );
 						$meta_value = wp_slash( $meta_value );
 					}
 
@@ -1314,14 +1315,50 @@ class LazyBlocks_Tools {
 	}
 
 	/**
+	 * Find a free name in the source block's namespace.
+	 *
+	 * @param int    $block_id Source block ID.
+	 * @param string $post_name Fallback name for a legacy block without slug metadata.
+	 * @return string
+	 */
+	private function get_duplicate_slug( $block_id, $post_name ) {
+		$base = get_post_meta( $block_id, 'lazyblocks_slug', true );
+		if ( '' === $base ) {
+			$base = $post_name;
+		}
+
+		$names = array_fill_keys( array_column( lazyblocks()->blocks()->get_blocks(), 'slug' ), true );
+		$posts = get_posts(
+			array(
+				'post_type'      => 'lazyblocks',
+				'post_status'    => array( 'publish', 'draft', 'pending', 'private', 'future' ),
+				'posts_per_page' => -1,
+			)
+		);
+		foreach ( $posts as $post ) {
+			$slug = get_post_meta( $post->ID, 'lazyblocks_slug', true );
+			$names[ str_contains( $slug, '/' ) ? $slug : 'lazyblock/' . $slug ] = true;
+		}
+
+		$prefix = str_contains( $base, '/' ) ? '' : 'lazyblock/';
+		$suffix = 2;
+		while ( isset( $names[ $prefix . $base . '-' . $suffix ] ) ) {
+			++$suffix;
+		}
+
+		return $base . '-' . $suffix;
+	}
+
+	/**
 	 * Filter every proposed row of known block meta.
 	 *
-	 * @param int   $post_id   Destination post ID.
-	 * @param int   $source_id Source post ID.
-	 * @param array $meta_keys Meta keys eligible for the copy.
+	 * @param int    $post_id   Destination post ID.
+	 * @param int    $source_id Source post ID.
+	 * @param array  $meta_keys Meta keys eligible for the copy.
+	 * @param string $slug      The copy's block slug.
 	 * @return array Slashed values by key, with an empty list for keys skipped by the filter.
 	 */
-	private function filter_duplicate_block_meta( $post_id, $source_id, $meta_keys ) {
+	private function filter_duplicate_block_meta( $post_id, $source_id, $meta_keys, $slug ) {
 		$blocks    = lazyblocks()->blocks();
 		$defaults  = $blocks->get_block_defaults();
 		$proposals = array( array() );
@@ -1330,7 +1367,7 @@ class LazyBlocks_Tools {
 		foreach ( array_intersect( $meta_keys, array_keys( $defaults ) ) as $key ) {
 			$values = get_post_custom_values( $key, $source_id );
 			foreach ( $values ?? array() as $index => $value ) {
-				$proposals[ $index ][ $key ] = 'lazyblocks_slug' === $key ? get_post( $post_id )->post_name : maybe_unserialize( $value );
+				$proposals[ $index ][ $key ] = 'lazyblocks_slug' === $key ? $slug : maybe_unserialize( $value );
 				$rows[ $key ]                = array();
 			}
 		}

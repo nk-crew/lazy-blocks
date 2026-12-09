@@ -48,8 +48,13 @@ class BlockRegistrationTest extends WP_UnitTestCase {
 			'block'    => array( 'title' => 'Fixture block', 'slug' => 'lazyblock/fixture', 'category' => 'design' ),
 		);
 
-		$this->assertSame( 'Design', $table->column_default( $row, 'category' ) );
-		$this->assertStringContainsString( 'Created by AI agent', $table->column_title( $row ) );
+		try {
+			$this->assertSame( 'Design', $table->column_default( $row, 'category' ) );
+			$this->assertStringContainsString( 'Created by AI agent', $table->column_title( $row ) );
+		} finally {
+			wp_delete_post( $post->ID, true );
+			lazyblocks()->blocks()->clear_blocks_cache();
+		}
 	}
 
 	// Test if the latest registered block is test block.

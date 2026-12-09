@@ -593,7 +593,7 @@ class RestPermissionTest extends WP_UnitTestCase {
 		$filter           = static function ( $data, $stored, $context ) {
 			if (
 				isset( $data['lazyblocks_controls']['notice'] ) &&
-				get_post( $context['post_id'] )->post_name === ( $data['lazyblocks_slug'] ?? null ) &&
+				'original-block-2' === ( $data['lazyblocks_slug'] ?? null ) &&
 				'destination-context' === ( $stored['lazyblocks_slug'] ?? null )
 			) {
 				$data['lazyblocks_controls'] = $stored['lazyblocks_controls'];
