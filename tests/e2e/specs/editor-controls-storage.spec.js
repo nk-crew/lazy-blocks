@@ -51,23 +51,26 @@ test('clears a color stored in post meta', async ({
 			},
 		},
 	});
-	await createNewPost({ admin, page });
-	await page.evaluate(() =>
-		wp.data.dispatch('core/editor').editPost({
+	const fixture = await requestUtils.rest({
+		path: '/wp/v2/posts',
+		method: 'POST',
+		data: {
 			title: 'Saved color fixture',
+			status: 'draft',
+			content: '<!-- wp:lazyblock/saved-color-fixture /-->',
 			meta: { fixture_color: '#123456' },
-		})
+		},
+	});
+	await admin.visitAdminPage('post.php', `action=edit&post=${fixture.id}`);
+	await page.waitForFunction(() =>
+		wp.data.select('core/editor').__unstableIsEditorReady()
 	);
-	await editor.insertBlock({ name: 'lazyblock/saved-color-fixture' });
-	await editor.saveDraft();
+	await editor.setPreferences('core/edit-post', { welcomeGuide: false });
 	const color = editor.canvas.locator(
 		'[data-lazyblocks-control-name="color"]'
 	);
 	await color.getByRole('button').click();
 	await page.getByRole('button', { name: 'Clear', exact: true }).click();
-	const postID = await page.evaluate(() =>
-		wp.data.select('core/editor').getCurrentPostId()
-	);
 	await expect
 		.poll(() =>
 			page.evaluate(
@@ -81,7 +84,7 @@ test('clears a color stored in post meta', async ({
 	await expect
 		.poll(async () => {
 			const post = await requestUtils.rest({
-				path: `/wp/v2/posts/${postID}?context=edit`,
+				path: `/wp/v2/posts/${fixture.id}?context=edit`,
 			});
 			return post.meta.fixture_color;
 		})
