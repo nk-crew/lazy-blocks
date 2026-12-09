@@ -2,7 +2,11 @@
  * WordPress dependencies
  */
 import { expect, test } from '@wordpress/e2e-test-utils-playwright';
-import { openBlockBuilder, showOption } from '../utils/block-builder';
+import {
+	openBlockBuilder,
+	openSetting,
+	showOption,
+} from '../utils/block-builder';
 import { createBlock } from '../utils/create-block';
 import { removeAllBlocks } from '../utils/remove-all-blocks';
 
@@ -722,6 +726,15 @@ test.describe('block builder tabs', () => {
 			name: 'Nested field',
 			exact: true,
 		});
+		const trailingInset = await child.evaluate((label) => {
+			const item = label.closest('.lzb-block-builder-controls-item');
+			const sidebar = label.closest('.lzb-block-builder-inspector');
+			return (
+				sidebar.getBoundingClientRect().right -
+				item.getBoundingClientRect().right
+			);
+		});
+		expect(trailingInset).toBeGreaterThanOrEqual(16);
 		await child.click();
 		await expect(page.locator('#lazyblocks-settings-row-label')).toHaveText(
 			'Nested field'
@@ -730,6 +743,56 @@ test.describe('block builder tabs', () => {
 			.getByRole('button', { name: 'Block', exact: true })
 			.click();
 		await expect(child).toBeFocused();
+	});
+
+	test('warns about block attribute names that would collide', async ({
+		page,
+		editor,
+		admin,
+		requestUtils,
+	}) => {
+		const blockID = await createBlock({
+			requestUtils,
+			title: 'Control names fixture',
+			slug: 'control-names-fixture',
+			code: '<p>Control names fixture</p>',
+			controls: {
+				first: {
+					type: 'text',
+					name: 'first',
+					label: 'First field',
+					placement: 'inspector',
+				},
+				second: {
+					type: 'text',
+					name: 'second',
+					label: 'Second field',
+					placement: 'inspector',
+				},
+			},
+		});
+		await openBlockBuilder({ page, editor, admin, blockID });
+		await page
+			.locator('.lzb-block-builder-inspector')
+			.getByRole('button', { name: 'Edit First field', exact: true })
+			.click();
+		const name = await openSetting(page, 'Name');
+		const input = name.getByRole('textbox', { name: 'Name', exact: true });
+
+		await input.fill('anchor');
+		await expect(
+			name.getByText(
+				'This name is reserved for block settings. Choose a different name.'
+			)
+		).toBeVisible();
+		await input.fill('second');
+		await expect(
+			name.getByText(
+				'Another control already uses this name here. Choose a different name.'
+			)
+		).toBeVisible();
+		await input.fill('first');
+		await expect(name.getByRole('alert')).toHaveCount(0);
 	});
 
 	test('keeps a new inspector control in the group that added it', async ({

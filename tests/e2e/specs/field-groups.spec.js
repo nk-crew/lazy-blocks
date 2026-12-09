@@ -4,6 +4,37 @@ import { expect, test } from '@wordpress/e2e-test-utils-playwright';
 const postType = 'lzb_field_group';
 const key = '_lzb_field_group';
 
+test('hides the Color Picker output setting for field groups', async ({
+	admin,
+	editor,
+	page,
+}) => {
+	await admin.visitAdminPage('post-new.php', `post_type=${postType}`);
+	await page.waitForFunction(() =>
+		wp.data.select('core/editor').__unstableIsEditorReady()
+	);
+	await editor.setPreferences('core/edit-post', { welcomeGuide: false });
+	await page
+		.getByRole('textbox', { name: 'Field group title', exact: true })
+		.fill('Color fixtures');
+	await openPanel(page, 'Panel');
+	const panel = page
+		.getByRole('button', { name: 'Panel', exact: true })
+		.locator('xpath=../..');
+	await panel.getByRole('button', { name: 'Add control' }).click();
+	await pick(page, 'Color Picker');
+	await page
+		.getByRole('button', { name: 'Options & values options', exact: true })
+		.click();
+	const options = page.getByRole('menu');
+	await expect(
+		options.getByText('Color picker', { exact: true })
+	).toBeVisible();
+	await expect(
+		options.getByText('Output format', { exact: true })
+	).toHaveCount(0);
+});
+
 test('imports field groups in Export / Import and replaces a matching group only when selected', async ({
 	admin,
 	page,
