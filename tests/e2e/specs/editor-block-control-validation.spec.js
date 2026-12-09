@@ -7,6 +7,46 @@ test.afterEach(async ({ requestUtils }) => {
 	await removeAllBlocks({ requestUtils });
 });
 
+test('lets editors clear an option removed from a multiple Checkbox', async ({
+	admin,
+	editor,
+	page,
+	requestUtils,
+}) => {
+	await createBlock({
+		requestUtils,
+		title: 'Removed checkbox fixture',
+		slug: 'removed-checkbox-fixture',
+		code: '<p>Checkbox fixture</p>',
+		controls: {
+			choices: {
+				type: 'checkbox',
+				name: 'choices',
+				placement: 'content',
+				multiple: 'true',
+				choices: [{ label: 'Current choice', value: 'current' }],
+			},
+		},
+	});
+	await createNewPost({ admin, page });
+	await editor.insertBlock({
+		name: 'lazyblock/removed-checkbox-fixture',
+		attributes: { choices: ['current', 'retired'] },
+	});
+	const removed = editor.canvas.getByRole('checkbox', {
+		name: 'Removed option: retired',
+	});
+	await expect(removed).toBeChecked();
+	await removed.click();
+	await expect(removed).toHaveCount(0);
+	const choices = await page.evaluate(
+		() =>
+			wp.data.select('core/block-editor').getSelectedBlock().attributes
+				.choices
+	);
+	expect(choices).toEqual(['current']);
+});
+
 test('allows saving while a required control has Hidden placement', async ({
 	admin,
 	editor,
