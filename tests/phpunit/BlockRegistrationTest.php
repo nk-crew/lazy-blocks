@@ -33,6 +33,25 @@ class BlockRegistrationTest extends WP_UnitTestCase {
 		}
 	}
 
+	public function test_native_blocks_list_displays_category_titles_and_ability_state() {
+		require_once ABSPATH . 'wp-admin/includes/class-wp-list-table.php';
+		require_once dirname( __DIR__, 2 ) . '/classes/class-definitions-list-table.php';
+		require_once dirname( __DIR__, 2 ) . '/classes/class-blocks-list-table.php';
+
+		$post = self::factory()->post->create_and_get( array( 'post_type' => 'lazyblocks', 'post_title' => 'Fixture block' ) );
+		update_post_meta( $post->ID, LazyBlocks_Abilities::CREATED_META, array( 'user_id' => 1 ) );
+		$table = new LazyBlocks_Blocks_List_Table();
+		$row   = array(
+			'post'     => $post,
+			'status'   => 'publish',
+			'conflict' => false,
+			'block'    => array( 'title' => 'Fixture block', 'slug' => 'lazyblock/fixture', 'category' => 'design' ),
+		);
+
+		$this->assertSame( 'Design', $table->column_default( $row, 'category' ) );
+		$this->assertStringContainsString( 'Created by AI agent', $table->column_title( $row ) );
+	}
+
 	// Test if the latest registered block is test block.
 	public function test_block_registered() {
 		$block_slug = 'lazyblock/test';
