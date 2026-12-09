@@ -156,6 +156,15 @@ class ExportPermissionTest extends WP_UnitTestCase {
 		);
 	}
 
+	public function test_admin_can_export_an_inactive_block() {
+		wp_set_current_user( $this->admin_user );
+		wp_update_post( array( 'ID' => $this->test_block_id, 'post_status' => 'draft' ) );
+		lazyblocks()->blocks()->clear_blocks_cache();
+
+		$export = json_decode( $this->request_export( $this->test_block_id ), true );
+		$this->assertSame( array( 'Test Export Block' ), array_column( $export, 'title' ) );
+	}
+
 	/**
 	 * Test that administrators can export blocks.
 	 */
