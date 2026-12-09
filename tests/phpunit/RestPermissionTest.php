@@ -229,6 +229,33 @@ class RestPermissionTest extends WP_UnitTestCase {
 		$this->assertSame( 'Saved description', get_post_meta( $this->block_id, 'lazyblocks_description', true ) );
 	}
 
+	public function test_update_block_data_warns_when_block_code_cannot_be_saved() {
+		wp_set_current_user( $this->admin_user );
+		update_post_meta( $this->block_id, 'lazyblocks_code_frontend_html', '<p>Saved fixture</p>' );
+		add_filter( 'lzb/allow_unfiltered_html', '__return_false' );
+		try {
+			$response = $this->post(
+				'update-block-data',
+				array(
+					'post_id' => $this->block_id,
+					'data'    => array(
+						'description' => 'Allowed edit',
+						'code_frontend_html' => '<p>Edited fixture</p>',
+					),
+				)
+			);
+			$this->assertSame( 200, $response->get_status() );
+			$this->assertSame( 'Allowed edit', get_post_meta( $this->block_id, 'lazyblocks_description', true ) );
+			$this->assertSame( '<p>Saved fixture</p>', get_post_meta( $this->block_id, 'lazyblocks_code_frontend_html', true ) );
+			$this->assertSame(
+				'The block settings were saved. Your account cannot save changes to block code.',
+				$response->get_data()['warning'] ?? null
+			);
+		} finally {
+			remove_filter( 'lzb/allow_unfiltered_html', '__return_false' );
+		}
+	}
+
 	public function test_block_builder_preview_refuses_user_without_edit_lazyblocks() {
 		wp_set_current_user( $this->editor_user );
 
