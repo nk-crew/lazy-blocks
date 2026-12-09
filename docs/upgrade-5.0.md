@@ -108,7 +108,8 @@ already defines `code.output_method`, keep that value and remove `code.use_php`.
 Authenticate collection and single definition reads at `/wp/v2/lazyblocks` as a
 WordPress user with the `edit_lazyblocks` capability. A single definition request
 with `context=edit` can also use an account that can edit that specific block.
-Signed-out requests receive 401. Signed-in users without the required permission
+WordPress still checks whether the account can read the definition, including
+when it is a draft. Signed-out requests receive 401. Signed-in users without the required permission
 receive 403.
 
 ## Role capabilities
