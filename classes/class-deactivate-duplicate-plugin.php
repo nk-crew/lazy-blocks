@@ -108,7 +108,7 @@ class LazyBlocks_Deactivate_Duplicate_Plugin {
 			<p>
 				<?php
 				esc_html_e(
-					"This version of Lazy Blocks is too old to run next to Lazy Blocks Pro. We've automatically deactivated Lazy Blocks.",
+					'Lazy Blocks Pro has replaced the older free plugin. Your saved blocks are available in Lazy Blocks Pro.',
 					'lazy-blocks'
 				);
 				?>

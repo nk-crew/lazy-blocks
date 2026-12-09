@@ -266,7 +266,10 @@ export default function Templates() {
 												: getDownloadUrl(type, 'zip')
 										}
 									>
-										{__('Export Block', 'lazy-blocks')}
+										{__(
+											'Export Block (ZIP)',
+											'lazy-blocks'
+										)}
 									</Button>
 									<DropdownMenu
 										icon={chevronDown}

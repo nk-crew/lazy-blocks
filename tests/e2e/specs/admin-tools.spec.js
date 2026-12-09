@@ -196,7 +196,7 @@ test('exports mixed blocks in name order and round-trips a file definition throu
 			name: 'More export formats',
 		});
 		const exportZip = page.getByRole('link', {
-			name: 'Export Block',
+			name: 'Export Block (ZIP)',
 			exact: true,
 		});
 		await expect(exportZip).toHaveAttribute(

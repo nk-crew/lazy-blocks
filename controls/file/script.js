@@ -106,9 +106,9 @@ addFilter(
 				<PanelBody>
 					<BaseControl
 						id="lazyblocks-control-file-mime-types"
-						label={__('Allowed Mime Types', 'lazy-blocks')}
+						label={__('Allowed file types', 'lazy-blocks')}
 						help={__(
-							'If nothing selected, all file types will be allowed to use.',
+							'Leave empty to allow all file types.',
 							'lazy-blocks'
 						)}
 					>

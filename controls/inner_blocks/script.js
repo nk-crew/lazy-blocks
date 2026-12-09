@@ -63,7 +63,7 @@ addFilter(
 				>
 					<p>
 						{__(
-							'The Inner Blocks control deprecated since v3.4.0, you should migrate to the <InnerBlocks /> component as this control will be removed in future plugin updates.',
+							'The Inner Blocks control has been deprecated since version 3.4.0. Use the <InnerBlocks /> component instead. A future update will remove this control.',
 							'lazy-blocks'
 						)}
 					</p>

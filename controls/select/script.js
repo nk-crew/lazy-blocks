@@ -68,7 +68,7 @@ function validate(validationData, value, data) {
 	if (!value || (data.multiple === 'true' && !value.length)) {
 		return {
 			valid: false,
-			message: 'Please select an item in the list.',
+			message: __('Please select an item in the list.', 'lazy-blocks'),
 		};
 	}
 
@@ -130,9 +130,9 @@ addFilter(
 				<PanelBody>
 					<BaseControl
 						id="lzb-control-select-output-format"
-						label={__('Output Format', 'lazy-blocks')}
+						label={__('Output format', 'lazy-blocks')}
 						help={__(
-							'Allows you to change attribute output format',
+							'Choose what the control returns to your block template.',
 							'lazy-blocks'
 						)}
 					>

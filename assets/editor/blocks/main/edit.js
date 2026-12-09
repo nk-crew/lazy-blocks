@@ -385,7 +385,7 @@ export default function BlockEdit(props) {
 									{sprintf(
 										// translators: %d: number of child controls.
 										_n(
-											'Validation failed. %d control require attention.',
+											'Validation failed. %d control requires attention.',
 											'Validation failed. %d controls require attention.',
 											invalidControlsCount,
 											'lazy-blocks'

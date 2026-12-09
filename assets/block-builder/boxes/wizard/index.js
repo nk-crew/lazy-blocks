@@ -11,7 +11,7 @@ import { useDispatch, useSelect, select as wpSelect } from '@wordpress/data';
  */
 import { useState } from '@wordpress/element';
 import { applyFilters } from '@wordpress/hooks';
-import { __ } from '@wordpress/i18n';
+import { __, sprintf } from '@wordpress/i18n';
 /**
  * External dependencies.
  */
@@ -43,7 +43,11 @@ export default function Wizard({ onClose }) {
 	const [step, setStep] = useState(1);
 	const [template, setTemplate] = useState(firstTemplate);
 	const [icon, setIcon] = useState(firstTemplateData.blockIcon);
-	const [title, setTitle] = useState(firstTemplateData.title);
+	/* translators: %s: Block preset name. */
+	const presetTitle = __('%s Block', 'lazy-blocks');
+	const [title, setTitle] = useState(
+		firstTemplate ? sprintf(presetTitle, firstTemplateData.title) : ''
+	);
 	const [slug, setSlug] = useState(
 		firstTemplate ? `${firstTemplate}-block` : ''
 	);
@@ -245,12 +249,14 @@ ${finalStyles}
 
 								setIcon(wizardTemplates[k].blockIcon);
 								setCategory(wizardTemplates[k].category);
-								setTitle(`${wizardTemplates[k].title} Block`);
+								const nextTitle = sprintf(
+									presetTitle,
+									wizardTemplates[k].title
+								);
+								setTitle(nextTitle);
 								setKeywords(wizardTemplates[k].keywords);
 								setDescription(wizardTemplates[k].description);
-								generateSlug(
-									`${wizardTemplates[k].title} Block`
-								);
+								generateSlug(nextTitle);
 								setStyles(wizardTemplates[k].styles || []);
 							}}
 							className={classnames(

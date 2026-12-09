@@ -104,7 +104,10 @@ function validate(validationData, value, data) {
 	if (!value || (data.multiple === 'true' && !value.length)) {
 		return {
 			valid: false,
-			message: 'Please tick this box if you want to proceed.',
+			message:
+				data.type === 'toggle'
+					? __('Please turn on this toggle.', 'lazy-blocks')
+					: __('Please select at least one option.', 'lazy-blocks'),
 		};
 	}
 
@@ -131,7 +134,7 @@ addFilter(
 							<div className="lzb-block-builder-controls-item-settings-choices-items">
 								<TextControl
 									placeholder={__(
-										'Alongside Text',
+										'Alongside text',
 										'lazy-blocks'
 									)}
 									value={data.alongside_text}
@@ -194,9 +197,9 @@ addFilter(
 						<PanelBody>
 							<BaseControl
 								id="lzb-control-select-output-format"
-								label={__('Output Format', 'lazy-blocks')}
+								label={__('Output format', 'lazy-blocks')}
 								help={__(
-									'Allows you to change attribute output format',
+									'Choose what the control returns to your block template.',
 									'lazy-blocks'
 								)}
 							>

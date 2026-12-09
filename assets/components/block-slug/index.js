@@ -43,8 +43,10 @@ export default function BlockSlug(props) {
 					)}
 					renderContent={() => (
 						<div className="lazyblocks-component-pro-notice">
-							Custom block collections and slug namespaces are
-							only available in the Pro plugin.
+							{__(
+								'Custom block collections and slug namespaces are available in Lazy Blocks Pro.',
+								'lazy-blocks'
+							)}
 							{window?.lazyblocksBlockBuilderData?.pro_url && (
 								<a
 									className="lazyblocks-component-pro-notice-btn"
