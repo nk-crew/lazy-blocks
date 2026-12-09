@@ -216,6 +216,12 @@ export function BlockCard({ data, updateData, editing, onEdit, actions }) {
 
 export default function GeneralSettings({ data, updateData }) {
 	const { slug, category, keywords } = data;
+	const published = useSelect(
+		(select) =>
+			select('core/editor').getCurrentPostAttribute('status') ===
+			'publish',
+		[]
+	);
 	const categoryLabel = useSelect(
 		(select) =>
 			select('core/blocks')
@@ -286,6 +292,18 @@ export default function GeneralSettings({ data, updateData }) {
 						value={slug || __('Set slug', 'lazy-blocks')}
 					>
 						{settingsSlug}
+						{published ? (
+							<Notice
+								status="warning"
+								isDismissible={false}
+								className="lzb-block-builder-notice"
+							>
+								{__(
+									'Changing the slug or namespace can make this block unavailable in content that already uses it.',
+									'lazy-blocks'
+								)}
+							</Notice>
+						) : null}
 					</SettingRow>
 				) : null}
 				{settingsKeywords ? (

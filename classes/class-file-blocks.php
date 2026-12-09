@@ -480,12 +480,14 @@ class LazyBlocks_File_Blocks {
 			}
 		}
 
+		$reason = $this->get_read_only_message( $bundle );
 		return array(
-			'data'      => $data,
-			'revision'  => $this->get_revision( $files ),
-			'can_write' => $this->can_write( $bundle ),
-			'folder'    => basename( $bundle['folder'] ),
-			'source'    => 'edit_themes' === $bundle['capability'] ? __( 'Theme files', 'lazy-blocks' ) : __( 'Plugin files', 'lazy-blocks' ),
+			'data'              => $data,
+			'revision'          => $this->get_revision( $files ),
+			'can_write'         => '' === $reason,
+			'read_only_message' => $reason,
+			'folder'            => basename( $bundle['folder'] ),
+			'source'            => 'edit_themes' === $bundle['capability'] ? __( 'Theme files', 'lazy-blocks' ) : __( 'Plugin files', 'lazy-blocks' ),
 		);
 	}
 
@@ -589,22 +591,24 @@ class LazyBlocks_File_Blocks {
 	}
 
 	/**
-	 * Check the editor's permissions and the owning directory.
+	 * Explain which permission or folder condition prevents writing.
 	 *
 	 * @param array $bundle Block bundle.
-	 * @return bool
+	 * @return string
 	 */
-	private function can_write( $bundle ) {
+	private function get_read_only_message( $bundle ) {
+		if ( ! current_user_can( $bundle['capability'] ) ) {
+			return __( 'Your account cannot edit these plugin or theme files. Their code is hidden in the editor.', 'lazy-blocks' );
+		}
+		if ( ! current_user_can( 'edit_lazyblocks' ) || ! lazyblocks()->blocks()->is_allowed_unfiltered_html() ) {
+			return __( 'Your account does not have permission to change this block folder.', 'lazy-blocks' );
+		}
 		$slug       = $bundle['definition']['slug'];
 		$registered = lazyblocks()->blocks()->get_block( $slug );
-
-		return ! $bundle['duplicate']
-			&& ! $this->has_native_registration( $slug )
-			&& ! empty( $registered['file_backed'] )
-			&& current_user_can( 'edit_lazyblocks' )
-			&& current_user_can( $bundle['capability'] )
-			&& lazyblocks()->blocks()->is_allowed_unfiltered_html()
-			&& is_writable( $bundle['folder'] );
+		if ( $bundle['duplicate'] || $this->has_native_registration( $slug ) || empty( $registered['file_backed'] ) ) {
+			return __( 'Another block or folder uses this block name. This folder is read-only.', 'lazy-blocks' );
+		}
+		return is_writable( $bundle['folder'] ) ? '' : __( 'WordPress cannot write to this block folder.', 'lazy-blocks' );
 	}
 
 	/**
@@ -647,8 +651,9 @@ class LazyBlocks_File_Blocks {
 	 */
 	public function save( $slug, $data, $revision ) {
 		$bundle = $this->get_bundles()[ $slug ] ?? null;
-		if ( ! $bundle || ! $this->can_write( $bundle ) ) {
-			return new WP_Error( 'lazy_blocks_file_read_only', __( 'This block folder is read-only.', 'lazy-blocks' ), array( 'status' => 403 ) );
+		$reason = $bundle ? $this->get_read_only_message( $bundle ) : __( 'This block folder is read-only.', 'lazy-blocks' );
+		if ( '' !== $reason ) {
+			return new WP_Error( 'lazy_blocks_file_read_only', $reason, array( 'status' => 403 ) );
 		}
 
 		$lock_name = 'lazy-blocks-' . hash( 'sha256', $bundle['folder'] ) . '.lock';

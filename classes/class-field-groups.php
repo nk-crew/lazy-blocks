@@ -576,7 +576,14 @@ class LazyBlocks_Field_Groups {
 
 			$shared = array_intersect( $keys, array_map( 'strtolower', array_column( $other['controls'], 'name' ) ) );
 			if ( $shared ) {
-				return $this->key_error( reset( $shared ) );
+				return $this->error(
+					sprintf(
+						/* translators: 1: Meta key. 2: Field group title. */
+						__( 'The meta key “%1$s” is already used by the “%2$s” field group. Choose a different key.', 'lazy-blocks' ),
+						reset( $shared ),
+						'' === $other['title'] ? $other['id'] : $other['title']
+					)
+				);
 			}
 		}
 
@@ -620,7 +627,7 @@ class LazyBlocks_Field_Groups {
 					return $this->error(
 						sprintf(
 							/* translators: %s: meta key. */
-							__( 'The key “%s” already contains post values. Register its schema and connect the existing key, or choose a new key.', 'lazy-blocks' ),
+							__( 'The key “%s” already contains post values. Choose a different key or register a compatible REST schema in code before connecting it.', 'lazy-blocks' ),
 							$field['name']
 						)
 					);

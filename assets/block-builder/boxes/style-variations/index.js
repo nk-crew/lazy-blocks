@@ -1,5 +1,5 @@
 import { BlockStyles } from '@wordpress/block-editor';
-import { Popover } from '@wordpress/components';
+import { Notice, Popover } from '@wordpress/components';
 import { useDispatch, useSelect } from '@wordpress/data';
 import { useLayoutEffect } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
@@ -117,6 +117,14 @@ export default function StyleVariationsSettings({
 								},
 							]}
 						/>
+						{styles.some(({ label, name }) => label && !name) ? (
+							<Notice status="warning" isDismissible={false}>
+								{__(
+									'Enter a name to use this style variation.',
+									'lazy-blocks'
+								)}
+							</Notice>
+						) : null}
 					</div>
 				)}
 			</InspectorPopover>

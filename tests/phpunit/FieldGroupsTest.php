@@ -61,6 +61,30 @@ class FieldGroupsTest extends WP_UnitTestCase {
 		return rest_do_request( $request );
 	}
 
+	public function test_conflicting_group_names_the_existing_field_group() {
+		$other           = $this->definition();
+		$other['active'] = true;
+		$this->assertSame( 'book-details', $this->groups->add( $other ) );
+		$group = $this->groups->normalize( $this->definition( 'conflicting-group' ) );
+		$error = $this->groups->check( $group );
+		$this->assertWPError( $error );
+		$this->assertSame(
+			'The meta key “lzb_isbn” is already used by the “Book details” field group. Choose a different key.',
+			$error->get_error_message()
+		);
+	}
+
+	public function test_existing_values_explain_how_to_reuse_the_key() {
+		$post_id = self::factory()->post->create();
+		update_post_meta( $post_id, 'lzb_isbn', 'Fixture value' );
+		$error = $this->groups->check( $this->groups->normalize( $this->definition() ) );
+		$this->assertWPError( $error );
+		$this->assertSame(
+			'The key “lzb_isbn” already contains post values. Choose a different key or register a compatible REST schema in code before connecting it.',
+			$error->get_error_message()
+		);
+	}
+
 	public function test_definition_filter_can_explain_a_rejected_save() {
 		$request = new WP_REST_Request( 'POST' );
 		$request->set_param( 'meta', array( LazyBlocks_Field_Groups::META_KEY => wp_json_encode( $this->definition() ) ) );

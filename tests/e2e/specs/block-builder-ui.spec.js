@@ -1005,6 +1005,11 @@ test.describe('block builder interface', () => {
 		expect((await getBlockData(page)).keywords).toBe('sidebar');
 		await page.keyboard.press('Escape');
 		const slug = await openSetting(page, 'Slug');
+		await expect(
+			slug.getByText(
+				'Changing the slug or namespace can make this block unavailable in content that already uses it.'
+			)
+		).toBeVisible();
 		await slug.getByRole('textbox', { name: 'Slug' }).fill('renamed-card');
 		await page.keyboard.press('Escape');
 		await inspector
@@ -1087,11 +1092,17 @@ test.describe('block builder interface', () => {
 			.locator('.lzb-style-native [data-block]')
 			.first();
 		const previewId = await previewBlock.getAttribute('data-block');
-		await rows.nth(0).getByPlaceholder('Name').pressSequentially('outline');
 		await rows
 			.nth(0)
 			.getByPlaceholder('Label')
 			.pressSequentially('Outline');
+		await expect(
+			stylesPopover.getByText('Enter a name to use this style variation.')
+		).toBeVisible();
+		await rows.nth(0).getByPlaceholder('Name').pressSequentially('outline');
+		await expect(
+			stylesPopover.getByText('Enter a name to use this style variation.')
+		).toHaveCount(0);
 		await expect(previewBlock).toHaveAttribute('data-block', previewId);
 
 		await addButton.click();
