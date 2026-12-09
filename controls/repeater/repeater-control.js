@@ -79,6 +79,7 @@ const RepeaterItem = (props) => {
 					role="button"
 					{...attributes}
 					{...listeners}
+					aria-label={__('Reorder row', 'lazy-blocks')}
 				>
 					<svg
 						width="18"
@@ -375,6 +376,7 @@ function RepeaterControl(props) {
 							variant={activeItem === -2 ? 'primary' : ''}
 							size="compact"
 							className="lzb-gutenberg-repeater-options-expand"
+							aria-label={__('Toggle all rows', 'lazy-blocks')}
 							onClick={() => {
 								setActiveItem(activeItem === -2 ? -1 : -2);
 							}}

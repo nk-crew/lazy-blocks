@@ -76,6 +76,17 @@ test('validates a non-empty optional number against a fractional minimum', async
 
 	await amount.fill('0.5');
 	await expect(notice).toHaveCount(0);
+
+	await amount.clear();
+	await expect(amount).toHaveValue('');
+	await expect(notice).toHaveCount(0);
+	await expect
+		.poll(() =>
+			page.evaluate(() =>
+				wp.data.select('core/editor').isPostSavingLocked()
+			)
+		)
+		.toBe(false);
 });
 
 test.describe('optional choices', () => {

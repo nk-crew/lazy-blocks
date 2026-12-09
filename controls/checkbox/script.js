@@ -220,7 +220,7 @@ addFilter(
 										},
 										{
 											label: __(
-												'Both (Array)',
+												'Both (array)',
 												'lazy-blocks'
 											),
 											value: 'array',

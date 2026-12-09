@@ -110,7 +110,7 @@ export default function getSettingsRows(props) {
 			case 'hide_if_not_selected':
 				allow =
 					allow &&
-					!data.child_of &&
+					(i === 'width' || !data.child_of) &&
 					(!data.placement ||
 						data.placement === 'content' ||
 						data.placement === 'both');

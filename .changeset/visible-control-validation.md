@@ -9,3 +9,5 @@ Repeater row actions have accessible labels. The builder hides Layout options th
 An empty Select shows a placeholder, and Radio controls that allow an empty value can be cleared.
 
 The Testimonials preset uses the image URL to display each avatar.
+
+The gallery clear action has an accessible name, and controls use consistent sentence case for output choices.

@@ -31,9 +31,9 @@ addFilter('lzb.editor.control.number.render', 'lzb.editor', (render, props) => {
 				max={props.data.max}
 				step={props.data.step}
 				placeholder={props.data.placeholder}
-				value={props.getValue()}
+				value={props.getValue() ?? ''}
 				onChange={(val) => {
-					props.onChange(parseFloat(val));
+					props.onChange(val === '' ? null : parseFloat(val));
 				}}
 			/>
 		</BaseControl>

@@ -12,9 +12,10 @@ export default function checkControlValidity(val, control) {
 		controlTypeData?.restrictions.required_settings &&
 		control.required === 'true';
 	const hasValue = val !== '' && val !== undefined && val !== null;
-	const validatesOptional = ['number', 'range', 'email'].includes(
-		control.type
-	);
+	const validatesOptional =
+		control.type === 'email' ||
+		(control.save_in_meta !== 'true' &&
+			['number', 'range'].includes(control.type));
 
 	if (!required && (!hasValue || !validatesOptional)) {
 		return false;

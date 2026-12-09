@@ -152,7 +152,7 @@ export default function BlockEdit(props) {
 
 	function isVisible(control, childIndex = false) {
 		return (
-			control.placement !== 'nowhere' &&
+			(childIndex !== false || control.placement !== 'nowhere') &&
 			applyFilters('lzb.editor.control.is-visible', true, control, {
 				attributes,
 				meta,
