@@ -11,6 +11,37 @@ test.describe('block builder tabs', () => {
 		await removeAllBlocks({ requestUtils });
 	});
 
+	test('a read-only code tab remains focusable', async ({
+		page,
+		editor,
+		admin,
+		requestUtils,
+	}) => {
+		const blockID = await createBlock({
+			requestUtils,
+			title: 'Code lock fixture',
+			slug: 'code-lock-fixture',
+			code: '<p>Copyable source</p>',
+		});
+		await openBlockBuilder({ page, editor, admin, blockID });
+		await page.evaluate(() =>
+			wp.hooks.addFilter(
+				'lzb.constructor.code-settings.read-only',
+				'test/code-lock',
+				(locked, tab) => locked || tab === 'frontend'
+			)
+		);
+		await page
+			.getByRole('tab', { name: 'frontend.html', exact: true })
+			.click();
+		const code = editor.canvas.locator('.ace_editor');
+		await expect(code).toBeVisible();
+		const input = code.locator('.ace_text-input');
+		await expect(input).toHaveJSProperty('readOnly', true);
+		await input.focus();
+		await expect(input).toBeFocused();
+	});
+
 	test('keeps each tab icon and label on one line', async ({
 		page,
 		editor,

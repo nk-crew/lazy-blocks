@@ -262,6 +262,9 @@ export default function CustomCodeSettings(props) {
 	const tab = tabs.some(({ name }) => name === selectedTab)
 		? selectedTab
 		: 'preview';
+	const isCodeReadOnly = (name) =>
+		applyFilters('lzb.constructor.code-settings.read-only', false, name);
+	const readOnly = isCodeReadOnly(tab);
 	const additions = [];
 	if (!inTheme && editorVisible && unifiedCode) {
 		additions.push({
@@ -273,7 +276,12 @@ export default function CustomCodeSettings(props) {
 			},
 		});
 	}
-	if (!inTheme && editorVisible && !withEditorStyle) {
+	if (
+		!inTheme &&
+		editorVisible &&
+		!withEditorStyle &&
+		!isCodeReadOnly('editor-style')
+	) {
 		additions.push({
 			name: 'editor-style',
 			label: addIconToFilename('editor.css'),
@@ -450,7 +458,7 @@ export default function CustomCodeSettings(props) {
 		</DropdownMenu>
 	);
 	const fileActions =
-		tab === 'editor' || tab === 'editor-style' ? (
+		!readOnly && (tab === 'editor' || tab === 'editor-style') ? (
 			<DropdownMenu
 				icon={
 					<SVG viewBox="0 0 24 24">
@@ -661,7 +669,7 @@ export default function CustomCodeSettings(props) {
 							id: `lzb-editor-${isStyleTab ? 'css' : isScriptTab ? 'js' : data.code_output_method}`,
 						}}
 						readOnly={
-							(isStyleTab && !isPro) || (isScriptTab && !isPro)
+							readOnly || ((isStyleTab || isScriptTab) && !isPro)
 						}
 					/>
 				</div>
