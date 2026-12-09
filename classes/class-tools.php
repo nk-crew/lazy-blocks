@@ -197,14 +197,10 @@ class LazyBlocks_Tools {
 						}
 					}
 				}
-
-				// Remove `edit_url`.
-				if ( isset( $block['edit_url'] ) ) {
-					unset( $block['edit_url'] );
-				}
 			}
 		}
 
+		unset( $block['edit_url'] );
 		return $block;
 	}
 
@@ -944,7 +940,7 @@ class LazyBlocks_Tools {
 			foreach ( array_diff( array_unique( $items ), $exported ) as $id ) {
 				$post = $id > 0 ? get_post( $id ) : null;
 				if ( $post && in_array( $post->post_status, array( 'draft', 'pending', 'private', 'future' ), true ) && $this->can_edit_block( $id ) ) {
-					$block    = $registry->marshal_block_data_with_controls( $id, $post->post_title );
+					$block    = $registry->marshal_block_data_with_controls( $id, $post->post_title, null, lazyblocks()->controls()->get_controls() );
 					$result[] = $this->clean_block_to_export( $block );
 				}
 			}
@@ -1031,6 +1027,13 @@ class LazyBlocks_Tools {
 			foreach ( $data as $k => $val ) {
 				if ( in_array( $k, array( 'code', 'supports', 'style', 'script' ), true ) && is_array( $val ) ) {
 					foreach ( $val as $i => $inner_val ) {
+						if ( 'supports' === $k && 'ghostkit' === $i && is_array( $inner_val ) ) {
+							foreach ( $inner_val as $option => $enabled ) {
+								$key          = $meta_prefix . 'supports_ghostkit_' . ( 'customCSS' === $option ? 'custom_css' : $option );
+								$meta[ $key ] = $enabled;
+							}
+							continue;
+						}
 						$i                                    = 'supports' === $k && 'customClassName' === $i ? 'classname' : $i;
 						$meta[ $meta_prefix . $k . '_' . $i ] = $inner_val;
 					}

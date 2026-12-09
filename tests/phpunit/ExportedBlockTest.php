@@ -129,7 +129,10 @@ class ExportedBlockTest extends WP_UnitTestCase {
 					'editor' => 'p { color: blue; }',
 				),
 				'script'    => array( 'view' => 'console.log("hello");' ),
-				'supports'  => array( 'customClassName' => false ),
+				'supports'  => array(
+					'customClassName' => false,
+					'ghostkit' => array( 'spacings' => true, 'customCSS' => true ),
+				),
 			)
 		);
 
@@ -142,6 +145,10 @@ class ExportedBlockTest extends WP_UnitTestCase {
 			$this->assertSame( 'p { color: blue; }', $meta['lazyblocks_style_editor'] );
 			$this->assertSame( 'console.log("hello");', $meta['lazyblocks_script_view'] );
 			$this->assertFalse( $meta['lazyblocks_supports_classname'] );
+			$this->assertTrue( $meta['lazyblocks_supports_ghostkit_spacings'] );
+			$this->assertTrue( $meta['lazyblocks_supports_ghostkit_custom_css'] );
+			$full_name = str_contains( $stored_slug, '/' ) ? $stored_slug : 'lazyblock/' . $stored_slug;
+			$this->assertSame( $full_name, lazyblocks()->blocks()->get_block( $full_name, true )['slug'] ?? null );
 		} finally {
 			wp_delete_post( $id, true );
 		}
