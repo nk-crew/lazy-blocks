@@ -2037,7 +2037,9 @@ class LazyBlocks_Blocks {
 	 * Register block attributes, meta data, and custom frontend render callback if exists.
 	 */
 	public function register_block_render() {
-		$blocks = $this->get_blocks();
+		$blocks        = $this->get_blocks();
+		$meta_keys     = array();
+		$password_keys = array();
 
 		foreach ( $blocks as $block ) {
 			if ( ! empty( $block['file_backed'] ) && WP_Block_Type_Registry::get_instance()->is_registered( $block['slug'] ) ) {
@@ -2111,13 +2113,50 @@ class LazyBlocks_Blocks {
 						$meta_args['show_in_rest'] = true;
 					}
 
-					register_meta(
-						'post',
-						$attribute['meta'],
-						$meta_args
-					);
+					$meta_keys[ $attribute['meta'] ] = $meta_args;
 				}
 			}
+			foreach ( $block['controls'] as $control ) {
+				$key = $meta_attributes[ $control['name'] ]['meta'] ?? '';
+				if ( $key && 'password' === $control['type'] ) {
+					$password_keys[ $key ] = true;
+				}
+			}
+		}
+
+		foreach ( $meta_keys as $key => $meta_args ) {
+			if ( isset( $password_keys[ $key ] ) ) {
+				$rest = is_array( $meta_args['show_in_rest'] ) ? $meta_args['show_in_rest'] : array();
+				// WordPress includes schema defaults in public endpoint descriptions.
+				$rest['schema']['default'] = null;
+				$rest['schema']['context'] = array( 'edit' );
+				$meta_args['show_in_rest'] = $rest;
+			}
+			register_meta( 'post', (string) $key, $meta_args );
+		}
+
+		if ( $password_keys ) {
+			add_action(
+				'rest_api_init',
+				static function () use ( $password_keys ) {
+					foreach ( get_post_types( array( 'show_in_rest' => true ) ) as $post_type ) {
+						add_filter(
+							'rest_prepare_' . $post_type,
+							static function ( $response, $post ) use ( $password_keys ) {
+								$data = $response->get_data();
+								// Older WordPress versions can return posts the caller cannot edit in edit-context collections.
+								if ( ! empty( $data['meta'] ) && ! current_user_can( 'edit_post', $post->ID ) ) {
+									$data['meta'] = array_diff_key( $data['meta'], $password_keys );
+									$response->set_data( $data );
+								}
+								return $response;
+							},
+							10,
+							2
+						);
+					}
+				}
+			);
 		}
 	}
 
