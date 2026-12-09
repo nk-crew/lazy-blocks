@@ -1340,9 +1340,10 @@ class LazyBlocks_Tools {
 			$names[ str_contains( $slug, '/' ) ? $slug : 'lazyblock/' . $slug ] = true;
 		}
 
-		$prefix = str_contains( $base, '/' ) ? '' : 'lazyblock/';
-		$suffix = 2;
-		while ( isset( $names[ $prefix . $base . '-' . $suffix ] ) ) {
+		$prefix   = str_contains( $base, '/' ) ? '' : 'lazyblock/';
+		$suffix   = 2;
+		$registry = WP_Block_Type_Registry::get_instance();
+		while ( isset( $names[ $prefix . $base . '-' . $suffix ] ) || $registry->is_registered( $prefix . $base . '-' . $suffix ) ) {
 			++$suffix;
 		}
 

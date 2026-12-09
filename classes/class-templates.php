@@ -156,7 +156,7 @@ class LazyBlocks_Templates {
 			array(
 				'post_type'      => 'lazyblocks_templates',
 				'posts_per_page' => 1,
-				'post_status'    => array( 'publish', 'draft', 'pending', 'private', 'future', 'trash' ),
+				'post_status'    => array_merge( array( 'trash' ), get_post_stati( array( 'exclude_from_search' => false ) ) ),
 			)
 		);
 

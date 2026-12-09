@@ -370,11 +370,13 @@ class LazyBlocks_Blocks_List_Table extends LazyBlocks_Definitions_List_Table {
 
 		$value = $item['block'][ $column ] ?? '';
 		if ( 'category' === $column && '' !== $value ) {
-			foreach ( get_block_categories( $item['post'] ?? null ) as $category ) {
+			$context = new WP_Block_Editor_Context( array( 'post' => $item['post'] ?? null ) );
+			foreach ( get_block_categories( $context ) as $category ) {
 				if ( $category['slug'] === $value ) {
 					return esc_html( $category['title'] );
 				}
 			}
+			$value = $item['block']['category_label'] ?? $value;
 		}
 		return 'slug' === $column ? '<code>' . esc_html( $value ) . '</code>' : esc_html( $value );
 	}

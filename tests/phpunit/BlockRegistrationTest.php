@@ -51,6 +51,16 @@ class BlockRegistrationTest extends WP_UnitTestCase {
 		try {
 			$this->assertSame( 'Design', $table->column_default( $row, 'category' ) );
 			$this->assertStringContainsString( 'Created by AI agent', $table->column_title( $row ) );
+			$row['block']['category'] = 'customcategory';
+			$row['block']['category_label'] = 'Custom category';
+			unset( $row['post'] );
+			$typed_categories = static fn( $categories, WP_Block_Editor_Context $context ) => $categories;
+			add_filter( 'block_categories_all', $typed_categories, 10, 2 );
+			try {
+				$this->assertSame( 'Custom category', $table->column_default( $row, 'category' ) );
+			} finally {
+				remove_filter( 'block_categories_all', $typed_categories );
+			}
 		} finally {
 			wp_delete_post( $post->ID, true );
 			lazyblocks()->blocks()->clear_blocks_cache();
