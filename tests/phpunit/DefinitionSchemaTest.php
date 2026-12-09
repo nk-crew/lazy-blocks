@@ -5,7 +5,24 @@
 class DefinitionSchemaTest extends WP_UnitTestCase {
 	public function test_published_schema_matches_the_php_source() {
 		$published = file_get_contents( dirname( __DIR__, 2 ) . '/schemas/lazy-block/v1.json' );
-		$live = wp_json_encode( lazyblocks()->file_blocks()->get_schema() );
+
+		// The published schema is generated with only the bundled Free controls active.
+		$free_controls = array();
+		foreach ( glob( dirname( __DIR__, 2 ) . '/controls/*/index.php' ) as $file ) {
+			$free_controls[ basename( dirname( $file ) ) ] = true;
+		}
+		$only_free = static fn( $controls ) => array_intersect_key( $controls, $free_controls );
+		$pro_loaded = defined( 'LAZY_BLOCKS_PRO' ) && LAZY_BLOCKS_PRO;
+		if ( $pro_loaded ) {
+			add_filter( 'lzb/controls/all', $only_free, PHP_INT_MAX );
+		}
+		try {
+			$live = wp_json_encode( lazyblocks()->file_blocks()->get_schema() );
+		} finally {
+			if ( $pro_loaded ) {
+				remove_filter( 'lzb/controls/all', $only_free, PHP_INT_MAX );
+			}
+		}
 		$this->assertSame( wp_json_encode( json_decode( $published ) ), $live );
 		$this->assertSame( 'https://json-schema.org/draft/2020-12/schema', json_decode( $published, true )['$schema'] );
 	}
