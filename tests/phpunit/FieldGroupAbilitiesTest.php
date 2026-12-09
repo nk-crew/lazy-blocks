@@ -209,7 +209,7 @@ class FieldGroupAbilitiesTest extends WP_UnitTestCase {
 		$result = $this->execute( 'create-field-group', array( 'definition' => $definition ) );
 		$this->assertWPError( $result );
 		$this->assertSame( 'lzb_field_group_definition', $result->get_error_code() );
-		$this->assertSame( 'The meta key “ability_isbn” is already used by another field group, block, or registration. Choose a different key or connect to a compatible registered key.', $result->get_error_message() );
+		$this->assertSame( 'The meta key “ability_isbn” is already used by the “Book metadata” field group. Choose a different key.', $result->get_error_message() );
 		$this->assertSame( $builder->get_error_message(), $result->get_error_message() );
 	}
 

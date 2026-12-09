@@ -292,7 +292,7 @@ export default function GeneralSettings({ data, updateData }) {
 						value={slug || __('Set slug', 'lazy-blocks')}
 					>
 						{settingsSlug}
-						{published ? (
+						{published && !fileEditor ? (
 							<Notice
 								status="warning"
 								isDismissible={false}
