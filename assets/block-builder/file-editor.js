@@ -107,7 +107,9 @@ if (fileEditor) {
 			!bundle.can_write
 		) {
 			throw {
-				message: __('This block folder is read-only.', 'lazy-blocks'),
+				message:
+					bundle.read_only_message ||
+					__('This block folder is read-only.', 'lazy-blocks'),
 			};
 		}
 

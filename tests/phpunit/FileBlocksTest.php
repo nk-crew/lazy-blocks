@@ -146,10 +146,26 @@ class FileBlocksTest extends WP_UnitTestCase {
 		wp_get_current_user()->add_cap( 'edit_lazyblocks' );
 		$opened = lazyblocks()->file_blocks()->open( $this->name );
 		$this->assertFalse( $opened['can_write'] );
+		$this->assertSame( 'WordPress does not allow editing these plugin or theme files. Their code is hidden in the editor.', $opened['read_only_message'] ?? '' );
 		$this->assertSame( '', $opened['data']['code_frontend_html'] );
 		$save = lazyblocks()->file_blocks()->save( $this->name, array( 'code_frontend_html' => 'replacement' ), $opened['revision'] );
 		$this->assertSame( 'lazy_blocks_file_read_only', $save->get_error_code() );
+		$this->assertSame( $opened['read_only_message'], $save->get_error_message() );
 		$this->assertSame( '<p>From disk: {{author}}</p>', file_get_contents( $this->folder . '/block.html' ) );
+	}
+
+	public function test_empty_translated_message_does_not_grant_file_access() {
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'editor' ) ) );
+		wp_get_current_user()->add_cap( 'edit_lazyblocks' );
+		$blank = static function ( $translated, $text ) {
+			return 'WordPress does not allow editing these plugin or theme files. Their code is hidden in the editor.' === $text ? '' : $translated;
+		};
+		add_filter( 'gettext_lazy-blocks', $blank, 10, 2 );
+		try {
+			$this->assertFalse( lazyblocks()->file_blocks()->open( $this->name )['can_write'] );
+		} finally {
+			remove_filter( 'gettext_lazy-blocks', $blank, 10 );
+		}
 	}
 	public function test_exports_portable_manifest_and_separate_template() {
 		$post = self::factory()->post->create_and_get(

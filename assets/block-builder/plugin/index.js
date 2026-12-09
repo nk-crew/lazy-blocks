@@ -79,7 +79,8 @@ export default function UpdateEditor() {
 			if (!fileEditor.bundle.can_write) {
 				lockPostSaving('lazy-blocks-file');
 				createErrorNotice(
-					__('This block folder is read-only.', 'lazy-blocks'),
+					fileEditor.bundle.read_only_message ||
+						__('This block folder is read-only.', 'lazy-blocks'),
 					{
 						id: 'lazy-blocks-file-read-only',
 						isDismissible: false,
