@@ -382,9 +382,12 @@ class RestPermissionTest extends WP_UnitTestCase {
 		$this->assertSame( $count_before, (int) wp_count_posts( 'post' )->publish + (int) wp_count_posts( 'post' )->draft );
 	}
 
-	public function test_duplicate_copies_block() {
+	/**
+	 * @dataProvider duplicate_slugs
+	 */
+	public function test_duplicate_copies_block( $slug ) {
 		wp_set_current_user( $this->admin_user );
-		add_post_meta( $this->block_id, 'lazyblocks_slug', 'original-block' );
+		add_post_meta( $this->block_id, 'lazyblocks_slug', $slug );
 		add_post_meta( $this->block_id, 'lazyblocks_description', 'First value' );
 		add_post_meta( $this->block_id, 'lazyblocks_description', 'Second value' );
 		add_post_meta( $this->block_id, 'custom_meta', wp_slash( array( 'path' => 'C:\\example' ) ) );
@@ -404,11 +407,36 @@ class RestPermissionTest extends WP_UnitTestCase {
 
 		// A copy made by a person is not a block an ability created.
 		$copy_id = (int) wp_parse_args( wp_parse_url( $location, PHP_URL_QUERY ) )['lazyblocks_duplicate_complete'];
-		$this->assertSame( get_post( $copy_id )->post_name, get_post_meta( $copy_id, 'lazyblocks_slug', true ) );
+		$this->assertSame( $slug . '-2', get_post_meta( $copy_id, 'lazyblocks_slug', true ) );
+		wp_update_post( array( 'ID' => $copy_id, 'post_status' => 'publish' ) );
+		$name = ( str_contains( $slug, '/' ) ? $slug : 'lazyblock/' . $slug ) . '-2';
+		$this->assertSame( $name, lazyblocks()->blocks()->get_block( $name, true )['slug'] ?? null );
 		$this->assertSame( array( 'First value', 'Second value' ), get_post_meta( $copy_id, 'lazyblocks_description' ) );
 		$this->assertSame( array( 'path' => 'C:\\example' ), get_post_meta( $copy_id, 'custom_meta', true ) );
 		$this->assertSame( '', get_post_meta( $copy_id, LazyBlocks_Abilities::CREATED_META, true ) );
 		$this->assertNotEmpty( get_post_meta( $this->block_id, LazyBlocks_Abilities::CREATED_META, true ) );
+	}
+
+	public static function duplicate_slugs() {
+		return array(
+			'default namespace' => array( 'original-block' ),
+			'custom namespace'  => array( 'acme/original-block' ),
+		);
+	}
+
+	public function test_duplicate_skips_a_taken_native_block_name() {
+		wp_set_current_user( $this->admin_user );
+		add_post_meta( $this->block_id, 'lazyblocks_slug', 'banner' );
+		$native = 'lazyblock/banner-2';
+		register_block_type( $native );
+		$_GET['lazyblocks_duplicate_block_nonce'] = wp_create_nonce( 'lzb-duplicate-block-nonce' );
+		try {
+			$location = $this->catch_redirect( fn () => lazyblocks()->tools()->duplicate_block( $this->block_id ) );
+			$copy_id  = (int) wp_parse_args( wp_parse_url( $location, PHP_URL_QUERY ) )['lazyblocks_duplicate_complete'];
+			$this->assertSame( 'banner-3', get_post_meta( $copy_id, 'lazyblocks_slug', true ) );
+		} finally {
+			unregister_block_type( $native );
+		}
 	}
 
 	public function test_duplicate_reads_each_meta_key_when_it_copies_it() {
@@ -583,7 +611,7 @@ class RestPermissionTest extends WP_UnitTestCase {
 		$filter           = static function ( $data, $stored, $context ) {
 			if (
 				isset( $data['lazyblocks_controls']['notice'] ) &&
-				get_post( $context['post_id'] )->post_name === ( $data['lazyblocks_slug'] ?? null ) &&
+				'original-block-2' === ( $data['lazyblocks_slug'] ?? null ) &&
 				'destination-context' === ( $stored['lazyblocks_slug'] ?? null )
 			) {
 				$data['lazyblocks_controls'] = $stored['lazyblocks_controls'];

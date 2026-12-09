@@ -285,7 +285,10 @@ class LazyBlocks_Blocks_List_Table extends LazyBlocks_Definitions_List_Table {
 			$icon = '<span class="' . esc_attr( $icon ) . '" aria-hidden="true"></span>';
 		}
 		$label = $this->status_label( $item );
-		$html  = '<strong class="lzb-block-list-title">' . ( $icon ? '<span class="lzb-block-list-icon" aria-hidden="true">' . $icon . '</span>' : '' ) . '<span>' . $title . $label . '</span></strong>';
+		if ( $post && get_post_meta( $post->ID, LazyBlocks_Abilities::CREATED_META, true ) ) {
+			$label .= ' <span class="post-state">' . esc_html__( 'Created by AI agent', 'lazy-blocks' ) . '</span>';
+		}
+		$html = '<strong class="lzb-block-list-title">' . ( $icon ? '<span class="lzb-block-list-icon" aria-hidden="true">' . $icon . '</span>' : '' ) . '<span>' . $title . $label . '</span></strong>';
 		if ( $this->has_file_sources ) {
 			$html .= '<div class="lzb-mobile-source">' . $this->source_label( $item ) . '</div>';
 		} elseif ( $item['conflict'] ) {
@@ -366,6 +369,15 @@ class LazyBlocks_Blocks_List_Table extends LazyBlocks_Definitions_List_Table {
 		}
 
 		$value = $item['block'][ $column ] ?? '';
+		if ( 'category' === $column && '' !== $value ) {
+			$context = new WP_Block_Editor_Context( array( 'post' => $item['post'] ?? null ) );
+			foreach ( get_block_categories( $context ) as $category ) {
+				if ( $category['slug'] === $value ) {
+					return esc_html( $category['title'] );
+				}
+			}
+			$value = $item['block']['category_label'] ?? $value;
+		}
 		return 'slug' === $column ? '<code>' . esc_html( $value ) . '</code>' : esc_html( $value );
 	}
 
