@@ -91,8 +91,8 @@ filter.
 ## Block render REST errors
 
 The `/lazy-blocks/v1/block-render` endpoint returns HTTP 400 for an invalid
-request, 404 when the requested block is unknown, and 500 when rendering fails
-or produces no output. Reserve sign-in and permission prompts for 401 and 403.
+request, 404 when the requested block is unknown, and 500 for render failures,
+including `lazy_block_no_render_callback`. Reserve sign-in and permission prompts for 401 and 403.
 WordPress request validation returns its standard `code` and `message` fields.
 Render errors continue to use `error_code` and `message`.
 

@@ -367,7 +367,7 @@ class RestPermissionTest extends WP_UnitTestCase {
 			'block-render',
 			array(
 				'name'    => 'lazyblock/missing-fixture',
-				'post_id' => $post_id,
+				'post_id' => (string) $post_id,
 			)
 		);
 
@@ -387,11 +387,50 @@ class RestPermissionTest extends WP_UnitTestCase {
 	public function test_block_render_rejects_invalid_request() {
 		wp_set_current_user( $this->admin_user );
 
-		foreach ( array( array(), array( 'name' => '' ), array( 'name' => 'lazyblock/fixture', 'attributes' => 'invalid' ) ) as $params ) {
+		$invalid_requests = array(
+			array(),
+			array( 'name' => '' ),
+			array(
+				'name'       => 'lazyblock/fixture',
+				'attributes' => 'invalid',
+			),
+			array(
+				'name'    => 'lazyblock/fixture',
+				'post_id' => 'invalid-post-id',
+			),
+		);
+		foreach ( $invalid_requests as $params ) {
 			$response = $this->post( 'block-render', $params );
 
 			$this->assertSame( 400, $response->get_status(), wp_json_encode( $params ) );
 		}
+	}
+
+	public function test_block_render_accepts_site_editor_template_id() {
+		wp_set_current_user( $this->admin_user );
+		$name = 'lazyblock/site-editor-fixture';
+		lazyblocks()->add_block(
+			array(
+				'slug' => $name,
+				'code' => array( 'editor_html' => '<p>Site Editor preview</p>' ),
+			)
+		);
+
+		try {
+			$response = $this->post(
+				'block-render',
+				array(
+					'name'            => $name,
+					'post_id'         => '2025-theme//header',
+					'render_location' => 'editor',
+				)
+			);
+		} finally {
+			lazyblocks()->blocks()->remove_block( $name );
+		}
+
+		$this->assertSame( 200, $response->get_status() );
+		$this->assertSame( '<div useBlockProps><p>Site Editor preview</p></div>', $response->get_data()['response'] );
 	}
 
 	public function test_block_render_returns_server_error_for_throwing_callback() {
@@ -399,17 +438,21 @@ class RestPermissionTest extends WP_UnitTestCase {
 		$name = 'lazyblock/throwing-render';
 		lazyblocks()->add_block( array( 'slug' => $name ) );
 		$throw = static function () {
+			echo 'Partial render output';
 			throw new RuntimeException( 'Private fixture error' );
 		};
 		add_filter( $name . '/callback', $throw );
 
+		ob_start();
 		try {
 			$response = $this->post( 'block-render', array( 'name' => $name ) );
 		} finally {
+			$printed = ob_get_clean();
 			remove_filter( $name . '/callback', $throw );
 			lazyblocks()->blocks()->remove_block( $name );
 		}
 
+		$this->assertSame( '', $printed );
 		$this->assertSame( 500, $response->get_status() );
 		$this->assertSame( 'lazy_block_render_failed', $response->get_data()['error_code'] );
 		$this->assertSame( 'Could not render the block.', $response->get_data()['message'] );

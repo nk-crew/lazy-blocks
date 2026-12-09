@@ -56,8 +56,21 @@ class LazyBlocks_Rest extends WP_REST_Controller {
 					),
 					'attributes'      => array( 'type' => array( 'object', 'null' ) ),
 					'post_id'         => array(
-						'type'    => 'integer',
-						'minimum' => 0,
+						'type'              => array( 'integer', 'string', 'null' ),
+						'oneOf'             => array(
+							array(
+								'type'    => 'integer',
+								'minimum' => 0,
+							),
+							// WordPress uses theme//slug identifiers for Site Editor templates.
+							array(
+								'type'    => 'string',
+								'pattern' => '^.+//[^/]+$',
+							),
+							array( 'type' => 'null' ),
+						),
+						'validate_callback' => 'rest_validate_request_arg',
+						'sanitize_callback' => static fn( $value ) => rest_is_integer( $value ) ? (int) $value : 0,
 					),
 					'render_location' => array(
 						'type' => array( 'string', 'null' ),
@@ -310,6 +323,7 @@ class LazyBlocks_Rest extends WP_REST_Controller {
 	 */
 	public function get_block( $request ) {
 		$buffer_level = ob_get_level();
+		ob_start();
 		try {
 			$result = self::render_block(
 				$request->get_param( 'name' ),
@@ -319,11 +333,16 @@ class LazyBlocks_Rest extends WP_REST_Controller {
 				$request->get_param( 'context' ),
 				true
 			);
-		} catch ( Throwable ) {
+		} catch ( Throwable $error ) {
+			if ( WP_DEBUG ) {
+				// phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
+				error_log( (string) $error );
+			}
+			return $this->error( 'lazy_block_render_failed', __( 'Could not render the block.', 'lazy-blocks' ), false, 500 );
+		} finally {
 			while ( ob_get_level() > $buffer_level && ob_end_clean() ) {
 				continue;
 			}
-			return $this->error( 'lazy_block_render_failed', __( 'Could not render the block.', 'lazy-blocks' ), false, 500 );
 		}
 
 		if ( is_wp_error( $result ) ) {
