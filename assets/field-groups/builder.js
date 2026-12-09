@@ -124,6 +124,10 @@ function sidebarName(panel) {
 	return panel.legacy ? 'custom-fields' : `panel-${panel.id}`;
 }
 
+function isReadOnly(field) {
+	return getControlTypeData(field?.type)?.restrictions?.read_only_settings;
+}
+
 function allowedTypes(location) {
 	return Object.keys(catalog).filter((type) =>
 		catalog[type].includes(location)
@@ -166,8 +170,7 @@ function Settings({
 	}, [field.id, autoFocus]);
 
 	const typePlacements = catalog[field.type];
-	const readOnly = getControlTypeData(field.type).restrictions
-		.read_only_settings;
+	const readOnly = isReadOnly(field);
 
 	const types = allowedTypes(field.location).filter(
 		(type) =>
@@ -230,7 +233,7 @@ function Settings({
 						locked={locked}
 						allowedTypes={types}
 						locationLabel={locationLabel}
-						locationSettings={locationSettings}
+						locationSettings={readOnly ? null : locationSettings}
 					/>
 					<PanelBody
 						title={__('Storage', 'lazy-blocks')}
@@ -855,8 +858,7 @@ export default function Builder() {
 	function movableFields(panel) {
 		return controls.filter(
 			(field) =>
-				!getControlTypeData(field.type).restrictions
-					.read_only_settings &&
+				!isReadOnly(field) &&
 				!(
 					field.location === panel.location &&
 					(field.field_group_panel_id ?? null) === (panel.id ?? null)
@@ -923,8 +925,7 @@ export default function Builder() {
 	}
 
 	function updateField(changes) {
-		if (getControlTypeData(selected.type).restrictions.read_only_settings)
-			return;
+		if (isReadOnly(selected)) return;
 		if (changes.location) {
 			updateGroup((latest) => ({
 				controls: moveField(
@@ -1054,7 +1055,7 @@ export default function Builder() {
 				onRemove={(id) =>
 					updateGroup((latest) => ({
 						controls: latest.controls.filter(
-							(field) => field.id !== id
+							(field) => field.id !== id || isReadOnly(field)
 						),
 					}))
 				}
@@ -1101,7 +1102,10 @@ export default function Builder() {
 		const fields = fieldsAt(group, panel.location, panel.id);
 		const fits = (location) =>
 			location === panel.location ||
-			fields.every((field) => canPlace(field, location, catalog));
+			fields.every(
+				(field) =>
+					!isReadOnly(field) && canPlace(field, location, catalog)
+			);
 		const nested = childPanels(group, panel.id).length > 0;
 		for (const location of panelLocations) {
 			if (nested && location !== 'sidebar') continue;

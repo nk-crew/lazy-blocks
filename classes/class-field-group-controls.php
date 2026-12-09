@@ -77,14 +77,16 @@ class LazyBlocks_Field_Group_Controls {
 	/**
 	 * Get available control types and their placements.
 	 *
+	 * @param bool $include_read_only Include saved types hidden from the picker while read-only.
 	 * @return array
 	 */
-	public static function catalog() {
+	public static function catalog( $include_read_only = false ) {
 		$catalog = array();
 		foreach ( lazyblocks()->controls()->get_controls() as $type => $control ) {
 			$restrictions = $control['restrictions'];
 			$schema       = self::schema( array( 'type' => $type ) );
-			if ( ! $schema || ! $restrictions['save_in_meta_settings'] ) {
+			$hidden       = $restrictions['hidden_from_select'] && ( ! $include_read_only || empty( $restrictions['read_only_settings'] ) );
+			if ( ! $schema || ! $restrictions['save_in_meta_settings'] || $hidden ) {
 				continue;
 			}
 

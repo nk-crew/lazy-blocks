@@ -64,6 +64,7 @@ class FieldGroupsTest extends WP_UnitTestCase {
 	public function test_hidden_types_still_register_existing_field_group_values() {
 		$hide_text = static function ( $types ) {
 			$types['text']['restrictions']['hidden_from_select'] = true;
+			$types['text']['restrictions']['read_only_settings'] = true;
 			return $types;
 		};
 		$group = $this->definition();

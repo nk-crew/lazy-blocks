@@ -118,7 +118,7 @@ class LazyBlocks_Field_Group_Admin {
 			$stored              = $this->groups->database_groups()[ $post_id ] ?? null;
 			$settings           += array(
 				'metaKey'      => LazyBlocks_Field_Groups::META_KEY,
-				'catalog'      => LazyBlocks_Field_Group_Controls::catalog(),
+				'catalog'      => LazyBlocks_Field_Group_Controls::catalog( true ),
 				'postTypes'    => $this->groups->post_types(),
 				'definition'   => $stored,
 				'error'        => $this->groups->registration_error( $post_id ),

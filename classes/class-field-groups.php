@@ -699,8 +699,8 @@ class LazyBlocks_Field_Groups {
 		if ( is_array( $data ) ) {
 			$data['title']  = $post->post_title ?? $data['title'];
 			$data['active'] = 'publish' === ( $post->post_status ?? get_post_status( $id ) );
+			$data           = apply_filters( 'lzb/field_groups/definition_before_write', $data, $stored );
 		}
-		$data       = apply_filters( 'lzb/field_groups/definition_before_write', $data, $stored );
 		$definition = $this->normalize( $data, $stored );
 		if ( is_wp_error( $definition ) ) {
 			return $definition;
@@ -751,7 +751,7 @@ class LazyBlocks_Field_Groups {
 		$this->applicable      = array();
 
 		$types   = $this->post_types();
-		$catalog = LazyBlocks_Field_Group_Controls::catalog();
+		$catalog = LazyBlocks_Field_Group_Controls::catalog( true );
 		foreach ( $this->sources() as list( $source, $id, $group ) ) {
 			$from_code = 'php' === $source;
 			$valid     = $this->check( $group, $from_code ? 0 : $id, $from_code, false );
