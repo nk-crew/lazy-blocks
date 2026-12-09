@@ -41,6 +41,8 @@ const RepeaterItem = (props) => {
 		id: props.id,
 	});
 
+	const duplicateLabel = __('Duplicate row', 'lazy-blocks');
+	const removeLabel = __('Remove row', 'lazy-blocks');
 	const style = {
 		transform: CSS.Translate.toString(transform),
 		transition: isSorting ? transition : '',
@@ -97,8 +99,10 @@ const RepeaterItem = (props) => {
 				/>
 				{!props.controlData.rows_max ||
 				props.count < props.controlData.rows_max ? (
-					// biome-ignore lint/a11y/useButtonType: intentional opt-out kept from ESLint.
 					<button
+						type="button"
+						aria-label={duplicateLabel}
+						title={duplicateLabel}
 						className="lzb-gutenberg-repeater-btn-duplicate"
 						onClick={props.onDuplicate}
 					>
@@ -127,8 +131,10 @@ const RepeaterItem = (props) => {
 				) : null}
 				{!props.controlData.rows_min ||
 				props.count > props.controlData.rows_min ? (
-					// biome-ignore lint/a11y/useButtonType: intentional opt-out kept from ESLint.
 					<button
+						type="button"
+						aria-label={removeLabel}
+						title={removeLabel}
 						className="lzb-gutenberg-repeater-btn-remove"
 						onClick={props.onRemove}
 					>

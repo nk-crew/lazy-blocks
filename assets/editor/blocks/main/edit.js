@@ -150,77 +150,71 @@ export default function BlockEdit(props) {
 		}
 	}
 
+	function isVisible(control, childIndex = false) {
+		return (
+			control.placement !== 'nowhere' &&
+			applyFilters('lzb.editor.control.is-visible', true, control, {
+				attributes,
+				meta,
+				lazyBlockData,
+				childIndex,
+			})
+		);
+	}
+
 	/**
-	 * Lock post saving if some controls are not valid.
+	 * Lock post saving if some visible controls are not valid.
 	 */
 	function maybeLockPostSaving() {
-		let shouldLock = 0;
-		let thereIsRequired = false;
-
-		// Prevent if not allowed, component already unmounted, or in preview mode (e.g., block inserter preview).
 		if (!allowErrorNotice || !isMounted.current || isPreviewMode) {
 			return;
 		}
 
-		// check all controls
-		Object.keys(lazyBlockData.controls).forEach((k) => {
-			const control = lazyBlockData.controls[k];
+		let shouldLock = 0;
+		Object.values(lazyBlockData.controls).forEach((control) => {
+			if (control.child_of) {
+				const parent = lazyBlockData.controls[control.child_of];
+				if (!parent || !isVisible(parent)) return;
 
-			if (control.required && control.required === 'true') {
-				thereIsRequired = true;
+				const rows = getControlValue(
+					attributes,
+					meta,
+					lazyBlockData,
+					parent
+				);
+				if (!Array.isArray(rows)) return;
 
-				// Child controls.
-				if (control.child_of) {
-					if (lazyBlockData.controls[control.child_of]) {
-						const childs = getControlValue(
-							attributes,
-							meta,
-							lazyBlockData,
-							lazyBlockData.controls[control.child_of]
-						);
-
-						if (childs && childs.length) {
-							childs.forEach((childData, childIndex) => {
-								const val = getControlValue(
-									attributes,
-									meta,
-									lazyBlockData,
-									control,
-									childIndex
-								);
-
-								if (checkControlValidity(val, control)) {
-									shouldLock += 1;
-								}
-							});
-						}
-					}
-
-					// Single controls.
-				} else {
-					const val = getControlValue(
-						attributes,
-						meta,
-						lazyBlockData,
-						control
-					);
-
-					if (checkControlValidity(val, control)) {
+				rows.forEach((row, childIndex) => {
+					if (
+						isVisible(control, childIndex) &&
+						checkControlValidity(
+							getControlValue(
+								attributes,
+								meta,
+								lazyBlockData,
+								control,
+								childIndex
+							),
+							control
+						)
+					) {
 						shouldLock += 1;
 					}
-				}
+				});
+			} else if (
+				isVisible(control) &&
+				checkControlValidity(
+					getControlValue(attributes, meta, lazyBlockData, control),
+					control
+				)
+			) {
+				shouldLock += 1;
 			}
 		});
 
-		// no required controls available.
-		if (!thereIsRequired) {
-			return;
-		}
-
-		// lock or unlock post saving depending on required controls values.
 		if (shouldLock > 0) {
 			lockPostSaving(shouldLock);
-		} else {
+		} else if (Object.hasOwn(blocksWithErrors, clientId)) {
 			unlockPostSaving();
 		}
 	}
@@ -232,7 +226,7 @@ export default function BlockEdit(props) {
 		if (!isFirstLoad.current) {
 			maybeLockPostSavingThrottle();
 		}
-	}, [attributes, maybeLockPostSavingThrottle]);
+	}, [attributes, meta, allowErrorNotice, maybeLockPostSavingThrottle]);
 
 	useEffect(() => {
 		isFirstLoad.current = false;

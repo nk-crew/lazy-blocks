@@ -67,11 +67,68 @@ test('validates a non-empty optional number against a fractional minimum', async
 	await page.evaluate(() =>
 		wp.data.dispatch('core/block-editor').clearSelectedBlock()
 	);
-	const notice = page.getByText(
-		'Some blocks on this page require attention before you can save.'
-	);
+	const notice = page
+		.getByRole('region', { name: 'Editor content' })
+		.getByText(
+			'Some blocks on this page require attention before you can save.'
+		);
 	await expect(notice).toBeVisible();
 
 	await amount.fill('0.5');
 	await expect(notice).toHaveCount(0);
+});
+
+test.describe('optional choices', () => {
+	test.beforeEach(async ({ admin, editor, page, requestUtils }) => {
+		const choices = [
+			{ value: 'blue', label: 'Blue' },
+			{ value: 'green', label: 'Green' },
+		];
+		await createBlock({
+			requestUtils,
+			title: 'Optional colour choices',
+			slug: 'optional-colour-choices',
+			controls: {
+				colour: {
+					type: 'select',
+					name: 'colour',
+					label: 'Colour',
+					placement: 'content',
+					choices,
+				},
+				shade: {
+					type: 'radio',
+					name: 'shade',
+					label: 'Shade',
+					placement: 'content',
+					allow_null: 'true',
+					choices,
+				},
+			},
+		});
+		await createNewPost({ admin, page });
+		await editor.insertBlock({ name: 'lazyblock/optional-colour-choices' });
+	});
+
+	test('shows an empty select until an option is chosen', async ({
+		editor,
+	}) => {
+		const colour = editor.canvas.getByRole('combobox', { name: 'Colour' });
+		await expect(colour).toHaveValue('');
+		await colour.selectOption('green');
+		await expect(colour).toHaveValue('green');
+	});
+
+	test('lets an optional radio field be cleared', async ({ editor }) => {
+		await editor.canvas
+			.getByRole('radio', { name: 'Blue', exact: true })
+			.check();
+		const empty = editor.canvas.getByRole('radio', {
+			name: 'No selection',
+			exact: true,
+		});
+		await expect(empty).toBeVisible();
+		await empty.check();
+		await expect(empty).toBeChecked();
+	});
 });

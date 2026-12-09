@@ -24,13 +24,16 @@ import useBlockControlProps from '../../assets/hooks/use-block-control-props';
  */
 addFilter('lzb.editor.control.select.render', 'lzb.editor', (render, props) => {
 	let { choices } = props.data;
+	const value = props.getValue();
+	const multiple = props.data.multiple === 'true';
+	const allowNull = props.data.allow_null === 'true';
 
-	// allow null.
-	if (props.data.allow_null && props.data.allow_null === 'true') {
+	if (allowNull || (!multiple && value === '')) {
 		choices = [
 			{
 				value: '',
 				label: __('-- Select --', 'lazy-blocks'),
+				disabled: !allowNull,
 			},
 			...choices,
 		];
@@ -41,8 +44,8 @@ addFilter('lzb.editor.control.select.render', 'lzb.editor', (render, props) => {
 			<SelectControl
 				label={props.data.label}
 				options={choices}
-				multiple={props.data.multiple === 'true'}
-				value={props.getValue()}
+				multiple={multiple}
+				value={value}
 				onChange={(val) => {
 					props.onChange(val);
 				}}
