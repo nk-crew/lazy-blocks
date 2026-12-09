@@ -39,6 +39,27 @@ class BlockRenderTest extends WP_UnitTestCase {
 		parent::tear_down();
 	}
 
+	public function test_null_control_filter_clears_the_rendered_value() {
+		$this->add_test_block(
+			array(
+				'controls' => array(
+					'selection' => array( 'type' => 'text', 'name' => 'selection' ),
+				),
+				'code'     => array( 'frontend_html' => '<p>Selection: {{selection}}</p>' ),
+			)
+		);
+		$markup = '<!-- wp:lazyblock/test {"selection":"123"} /-->';
+		$this->assertStringContainsString( '<p>Selection: 123</p>', do_blocks( $markup ) );
+
+		$hook = 'lzb/control_value/control_name=selection';
+		add_filter( $hook, '__return_null' );
+		try {
+			$this->assertStringContainsString( '<p>Selection: </p>', do_blocks( $markup ) );
+		} finally {
+			remove_filter( $hook, '__return_null' );
+		}
+	}
+
 	/**
 	 * @dataProvider legacy_wrapper_hooks
 	 */
