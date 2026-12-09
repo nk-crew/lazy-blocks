@@ -403,7 +403,7 @@ class AbilitiesTest extends WP_UnitTestCase {
 			$request = new WP_REST_Request( 'POST', '/lazy-blocks/v1/block-render' );
 			$request->set_body_params( array( 'name' => $name, 'attributes' => array() ) );
 			$response = rest_do_request( $request );
-			$this->assertSame( 401, $response->get_status() );
+			$this->assertSame( 500, $response->get_status() );
 			$this->assertSame( 'lazy_block_no_render_callback', $response->get_data()['error_code'] );
 			$this->assertSame( array( 'html' => '' ), $this->run_ability( 'lazy-blocks/render-block', array( 'name' => $name ) ) );
 		} finally {

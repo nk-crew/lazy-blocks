@@ -344,6 +344,120 @@ class RestPermissionTest extends WP_UnitTestCase {
 		}
 	}
 
+	public function test_block_render_rejects_signed_out_user() {
+		wp_set_current_user( 0 );
+
+		$response = $this->post( 'block-render', array( 'name' => 'lazyblock/missing-fixture' ) );
+
+		$this->assertSame( 401, $response->get_status() );
+		$this->assertSame( 'lazy_block_cannot_read', $response->get_data()['code'] );
+	}
+
+	public function test_block_render_rejects_editor_without_permission_to_edit_post() {
+		$post_id = self::factory()->post->create(
+			array(
+				'post_type'   => 'page',
+				'post_author' => $this->admin_user,
+			)
+		);
+		get_userdata( $this->editor_user )->add_cap( 'edit_others_pages', false );
+		wp_set_current_user( $this->editor_user );
+
+		$response = $this->post(
+			'block-render',
+			array(
+				'name'    => 'lazyblock/missing-fixture',
+				'post_id' => (string) $post_id,
+			)
+		);
+
+		$this->assertSame( 403, $response->get_status() );
+		$this->assertSame( 'lazy_block_cannot_read', $response->get_data()['code'] );
+	}
+
+	public function test_block_render_returns_not_found_for_unknown_block() {
+		wp_set_current_user( $this->editor_user );
+
+		$response = $this->post( 'block-render', array( 'name' => 'lazyblock/missing-fixture' ) );
+
+		$this->assertSame( 404, $response->get_status() );
+		$this->assertSame( 'lazy_block_invalid', $response->get_data()['error_code'] );
+	}
+
+	public function test_block_render_rejects_invalid_request() {
+		wp_set_current_user( $this->admin_user );
+
+		$invalid_requests = array(
+			array(),
+			array( 'name' => '' ),
+			array(
+				'name'       => 'lazyblock/fixture',
+				'attributes' => 'invalid',
+			),
+			array(
+				'name'    => 'lazyblock/fixture',
+				'post_id' => 'invalid-post-id',
+			),
+		);
+		foreach ( $invalid_requests as $params ) {
+			$response = $this->post( 'block-render', $params );
+
+			$this->assertSame( 400, $response->get_status(), wp_json_encode( $params ) );
+		}
+	}
+
+	public function test_block_render_accepts_site_editor_template_id() {
+		wp_set_current_user( $this->admin_user );
+		$name = 'lazyblock/site-editor-fixture';
+		lazyblocks()->add_block(
+			array(
+				'slug' => $name,
+				'code' => array( 'editor_html' => '<p>Site Editor preview</p>' ),
+			)
+		);
+
+		try {
+			$response = $this->post(
+				'block-render',
+				array(
+					'name'            => $name,
+					'post_id'         => '2025-theme//header',
+					'render_location' => 'editor',
+				)
+			);
+		} finally {
+			lazyblocks()->blocks()->remove_block( $name );
+		}
+
+		$this->assertSame( 200, $response->get_status() );
+		$this->assertSame( '<div useBlockProps><p>Site Editor preview</p></div>', $response->get_data()['response'] );
+	}
+
+	public function test_block_render_returns_server_error_for_throwing_callback() {
+		wp_set_current_user( $this->editor_user );
+		$name = 'lazyblock/throwing-render';
+		lazyblocks()->add_block( array( 'slug' => $name ) );
+		$throw = static function () {
+			echo 'Partial render output';
+			throw new RuntimeException( 'Private fixture error' );
+		};
+		add_filter( $name . '/callback', $throw );
+
+		ob_start();
+		try {
+			$response = $this->post( 'block-render', array( 'name' => $name ) );
+		} finally {
+			$printed = ob_get_clean();
+			remove_filter( $name . '/callback', $throw );
+			lazyblocks()->blocks()->remove_block( $name );
+		}
+
+		$this->assertSame( '', $printed );
+		$this->assertSame( 500, $response->get_status() );
+		$this->assertSame( 'lazy_block_render_failed', $response->get_data()['error_code'] );
+		$this->assertSame( 'Could not render the block.', $response->get_data()['message'] );
+	}
+
 	public function test_editor_preview_returns_handlebars_template_error() {
 		wp_set_current_user( $this->editor_user );
 		lazyblocks()->add_block(
@@ -369,7 +483,7 @@ class RestPermissionTest extends WP_UnitTestCase {
 			lazyblocks()->blocks()->remove_block( 'lazyblock/invalid-template' );
 		}
 
-		$this->assertSame( 401, $response->get_status() );
+		$this->assertSame( 500, $response->get_status() );
 		$this->assertSame( 'lazy_block_render_failed', $response->get_data()['error_code'] );
 		$this->assertSame( 'Variable name is invalid: "else if b"', $response->get_data()['message'] );
 	}
