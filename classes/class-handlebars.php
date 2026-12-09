@@ -227,7 +227,8 @@ class LazyBlocks_Handlebars {
 		$this->object->registerHelper(
 			'date_i18n',
 			function ( $format, $time ) {
-				return date_i18n( $format, strtotime( $time ) );
+				$timestamp = is_string( $time ) ? strtotime( $time ) : false;
+				return false === $timestamp ? '' : date_i18n( $format, $timestamp );
 			}
 		);
 
@@ -263,8 +264,9 @@ class LazyBlocks_Handlebars {
 					if ( ! empty( $attachment_id['id'] ) ) {
 						return wp_get_attachment_image( $attachment_id['id'], $size, $icon, $attr ?? '' );
 					} elseif ( is_string( $attachment_id['url'] ?? null ) ) {
-						$alt = $attr ?? ( $attachment_id['alt'] ?? '' );
-						return '<img src="' . esc_url( $attachment_id['url'] ) . '" alt="' . esc_attr( is_string( $alt ) ? $alt : '' ) . '">';
+						$saved_alt = $attachment_id['alt'] ?? '';
+						$alt       = $attr ?? ( is_string( $saved_alt ) ? $saved_alt : '' );
+						return '<img src="' . esc_url( $attachment_id['url'] ) . '" alt="' . esc_attr( is_scalar( $alt ) ? (string) $alt : '' ) . '">';
 					}
 				} elseif ( is_numeric( $attachment_id ) || is_string( $attachment_id ) && ! empty( $attachment_id ) ) {
 					return wp_get_attachment_image( $attachment_id, $size, $icon, $attr ?? '' );

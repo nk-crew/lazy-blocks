@@ -228,6 +228,81 @@ class BlockRenderTest extends WP_UnitTestCase {
 		);
 	}
 
+	public function test_handlebars_image_helper_accepts_a_numeric_alt_override() {
+		$this->assertSame(
+			'<img src="https://example.com/image.jpg" alt="42">',
+			lazyblocks()->handlebars()->object->render(
+				"{{{wp_get_attachment_image image 'thumbnail' 'false' year}}}",
+				array( 'image' => array( 'url' => 'https://example.com/image.jpg', 'alt' => 'Saved' ), 'year' => 42 )
+			)
+		);
+	}
+
+	public function test_saved_php_error_keeps_surrounding_content_visible() {
+		wp_set_current_user( 0 );
+		$this->add_test_block(
+			array( 'code' => array( 'output_method' => 'php', 'frontend_html' => '<?php throw new RuntimeException( "Fixture template error" ); ?>' ) )
+		);
+		$level = ob_get_level();
+		try {
+			$this->assertSame(
+				'<p>Before</p><p>After</p>',
+				do_blocks( '<p>Before</p><!-- wp:lazyblock/test /--><p>After</p>' )
+			);
+		} finally {
+			while ( ob_get_level() > $level ) {
+				ob_end_clean();
+			}
+		}
+	}
+
+	public function test_handlebars_empty_date_has_no_output() {
+		$this->assertSame(
+			'',
+			lazyblocks()->handlebars()->object->render( "{{date_i18n 'Y-m-d' date}}", array( 'date' => '' ) )
+		);
+	}
+
+	public function test_rest_frontend_render_has_the_registered_block_wrapper() {
+		$this->add_test_block( array( 'code' => array( 'frontend_html' => '<article>Fixture</article>' ) ) );
+		$previous = WP_Block_Supports::$block_to_render;
+		$block = LazyBlocks_Rest::render_block( 'lazyblock/test', array(), 0, 'frontend', null, true );
+
+		$this->assertSame(
+			do_blocks( '<!-- wp:lazyblock/test /-->' ),
+			$block['output']
+		);
+		$this->assertSame( $previous, WP_Block_Supports::$block_to_render );
+	}
+
+	public function test_saved_post_meta_takes_priority_over_a_legacy_block_attribute() {
+		$this->add_test_block(
+			array(
+				'controls' => array(
+					'role' => array(
+						'name' => 'role',
+						'type' => 'text',
+						'save_in_meta' => 'true',
+						'save_in_meta_name' => 'fixture_role',
+					),
+				),
+				'code' => array( 'frontend_html' => '<p>{{role}}</p>' ),
+			)
+		);
+		$post = self::factory()->post->create_and_get();
+		update_post_meta( $post->ID, 'fixture_role', 'Saved role' );
+		$previous = $GLOBALS['post'] ?? null;
+		$GLOBALS['post'] = $post;
+		try {
+			$this->assertStringContainsString(
+				'<p>Saved role</p>',
+				do_blocks( '<!-- wp:lazyblock/test {"role":"Old role"} /-->' )
+			);
+		} finally {
+			$GLOBALS['post'] = $previous;
+		}
+	}
+
 	public function test_simple_block_render() {
 		$this->add_test_block( array(
 			'code' => array(
