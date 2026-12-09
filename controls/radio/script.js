@@ -45,7 +45,7 @@ function validate(validationData, value, data) {
 	if (!value) {
 		return {
 			valid: false,
-			message: 'Please select an item in the list.',
+			message: __('Please select an option.', 'lazy-blocks'),
 		};
 	}
 

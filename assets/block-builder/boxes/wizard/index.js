@@ -82,7 +82,7 @@ export default function Wizard({ onClose }) {
 			remove: /[^\w\s$0-9-*+~.$(_)#&|'"!:;@/\\]/g,
 		});
 
-		setSlug(newSlug);
+		setSlug(newSlug || `${template}-block`);
 	}
 
 	async function addControlWithId(data) {
@@ -256,7 +256,7 @@ ${finalStyles}
 								setTitle(nextTitle);
 								setKeywords(wizardTemplates[k].keywords);
 								setDescription(wizardTemplates[k].description);
-								generateSlug(nextTitle);
+								setSlug(`${k}-block`);
 								setStyles(wizardTemplates[k].styles || []);
 							}}
 							className={classnames(

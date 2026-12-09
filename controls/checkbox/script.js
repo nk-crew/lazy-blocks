@@ -107,7 +107,12 @@ function validate(validationData, value, data) {
 			message:
 				data.type === 'toggle'
 					? __('Please turn on this toggle.', 'lazy-blocks')
-					: __('Please select at least one option.', 'lazy-blocks'),
+					: data.multiple === 'true'
+						? __(
+								'Please select at least one option.',
+								'lazy-blocks'
+							)
+						: __('Please check this box.', 'lazy-blocks'),
 		};
 	}
 

@@ -24,10 +24,14 @@ export default function DefaultRow(props) {
 		<PanelBody>
 			<ControlType
 				label={__('Default value', 'lazy-blocks')}
-				help={__(
-					'Applies to new and existing blocks that use the default.',
-					'lazy-blocks'
-				)}
+				help={
+					data.child_of
+						? __('Used when adding a repeater row.', 'lazy-blocks')
+						: __(
+								'Used when no value has been saved for this control.',
+								'lazy-blocks'
+							)
+				}
 				value={data.default}
 				onChange={(value) => updateData({ default: value })}
 				__next40pxDefaultSize
