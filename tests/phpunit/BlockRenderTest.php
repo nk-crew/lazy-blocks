@@ -166,11 +166,32 @@ class BlockRenderTest extends WP_UnitTestCase {
 
 	public function test_missing_theme_template_names_the_expected_file() {
 		$this->add_test_block( array( 'code' => array( 'output_method' => 'template' ) ) );
+		$source = '<!-- wp:lazyblock/test /-->';
 
+		wp_set_current_user( 0 );
+		$this->assertSame( '', do_blocks( $source ) );
+		$editor = self::factory()->user->create_and_get( array( 'role' => 'editor' ) );
+		$editor->add_cap( 'edit_lazyblocks' );
+		wp_set_current_user( $editor->ID );
 		$this->assertStringContainsString(
 			'Template file <code>blocks/lazyblock-test/block.php</code> not found.',
-			do_blocks( '<!-- wp:lazyblock/test /-->' )
+			do_blocks( $source )
 		);
+	}
+
+	public function test_missing_theme_template_still_allows_the_include_filter_fallback() {
+		$file = wp_tempnam( 'lazy-blocks-missing-template-fallback.php' );
+		file_put_contents( $file, '<p>External template</p>' );
+		$include = static fn () => $file;
+		add_filter( 'lzb/block_render/include_template', $include );
+
+		try {
+			$this->add_test_block( array( 'code' => array( 'output_method' => 'template' ) ) );
+			$this->assertStringContainsString( '<p>External template</p>', do_blocks( '<!-- wp:lazyblock/test /-->' ) );
+		} finally {
+			remove_filter( 'lzb/block_render/include_template', $include );
+			wp_delete_file( $file );
+		}
 	}
 
 	public function test_truncate_adds_an_ellipsis_by_default() {
@@ -192,7 +213,17 @@ class BlockRenderTest extends WP_UnitTestCase {
 			'<img src="https://example.com/image.jpg" alt="A &amp; B">',
 			lazyblocks()->handlebars()->object->render(
 				'{{{wp_get_attachment_image image}}}',
-				array( 'image' => array( 'id' => 0, 'url' => 'https://example.com/image.jpg', 'alt' => 'A & B' ) )
+				array( 'image' => array( 'url' => 'https://example.com/image.jpg', 'alt' => 'A & B' ) )
+			)
+		);
+	}
+
+	public function test_handlebars_image_helper_respects_explicit_decorative_alt_text() {
+		$this->assertSame(
+			'<img src="https://example.com/image.jpg" alt="">',
+			lazyblocks()->handlebars()->object->render(
+				"{{{wp_get_attachment_image image 'thumbnail' 'false' ''}}}",
+				array( 'image' => array( 'id' => 0, 'url' => 'https://example.com/image.jpg', 'alt' => 'Decorative' ) )
 			)
 		);
 	}

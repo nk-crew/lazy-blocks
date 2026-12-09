@@ -2325,7 +2325,13 @@ class LazyBlocks_Blocks {
 
 					// Template not found.
 				} else {
-					include lazyblocks()->plugin_path() . 'templates/template-not-found.php';
+					$notice_path                    = lazyblocks()->plugin_path() . 'templates/template-not-found.php';
+					$template_args['template_path'] = $template_path;
+					$this->include_template(
+						$notice_path,
+						$template_args,
+						current_user_can( 'edit_lazyblocks' ) ? $notice_path : ''
+					);
 				}
 
 				$result = ob_get_clean();
@@ -2700,8 +2706,9 @@ class LazyBlocks_Blocks {
 	 *
 	 * @param string $template_name file name.
 	 * @param array  $args args for template.
+	 * @param string $fallback Local template to include if no filtered path exists.
 	 */
-	public function include_template( $template_name, $args = array() ) {
+	public function include_template( $template_name, $args = array(), $fallback = '' ) {
 		if ( ! empty( $args ) && is_array( $args ) ) {
 			// phpcs:ignore
 			extract( $args );
@@ -2711,6 +2718,8 @@ class LazyBlocks_Blocks {
 
 		if ( file_exists( $template ) ) {
 			include $template;
+		} elseif ( $fallback ) {
+			include $fallback;
 		}
 	}
 	/**
