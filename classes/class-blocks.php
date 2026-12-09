@@ -2263,7 +2263,7 @@ class LazyBlocks_Blocks {
 					// apply filters for control values.
 					$control_val = lazyblocks()->controls()->filter_control_value( $control_val, $control, $block, $render_location );
 
-					if ( null !== $control_val ) {
+					if ( null !== $control_val || isset( $attributes[ $control['name'] ] ) ) {
 						$attributes[ $control['name'] ] = $control_val;
 					}
 				}
