@@ -1989,7 +1989,7 @@ class LazyBlocks_Blocks {
 				while ( isset( $controls[ $id ] ) && ! isset( $password_storage_ids[ $id ] ) ) {
 					$password_storage_ids[ $id ] = true;
 					$parent_id                   = $controls[ $id ]['child_of'] ?? '';
-					if ( '' === $parent_id ) {
+					if ( '' === $parent_id || ( ! is_string( $parent_id ) && ! is_int( $parent_id ) ) ) {
 						break;
 					}
 					$id = $parent_id;

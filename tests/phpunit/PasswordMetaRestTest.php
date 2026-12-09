@@ -90,6 +90,37 @@ class PasswordMetaRestTest extends WP_UnitTestCase {
 		$this->assertArrayNotHasKey( 'context', $schema['properties'][ self::PUBLIC_KEY ] );
 	}
 
+	public function test_malformed_repeater_parent_does_not_break_meta_registration() {
+		$slug = 'lazyblock/malformed-repeater-meta-test';
+		lazyblocks()->add_block(
+			array(
+				'slug'     => $slug,
+				'controls' => array(
+					'broken-repeater' => array(
+						'name'     => 'broken-rows',
+						'type'     => 'repeater',
+						'child_of' => array( 'missing' ),
+					),
+					'row-password' => array(
+						'name'     => 'password',
+						'type'     => 'password',
+						'child_of' => 'broken-repeater',
+					),
+				),
+			)
+		);
+		unregister_block_type( self::SLUG );
+		try {
+			lazyblocks()->blocks()->register_block_render();
+			$schema = ( new WP_REST_Post_Meta_Fields( 'post' ) )->get_field_schema();
+			$this->assertArrayHasKey( self::PUBLIC_KEY, $schema['properties'] );
+			$this->assertArrayNotHasKey( 'context', $schema['properties'][ self::PUBLIC_KEY ] );
+		} finally {
+			unregister_block_type( $slug );
+			lazyblocks()->blocks()->remove_block( $slug );
+		}
+	}
+
 	public function test_invalid_later_registration_keeps_the_valid_password_key() {
 		$invalid_default = static function ( $attribute, $control ) {
 			if ( 'shared' === $control['name'] && self::KEY === ( $attribute['meta'] ?? '' ) ) {
