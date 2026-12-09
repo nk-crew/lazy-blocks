@@ -2263,8 +2263,11 @@ class LazyBlocks_Blocks {
 					// apply filters for control values.
 					$control_val = lazyblocks()->controls()->filter_control_value( $control_val, $control, $block, $render_location );
 
-					if ( null !== $control_val || isset( $attributes[ $control['name'] ] ) ) {
+					if ( null !== $control_val ) {
 						$attributes[ $control['name'] ] = $control_val;
+					} elseif ( 'object' === ( $control[ $control['type'] . '_output_format' ] ?? '' ) && isset( $attributes[ $control['name'] ] ) ) {
+						// An empty string keeps Handlebars from looking up fields in the parent context.
+						$attributes[ $control['name'] ] = '';
 					}
 				}
 			}
