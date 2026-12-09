@@ -84,7 +84,8 @@ test('clears a color stored in post meta', async ({
 	await expect
 		.poll(async () => {
 			const post = await requestUtils.rest({
-				path: `/wp/v2/posts/${fixture.id}?context=edit`,
+				path: `/wp/v2/posts/${fixture.id}`,
+				params: { context: 'edit' },
 			});
 			return post.meta.fixture_color;
 		})
