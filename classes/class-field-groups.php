@@ -763,6 +763,9 @@ class LazyBlocks_Field_Groups {
 			$data['title']  = $post->post_title ?? $data['title'];
 			$data['active'] = 'publish' === ( $post->post_status ?? get_post_status( $id ) );
 			$data           = apply_filters( 'lzb/field_groups/definition_before_write', $data, $stored );
+			if ( is_wp_error( $data ) ) {
+				return $data;
+			}
 		}
 		$definition = $this->normalize( $data, $stored );
 		if ( is_wp_error( $definition ) ) {
