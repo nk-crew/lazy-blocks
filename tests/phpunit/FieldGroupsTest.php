@@ -101,6 +101,26 @@ class FieldGroupsTest extends WP_UnitTestCase {
 		);
 	}
 
+	public function test_editor_reads_the_operator_from_an_existing_group_without_saving() {
+		$group = $this->definition();
+		$group['controls'][0]['conditional_logic'] = array(
+			array( array( 'control' => 'pages', 'operator' => '&gt;', 'value' => '7' ) )
+		);
+		$id = self::factory()->post->create(
+			array( 'post_type' => LazyBlocks_Field_Groups::POST_TYPE, 'post_status' => 'publish', 'post_title' => 'Existing group' )
+		);
+		$key = LazyBlocks_Field_Groups::META_KEY;
+		update_post_meta( $id, $key, wp_slash( wp_json_encode( $group ) ) );
+		$request = new WP_REST_Request( 'GET', '/wp/v2/lzb_field_group/' . $id );
+		$request->set_param( 'context', 'edit' );
+		$response = rest_do_request( $request );
+
+		$this->assertSame( 200, $response->get_status() );
+		$editor_definition = json_decode( $response->get_data()['meta'][ $key ], true );
+		$this->assertSame( '>', $editor_definition['controls'][0]['conditional_logic'][0][0]['operator'] );
+		$this->assertSame( '&gt;', json_decode( get_post_meta( $id, $key, true ), true )['controls'][0]['conditional_logic'][0][0]['operator'] );
+	}
+
 	public static function field_rule_comparisons() {
 		return array(
 			'greater than'       => array( '>', '>' ),

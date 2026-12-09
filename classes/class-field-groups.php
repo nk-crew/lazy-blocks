@@ -109,10 +109,69 @@ class LazyBlocks_Field_Groups {
 			array(
 				'type'          => 'string',
 				'single'        => true,
-				'show_in_rest'  => array( 'schema' => array( 'context' => array( 'edit' ) ) ),
+				'show_in_rest'  => array(
+					'schema'           => array( 'context' => array( 'edit' ) ),
+					'prepare_callback' => array( $this, 'prepare_definition_for_rest' ),
+				),
 				'auth_callback' => static fn() => current_user_can( 'edit_lazyblocks' ),
 			)
 		);
+	}
+
+	/**
+	 * Use canonical comparison operators in the editor's saved meta response.
+	 *
+	 * @param string $raw Saved definition JSON.
+	 * @return string
+	 */
+	public function prepare_definition_for_rest( $raw ) {
+		if ( ! is_string( $raw ) ) {
+			return $raw;
+		}
+
+		$definition = json_decode( $raw, true );
+		if ( ! is_array( $definition['controls'] ?? null ) ) {
+			return $raw;
+		}
+
+		$stored = $definition;
+		foreach ( $definition['controls'] as &$field ) {
+			if ( is_array( $field['conditional_logic'] ?? null ) ) {
+				$field['conditional_logic'] = $this->restore_comparison_operators( $field['conditional_logic'], $field['conditional_logic'] );
+			}
+		}
+		unset( $field );
+
+		return $definition === $stored ? $raw : wp_json_encode( $definition );
+	}
+
+	/**
+	 * Keep literal comparison operators and recover values encoded by older saves.
+	 *
+	 * @param array $conditions Original rules.
+	 * @param array $prepared Rules to return.
+	 * @return array
+	 */
+	private function restore_comparison_operators( $conditions, $prepared ) {
+		$comparisons = array(
+			'>'    => '>',
+			'<'    => '<',
+			'&gt;' => '>',
+			'&lt;' => '<',
+		);
+
+		foreach ( $conditions as $group_index => $rules ) {
+			if ( ! is_array( $rules ) ) {
+				continue;
+			}
+			foreach ( $rules as $rule_index => $rule ) {
+				$operator = is_array( $rule ) ? ( $rule['operator'] ?? null ) : null;
+				if ( is_string( $operator ) && isset( $comparisons[ $operator ] ) ) {
+					$prepared[ $group_index ][ $rule_index ]['operator'] = $comparisons[ $operator ];
+				}
+			}
+		}
+		return $prepared;
 	}
 
 	/**
@@ -338,23 +397,8 @@ class LazyBlocks_Field_Groups {
 			$code_default = 'code_editor' === $type && is_string( $field['default'] ?? null ) ? $field['default'] : null;
 			$conditions   = $field['conditional_logic'] ?? array();
 			$field        = map_deep( $field, static fn( $value ) => is_string( $value ) ? wp_kses_post( $value ) : $value );
-			$comparisons  = array(
-				'>'    => '>',
-				'<'    => '<',
-				'&gt;' => '>',
-				'&lt;' => '<',
-			);
-
-			foreach ( $conditions as $group_index => $rules ) {
-				if ( ! is_array( $rules ) ) {
-					continue;
-				}
-				foreach ( $rules as $rule_index => $rule ) {
-					$operator = is_array( $rule ) ? ( $rule['operator'] ?? null ) : null;
-					if ( is_string( $operator ) && isset( $comparisons[ $operator ] ) ) {
-						$field['conditional_logic'][ $group_index ][ $rule_index ]['operator'] = $comparisons[ $operator ];
-					}
-				}
+			if ( isset( $field['conditional_logic'] ) ) {
+				$field['conditional_logic'] = $this->restore_comparison_operators( $conditions, $field['conditional_logic'] );
 			}
 			if ( null !== $code_default ) {
 				$field['default'] = LazyBlocks_Field_Group_Controls::sanitize( $code_default, array( 'type' => 'string' ), $field );
