@@ -1971,12 +1971,23 @@ class LazyBlocks_Blocks {
 	 * @param array          $controls - controls list.
 	 * @param string|boolean $child_of - childOf control name.
 	 * @param array          $block - block data.
+	 * @param array|null     $password_keys - collects the meta keys containing Password values.
 	 *
 	 * @return array.
 	 */
-	public function prepare_block_meta_attributes( $controls, $child_of = '', $block = null ) {
+	public function prepare_block_meta_attributes( $controls, $child_of = '', $block = null, &$password_keys = null ) {
 		$all_controls = lazyblocks()->controls()->get_controls();
 		$attributes   = array();
+
+		$password_storage_ids = array();
+		if ( null !== $password_keys ) {
+			foreach ( $controls as $id => $control ) {
+				if ( 'password' === ( $control['type'] ?? '' ) ) {
+					$parent_id = $control['child_of'] ?? '';
+					$password_storage_ids[ '' === $parent_id ? $id : $parent_id ] = true;
+				}
+			}
+		}
 
 		foreach ( $controls as $k => $control ) {
 			if (
@@ -2003,6 +2014,14 @@ class LazyBlocks_Blocks {
 				}
 
 				$attributes[ $control['name'] ] = apply_filters( 'lzb/prepare_block_attribute', $attribute_data, $control, $controls, $k, $block );
+				if ( isset( $password_storage_ids[ $k ] ) ) {
+					$password_keys[ $attribute_data['meta'] ] = true;
+
+					$filtered_key = $attributes[ $control['name'] ]['meta'] ?? '';
+					if ( $filtered_key ) {
+						$password_keys[ $filtered_key ] = true;
+					}
+				}
 			}
 		}
 
@@ -2037,9 +2056,9 @@ class LazyBlocks_Blocks {
 	 * Register block attributes, meta data, and custom frontend render callback if exists.
 	 */
 	public function register_block_render() {
-		$blocks        = $this->get_blocks();
-		$meta_keys     = array();
-		$password_keys = array();
+		$blocks             = $this->get_blocks();
+		$meta_registrations = array();
+		$password_keys      = array();
 
 		foreach ( $blocks as $block ) {
 			if ( ! empty( $block['file_backed'] ) && WP_Block_Type_Registry::get_instance()->is_registered( $block['slug'] ) ) {
@@ -2092,7 +2111,7 @@ class LazyBlocks_Blocks {
 			}
 
 			// Register meta.
-			$meta_attributes = $this->prepare_block_meta_attributes( $block['controls'], '', $block );
+			$meta_attributes = $this->prepare_block_meta_attributes( $block['controls'], '', $block, $password_keys );
 			foreach ( $meta_attributes as $attribute ) {
 				if ( isset( $attribute['meta'] ) && $attribute['meta'] ) {
 					$meta_args = array(
@@ -2113,18 +2132,12 @@ class LazyBlocks_Blocks {
 						$meta_args['show_in_rest'] = true;
 					}
 
-					$meta_keys[ $attribute['meta'] ] = $meta_args;
-				}
-			}
-			foreach ( $block['controls'] as $control ) {
-				$key = $meta_attributes[ $control['name'] ]['meta'] ?? '';
-				if ( $key && 'password' === $control['type'] ) {
-					$password_keys[ $key ] = true;
+					$meta_registrations[] = array( $attribute['meta'], $meta_args );
 				}
 			}
 		}
 
-		foreach ( $meta_keys as $key => $meta_args ) {
+		foreach ( $meta_registrations as list( $key, $meta_args ) ) {
 			if ( isset( $password_keys[ $key ] ) ) {
 				$rest = is_array( $meta_args['show_in_rest'] ) ? $meta_args['show_in_rest'] : array();
 				// WordPress includes schema defaults in public endpoint descriptions.
@@ -2132,7 +2145,7 @@ class LazyBlocks_Blocks {
 				$rest['schema']['context'] = array( 'edit' );
 				$meta_args['show_in_rest'] = $rest;
 			}
-			register_meta( 'post', (string) $key, $meta_args );
+			register_meta( 'post', $key, $meta_args );
 		}
 
 		if ( $password_keys ) {
@@ -2144,9 +2157,11 @@ class LazyBlocks_Blocks {
 							'rest_prepare_' . $post_type,
 							static function ( $response, $post ) use ( $password_keys ) {
 								$data = $response->get_data();
+								$meta = (array) ( $data['meta'] ?? array() );
 								// Older WordPress versions can return posts the caller cannot edit in edit-context collections.
-								if ( ! empty( $data['meta'] ) && ! current_user_can( 'edit_post', $post->ID ) ) {
-									$data['meta'] = array_diff_key( $data['meta'], $password_keys );
+								if ( array_intersect_key( $meta, $password_keys ) && ! current_user_can( 'edit_post', $post->ID ) ) {
+									$visible      = array_diff_key( $meta, $password_keys );
+									$data['meta'] = is_object( $data['meta'] ) ? (object) $visible : $visible;
 									$response->set_data( $data );
 								}
 								return $response;
