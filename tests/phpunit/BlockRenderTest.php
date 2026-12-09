@@ -164,6 +164,207 @@ class BlockRenderTest extends WP_UnitTestCase {
 		);
 	}
 
+	public function test_missing_theme_template_names_the_expected_file() {
+		$this->add_test_block( array( 'code' => array( 'output_method' => 'template' ) ) );
+		$source = '<!-- wp:lazyblock/test /-->';
+
+		wp_set_current_user( 0 );
+		$this->assertSame( '', do_blocks( $source ) );
+		$editor = self::factory()->user->create_and_get( array( 'role' => 'editor' ) );
+		$editor->add_cap( 'edit_lazyblocks' );
+		wp_set_current_user( $editor->ID );
+		$this->assertStringContainsString(
+			'Template file <code>blocks/lazyblock-test/block.php</code> not found.',
+			do_blocks( $source )
+		);
+	}
+
+	public function test_missing_theme_template_still_allows_the_include_filter_fallback() {
+		$file = wp_tempnam( 'lazy-blocks-missing-template-fallback.php' );
+		file_put_contents( $file, '<p>External template</p>' );
+		$include = static fn () => $file;
+		add_filter( 'lzb/block_render/include_template', $include );
+
+		try {
+			$this->add_test_block( array( 'code' => array( 'output_method' => 'template' ) ) );
+			$this->assertStringContainsString( '<p>External template</p>', do_blocks( '<!-- wp:lazyblock/test /-->' ) );
+		} finally {
+			remove_filter( 'lzb/block_render/include_template', $include );
+			wp_delete_file( $file );
+		}
+	}
+
+	public function test_truncate_adds_an_ellipsis_by_default() {
+		$engine = lazyblocks()->handlebars()->object;
+		$this->assertSame( 'First...', $engine->render( '{{truncate text 7}}', array( 'text' => 'First second' ) ) );
+		$this->assertSame( 'First', $engine->render( "{{truncate text 7 'false'}}", array( 'text' => 'First second' ) ) );
+	}
+
+	public function test_truncate_keeps_plain_text_escaped() {
+		$engine = lazyblocks()->handlebars()->object;
+		$this->assertSame(
+			'&lt;em&gt;Title&lt;/em&gt;',
+			$engine->render( "{{truncate text 15 'false'}}", array( 'text' => '<em>Title</em> and more' ) )
+		);
+	}
+
+	public function test_handlebars_image_helper_uses_alt_text_from_a_url_image() {
+		$this->assertSame(
+			'<img src="https://example.com/image.jpg" alt="A &amp; B">',
+			lazyblocks()->handlebars()->object->render(
+				'{{{wp_get_attachment_image image}}}',
+				array( 'image' => array( 'url' => 'https://example.com/image.jpg', 'alt' => 'A & B' ) )
+			)
+		);
+	}
+
+	public function test_handlebars_image_helper_respects_explicit_decorative_alt_text() {
+		$this->assertSame(
+			'<img src="https://example.com/image.jpg" alt="">',
+			lazyblocks()->handlebars()->object->render(
+				"{{{wp_get_attachment_image image 'thumbnail' 'false' ''}}}",
+				array( 'image' => array( 'id' => 0, 'url' => 'https://example.com/image.jpg', 'alt' => 'Decorative' ) )
+			)
+		);
+	}
+
+	public function test_handlebars_image_helper_accepts_a_numeric_alt_override() {
+		$this->assertSame(
+			'<img src="https://example.com/image.jpg" alt="42">',
+			lazyblocks()->handlebars()->object->render(
+				"{{{wp_get_attachment_image image 'thumbnail' 'false' year}}}",
+				array( 'image' => array( 'url' => 'https://example.com/image.jpg', 'alt' => 'Saved' ), 'year' => 42 )
+			)
+		);
+	}
+
+	public function test_saved_php_error_keeps_surrounding_content_visible() {
+		wp_set_current_user( 0 );
+		$this->add_test_block(
+			array( 'code' => array( 'output_method' => 'php', 'frontend_html' => '<?php $buffer_level = ob_get_level(); echo "Incomplete output"; throw new RuntimeException( "Fixture template error" ); ?>' ) )
+		);
+		$level = ob_get_level();
+		try {
+			$this->assertSame(
+				'<p>Before</p><p>After</p>',
+				do_blocks( '<p>Before</p><!-- wp:lazyblock/test /--><p>After</p>' )
+			);
+			$this->assertSame( $level, ob_get_level() );
+		} finally {
+			while ( ob_get_level() > $level ) {
+				ob_end_clean();
+			}
+		}
+	}
+
+	public function test_handlebars_empty_date_has_no_output() {
+		$this->assertSame(
+			'',
+			lazyblocks()->handlebars()->object->render( "{{date_i18n 'Y-m-d' date}}", array( 'date' => '' ) )
+		);
+	}
+
+	public function test_handlebars_accepts_numeric_time() {
+		$this->assertSame(
+			'12:30',
+			lazyblocks()->handlebars()->object->render( "{{date_i18n 'H:i' date}}", array( 'date' => 1230 ) )
+		);
+	}
+
+	public function test_rest_frontend_render_has_the_registered_block_wrapper() {
+		$this->add_test_block( array( 'code' => array( 'frontend_html' => '<article>Fixture</article>' ) ) );
+		$previous = WP_Block_Supports::$block_to_render;
+		$block = LazyBlocks_Rest::render_block( 'lazyblock/test', array(), 0, 'frontend', null, true );
+
+		$this->assertSame(
+			do_blocks( '<!-- wp:lazyblock/test /-->' ),
+			$block['output']
+		);
+		$this->assertSame( $previous, WP_Block_Supports::$block_to_render );
+
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
+		$request = new WP_REST_Request( 'POST', '/lazy-blocks/v1/block-render' );
+		$request->set_param( 'name', 'lazyblock/test' );
+		$request->set_param( 'attributes', array() );
+		$response = rest_do_request( $request );
+		$this->assertSame( 200, $response->get_status() );
+		$this->assertSame( $block['output'], $response->get_data()['response'] );
+	}
+
+	public function test_saved_post_meta_takes_priority_only_for_saved_output() {
+		$this->add_test_block(
+			array(
+				'controls' => array(
+					'role' => array(
+						'name' => 'role',
+						'type' => 'text',
+						'save_in_meta' => 'true',
+						'save_in_meta_name' => 'fixture_role',
+					),
+				),
+				'code' => array( 'frontend_html' => '<p>{{role}}</p>' ),
+			)
+		);
+		$post = self::factory()->post->create_and_get();
+		update_post_meta( $post->ID, 'fixture_role', 'Saved role' );
+		$previous = $GLOBALS['post'] ?? null;
+		$GLOBALS['post'] = $post;
+		try {
+			$this->assertStringContainsString(
+				'<p>Saved role</p>',
+				do_blocks( '<!-- wp:lazyblock/test {"role":"Old role"} /-->' )
+			);
+			$preview = LazyBlocks_Rest::render_block( 'lazyblock/test', array( 'role' => 'Preview role' ), $post->ID );
+			$this->assertStringContainsString( '<p>Preview role</p>', $preview['output'] );
+		} finally {
+			$GLOBALS['post'] = $previous;
+		}
+	}
+
+	public function test_post_editor_php_preview_error_keeps_diagnostics_private() {
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'author' ) ) );
+		$this->add_test_block(
+			array( 'code' => array( 'output_method' => 'php', 'frontend_html' => '<?php throw new RuntimeException( "Fixture template error" ); ?>' ) )
+		);
+		$request = new WP_REST_Request( 'POST', '/lazy-blocks/v1/block-render' );
+		$request->set_param( 'name', 'lazyblock/test' );
+		$request->set_param( 'attributes', array() );
+		$result = rest_do_request( $request )->get_data();
+		$this->assertSame( 'Could not render the block PHP code.', $result['message'] );
+	}
+
+	public function test_saved_numeric_meta_keeps_the_number_type_in_php() {
+		wp_set_current_user( 0 );
+		$this->add_test_block(
+			array(
+				'controls' => array(
+					'quantity' => array(
+						'name' => 'quantity',
+						'type' => 'number',
+						'save_in_meta' => 'true',
+						'save_in_meta_name' => 'fixture_quantity',
+					),
+				),
+				'code' => array(
+					'output_method' => 'php',
+					'frontend_html' => '<?php if ( 4.5 === $attributes["quantity"] ) echo "<p>Expected quantity</p>"; ?>',
+				),
+			)
+		);
+		$post = self::factory()->post->create_and_get();
+		update_post_meta( $post->ID, 'fixture_quantity', 4.5 );
+		$previous = $GLOBALS['post'] ?? null;
+		$GLOBALS['post'] = $post;
+		try {
+			$this->assertStringContainsString(
+				'<p>Expected quantity</p>',
+				do_blocks( '<!-- wp:lazyblock/test {"quantity":1} /-->' )
+			);
+		} finally {
+			$GLOBALS['post'] = $previous;
+		}
+	}
+
 	public function test_simple_block_render() {
 		$this->add_test_block( array(
 			'code' => array(

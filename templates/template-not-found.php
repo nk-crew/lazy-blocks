@@ -2,7 +2,7 @@
 /**
  * Output notice if block template not found.
  *
- * @var $template_name
+ * @var string $template_path Expected path within the theme.
  *
  * @package lazyblocks
  */
@@ -17,7 +17,7 @@
 		sprintf(
 			// translators: %1$s - template file path.
 			__( 'Template file <code>%1$s</code> not found.', 'lazy-blocks' ),
-			'blocks/' . $template_name . '/block.php'
+			esc_html( ltrim( $template_path, '/' ) )
 		)
 	);
 	?>

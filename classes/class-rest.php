@@ -277,7 +277,7 @@ class LazyBlocks_Rest extends WP_REST_Controller {
 		if (
 			isset( $block['code_output_method'] ) &&
 			'php' === $block['code_output_method'] &&
-			! current_user_can( 'unfiltered_html' )
+			! lazyblocks()->blocks()->is_allowed_unfiltered_html()
 		) {
 			return $this->error( 'lazy_block_cannot_execute_php', esc_html__( 'Not allowed to execute PHP code.', 'lazy-blocks' ), true );
 		}
@@ -296,8 +296,9 @@ class LazyBlocks_Rest extends WP_REST_Controller {
 			$request->get_param( 'name' ),
 			$request->get_param( 'attributes' ),
 			(int) $request->get_param( 'post_id' ),
-			$request->get_param( 'render_location' ),
-			$request->get_param( 'context' )
+			$request->get_param( 'render_location' ) ?? 'frontend',
+			$request->get_param( 'context' ),
+			true
 		);
 
 		if ( is_wp_error( $result ) ) {
@@ -320,12 +321,14 @@ class LazyBlocks_Rest extends WP_REST_Controller {
 	 * @param int         $post_id          Context post ID.
 	 * @param string|null $render_location  Editor or frontend.
 	 * @param array|null  $context          Block context.
+	 * @param bool        $with_wrapper_context Apply registered WordPress wrapper attributes.
 	 * @return array{output:mixed}|WP_Error Render callback output, or an error when the block cannot be found.
 	 */
-	public static function render_block( $block_name, $block_attributes, $post_id, $render_location = 'frontend', $context = null ) {
+	public static function render_block( $block_name, $block_attributes, $post_id, $render_location = 'frontend', $context = null, $with_wrapper_context = false ) {
 		// setup_postdata() writes these WordPress globals when rendering with a post ID.
-		$global_keys = array( 'lzb_preview_block_data', 'post', 'id', 'authordata', 'currentday', 'currentmonth', 'page', 'pages', 'multipage', 'more', 'numpages' );
-		$previous    = array();
+		$global_keys              = array( 'lzb_preview_block_data', 'post', 'id', 'authordata', 'currentday', 'currentmonth', 'page', 'pages', 'multipage', 'more', 'numpages' );
+		$previous                 = array();
+		$previous_block_to_render = WP_Block_Supports::$block_to_render;
 		foreach ( $global_keys as $key ) {
 			if ( array_key_exists( $key, $GLOBALS ) ) {
 				$previous[ $key ] = $GLOBALS[ $key ];
@@ -353,19 +356,31 @@ class LazyBlocks_Rest extends WP_REST_Controller {
 				return new WP_Error( 'lazy_block_invalid', esc_html__( 'Invalid block.', 'lazy-blocks' ), array( 'status' => 404 ) );
 			}
 
+			if ( $with_wrapper_context && 'frontend' === $render_location ) {
+				WP_Block_Supports::$block_to_render = array(
+					'blockName' => $block_name,
+					'attrs'     => $block_attributes ?? array(),
+				);
+			}
+
 			$result = $blocks->render_callback(
 				$block_attributes,
 				$context,
 				null,
 				$render_location,
 				$block,
-				static function ( Throwable $e ) {
-					return new WP_Error( 'lazy_block_render_failed', $e->getMessage(), array( 'status' => 500 ) );
+				static function ( Throwable $e ) use ( $block ) {
+					$message = $e->getMessage();
+					if ( 'php' === ( $block['code']['output_method'] ?? '' ) && ! current_user_can( 'edit_lazyblocks' ) ) {
+						$message = __( 'Could not render the block PHP code.', 'lazy-blocks' );
+					}
+					return new WP_Error( 'lazy_block_render_failed', $message, array( 'status' => 500 ) );
 				}
 			);
 
 			return array( 'output' => $result );
 		} finally {
+			WP_Block_Supports::$block_to_render = $previous_block_to_render;
 			foreach ( $global_keys as $key ) {
 				if ( array_key_exists( $key, $previous ) ) {
 					// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound

@@ -71,7 +71,7 @@ class LazyBlocks_Handlebars {
 						$new_str = mb_substr( $str, 0, $len, 'UTF-8' );
 					}
 
-					return new \Handlebars\SafeString( $new_str . ( 'true' === $ellipsis ? '...' : '' ) );
+					return $new_str . ( 'true' === $ellipsis || $this->is_handlebars_options_attribute( $ellipsis ) ? '...' : '' );
 				}
 				return $str;
 			}
@@ -227,7 +227,8 @@ class LazyBlocks_Handlebars {
 		$this->object->registerHelper(
 			'date_i18n',
 			function ( $format, $time ) {
-				return date_i18n( $format, strtotime( $time ) );
+				$timestamp = is_scalar( $time ) ? strtotime( (string) $time ) : false;
+				return false === $timestamp ? '' : date_i18n( $format, $timestamp );
 			}
 		);
 
@@ -246,7 +247,7 @@ class LazyBlocks_Handlebars {
 		// {{wp_get_attachment_image 123 'thumbnail'}}.
 		$this->object->registerHelper(
 			'wp_get_attachment_image',
-			function ( $attachment_id, $size = 'thumbnail', $icon = false, $attr = '' ) {
+			function ( $attachment_id, $size = 'thumbnail', $icon = false, $attr = null ) {
 				// Prevent options from being passed.
 				// Add default values if options are not set.
 				if ( ! isset( $size ) || $this->is_handlebars_options_attribute( $size ) ) {
@@ -256,17 +257,19 @@ class LazyBlocks_Handlebars {
 					$icon = false;
 				}
 				if ( ! isset( $attr ) || $this->is_handlebars_options_attribute( $attr ) ) {
-					$attr = '';
+					$attr = null;
 				}
 
-				if ( is_array( $attachment_id ) && isset( $attachment_id['id'] ) ) {
+				if ( is_array( $attachment_id ) ) {
 					if ( ! empty( $attachment_id['id'] ) ) {
-						return wp_get_attachment_image( $attachment_id['id'], $size, $icon, $attr );
-					} elseif ( isset( $attachment_id['url'] ) ) {
-						return '<img src="' . esc_url( $attachment_id['url'] ) . '" alt="' . esc_attr( $attr ) . '">';
+						return wp_get_attachment_image( $attachment_id['id'], $size, $icon, $attr ?? '' );
+					} elseif ( is_string( $attachment_id['url'] ?? null ) ) {
+						$saved_alt = $attachment_id['alt'] ?? '';
+						$alt       = $attr ?? ( is_string( $saved_alt ) ? $saved_alt : '' );
+						return '<img src="' . esc_url( $attachment_id['url'] ) . '" alt="' . esc_attr( is_scalar( $alt ) ? (string) $alt : '' ) . '">';
 					}
 				} elseif ( is_numeric( $attachment_id ) || is_string( $attachment_id ) && ! empty( $attachment_id ) ) {
-					return wp_get_attachment_image( $attachment_id, $size, $icon, $attr );
+					return wp_get_attachment_image( $attachment_id, $size, $icon, $attr ?? '' );
 				}
 
 				return '';
