@@ -169,6 +169,33 @@ class RestPermissionTest extends WP_UnitTestCase {
 		);
 	}
 
+	public function test_block_definition_routes_require_edit_lazyblocks() {
+		$collection = '/wp/v2/lazyblocks';
+		$single     = $collection . '/' . $this->block_id;
+
+		foreach ( array( 0 => 401, $this->editor_user => 403 ) as $user_id => $status ) {
+			wp_set_current_user( $user_id );
+
+			foreach ( array( $collection, $single ) as $route ) {
+				$response = rest_do_request( new WP_REST_Request( 'GET', $route ) );
+
+				$this->assertSame( $status, $response->get_status(), $route );
+			}
+		}
+
+		foreach ( array( $this->admin_user, $this->create_block_editor_without_post_cap() ) as $user_id ) {
+			wp_set_current_user( $user_id );
+
+			$list = rest_do_request( new WP_REST_Request( 'GET', $collection ) );
+			$item = rest_do_request( new WP_REST_Request( 'GET', $single ) );
+
+			$this->assertSame( 200, $list->get_status() );
+			$this->assertContains( $this->block_id, array_column( $list->get_data(), 'id' ) );
+			$this->assertSame( 200, $item->get_status() );
+			$this->assertSame( $this->block_id, $item->get_data()['id'] );
+		}
+	}
+
 	public function test_update_block_data_refuses_regular_post() {
 		wp_set_current_user( $this->editor_user );
 
