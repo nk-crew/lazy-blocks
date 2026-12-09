@@ -61,6 +61,25 @@ class FieldGroupsTest extends WP_UnitTestCase {
 		return rest_do_request( $request );
 	}
 
+	public function test_definition_filter_can_explain_a_rejected_save() {
+		$request = new WP_REST_Request( 'POST' );
+		$request->set_param( 'meta', array( LazyBlocks_Field_Groups::META_KEY => wp_json_encode( $this->definition() ) ) );
+		$error                = new WP_Error( 'lzb_fixture_rejected', 'Fixture field could not be saved.', array( 'status' => 400 ) );
+		$reject               = static fn() => $error;
+		$normalize_definition = static fn( array $definition ) => $definition;
+		add_filter( 'lzb/field_groups/validate_definition_write', $reject );
+		add_filter( 'lzb/field_groups/definition_before_write', $normalize_definition, 20 );
+		try {
+			$this->assertSame(
+				$error,
+				$this->groups->prepare_definition( (object) array( 'post_status' => 'draft' ), $request )
+			);
+		} finally {
+			remove_filter( 'lzb/field_groups/validate_definition_write', $reject );
+			remove_filter( 'lzb/field_groups/definition_before_write', $normalize_definition, 20 );
+		}
+	}
+
 	public function test_hidden_types_still_register_existing_field_group_values() {
 		$hide_text = static function ( $types ) {
 			$types['text']['restrictions']['hidden_from_select'] = true;
