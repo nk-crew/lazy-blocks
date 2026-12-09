@@ -154,17 +154,20 @@ class ExportedBlockTest extends WP_UnitTestCase {
 		}
 	}
 
-	public function test_import_does_not_replace_a_registered_namespaced_definition() {
-		$slug = 'acme/card';
+	/**
+	 * @dataProvider conflicting_import_names
+	 */
+	public function test_import_does_not_replace_a_registered_definition( $slug, $import_slug ) {
 		lazyblocks()->add_block(
 			array(
 				'slug' => $slug,
 				'title' => 'Theme card',
+				'id'    => 51,
 				'code' => array( 'frontend_html' => '<p>Theme card</p>' ),
 			)
 		);
 		try {
-			$id = lazyblocks()->tools()->import_block( array( 'slug' => $slug, 'title' => 'Imported card' ) );
+			$id = lazyblocks()->tools()->import_block( array( 'slug' => $import_slug, 'title' => 'Imported card' ) );
 			if ( $id ) {
 				wp_delete_post( $id, true );
 			}
@@ -174,6 +177,15 @@ class ExportedBlockTest extends WP_UnitTestCase {
 			lazyblocks()->blocks()->remove_block( $slug );
 			lazyblocks()->blocks()->clear_blocks_cache();
 		}
+	}
+
+	public static function conflicting_import_names() {
+		return array(
+			'custom namespace' => array( 'acme/card', 'acme/card' ),
+			'legacy namespace' => array( 'acme/card', 'lazyblock/acme/card' ),
+			'default prefix'   => array( 'lazyblock/card', 'lazyblock/card' ),
+			'bare name'        => array( 'lazyblock/card', 'card' ),
+		);
 	}
 
 	public static function imported_slugs() {
