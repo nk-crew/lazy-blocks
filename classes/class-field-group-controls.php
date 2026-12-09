@@ -84,7 +84,7 @@ class LazyBlocks_Field_Group_Controls {
 		foreach ( lazyblocks()->controls()->get_controls() as $type => $control ) {
 			$restrictions = $control['restrictions'];
 			$schema       = self::schema( array( 'type' => $type ) );
-			if ( ! $schema || ! $restrictions['save_in_meta_settings'] || $restrictions['hidden_from_select'] ) {
+			if ( ! $schema || ! $restrictions['save_in_meta_settings'] ) {
 				continue;
 			}
 

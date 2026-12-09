@@ -473,6 +473,7 @@ class LazyBlocks_Field_Group_Admin {
 	 */
 	private function store( $group, $id = 0 ) {
 		$stored = $this->groups->database_groups()[ $id ] ?? array();
+		$group  = apply_filters( 'lzb/field_groups/definition_before_write', $group, $stored );
 		$group  = $this->groups->normalize( $group, $stored );
 		if ( is_wp_error( $group ) ) {
 			return $group;

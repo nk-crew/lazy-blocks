@@ -166,6 +166,8 @@ function Settings({
 	}, [field.id, autoFocus]);
 
 	const typePlacements = catalog[field.type];
+	const readOnly = getControlTypeData(field.type).restrictions
+		.read_only_settings;
 
 	const types = allowedTypes(field.location).filter(
 		(type) =>
@@ -237,6 +239,7 @@ function Settings({
 						<ToggleControl
 							label={__('Use existing meta key', 'lazy-blocks')}
 							checked={field.existing_meta === true}
+							disabled={readOnly}
 							onChange={(existing_meta) =>
 								onChange({ existing_meta })
 							}
@@ -852,10 +855,13 @@ export default function Builder() {
 	function movableFields(panel) {
 		return controls.filter(
 			(field) =>
+				!getControlTypeData(field.type).restrictions
+					.read_only_settings &&
 				!(
 					field.location === panel.location &&
 					(field.field_group_panel_id ?? null) === (panel.id ?? null)
-				) && canPlace(field, panel.location, catalog)
+				) &&
+				canPlace(field, panel.location, catalog)
 		);
 	}
 
@@ -917,6 +923,8 @@ export default function Builder() {
 	}
 
 	function updateField(changes) {
+		if (getControlTypeData(selected.type).restrictions.read_only_settings)
+			return;
 		if (changes.location) {
 			updateGroup((latest) => ({
 				controls: moveField(
