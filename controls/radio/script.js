@@ -22,7 +22,18 @@ addFilter('lzb.editor.control.radio.render', 'lzb.editor', (render, props) => (
 		<RadioControl
 			label={props.data.label}
 			selected={props.getValue()}
-			options={props.data.choices}
+			options={
+				props.data.allow_null === 'true' &&
+				!props.data.choices.some((choice) => choice.value === '')
+					? [
+							{
+								label: __('No selection', 'lazy-blocks'),
+								value: '',
+							},
+							...props.data.choices,
+						]
+					: props.data.choices
+			}
 			onChange={props.onChange}
 		/>
 	</BaseControl>
@@ -108,7 +119,7 @@ addFilter(
 									value: 'label',
 								},
 								{
-									label: __('Both (Array)', 'lazy-blocks'),
+									label: __('Both (array)', 'lazy-blocks'),
 									value: 'array',
 								},
 							]}

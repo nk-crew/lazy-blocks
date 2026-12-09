@@ -164,6 +164,13 @@ test.describe('editor block with Repeater control', () => {
 		await page.getByLabel('Text control nested in').click();
 		await page.getByLabel('Text control nested in').fill('Test Row 3');
 
+		await expect(
+			page.getByRole('button', { name: 'Duplicate row', exact: true })
+		).toHaveCount(3);
+		await expect(
+			page.getByRole('button', { name: 'Remove row', exact: true })
+		).toHaveCount(3);
+
 		// Editor render. The preview is rendered by PHP behind a REST request,
 		// so give it the same budget as the other backend-rendered specs.
 		await expect(

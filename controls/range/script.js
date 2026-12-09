@@ -23,9 +23,9 @@ addFilter('lzb.editor.control.range.render', 'lzb.editor', (render, props) => (
 			min={props.data.min === '' ? -Infinity : parseFloat(props.data.min)}
 			max={props.data.max === '' ? Infinity : parseFloat(props.data.max)}
 			step={props.data.step === '' ? 1 : parseFloat(props.data.step)}
-			value={props.getValue()}
+			value={props.getValue() ?? ''}
 			onChange={(val) => {
-				props.onChange(parseFloat(val));
+				props.onChange(val === '' ? null : parseFloat(val));
 			}}
 		/>
 	</BaseControl>

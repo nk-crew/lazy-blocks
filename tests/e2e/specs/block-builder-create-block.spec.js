@@ -63,6 +63,41 @@ test.describe('block builder create block', () => {
 		await expect(page.locator(`#post-${postID}`)).toBeVisible();
 	});
 
+	test('uses the URL of the image in the Testimonials template', async ({
+		page,
+		editor,
+		admin,
+	}) => {
+		await createNewPost({
+			admin,
+			page,
+			postType: 'lazyblocks',
+			title: '',
+			status: 'publish',
+		});
+		await editor.canvas
+			.getByRole('button', { name: 'Testimonials', exact: true })
+			.click();
+		await editor.canvas
+			.getByRole('button', { name: 'Continue', exact: true })
+			.click();
+		await editor.canvas
+			.getByRole('button', { name: 'Continue', exact: true })
+			.click();
+		await editor.canvas
+			.getByRole('button', { name: 'Finish', exact: true })
+			.click();
+		await expect
+			.poll(() =>
+				page.evaluate(
+					() =>
+						wp.data.select('lazy-blocks/block-data').getBlockData()
+							.code_frontend_html
+				)
+			)
+			.toContain('src="{{avatar.url}}"');
+	});
+
 	test('runs bulk actions after filtering the Site blocks', async ({
 		admin,
 		page,

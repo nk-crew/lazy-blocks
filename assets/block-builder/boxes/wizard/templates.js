@@ -203,7 +203,7 @@ __BLOCK_CLASSNAME__ .hero-button:hover {
 				<div class="testimonial-author">
 					{{#if avatar}}
 					<div class="testimonial-avatar">
-						<img src="{{avatar}}" alt="{{name}}">
+						<img src="{{avatar.url}}" alt="{{name}}">
 					</div>
 					{{/if}}
 

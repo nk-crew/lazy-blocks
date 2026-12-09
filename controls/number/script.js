@@ -31,9 +31,9 @@ addFilter('lzb.editor.control.number.render', 'lzb.editor', (render, props) => {
 				max={props.data.max}
 				step={props.data.step}
 				placeholder={props.data.placeholder}
-				value={props.getValue()}
+				value={props.getValue() ?? ''}
 				onChange={(val) => {
-					props.onChange(parseFloat(val));
+					props.onChange(val === '' ? null : parseFloat(val));
 				}}
 			/>
 		</BaseControl>
@@ -55,24 +55,24 @@ function validate(validationData, value, data) {
 		return { valid: false };
 	}
 
-	if (data.min !== '' && value < parseInt(data.min, 10)) {
+	if (data.min !== '' && value < parseFloat(data.min)) {
 		return {
 			valid: false,
 			message: sprintf(
 				/* translators: %s: Minimum value. */
 				__('Value must be greater than or equal to %s.', 'lazy-blocks'),
-				parseInt(data.min, 10)
+				parseFloat(data.min)
 			),
 		};
 	}
 
-	if (data.max !== '' && value > parseInt(data.max, 10)) {
+	if (data.max !== '' && value > parseFloat(data.max)) {
 		return {
 			valid: false,
 			message: sprintf(
 				/* translators: %s: Maximum value. */
 				__('Value must be less than or equal to %s.', 'lazy-blocks'),
-				parseInt(data.max, 10)
+				parseFloat(data.max)
 			),
 		};
 	}

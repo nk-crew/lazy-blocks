@@ -298,6 +298,10 @@ function GalleryControl(props) {
 										variant="secondary"
 										size="compact"
 										className="lzb-gutenberg-gallery-button-remove"
+										aria-label={__(
+											'Clear the gallery',
+											'lazy-blocks'
+										)}
 										onClick={(e) => {
 											e.preventDefault();
 											e.stopPropagation();
