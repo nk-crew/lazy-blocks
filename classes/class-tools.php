@@ -652,6 +652,7 @@ class LazyBlocks_Tools {
 		}
 
 		// Remember imported ids.
+		$previous_notices   = count( $this->notices );
 		$imported_blocks    = array();
 		$imported_templates = array();
 		$file_exports       = array_filter( $json, static fn( $item ) => 0 === ( $item['id'] ?? null ) && true === ( $item['file_backed'] ?? false ) );
@@ -727,6 +728,10 @@ class LazyBlocks_Tools {
 
 			// Add notice.
 			$this->add_notice( $text, 'success' );
+		}
+
+		if ( ! $imported_blocks && ! $imported_templates && count( $this->notices ) === $previous_notices ) {
+			$this->add_notice( esc_html__( 'Nothing to import in this file.', 'lazy-blocks' ), 'warning' );
 		}
 	}
 
