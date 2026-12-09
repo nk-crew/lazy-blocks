@@ -30,7 +30,7 @@ addFilter('lzb.editor.control.color.render', 'lzb.editor', (render, props) => (
 			alpha={props.data.alpha === 'true'}
 			palette={props.data.palette === 'true'}
 			value={props.getValue()}
-			onChange={props.onChange}
+			onChange={(value) => props.onChange(value ?? '')}
 		/>
 	</BaseControl>
 ));

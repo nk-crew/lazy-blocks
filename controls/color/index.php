@@ -73,16 +73,13 @@ class LazyBlocks_Control_Color extends LazyBlocks_Control {
 				$this->color_palette = wp_list_pluck( $old_color_palette, 'slug', 'color' );
 			}
 
-			// Support for new FSE themes data.
-			if ( method_exists( 'WP_Theme_JSON_Resolver', 'get_theme_data' ) ) {
-				$theme_settings = WP_Theme_JSON_Resolver::get_theme_data()->get_settings();
-
-				if ( isset( $theme_settings['color']['palette']['theme'] ) && ! empty( $theme_settings['color']['palette']['theme'] ) ) {
-					$this->color_palette = array_merge(
-						$this->color_palette,
-						wp_list_pluck( $theme_settings['color']['palette']['theme'], 'slug', 'color' )
-					);
-				}
+			$settings = wp_get_global_settings( array( 'color' ) );
+			$origins  = empty( $settings['defaultPalette'] ) ? array( 'theme', 'custom' ) : array( 'default', 'theme', 'custom' );
+			foreach ( $origins as $origin ) {
+				$this->color_palette = array_replace(
+					$this->color_palette,
+					wp_list_pluck( $settings['palette'][ $origin ] ?? array(), 'slug', 'color' )
+				);
 			}
 		}
 

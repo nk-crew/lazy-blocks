@@ -35,6 +35,7 @@ function ComponentRender(props) {
 				key={key}
 				className="wp-block-navigation-link__inline-link-input"
 				opensInNewTab={false}
+				settings={[]}
 				value={{
 					url: props.getValue(),
 				}}
