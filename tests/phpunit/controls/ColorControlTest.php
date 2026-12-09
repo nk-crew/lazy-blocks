@@ -15,6 +15,21 @@ class ColorControlTest extends WP_UnitTestCase {
 						'color' => array(
 							'palette' => array(
 								array( 'slug' => 'site-accent', 'color' => '#135724', 'name' => 'Site accent' ),
+								array( 'slug' => 'site-shared', 'color' => '#AB12CD', 'name' => 'Site shared' ),
+							),
+						),
+					),
+				)
+			);
+		};
+		$add_theme_color = static function ( $data ) {
+			return $data->update_with(
+				array(
+					'version'  => WP_Theme_JSON::LATEST_SCHEMA,
+					'settings' => array(
+						'color' => array(
+							'palette' => array(
+								array( 'slug' => 'theme-shared', 'color' => '#AB12CD', 'name' => 'Theme shared' ),
 							),
 						),
 					),
@@ -22,6 +37,7 @@ class ColorControlTest extends WP_UnitTestCase {
 			);
 		};
 		add_filter( 'wp_theme_json_data_user', $add_color );
+		add_filter( 'wp_theme_json_data_theme', $add_theme_color );
 		WP_Theme_JSON_Resolver::clean_cached_data();
 		try {
 			$this->assertSame(
@@ -33,8 +49,18 @@ class ColorControlTest extends WP_UnitTestCase {
 					'frontend'
 				)
 			);
+			$this->assertSame(
+				array( 'color' => '#AB12CD', 'slug' => 'theme-shared' ),
+				lazyblocks()->controls()->filter_control_value(
+					'#AB12CD',
+					array( 'type' => 'color', 'name' => 'accent', 'output_format' => 'array' ),
+					array( 'slug' => 'lazyblock/color-fixture' ),
+					'frontend'
+				)
+			);
 		} finally {
 			remove_filter( 'wp_theme_json_data_user', $add_color );
+			remove_filter( 'wp_theme_json_data_theme', $add_theme_color );
 			WP_Theme_JSON_Resolver::clean_cached_data();
 		}
 	}

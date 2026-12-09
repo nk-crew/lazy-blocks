@@ -77,17 +77,13 @@ test('clears a color stored in post meta', async ({
 			)
 		)
 		.toBe('');
-	await Promise.all([
-		page.waitForResponse(
-			(response) =>
-				new URL(response.url()).pathname.endsWith(
-					`/wp/v2/posts/${postID}`
-				) && response.request().method() === 'POST'
-		),
-		editor.saveDraft(),
-	]);
-	const post = await requestUtils.rest({
-		path: `/wp/v2/posts/${postID}?context=edit`,
-	});
-	expect(post.meta.fixture_color).toBe('');
+	await editor.saveDraft();
+	await expect
+		.poll(async () => {
+			const post = await requestUtils.rest({
+				path: `/wp/v2/posts/${postID}?context=edit`,
+			});
+			return post.meta.fixture_color;
+		})
+		.toBe('');
 });
