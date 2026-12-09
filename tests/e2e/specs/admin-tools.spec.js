@@ -90,6 +90,28 @@ test('chooses an import file with the keyboard and reports an unsupported file',
 	await expect(panel.getByRole('status')).toBeEmpty();
 });
 
+test('explains when a JSON file contains no importable items', async ({
+	admin,
+	page,
+}) => {
+	await admin.visitAdminPage(
+		'edit.php',
+		'post_type=lazyblocks&page=lazyblocks_tools'
+	);
+	const panel = page.getByRole('region', { name: 'Import', exact: true });
+	await panel.getByLabel('Block file').setInputFiles({
+		name: 'nothing.json',
+		mimeType: 'application/json',
+		buffer: Buffer.from('[{"title":"No importable item"}]'),
+	});
+	await panel
+		.getByRole('button', { name: 'Import Block', exact: true })
+		.click();
+	await expect(
+		page.getByText('Nothing to import in this file.', { exact: true })
+	).toBeVisible();
+});
+
 test('drops a JSON file and imports it into Site', async ({
 	admin,
 	page,

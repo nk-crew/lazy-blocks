@@ -197,14 +197,10 @@ class LazyBlocks_Tools {
 						}
 					}
 				}
-
-				// Remove `edit_url`.
-				if ( isset( $block['edit_url'] ) ) {
-					unset( $block['edit_url'] );
-				}
 			}
 		}
 
+		unset( $block['edit_url'] );
 		return $block;
 	}
 
@@ -256,7 +252,7 @@ class LazyBlocks_Tools {
 		$result .= var_export( $block, true );
 		$result .= " );\n";
 
-		return $file_backed ? $result : $this->clean_php_string_code( $result );
+		return $result;
 	}
 
 	/**
@@ -656,6 +652,7 @@ class LazyBlocks_Tools {
 		}
 
 		// Remember imported ids.
+		$previous_notices   = count( $this->notices );
 		$imported_blocks    = array();
 		$imported_templates = array();
 		$file_exports       = array_filter( $json, static fn( $item ) => 0 === ( $item['id'] ?? null ) && true === ( $item['file_backed'] ?? false ) );
@@ -671,11 +668,12 @@ class LazyBlocks_Tools {
 			$json            = array_diff_key( $json, $file_exports );
 		}
 
-		// Loop over json.
+		$attempted = false;
 		foreach ( $json as $data ) {
 			if ( isset( $data['id'] ) ) {
 				// check if block data.
 				if ( $this->is_exported_block( $data ) ) {
+					$attempted   = true;
 					$imported_id = $this->import_block( $data );
 
 					if ( $imported_id ) {
@@ -684,6 +682,7 @@ class LazyBlocks_Tools {
 
 					// check if template.
 				} elseif ( isset( $data['post_types'] ) ) {
+					$attempted   = true;
 					$imported_id = $this->import_template( $data );
 
 					if ( $imported_id ) {
@@ -731,6 +730,13 @@ class LazyBlocks_Tools {
 
 			// Add notice.
 			$this->add_notice( $text, 'success' );
+		}
+
+		if ( ! $imported_blocks && ! $imported_templates && count( $this->notices ) === $previous_notices ) {
+			$message = $attempted
+				? esc_html__( 'The file could not be imported. Try again.', 'lazy-blocks' )
+				: esc_html__( 'Nothing to import in this file.', 'lazy-blocks' );
+			$this->add_notice( $message, 'warning' );
 		}
 	}
 
@@ -934,8 +940,17 @@ class LazyBlocks_Tools {
 			$registry = lazyblocks()->blocks();
 			$blocks   = $registry->get_blocks( true, false, true );
 
+			$exported = array();
 			foreach ( $blocks as $block ) {
 				if ( in_array( $block['id'], $items, true ) && $this->can_edit_block( $block['id'] ) ) {
+					$result[]   = $this->clean_block_to_export( $block );
+					$exported[] = $block['id'];
+				}
+			}
+			foreach ( array_diff( array_unique( $items ), $exported ) as $id ) {
+				$post = $id > 0 ? get_post( $id ) : null;
+				if ( $post && in_array( $post->post_status, array( 'draft', 'pending', 'private', 'future' ), true ) && $this->can_edit_block( $id ) ) {
+					$block    = $registry->marshal_block_data_with_controls( $id, $post->post_title, null, lazyblocks()->controls()->get_controls() );
 					$result[] = $this->clean_block_to_export( $block );
 				}
 			}
@@ -1005,11 +1020,38 @@ class LazyBlocks_Tools {
 	 * @param array $data - new block data.
 	 */
 	public function import_block( $data ) {
-		$meta        = array();
+		$blocks = lazyblocks()->blocks();
+		$title  = wp_strip_all_tags( $data['title'] );
+		$slug   = $data['slug'] ?? '';
+		if ( str_starts_with( $slug, 'lazyblock/' ) ) {
+			$slug = substr( $slug, strlen( 'lazyblock/' ) );
+		}
+		$slug = $blocks->sanitize_slug( $slug );
+		if ( '' === $slug ) {
+			$slug = $blocks->sanitize_slug( $title );
+		}
+		if ( '' === $slug ) {
+			$slug = 'no-slug';
+		}
+		$name = str_contains( $slug, '/' ) ? $slug : 'lazyblock/' . $slug;
+
+		if ( $blocks->get_block( $name ) || WP_Block_Type_Registry::get_instance()->is_registered( $name ) ) {
+			$this->add_notice(
+				sprintf(
+					/* translators: %s: block name. */
+					esc_html__( 'A block named %s already exists. Choose a different name before importing this block.', 'lazy-blocks' ),
+					$name
+				),
+				'warning'
+			);
+			return false;
+		}
+
+		$meta        = array( 'lazyblocks_slug' => $slug );
 		$meta_prefix = 'lazyblocks_';
 		$post_id     = wp_insert_post(
 			array(
-				'post_title'  => wp_strip_all_tags( $data['title'] ),
+				'post_title'  => $title,
 				'post_status' => 'publish',
 				'post_type'   => 'lazyblocks',
 			)
@@ -1020,13 +1062,23 @@ class LazyBlocks_Tools {
 		if ( 0 < $post_id ) {
 			// add 'lazyblocks_' prefix.
 			foreach ( $data as $k => $val ) {
-				if ( ( 'code' === $k || 'supports' === $k ) && is_array( $val ) ) {
+				if ( in_array( $k, array( 'code', 'supports', 'style', 'script' ), true ) && is_array( $val ) ) {
 					foreach ( $val as $i => $inner_val ) {
+						if ( 'supports' === $k && 'ghostkit' === $i && is_array( $inner_val ) ) {
+							foreach ( $inner_val as $option => $enabled ) {
+								$key          = $meta_prefix . 'supports_ghostkit_' . ( 'customCSS' === $option ? 'custom_css' : $option );
+								$meta[ $key ] = $enabled;
+							}
+							continue;
+						}
+						$i                                    = 'supports' === $k && 'customClassName' === $i ? 'classname' : $i;
 						$meta[ $meta_prefix . $k . '_' . $i ] = $inner_val;
 					}
 				} else {
 					if ( 'slug' === $k ) {
-						$val = substr( $val, strpos( $val, '/' ) + 1 );
+						continue;
+					} elseif ( 'condition' === $k ) {
+						$k = 'condition_post_types';
 					} elseif ( 'keywords' === $k ) {
 						$val = implode( ',', (array) $val );
 					} elseif ( 'controls' === $k ) {

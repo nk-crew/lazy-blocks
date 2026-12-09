@@ -1360,6 +1360,11 @@ class LazyBlocks_Blocks {
 		// Core reads border support only from this experimental key. `border` stays for export/import round trips.
 		$supports['__experimentalBorder'] = $supports['border'];
 
+		$slug = esc_html( $get_meta_value( 'lazyblocks_slug' ) );
+		if ( ! str_contains( $slug, '/' ) ) {
+			$slug = 'lazyblock/' . $slug;
+		}
+
 		return apply_filters(
 			'lzb/block_data',
 			array(
@@ -1367,7 +1372,7 @@ class LazyBlocks_Blocks {
 				'title'          => $post_title,
 				'icon'           => $icon,
 				'keywords'       => $keywords,
-				'slug'           => 'lazyblock/' . esc_html( $get_meta_value( 'lazyblocks_slug' ) ),
+				'slug'           => $slug,
 				'description'    => $get_meta_value( 'lazyblocks_description' ),
 				'category'       => $this->sanitize_slug( esc_html( $get_meta_value( 'lazyblocks_category' ) ) ),
 				'category_label' => esc_html( $get_meta_value( 'lazyblocks_category' ) ),

@@ -95,6 +95,107 @@ class ExportedBlockTest extends WP_UnitTestCase {
 		);
 	}
 
+	public function test_generate_php_preserves_template_source() {
+		$source = "<?php
+  echo array( 10 => array( 'original' ) )[10][0];
+?>";
+		$block  = array(
+			'slug' => 'lazyblock/exported',
+			'code' => array(
+				'output_method' => 'php',
+				'frontend_html' => $source,
+			),
+		);
+
+		$generated = lazyblocks()->tools()->get_block_php_string_code( $block );
+		// phpcs:ignore Squiz.PHP.Eval.Discouraged
+		eval( $generated );
+
+		$registered = lazyblocks()->blocks()->get_block( 'lazyblock/exported' );
+		$this->assertSame( $source, $registered['code']['frontend_html'] );
+	}
+
+	/**
+	 * @dataProvider imported_slugs
+	 */
+	public function test_json_import_preserves_block_settings( $slug, $stored_slug ) {
+		$id = lazyblocks()->tools()->import_block(
+			array(
+				'title'     => 'Imported',
+				'slug'      => $slug,
+				'condition' => array( 'page' ),
+				'style'     => array(
+					'block'  => 'p { color: red; }',
+					'editor' => 'p { color: blue; }',
+				),
+				'script'    => array( 'view' => 'console.log("hello");' ),
+				'supports'  => array(
+					'customClassName' => false,
+					'ghostkit' => array( 'spacings' => true, 'customCSS' => true ),
+				),
+			)
+		);
+
+		$this->assertIsInt( $id );
+		try {
+			$meta = lazyblocks()->blocks()->get_meta_boxes( $id );
+			$this->assertSame( $stored_slug, $meta['lazyblocks_slug'] );
+			$this->assertSame( array( 'page' ), $meta['lazyblocks_condition_post_types'] );
+			$this->assertSame( 'p { color: red; }', $meta['lazyblocks_style_block'] );
+			$this->assertSame( 'p { color: blue; }', $meta['lazyblocks_style_editor'] );
+			$this->assertSame( 'console.log("hello");', $meta['lazyblocks_script_view'] );
+			$this->assertFalse( $meta['lazyblocks_supports_classname'] );
+			$this->assertTrue( $meta['lazyblocks_supports_ghostkit_spacings'] );
+			$this->assertTrue( $meta['lazyblocks_supports_ghostkit_custom_css'] );
+			$full_name = str_contains( $stored_slug, '/' ) ? $stored_slug : 'lazyblock/' . $stored_slug;
+			$this->assertSame( $full_name, lazyblocks()->blocks()->get_block( $full_name, true )['slug'] ?? null );
+		} finally {
+			wp_delete_post( $id, true );
+		}
+	}
+
+	/**
+	 * @dataProvider conflicting_import_names
+	 */
+	public function test_import_does_not_replace_a_registered_definition( $slug, $import_slug ) {
+		lazyblocks()->add_block(
+			array(
+				'slug' => $slug,
+				'title' => 'Theme card',
+				'id'    => 51,
+				'code' => array( 'frontend_html' => '<p>Theme card</p>' ),
+			)
+		);
+		try {
+			$id = lazyblocks()->tools()->import_block( array( 'slug' => $import_slug, 'title' => 'Imported card' ) );
+			if ( $id ) {
+				wp_delete_post( $id, true );
+			}
+			$this->assertFalse( $id );
+			$this->assertSame( 'Theme card', lazyblocks()->blocks()->get_block( $slug )['title'] );
+		} finally {
+			lazyblocks()->blocks()->remove_block( $slug );
+			lazyblocks()->blocks()->clear_blocks_cache();
+		}
+	}
+
+	public static function conflicting_import_names() {
+		return array(
+			'custom namespace' => array( 'acme/card', 'acme/card' ),
+			'legacy namespace' => array( 'acme/card', 'lazyblock/acme/card' ),
+			'default prefix'   => array( 'lazyblock/card', 'lazyblock/card' ),
+			'bare name'        => array( 'lazyblock/card', 'card' ),
+		);
+	}
+
+	public static function imported_slugs() {
+		return array(
+			'default namespace' => array( 'lazyblock/card', 'card' ),
+			'custom namespace'  => array( 'acme/card', 'acme/card' ),
+			'bare slug'         => array( 'card', 'card' ),
+		);
+	}
+
 	public function test_exported_block_registers_and_renders_from_php() {
 		$post_id = self::factory()->post->create(
 			array(
