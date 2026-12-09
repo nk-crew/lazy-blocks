@@ -277,7 +277,7 @@ class LazyBlocks_Rest extends WP_REST_Controller {
 		if (
 			isset( $block['code_output_method'] ) &&
 			'php' === $block['code_output_method'] &&
-			! current_user_can( 'unfiltered_html' )
+			! lazyblocks()->blocks()->is_allowed_unfiltered_html()
 		) {
 			return $this->error( 'lazy_block_cannot_execute_php', esc_html__( 'Not allowed to execute PHP code.', 'lazy-blocks' ), true );
 		}

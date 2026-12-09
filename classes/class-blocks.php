@@ -2325,7 +2325,7 @@ class LazyBlocks_Blocks {
 
 					// Template not found.
 				} else {
-					$this->include_template( lazyblocks()->plugin_path . 'templates/template-not-found.php', $template_args );
+					include lazyblocks()->plugin_path() . 'templates/template-not-found.php';
 				}
 
 				$result = ob_get_clean();

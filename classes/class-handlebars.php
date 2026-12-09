@@ -71,7 +71,7 @@ class LazyBlocks_Handlebars {
 						$new_str = mb_substr( $str, 0, $len, 'UTF-8' );
 					}
 
-					return new \Handlebars\SafeString( $new_str . ( 'true' === $ellipsis ? '...' : '' ) );
+					return $new_str . ( 'true' === $ellipsis || $this->is_handlebars_options_attribute( $ellipsis ) ? '...' : '' );
 				}
 				return $str;
 			}
@@ -263,7 +263,8 @@ class LazyBlocks_Handlebars {
 					if ( ! empty( $attachment_id['id'] ) ) {
 						return wp_get_attachment_image( $attachment_id['id'], $size, $icon, $attr );
 					} elseif ( isset( $attachment_id['url'] ) ) {
-						return '<img src="' . esc_url( $attachment_id['url'] ) . '" alt="' . esc_attr( $attr ) . '">';
+						$alt = '' === $attr ? ( $attachment_id['alt'] ?? '' ) : $attr;
+						return '<img src="' . esc_url( $attachment_id['url'] ) . '" alt="' . esc_attr( $alt ) . '">';
 					}
 				} elseif ( is_numeric( $attachment_id ) || is_string( $attachment_id ) && ! empty( $attachment_id ) ) {
 					return wp_get_attachment_image( $attachment_id, $size, $icon, $attr );
