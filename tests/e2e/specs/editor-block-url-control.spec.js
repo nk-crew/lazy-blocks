@@ -11,17 +11,14 @@ test.describe('URL control before WordPress 6.8', () => {
 	test.beforeEach(async ({ page }) => {
 		// WordPress 6.2 to 6.7 exports the link field only as
 		// `__experimentalLinkControl`. The suite runs on a newer version, so
-		// give the control the exports it gets there.
+		// take the stable export away.
 		await page.route('**/build/control-url.js*', async (route) => {
 			const response = await route.fetch();
 			await route.fulfill({
 				response,
 				body: `(() => {
 					const { LinkControl, ...exports } = window.wp.blockEditor;
-					window.wp.blockEditor = {
-						...exports,
-						__experimentalLinkControl: LinkControl,
-					};
+					window.wp.blockEditor = exports;
 				})();
 				${await response.text()}`,
 			});
