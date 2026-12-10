@@ -320,6 +320,21 @@ export default class RenderControls extends Component {
 				controlRenderData,
 				this.props
 			);
+
+			// The type is not registered. The control list of the builder shows its label instead.
+			if (
+				!controlResult &&
+				controlTypeData.name === 'undefined' &&
+				!this.props.controlFallback
+			) {
+				controlResult = applyFilters(
+					'lzb.editor.control.undefined.render',
+					'',
+					controlRenderData,
+					this.props
+				);
+			}
+
 			if (controlResult) {
 				controlResult = applyFilters(
 					'lzb.editor.control.render',

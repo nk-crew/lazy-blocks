@@ -1196,6 +1196,7 @@ class LazyBlocks_Blocks {
 
 	/**
 	 * Prepare block controls by adding defaults.
+	 * A control of an unregistered type gets the defaults of the Undefined control.
 	 *
 	 * @param array $controls - block controls.
 	 * @param array $all_controls - all registered controls.
@@ -1206,11 +1207,14 @@ class LazyBlocks_Blocks {
 		$result = array();
 
 		foreach ( (array) $controls as $k => $control ) {
-			if ( isset( $control['type'] ) && isset( $all_controls[ $control['type'] ] ) && isset( $all_controls[ $control['type'] ]['attributes'] ) ) {
-				$result[ $k ] = array_merge(
-					$all_controls[ $control['type'] ]['attributes'],
-					$control
-				);
+			if ( ! isset( $control['type'] ) ) {
+				continue;
+			}
+
+			$control_data = $all_controls[ $control['type'] ] ?? $all_controls['undefined'] ?? null;
+
+			if ( isset( $control_data['attributes'] ) ) {
+				$result[ $k ] = array_merge( $control_data['attributes'], $control );
 			}
 		}
 
@@ -1929,6 +1933,12 @@ class LazyBlocks_Blocks {
 					if ( 'number' === $attribute_data['type'] && null !== $attribute_data['default'] && '' !== $attribute_data['default'] ) {
 						$attribute_data['default'] = (float) $attribute_data['default'];
 					}
+				} else {
+					// The value type is unknown. The editor drops a value that does not match the
+					// registered type and deletes it from the post on save, so accept any.
+					$attribute_data = array(
+						'type' => array( 'null', 'boolean', 'number', 'string', 'array', 'object' ),
+					);
 				}
 
 				$attributes[ $control['name'] ] = apply_filters( 'lzb/prepare_block_attribute', $attribute_data, $control, $controls, $k, $block );
@@ -2010,7 +2020,8 @@ class LazyBlocks_Blocks {
 				$control['child_of'] === $child_of &&
 				$control['name'] &&
 				isset( $control['save_in_meta'] ) &&
-				'true' === $control['save_in_meta']
+				'true' === $control['save_in_meta'] &&
+				isset( $control['type'], $all_controls[ $control['type'] ] )
 			) {
 				$attribute_data = array(
 					'source'  => 'meta',
@@ -2020,12 +2031,10 @@ class LazyBlocks_Blocks {
 				);
 
 				// get attribute type from control data.
-				if ( isset( $control['type'] ) && isset( $all_controls[ $control['type'] ] ) ) {
-					$attribute_data['type'] = $all_controls[ $control['type'] ]['type'];
+				$attribute_data['type'] = $all_controls[ $control['type'] ]['type'];
 
-					if ( 'number' === $attribute_data['type'] && null !== $attribute_data['default'] ) {
-						$attribute_data['default'] = (float) $attribute_data['default'];
-					}
+				if ( 'number' === $attribute_data['type'] && null !== $attribute_data['default'] ) {
+					$attribute_data['default'] = (float) $attribute_data['default'];
 				}
 
 				$attributes[ $control['name'] ] = apply_filters( 'lzb/prepare_block_attribute', $attribute_data, $control, $controls, $k, $block );
@@ -2237,7 +2246,14 @@ class LazyBlocks_Blocks {
 		$result          = null;
 
 		if ( isset( $block['controls'] ) && ! empty( $block['controls'] ) ) {
+			$all_controls = lazyblocks()->controls()->get_controls();
+
 			foreach ( $block['controls'] as $control ) {
+				// The saved value of an unregistered control type goes to the template as it is.
+				if ( ! isset( $all_controls[ $control['type'] ] ) ) {
+					continue;
+				}
+
 				if ( ! isset( $control['child_of'] ) || ! $control['child_of'] ) {
 					$control_val = $attributes[ $control['name'] ] ?? null;
 
@@ -2250,7 +2266,7 @@ class LazyBlocks_Blocks {
 						if ( $current_post && ( null === $control_val || $use_saved_meta ) ) {
 							$control_val = get_post_meta( $current_post->ID, $meta_key, true );
 							if ( $use_saved_meta && is_scalar( $control_val ) ) {
-								$type = lazyblocks()->controls()->get_controls()[ $control['type'] ]['type'] ?? null;
+								$type = $all_controls[ $control['type'] ]['type'] ?? null;
 								if ( 'number' === $type && is_numeric( $control_val ) ) {
 									$control_val = (float) $control_val;
 								} elseif ( 'boolean' === $type ) {
