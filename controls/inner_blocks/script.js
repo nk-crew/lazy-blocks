@@ -68,7 +68,7 @@ addFilter(
 						)}
 					</p>
 					<Button
-						href="https://www.lazyblocks.com/docs/blocks-controls/inner-blocks/"
+						href="https://www.lazyblocks.com/docs/legacy-inner-blocks-control-h1kun"
 						target="_blank"
 						variant="primary"
 					>

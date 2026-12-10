@@ -54,7 +54,7 @@ class LazyBlocks_Admin {
 			'manage_options',
 			lazyblocks()->get_plugin_site_url(
 				array(
-					'sub_path'     => 'docs/overview/',
+					'sub_path'     => 'docs',
 					'utm_campaign' => 'docs',
 				)
 			)

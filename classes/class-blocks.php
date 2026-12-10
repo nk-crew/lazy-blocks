@@ -2465,7 +2465,7 @@ class LazyBlocks_Blocks {
 				array( $allow_wrapper, $attributes, $render_location ),
 				'4.0.0',
 				'',
-				'Use `useBlockProps` attribute in your blocks to control the block wrapper - https://www.lazyblocks.com/docs/blocks-code/use-block-props/'
+				'Use `useBlockProps` attribute in your blocks to control the block wrapper - https://www.lazyblocks.com/docs/use-block-props-b6n6p'
 			);
 
 			// phpcs:ignore
@@ -2474,7 +2474,7 @@ class LazyBlocks_Blocks {
 				array( $allow_wrapper, $attributes ),
 				'4.0.0',
 				'',
-				'Use `useBlockProps` attribute in your blocks to control the block wrapper - https://www.lazyblocks.com/docs/blocks-code/use-block-props/'
+				'Use `useBlockProps` attribute in your blocks to control the block wrapper - https://www.lazyblocks.com/docs/use-block-props-b6n6p'
 			);
 
 			// phpcs:ignore
@@ -2483,7 +2483,7 @@ class LazyBlocks_Blocks {
 				array( $allow_wrapper, $attributes, $render_location ),
 				'4.0.0',
 				'',
-				'Use `useBlockProps` attribute in your blocks to control the block wrapper - https://www.lazyblocks.com/docs/blocks-code/use-block-props/'
+				'Use `useBlockProps` attribute in your blocks to control the block wrapper - https://www.lazyblocks.com/docs/use-block-props-b6n6p'
 			);
 		}
 

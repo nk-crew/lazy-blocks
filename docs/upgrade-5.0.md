@@ -4,7 +4,7 @@
 
 The filters `lzb/block_render/allow_wrapper`, `{slug}/frontend_allow_wrapper`,
 and `{slug}/allow_wrapper` still run in 5.0. For a template with one root element,
-put [`useBlockProps`](https://www.lazyblocks.com/docs/blocks-code/use-block-props/)
+put [`useBlockProps`](https://www.lazyblocks.com/docs/use-block-props-b6n6p)
 on that element:
 
 ```html

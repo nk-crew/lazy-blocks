@@ -29,7 +29,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  * copy included from a theme or another plugin, is not in the list below and keeps
  * loading as before.
  *
- * @see https://www.lazyblocks.com/docs/examples/include-lazy-blocks-within-theme-or-plugin/
+ * @see https://www.lazyblocks.com/docs/developers/bundle-in-theme-6zi5l
  */
 $lzb_active_plugins = (array) get_option( 'active_plugins', array() );
 
@@ -432,7 +432,7 @@ if ( ! class_exists( 'LazyBlocks' ) ) :
 		/**
 		 * Include plugin with theme or plugin.
 		 *
-		 * @link https://www.lazyblocks.com/docs/examples/include-lazy-blocks-within-theme-or-plugin/
+		 * @link https://www.lazyblocks.com/docs/developers/bundle-in-theme-6zi5l
 		 *
 		 * @param string $url  - url for the new root of the Lazy Blocks.
 		 */

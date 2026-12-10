@@ -15,7 +15,7 @@ export default function SaveInMetaRow(props) {
 					'Stores this control’s value in a custom field on the post.',
 					'lazy-blocks'
 				)}{' '}
-				<ExternalLink href="https://www.lazyblocks.com/docs/examples/display-custom-fields-meta/">
+				<ExternalLink href="https://www.lazyblocks.com/docs/save-in-meta-h70el">
 					{__('How to use', 'lazy-blocks')}
 				</ExternalLink>
 			</p>
