@@ -2,6 +2,10 @@
 
 All notable changes to this project will be documented in this file.
 
+= 5.0.1 - Dec 11, 2026 =
+
+* updated the WordPress.org listing to explain custom fields alongside custom blocks, with a new banner and screenshots
+
 = 5.0.0 - Dec 10, 2026 =
 
 * added field groups: your own fields for posts, pages and custom post types, without a block. Authors fill them in the post editor, and each value is saved in post meta. [Add custom fields to posts](https://www.lazyblocks.com/docs/create-field-group-lrdwv)

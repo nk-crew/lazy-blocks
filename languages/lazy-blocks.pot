@@ -2,14 +2,14 @@
 # This file is distributed under the GPLv2 or later.
 msgid ""
 msgstr ""
-"Project-Id-Version: Lazy Blocks 5.0.0\n"
+"Project-Id-Version: Lazy Blocks 5.0.1\n"
 "Report-Msgid-Bugs-To: https://github.com/nk-crew/lazyblocks/issues\n"
 "Last-Translator: Lazy Blocks Team\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-12-10T08:06:08+00:00\n"
+"POT-Creation-Date: 2026-12-10T22:43:15+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: lazy-blocks\n"
@@ -19,7 +19,7 @@ msgstr ""
 #: classes/class-abilities.php:79
 #: classes/class-admin.php:651
 #: classes/class-blocks.php:345
-#: classes/class-blocks.php:1821
+#: classes/class-blocks.php:1826
 msgid "Lazy Blocks"
 msgstr ""
 
@@ -32,7 +32,7 @@ msgstr ""
 
 #. Description of the plugin
 #: lazy-blocks.php:4
-msgid "Easily create custom blocks and custom meta fields for Gutenberg without hard coding."
+msgid "Create custom blocks and custom fields for Gutenberg in a visual builder. Write block output in HTML or PHP, and save field values in post meta."
 msgstr ""
 
 #. Author of the plugin
@@ -612,15 +612,15 @@ msgstr ""
 msgid "Icon"
 msgstr ""
 
-#: classes/class-blocks.php:1731
+#: classes/class-blocks.php:1736
 msgid "Lazy Blocks cache has been cleared."
 msgstr ""
 
-#: classes/class-blocks.php:1751
+#: classes/class-blocks.php:1756
 msgid "Clear Cache"
 msgstr ""
 
-#: classes/class-blocks.php:2378
+#: classes/class-blocks.php:2395
 #: classes/class-rest.php:312
 msgid "Not allowed to execute PHP code."
 msgstr ""
@@ -2835,11 +2835,11 @@ msgstr ""
 msgid "Dismiss"
 msgstr ""
 
-#: assets/components/render-controls/index.js:354
+#: assets/components/render-controls/index.js:370
 msgid "Custom fields are not enabled for this post type. Enable \"custom-fields\" support to use this control."
 msgstr ""
 
-#: assets/components/render-controls/index.js:359
+#: assets/components/render-controls/index.js:375
 msgid "Learn how"
 msgstr ""
 
@@ -3518,19 +3518,19 @@ msgstr ""
 msgid "Displays text alongside the toggle"
 msgstr ""
 
-#: controls/undefined/script.js:26
+#: controls/undefined/script.js:25
 #: controls/undefined/script.js:44
 msgid "This control type is unavailable. Activate the plugin that provides it."
 msgstr ""
 
-#: controls/url/script.js:71
+#: controls/url/script.js:77
 msgid "Edit URL"
 msgstr ""
 
-#: controls/url/script.js:85
+#: controls/url/script.js:91
 msgid "Add URL"
 msgstr ""
 
-#: controls/url/script.js:95
+#: controls/url/script.js:101
 msgid "URL Editor"
 msgstr ""
