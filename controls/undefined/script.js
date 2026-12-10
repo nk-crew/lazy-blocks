@@ -21,10 +21,12 @@ addFilter(
 	(render, props) => {
 		return (
 			<BaseControl {...useBlockControlProps(props, { help: false })}>
-				{__(
-					'This control type is unavailable. Activate the plugin that provides it.',
-					'lazy-blocks'
-				)}
+				<div>
+					{__(
+						'This control type is unavailable. Activate the plugin that provides it.',
+						'lazy-blocks'
+					)}
+				</div>
 			</BaseControl>
 		);
 	}
