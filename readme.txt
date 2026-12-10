@@ -194,6 +194,10 @@ For the initial blocks of new posts, export the legacy template and use its `blo
 
 ## Upgrade Notice
 
+= 5.0.1 =
+
+Updating from 4.x? Back up your site first. If you use the Handlebars truncate helper or custom Lazy Blocks code, test on a staging copy. In Lazy Blocks Pro, editing Pro settings needs an active license. Your blocks keep working without one.
+
 = 5.0.0 =
 
 Major release. Back up your site first. If your Handlebars code uses truncate, or your theme or plugins have custom code for Lazy Blocks, test on a staging copy. In Lazy Blocks Pro, editing Pro settings needs an active license. Your blocks keep working without one.
