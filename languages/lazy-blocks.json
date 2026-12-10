@@ -17,13 +17,340 @@
          "Lazy Blocks Team": [
             ""
          ],
+         "Created by AI agent": [
+            ""
+         ],
+         "Abilities that read and manage blocks made in the Lazy Blocks builder.": [
+            ""
+         ],
+         "Block post ID.": [
+            ""
+         ],
+         "Block slug or full block name.": [
+            ""
+         ],
+         "List Lazy Blocks": [
+            ""
+         ],
+         "Lists blocks from the database, PHP registrations and block files, with their categories and controls. Only database blocks have a post ID. Read other blocks by slug.": [
+            ""
+         ],
+         "Get Lazy Block": [
+            ""
+         ],
+         "Returns the block definition, its full WordPress block name, and the JSON Schema of its block attributes.": [
+            ""
+         ],
+         "Create Lazy Block": [
+            ""
+         ],
+         "Creates and publishes a new Lazy Blocks block. Data keys not given take the builder defaults.": [
+            ""
+         ],
+         "Block title.": [
+            ""
+         ],
+         "Update Lazy Block": [
+            ""
+         ],
+         "Updates the title or builder data of a Lazy Blocks block. Only the given top-level data keys change, and each given key is replaced whole: a given controls or supports object replaces the stored one instead of merging into it.": [
+            ""
+         ],
+         "New block title.": [
+            ""
+         ],
+         "List Lazy Blocks controls": [
+            ""
+         ],
+         "Lists the registered control types and their settings, restrictions and block attribute schemas.": [
+            ""
+         ],
+         "Render Lazy Block": [
+            ""
+         ],
+         "Renders a Lazy Blocks block as HTML. Pass attributes from the schema returned by get-block.": [
+            ""
+         ],
+         "Post ID to use as the rendering context.": [
+            ""
+         ],
+         "Trash Lazy Block": [
+            ""
+         ],
+         "Moves a database block to the WordPress trash by its post ID so it can be restored. Code and file blocks are read-only.": [
+            ""
+         ],
+         "Create a Lazy Blocks block from a description": [
+            ""
+         ],
+         "Provides a guided workflow for creating a block with the registered Lazy Blocks controls.": [
+            ""
+         ],
+         "Describe the block, its controls, and the output it should render.": [
+            ""
+         ],
+         "Block builder data. Keys: %s.": [
+            ""
+         ],
+         "Comma-separated keywords.": [
+            ""
+         ],
+         "Controls keyed by control ID.": [
+            ""
+         ],
+         "You are not allowed to read this block definition.": [
+            ""
+         ],
+         "Block not found.": [
+            ""
+         ],
+         "With the multiple setting enabled.": [
+            ""
+         ],
+         "You are not allowed to move this block to the trash.": [
+            ""
+         ],
+         "WordPress trash is disabled on this site.": [
+            ""
+         ],
+         "This block is currently being edited by another user.": [
+            ""
+         ],
+         "The block could not be moved to the trash.": [
+            ""
+         ],
+         "Create a Lazy Blocks block from this description: %s": [
+            ""
+         ],
+         "First call mcp-adapter-execute-ability with {\"ability_name\":\"lazy-blocks/list-controls\",\"parameters\":{}}. Choose registered control types and use their settings and restrictions. On the default MCP server, call mcp-adapter-get-ability-info with {\"ability_name\":\"lazy-blocks/create-block\"} to read the input schema. Then call mcp-adapter-execute-ability with {\"ability_name\":\"lazy-blocks/create-block\",\"parameters\":{\"title\":\"Block title\",\"data\":{\"slug\":\"block-slug\",\"controls\":{\"control_1\":{\"type\":\"text\",\"name\":\"heading\",\"label\":\"Heading\"}}}}}. Put builder settings under data and give each control its own ID. Use the control name in HTML placeholders such as {{heading}}. For HTML output set data.code_output_method to \"html\" and data.code_frontend_html to the markup. Code fields, including frontend HTML, editor HTML and view scripts, require the unfiltered_html capability. If permission is denied, explain which fields require it. PHP output executes on the server, so use it only if the request calls for PHP.": [
+            ""
+         ],
+         "Block slug must include only lowercase alphanumeric characters or dashes, and start with a letter.": [
+            ""
+         ],
+         "Another block already uses this slug.": [
+            ""
+         ],
+         "Only users allowed to post unfiltered HTML can change the block code: %s. Remove these keys from data, or run the ability as a user with the unfiltered_html capability.": [
+            ""
+         ],
+         "Controls must be an object or array.": [
+            ""
+         ],
          "Documentation": [
             ""
          ],
          "Go Pro": [
             ""
          ],
+         "You are not allowed to edit blocks.": [
+            ""
+         ],
+         "Block folder not found.": [
+            ""
+         ],
+         "No themes are available for saving blocks.": [
+            ""
+         ],
+         "Add Theme Block": [
+            ""
+         ],
+         "Blocks": [
+            ""
+         ],
+         "Add Block": [
+            ""
+         ],
+         "More ways to add blocks": [
+            ""
+         ],
+         "Add Theme Block…": [
+            ""
+         ],
+         "Search Blocks": [
+            ""
+         ],
+         "This action applies to Site blocks. Select Site blocks and try again.": [
+            ""
+         ],
+         "You are not allowed to manage this block’s storage.": [
+            ""
+         ],
+         "Restore Site Version": [
+            ""
+         ],
+         "You are not allowed to edit theme files.": [
+            ""
+         ],
+         "Customize in Child Theme": [
+            ""
+         ],
+         "Move to Theme": [
+            ""
+         ],
+         "There are no writable theme destinations.": [
+            ""
+         ],
+         "The Site version becomes active again. Your theme files stay in place.": [
+            ""
+         ],
+         "Existing posts keep the same block name and values.": [
+            ""
+         ],
+         "Destination": [
+            ""
+         ],
+         "Back to Blocks": [
+            ""
+         ],
+         "The Site recovery copy cannot be restored while another Site definition is active.": [
+            ""
+         ],
+         "Activate the Site block before moving it to the theme.": [
+            ""
+         ],
+         "Choose a writable theme.": [
+            ""
+         ],
          "and": [
+            ""
+         ],
+         "ZIP import requires the PHP ZIP extension.": [
+            ""
+         ],
+         "This file is not a readable ZIP archive.": [
+            ""
+         ],
+         "The archive contains a symbolic link.": [
+            ""
+         ],
+         "The archive contains duplicate, unsupported or oversized files.": [
+            ""
+         ],
+         "A source file in the archive could not be read.": [
+            ""
+         ],
+         "A source file has an unexpected size.": [
+            ""
+         ],
+         "The package contains an unsupported file.": [
+            ""
+         ],
+         "A block source file has invalid contents.": [
+            ""
+         ],
+         "The archive contains duplicate block names or a template that does not match its manifest.": [
+            ""
+         ],
+         "The archive does not contain any blocks.": [
+            ""
+         ],
+         "The file contains an invalid block definition.": [
+            ""
+         ],
+         "This JSON includes templates or blocks without their source files. Choose Site to use the existing JSON importer.": [
+            ""
+         ],
+         "Two blocks in the export would use the same folder.": [
+            ""
+         ],
+         "You do not have permission to install block source files.": [
+            ""
+         ],
+         "The selected theme cannot be edited.": [
+            ""
+         ],
+         "Block storage is busy. Try again.": [
+            ""
+         ],
+         "This block cannot be customized in the child theme.": [
+            ""
+         ],
+         "A block named %s already exists. No blocks were installed.": [
+            ""
+         ],
+         "The theme copy could not be read. The Site block is still active.": [
+            ""
+         ],
+         "The Site block could not be switched to the theme.": [
+            ""
+         ],
+         "The Site recovery copy could not be marked. The block was not moved.": [
+            ""
+         ],
+         "Site cannot store this block’s full name. Choose a theme to keep its namespace.": [
+            ""
+         ],
+         "This package has CSS or JavaScript that requires Pro. Choose a theme to keep the source files.": [
+            ""
+         ],
+         "Could not stage a PHP template for validation.": [
+            ""
+         ],
+         "Site could not store all the block settings. Choose a theme to keep the original files.": [
+            ""
+         ],
+         "Could not publish the imported block.": [
+            ""
+         ],
+         "Could not create the block folder. Check the theme’s permissions and existing folders.": [
+            ""
+         ],
+         "Site": [
+            ""
+         ],
+         "Title": [
+            ""
+         ],
+         "Slug": [
+            ""
+         ],
+         "Source": [
+            ""
+         ],
+         "Category": [
+            ""
+         ],
+         "Description": [
+            ""
+         ],
+         "All sources": [
+            ""
+         ],
+         "Theme": [
+            ""
+         ],
+         "Plugin": [
+            ""
+         ],
+         "Filter by storage": [
+            ""
+         ],
+         "Filter": [
+            ""
+         ],
+         "Export Block (ZIP)": [
+            ""
+         ],
+         "(no title)": [
+            ""
+         ],
+         "Edit": [
+            ""
+         ],
+         "Trash": [
+            ""
+         ],
+         "Move to Theme…": [
+            ""
+         ],
+         "Customize in Child Theme…": [
+            ""
+         ],
+         "Restore Site Version…": [
+            ""
+         ],
+         "Another definition uses this name.": [
             ""
          ],
          "Inactive": [
@@ -32,13 +359,7 @@
          "Active": [
             ""
          ],
-         "Blocks": [
-            ""
-         ],
          "Block": [
-            ""
-         ],
-         "Add Block": [
             ""
          ],
          "Duplicate “%1$s”": [
@@ -47,10 +368,10 @@
          "Duplicate": [
             ""
          ],
-         "Export “%1$s”": [
+         "Export “%1$s” as JSON": [
             ""
          ],
-         "Export": [
+         "Export JSON": [
             ""
          ],
          "Deactivate “%1$s”": [
@@ -66,15 +387,6 @@
             ""
          ],
          "Icon": [
-            ""
-         ],
-         "Slug": [
-            ""
-         ],
-         "Category": [
-            ""
-         ],
-         "Description": [
             ""
          ],
          "Lazy Blocks cache has been cleared.": [
@@ -104,16 +416,381 @@
          "Deprecated": [
             ""
          ],
-         "This version of Lazy Blocks is too old to run next to Lazy Blocks Pro. We've automatically deactivated Lazy Blocks.": [
+         "Lazy Blocks Pro has replaced the older free plugin. Your saved blocks are available in Lazy Blocks Pro.": [
             ""
          ],
-         "Hook %1$s is <strong>deprecated</strong> since version %2$s! Use %3$s instead.": [
+         "%1$s must be of type %2$s.": [
+            ""
+         ],
+         "%s is required.": [
+            ""
+         ],
+         "%s is not allowed.": [
+            ""
+         ],
+         "All": [
+            ""
+         ],
+         "Restore": [
+            ""
+         ],
+         "Delete Permanently": [
+            ""
+         ],
+         "Move to Trash": [
+            ""
+         ],
+         "Hook %1$s has been deprecated since version %2$s. Use %3$s instead.": [
             ""
          ],
          "Example Block": [
             ""
          ],
          "Example block that helps you to get started with Lazy Blocks plugin": [
+            ""
+         ],
+         "Identifier of a field group registered in PHP.": [
+            ""
+         ],
+         "Post ID of a field group stored in WordPress.": [
+            ""
+         ],
+         "ID of the post whose field values you want to access.": [
+            ""
+         ],
+         "Pass a numeric ID as id or a PHP identifier as group_id when looking up a group.": [
+            ""
+         ],
+         "Post field values keyed by their registered meta keys. Get the value schemas from the field group definition.": [
+            ""
+         ],
+         "List field groups": [
+            ""
+         ],
+         "Lists field groups defined in WordPress or registered in PHP, with their status, post types, and fields.": [
+            ""
+         ],
+         "Get field group": [
+            ""
+         ],
+         "Returns a field group definition and the JSON Schema for the value of each meta key.": [
+            ""
+         ],
+         "Create field group": [
+            ""
+         ],
+         "Creates a field group from a builder definition. The group is enabled unless active is false.": [
+            ""
+         ],
+         "Update field group": [
+            ""
+         ],
+         "Updates a database field group. Each supplied top-level definition key replaces the saved value in full, including the complete controls or panels list.": [
+            ""
+         ],
+         "Trash field group": [
+            ""
+         ],
+         "Moves a database field group to the trash and keeps the field values on posts.": [
+            ""
+         ],
+         "Get post field values": [
+            ""
+         ],
+         "Reads the values you can access from the field groups active for the post.": [
+            ""
+         ],
+         "Update post field values": [
+            ""
+         ],
+         "Updates the supplied field values on a post. Pass null to reset a field to its registered default. The entire batch is validated first, then fields are written in order and any write error reports which fields were written and which failed.": [
+            ""
+         ],
+         "You cannot trash this field group.": [
+            ""
+         ],
+         "WordPress trash is disabled for this site.": [
+            ""
+         ],
+         "Field group not found.": [
+            ""
+         ],
+         "This field group is registered in PHP. Edit or remove its add_field_group() call in the theme or plugin that defines it.": [
+            ""
+         ],
+         "The field “%s” does not belong to an active field group for this post.": [
+            ""
+         ],
+         "You cannot update the field “%s”.": [
+            ""
+         ],
+         "The stored value for “%s” does not match its registered type and cannot be reset.": [
+            ""
+         ],
+         "A post field failed during the write.": [
+            ""
+         ],
+         "Wrote %s.": [
+            ""
+         ],
+         "The batch stopped at the first write.": [
+            ""
+         ],
+         "Could not write field “%1$s”. %2$s %3$s": [
+            ""
+         ],
+         "You cannot manage field groups.": [
+            ""
+         ],
+         "Field Groups": [
+            ""
+         ],
+         "Add field group": [
+            ""
+         ],
+         "Search Field Groups": [
+            ""
+         ],
+         "%s field group activated.": [
+            "",
+            "%s field groups activated."
+         ],
+         "%s field group deactivated.": [
+            "",
+            "%s field groups deactivated."
+         ],
+         "%s field group moved to the Trash.": [
+            "",
+            "%s field groups moved to the Trash."
+         ],
+         "%s field group restored from the Trash.": [
+            "",
+            "%s field groups restored from the Trash."
+         ],
+         "%s field group permanently deleted.": [
+            "",
+            "%s field groups permanently deleted."
+         ],
+         "These field groups were not activated:": [
+            ""
+         ],
+         "Export PHP": [
+            ""
+         ],
+         "Field group not available.": [
+            ""
+         ],
+         "%s (copy)": [
+            ""
+         ],
+         "Unknown field group action.": [
+            ""
+         ],
+         "You cannot edit this field group.": [
+            ""
+         ],
+         "You cannot activate field groups.": [
+            ""
+         ],
+         "A custom field value is outside its allowed range.": [
+            ""
+         ],
+         "Post types": [
+            ""
+         ],
+         "Fields": [
+            ""
+         ],
+         "Import Field Group": [
+            ""
+         ],
+         "A field group with this ID is defined in PHP and replaces this one.": [
+            ""
+         ],
+         "PHP": [
+            ""
+         ],
+         "Post settings": [
+            ""
+         ],
+         "Summary": [
+            ""
+         ],
+         "Plugin sidebar": [
+            ""
+         ],
+         "Before publishing": [
+            ""
+         ],
+         "After publishing": [
+            ""
+         ],
+         "Field group": [
+            ""
+         ],
+         "Edit field group": [
+            ""
+         ],
+         "A field group with this ID has already been registered in PHP.": [
+            ""
+         ],
+         "This file or field group definition is invalid or uses an unsupported version.": [
+            ""
+         ],
+         "The ID of a saved field group cannot change.": [
+            ""
+         ],
+         "Each target post type must have a valid machine name.": [
+            ""
+         ],
+         "Editor panels must be a list.": [
+            ""
+         ],
+         "Each editor panel needs a unique ID, placement, title, and valid icon.": [
+            ""
+         ],
+         "A panel can be placed only inside a plugin sidebar.": [
+            ""
+         ],
+         "Each control needs a valid ID, key, type, and placement.": [
+            ""
+         ],
+         "Move the control to an existing panel in the selected placement.": [
+            ""
+         ],
+         "Each control needs a unique ID and meta key within its field group.": [
+            ""
+         ],
+         "The saved key “%s” cannot change its name or value format. Add a new control with a new key.": [
+            ""
+         ],
+         "Use a new meta key for a new control.": [
+            ""
+         ],
+         "The selected control type does not fit in this editor panel.": [
+            ""
+         ],
+         "One of the control settings has an invalid value.": [
+            ""
+         ],
+         "Conditional logic must be a list of rule groups.": [
+            ""
+         ],
+         "Choices must be a list of labels and values.": [
+            ""
+         ],
+         "Each choice needs a text label and value.": [
+            ""
+         ],
+         "Enter a numeric default within the control’s allowed range.": [
+            ""
+         ],
+         "The default value does not match the field type.": [
+            ""
+         ],
+         "Registered post type": [
+            ""
+         ],
+         "REST API": [
+            ""
+         ],
+         "Block editor": [
+            ""
+         ],
+         "Custom fields": [
+            ""
+         ],
+         "A field group with this ID is defined in PHP. Edit or remove that definition in its theme or plugin.": [
+            ""
+         ],
+         "A field group with this ID already exists. Choose to update it explicitly.": [
+            ""
+         ],
+         "The meta key “%1$s” is already used by the “%2$s” field group. Choose a different key.": [
+            ""
+         ],
+         "The key “%s” already contains post values. Choose a different key or register a compatible REST schema in code before connecting it.": [
+            ""
+         ],
+         "The existing key “%s” must already have a compatible REST registration for all selected post types.": [
+            ""
+         ],
+         "The meta key “%s” is already used by another field group, block, or registration. Choose a different key or connect to a compatible registered key.": [
+            ""
+         ],
+         "Save a field group definition before publishing it.": [
+            ""
+         ],
+         "Enter a title before activating the field group.": [
+            ""
+         ],
+         "Open the post editor to check the conditional custom fields before publishing.": [
+            ""
+         ],
+         "Save a draft before publishing with an existing custom field key.": [
+            ""
+         ],
+         "You cannot edit one of these custom fields.": [
+            ""
+         ],
+         "Complete the required custom fields before publishing: %s.": [
+            ""
+         ],
+         "More than one folder defines the block %s.": [
+            ""
+         ],
+         "Invalid block definition in %1$s: %2$s": [
+            ""
+         ],
+         "Theme files": [
+            ""
+         ],
+         "Plugin files": [
+            ""
+         ],
+         "WordPress does not allow editing these plugin or theme files. Their code is hidden in the editor.": [
+            ""
+         ],
+         "Your account does not have permission to change this block folder.": [
+            ""
+         ],
+         "Another block or folder uses this block name. This folder is read-only.": [
+            ""
+         ],
+         "WordPress cannot write to this block folder.": [
+            ""
+         ],
+         "This block folder is read-only.": [
+            ""
+         ],
+         "Could not lock the block folder.": [
+            ""
+         ],
+         "These block files changed on disk. Copy any unsaved edits before reloading the editor.": [
+            ""
+         ],
+         "Could not save the block files.": [
+            ""
+         ],
+         "This server cannot validate PHP files. Edit the template in your project files.": [
+            ""
+         ],
+         "The block template could not be located for ZIP export.": [
+            ""
+         ],
+         "You are not allowed to export this block’s source files.": [
+            ""
+         ],
+         "A block source file could not be read.": [
+            ""
+         ],
+         "This PHP template uses its file location or loads other PHP files. Copy the files as part of the theme or plugin project.": [
+            ""
+         ],
+         "ZIP export requires permission to read the block template files.": [
+            ""
+         ],
+         "Sorry, you are not allowed to read Lazy Blocks definitions.": [
             ""
          ],
          "Sorry, you are not allowed to read Gutenberg blocks of this post.": [
@@ -128,10 +805,31 @@
          "Sorry, you are not allowed to read Gutenberg blocks data as this user.": [
             ""
          ],
-         "Invalid block.": [
+         "Sorry, you are not allowed to update this block data.": [
+            ""
+         ],
+         "Sorry, you are not allowed to read icons as this user.": [
+            ""
+         ],
+         "Sorry, you are not allowed to preview blocks in the block builder.": [
+            ""
+         ],
+         "Could not render the block.": [
             ""
          ],
          "Render callback is not specified.": [
+            ""
+         ],
+         "Invalid block.": [
+            ""
+         ],
+         "Could not render the block PHP code.": [
+            ""
+         ],
+         "The block settings were saved. Your account cannot save changes to block code.": [
+            ""
+         ],
+         "Enter a valid block name and choose a theme.": [
             ""
          ],
          "Templates": [
@@ -140,19 +838,28 @@
          "Template": [
             ""
          ],
+         "Lazy Blocks post templates are deprecated. You can still edit and export your saved templates.": [
+            ""
+         ],
+         "Learn about WordPress post type templates": [
+            ""
+         ],
          "Post Types": [
             ""
          ],
          "Template Lock": [
             ""
          ],
-         "All": [
-            ""
-         ],
          "Insert": [
             ""
          ],
+         "Content Only": [
+            ""
+         ],
          "Export / Import": [
+            ""
+         ],
+         "Theme: %s": [
             ""
          ],
          "Block \"%s\" activated successfully.": [
@@ -175,7 +882,7 @@
          "Error uploading file. Please try again": [
             ""
          ],
-         "Incorrect file type": [
+         "Choose a Lazy Blocks ZIP or JSON file.": [
             ""
          ],
          "Import file empty": [
@@ -189,7 +896,35 @@
             "",
             "Imported %s templates"
          ],
+         "The file could not be imported. Try again.": [
+            ""
+         ],
+         "Nothing to import in this file.": [
+            ""
+         ],
+         "Imported %d block.": [
+            "",
+            "Imported %d blocks."
+         ],
          "Export permission denied.": [
+            ""
+         ],
+         "Two selected blocks have the same name.": [
+            ""
+         ],
+         "Two selected blocks would use the same folder.": [
+            ""
+         ],
+         "No blocks were available for ZIP export.": [
+            ""
+         ],
+         "Could not create the ZIP archive.": [
+            ""
+         ],
+         "The selected file block %s is no longer available for export.": [
+            ""
+         ],
+         "A block named %s already exists. Choose a different name before importing this block.": [
             ""
          ],
          "Template for these post types '%s' already exists.": [
@@ -285,13 +1020,58 @@
          "Template Settings": [
             ""
          ],
+         "Available with any theme.": [
+            ""
+         ],
+         "Save in this theme’s blocks folder.": [
+            ""
+         ],
+         "Choose one JSON file.": [
+            ""
+         ],
+         "Choose one ZIP or JSON file.": [
+            ""
+         ],
+         "Drop a field group JSON file here.": [
+            ""
+         ],
+         "Drop a ZIP or JSON file here.": [
+            ""
+         ],
+         "Change file": [
+            ""
+         ],
+         "Select file": [
+            ""
+         ],
+         "Field group file": [
+            ""
+         ],
+         "Block file": [
+            ""
+         ],
+         "Update the existing group with this ID": [
+            ""
+         ],
+         "Import Block": [
+            ""
+         ],
+         "Import destination, %s": [
+            ""
+         ],
+         "Blocks to export": [
+            ""
+         ],
+         "Templates to export": [
+            ""
+         ],
          "Select all": [
             ""
          ],
          "Copy to Clipboard": [
             ""
          ],
-         "Export JSON": [
+         "More export formats": [
             ""
          ],
          "Generate PHP": [
@@ -300,10 +1080,16 @@
          "Export Blocks": [
             ""
          ],
+         "There are no blocks to export.": [
+            ""
+         ],
          "Export Templates": [
             ""
          ],
          "Import": [
+            ""
+         ],
+         "Imported field group.": [
             ""
          ],
          "Style Variations": [
@@ -318,13 +1104,70 @@
          "Condition": [
             ""
          ],
+         "Change icon": [
+            ""
+         ],
          "Block Builder": [
             ""
          ],
-         "Error: Could not generate the preview.": [
+         "Change %1$s: %2$s": [
             ""
          ],
-         "Preview": [
+         "End of panel": [
+            ""
+         ],
+         "Close settings": [
+            ""
+         ],
+         "Test values": [
+            ""
+         ],
+         "Reset": [
+            ""
+         ],
+         "Changes here apply only to the preview.": [
+            ""
+         ],
+         "Block options": [
+            ""
+         ],
+         "Hidden controls": [
+            ""
+         ],
+         "Inspector groups": [
+            ""
+         ],
+         "Settings": [
+            ""
+         ],
+         "Styles": [
+            ""
+         ],
+         "Content Controls": [
+            ""
+         ],
+         "List View": [
+            ""
+         ],
+         "Block preview": [
+            ""
+         ],
+         "Could not render the block preview.": [
+            ""
+         ],
+         "Retry preview": [
+            ""
+         ],
+         "Add block code to see its output here.": [
+            ""
+         ],
+         "Alignment": [
+            ""
+         ],
+         "Block preview toolbar": [
+            ""
+         ],
+         "Disable alignment": [
             ""
          ],
          "Control \"%1$s\"": [
@@ -333,13 +1176,13 @@
          "Block Class": [
             ""
          ],
-         "HTML + Handlebars": [
-            ""
-         ],
-         "PHP": [
-            ""
-         ],
          "Theme Template": [
+            ""
+         ],
+         "Preview": [
+            ""
+         ],
+         "HTML + Handlebars": [
             ""
          ],
          "CSS": [
@@ -351,28 +1194,37 @@
          "Select output method": [
             ""
          ],
-         "Unified Block Code": [
+         "Always": [
             ""
          ],
-         "Yes": [
+         "Only when selected": [
             ""
          ],
-         "With Editor Style": [
+         "Only when not selected": [
             ""
          ],
-         "Code Output in Editor": [
+         "Never": [
             ""
          ],
-         "Always Visible": [
+         "Preview in editor: %s": [
             ""
          ],
-         "Visible only when Selected": [
+         "Preview in editor": [
             ""
          ],
-         "Visible only when Not Selected": [
+         "File actions": [
             ""
          ],
-         "Hidden": [
+         "Use block code in the editor": [
+            ""
+         ],
+         "Remove editor.css": [
+            ""
+         ],
+         "Close editor.css": [
+            ""
+         ],
+         "Remove editor.css and its contents?": [
             ""
          ],
          "Lazy Blocks will search for a template file in your theme directory. Read more:": [
@@ -387,7 +1239,16 @@
          "Note 1: if you use blocks as Metaboxes, you may leave this code editor blank.": [
             ""
          ],
-         "Note 2: supported custom PHP callback to output block": [
+         "You can also render the block with a PHP callback.": [
+            ""
+         ],
+         "Add to workspace": [
+            ""
+         ],
+         "Content control": [
+            ""
+         ],
+         "Workspace": [
             ""
          ],
          "Show in posts": [
@@ -399,34 +1260,73 @@
          "Loading…": [
             ""
          ],
-         "(no label)": [
+         "Add advanced control": [
             ""
          ],
-         "(copy)": [
+         "Add control": [
             ""
          ],
-         "Remove": [
+         "Copied": [
+            ""
+         ],
+         "Copy name %s": [
             ""
          ],
          "Do you really want to remove control?": [
             ""
          ],
-         "Copied!": [
+         "Reorder %s": [
             ""
          ],
-         "Copy Name": [
+         "Edit %s": [
             ""
          ],
-         "Add Child Control": [
+         "Control label": [
             ""
          ],
-         "Add Control": [
+         "(no label)": [
             ""
          ],
-         "Content Controls": [
+         "Control actions": [
             ""
          ],
-         "Inspector Controls": [
+         "(copy)": [
+            ""
+         ],
+         "Copy name": [
+            ""
+         ],
+         "Remove": [
+            ""
+         ],
+         "Add child control": [
+            ""
+         ],
+         "Picked up control at position %d.": [
+            ""
+         ],
+         "Position %1$d of %2$d.": [
+            ""
+         ],
+         "Outside the control list.": [
+            ""
+         ],
+         "Dropped at position %d.": [
+            ""
+         ],
+         "Control move canceled.": [
+            ""
+         ],
+         "Most used": [
+            ""
+         ],
+         "Search control types": [
+            ""
+         ],
+         "Search": [
+            ""
+         ],
+         "No control types found.": [
             ""
          ],
          "Block slug must include only lowercase alphanumeric characters or dashes, and start with a letter. Example: lazyblock/my-custom-block": [
@@ -444,13 +1344,116 @@
          "Type keyword and push Enter": [
             ""
          ],
-         "Select control to see settings.": [
+         "Add a description": [
+            ""
+         ],
+         "Exit block editing": [
+            ""
+         ],
+         "Edit block": [
+            ""
+         ],
+         "General": [
+            ""
+         ],
+         "Set slug": [
+            ""
+         ],
+         "Changing the slug or namespace can make this block unavailable in content that already uses it.": [
+            ""
+         ],
+         "Add keywords": [
+            ""
+         ],
+         "Save block in": [
+            ""
+         ],
+         "Choose a theme": [
+            ""
+         ],
+         "Inspector": [
+            ""
+         ],
+         "Both": [
+            ""
+         ],
+         "Hidden": [
+            ""
+         ],
+         "%d choice": [
+            "",
+            "%d choices"
+         ],
+         "Value": [
+            ""
+         ],
+         "Label": [
+            ""
+         ],
+         "Both (array)": [
+            ""
+         ],
+         "Required": [
+            ""
+         ],
+         "Allow null": [
+            ""
+         ],
+         "Multiple": [
+            ""
+         ],
+         "Type": [
+            ""
+         ],
+         "Meta key": [
+            ""
+         ],
+         "Name": [
+            ""
+         ],
+         "Add name": [
+            ""
+         ],
+         "Placement": [
+            ""
+         ],
+         "Choices": [
+            ""
+         ],
+         "These choices are saved. Enable Multiple to edit them.": [
+            ""
+         ],
+         "Alongside text": [
+            ""
+         ],
+         "Checked by default": [
+            ""
+         ],
+         "Output format": [
+            ""
+         ],
+         "The format is saved. Enable Multiple to edit it.": [
             ""
          ],
          "Default value": [
             ""
          ],
-         "Appears when inserting a new block": [
+         "Translate with WPML": [
+            ""
+         ],
+         "Save in post meta": [
+            ""
+         ],
+         "Select a control in the list to edit its settings.": [
+            ""
+         ],
+         "Behavior": [
+            ""
+         ],
+         "Used when adding a repeater row.": [
+            ""
+         ],
+         "Used when no value has been saved for this control.": [
             ""
          ],
          "Group": [
@@ -459,55 +1462,37 @@
          "Help text": [
             ""
          ],
-         "Instructions under control": [
+         "Add help text": [
             ""
          ],
-         "Hide if block is not selected": [
-            ""
-         ],
-         "Label": [
-            ""
-         ],
-         "This is the name which will appear on the block edit control": [
-            ""
-         ],
-         "Name": [
+         "Applies to the editor canvas. The field is also shown while a block inside this block is selected.": [
             ""
          ],
          "Control name must include only alphanumeric characters, dashes or underscores. Example: my-control-name": [
             ""
          ],
-         "Placement": [
+         "This name is reserved for block settings. Choose a different name.": [
             ""
          ],
-         "Placement options": [
+         "Another control already uses this name here. Choose a different name.": [
             ""
          ],
-         "Inspector": [
+         "The post cannot be saved while this field is empty.": [
             ""
          ],
-         "Required": [
+         "Stores this control’s value in a custom field on the post.": [
             ""
          ],
-         "Save in Meta": [
-            ""
-         ],
-         "How to use?": [
+         "How to use": [
             ""
          ],
          "Meta custom name (optional)": [
             ""
          ],
-         "Unique metabox name": [
+         "%1$s in %2$s": [
             ""
          ],
-         "WPML Translation": [
-            ""
-         ],
-         "Type": [
-            ""
-         ],
-         "Type to Search…": [
+         "Change type: %s": [
             ""
          ],
          "25%": [
@@ -525,19 +1510,16 @@
          "Width": [
             ""
          ],
-         "+ Add Style Variation": [
+         "Default": [
             ""
          ],
-         "Add the style variation name, which will be used as a class name on your block. For example, if you add a style variation with the name `outline`, when a user selects this style, the class name `is-style-outline` will be added to the block.": [
+         "Style variation options": [
             ""
          ],
-         "To see these settings in your block, you have to install Ghost Kit plugin.": [
+         "Add style variation": [
             ""
          ],
-         "Read More": [
-            ""
-         ],
-         "\"Class Name\" support is required to use the following settings.": [
+         "Enter a name to use this style variation.": [
             ""
          ],
          "Effects": [
@@ -588,97 +1570,226 @@
          "Insert custom HTML attributes with custom content.": [
             ""
          ],
+         "Ghost Kit supports": [
+            ""
+         ],
+         "Activate Ghost Kit to see these controls in the editor.": [
+            ""
+         ],
+         "Editor behavior": [
+            ""
+         ],
+         "Code": [
+            ""
+         ],
+         "Ghost Kit": [
+            ""
+         ],
+         "Enter a word or two without spaces to make a unique web address just for this block.": [
+            ""
+         ],
+         "Separate multiple classes with spaces.": [
+            ""
+         ],
+         "Style supports use a wrapper. Add useBlockProps to the root element of your template to apply styles directly to it.": [
+            ""
+         ],
          "Color": [
-            ""
-         ],
-         "Additional fields to manage colors in the block.": [
-            ""
-         ],
-         "Select color options": [
             ""
          ],
          "Typography": [
             ""
          ],
-         "Additional fields to manage block typography.": [
+         "Dimensions": [
             ""
          ],
-         "Select typography options": [
+         "Border & Shadow": [
+            ""
+         ],
+         "Background": [
+            ""
+         ],
+         "Support preview": [
+            ""
+         ],
+         "Aspect ratio": [
+            ""
+         ],
+         "Minimum height": [
+            ""
+         ],
+         "Height": [
+            ""
+         ],
+         "Padding": [
+            ""
+         ],
+         "Margin": [
+            ""
+         ],
+         "Block spacing": [
+            ""
+         ],
+         "Wide": [
+            ""
+         ],
+         "Full width": [
+            ""
+         ],
+         "Left": [
+            ""
+         ],
+         "Center": [
+            ""
+         ],
+         "Right": [
+            ""
+         ],
+         "Gradients": [
+            ""
+         ],
+         "Link": [
+            ""
+         ],
+         "Heading": [
+            ""
+         ],
+         "Button": [
+            ""
+         ],
+         "Contrast checker": [
+            ""
+         ],
+         "Font size": [
+            ""
+         ],
+         "Line height": [
+            ""
+         ],
+         "Text alignment": [
+            ""
+         ],
+         "Font family": [
+            ""
+         ],
+         "Text decoration": [
+            ""
+         ],
+         "Font style": [
+            ""
+         ],
+         "Font weight": [
+            ""
+         ],
+         "Letter spacing": [
+            ""
+         ],
+         "Letter case": [
+            ""
+         ],
+         "Writing mode": [
+            ""
+         ],
+         "Text columns": [
+            ""
+         ],
+         "Text shadow": [
             ""
          ],
          "Spacing": [
             ""
          ],
-         "Additional fields to manage block spacings.": [
+         "Border": [
             ""
          ],
-         "Select spacing options": [
+         "Radius": [
             ""
          ],
-         "Dimensions": [
+         "Style": [
             ""
          ],
-         "Additional fields to manage block dimensions.": [
+         "Background image": [
             ""
          ],
-         "Select dimensions options": [
+         "Background size": [
             ""
          ],
          "Shadow": [
             ""
          ],
-         "Additional fields to manage block shadow.": [
+         "Duotone": [
             ""
          ],
-         "Additional fields to manage block layout.": [
+         "Sticky Position": [
             ""
          ],
-         "Select layout options": [
+         "Switch layout types": [
             ""
          ],
-         "Align": [
+         "Edit layout": [
             ""
          ],
-         "Select align options": [
+         "Inherit dimensions": [
             ""
          ],
-         "Anchor": [
+         "Resize child blocks": [
             ""
          ],
-         "Additional field to add block ID attribute.": [
+         "Vertical alignment": [
             ""
          ],
-         "Class Name": [
+         "Justification": [
             ""
          ],
-         "Additional field to add custom class name.": [
+         "Orientation": [
             ""
          ],
-         "Multiple": [
+         "Custom content and wide widths": [
             ""
          ],
-         "Allow use block multiple times on the page.": [
+         "HTML Anchor": [
             ""
          ],
-         "Inserter": [
+         "Additional CSS classes": [
             ""
          ],
-         "Show block in blocks inserter.": [
+         "Show in inserter": [
             ""
          ],
-         "Reusable": [
+         "Allow multiple instances": [
             ""
          ],
-         "Allow converting block into reusable block.": [
+         "Allow more than one insertion per post or page.": [
             ""
          ],
-         "Lock": [
+         "Allow locking": [
             ""
          ],
-         "Allow block locking/unlocking by a user.": [
+         "Let editors with permission lock and unlock instances of this block.": [
             ""
          ],
-         "Block Name": [
+         "Allow pattern creation": [
+            ""
+         ],
+         "Let editors create a pattern from this block.": [
+            ""
+         ],
+         "Interactivity API": [
+            ""
+         ],
+         "Enable support for WordPress Interactivity API directives in the block markup.": [
+            ""
+         ],
+         "Add %s": [
+            ""
+         ],
+         "Reset all": [
+            ""
+         ],
+         "Configure %s": [
+            ""
+         ],
+         "%s Block": [
             ""
          ],
          "Choose Template": [
@@ -688,9 +1799,6 @@
             ""
          ],
          "Set Additional Options": [
-            ""
-         ],
-         "Title": [
             ""
          ],
          "Previous Step": [
@@ -714,16 +1822,28 @@
          "Alert": [
             ""
          ],
+         "Block settings could not be saved.": [
+            ""
+         ],
+         "Custom block collections and slug namespaces are available in Lazy Blocks Pro.": [
+            ""
+         ],
          "Upgrade Now": [
             ""
          ],
-         "Value": [
+         "Reorder choice": [
             ""
          ],
-         "Choices": [
+         "Remove choice": [
             ""
          ],
          "+ Add Choice": [
+            ""
+         ],
+         "Options & values": [
+            ""
+         ],
+         "Copied!": [
             ""
          ],
          "Control": [
@@ -732,10 +1852,19 @@
          "Search Icon": [
             ""
          ],
+         "Type to Search…": [
+            ""
+         ],
+         "Could not load icons.": [
+            ""
+         ],
          "No icons found.": [
             ""
          ],
          "Icon Picker": [
+            ""
+         ],
+         "Error: Could not generate the preview.": [
             ""
          ],
          "Error loading block preview: %s": [
@@ -744,28 +1873,13 @@
          "Only a single <InnerBlocks /> component can be used per block. Multiple <InnerBlocks /> found inside block \"%s\".": [
             ""
          ],
-         "Lazy Blocks Pro": [
+         "Lazy Blocks Pro adds conditional logic, panels, and post, taxonomy and user controls.": [
             ""
          ],
-         "Custom block collections and slug namespaces": [
+         "Learn more": [
             ""
          ],
-         "Controls Conditional Logic": [
-            ""
-         ],
-         "Panels and Dividers": [
-            ""
-         ],
-         "Posts, Taxonomy, User Controls": [
-            ""
-         ],
-         "Blocks Preloading": [
-            ""
-         ],
-         "SEO Enhancements": [
-            ""
-         ],
-         "And much more…": [
+         "Dismiss": [
             ""
          ],
          "Custom fields are not enabled for this post type. Enable \"custom-fields\" support to use this control.": [
@@ -786,7 +1900,7 @@
          "Edit Block": [
             ""
          ],
-         "Validation failed. %d control require attention.": [
+         "Validation failed. %d control requires attention.": [
             "",
             "Validation failed. %d controls require attention."
          ],
@@ -808,13 +1922,158 @@
          "Cancel": [
             ""
          ],
+         "Custom Fields": [
+            ""
+         ],
+         "Open a required field to continue publishing.": [
+            ""
+         ],
+         "Publish panels": [
+            ""
+         ],
+         "Add plugin sidebar": [
+            ""
+         ],
+         "Storage": [
+            ""
+         ],
+         "Use existing meta key": [
+            ""
+         ],
+         "Use a registered key that exposes the same value type in REST.": [
+            ""
+         ],
+         "A new key is readable in REST when the post is public.": [
+            ""
+         ],
+         "This control is unavailable in your current edition of Lazy Blocks. Its definition is saved.": [
+            ""
+         ],
+         "Move up": [
+            ""
+         ],
+         "Move down": [
+            ""
+         ],
+         "%1$s · %2$s": [
+            ""
+         ],
+         "Inside %s": [
+            ""
+         ],
+         "Below the status and publish date": [
+            ""
+         ],
+         "No panels yet": [
+            ""
+         ],
+         "A Field Guide to Tides": [
+            ""
+         ],
+         "A handbook for reading the shoreline, from the first exposed sandbank to the last pool at high tide.": [
+            ""
+         ],
+         "Authors see these fields while editing the selected post types.": [
+            ""
+         ],
+         "Unavailable. Requires %s.": [
+            ""
+         ],
+         "Where fields appear": [
+            ""
+         ],
+         "Open a place to add controls and panels to it.": [
+            ""
+         ],
+         "%d field": [
+            "",
+            "%d fields"
+         ],
+         "Empty": [
+            ""
+         ],
+         "Add field": [
+            ""
+         ],
+         "Add a field to": [
+            ""
+         ],
+         "New plugin sidebar": [
+            ""
+         ],
+         "Author preview": [
+            ""
+         ],
+         "Field group title": [
+            ""
+         ],
+         "Add title": [
+            ""
+         ],
+         "Yes": [
+            ""
+         ],
+         "No": [
+            ""
+         ],
+         "Complete this field before publishing.": [
+            ""
+         ],
+         "Panel": [
+            ""
+         ],
+         "Move left": [
+            ""
+         ],
+         "Move right": [
+            ""
+         ],
+         "Sidebar actions": [
+            ""
+         ],
+         "Panel actions": [
+            ""
+         ],
+         "Sidebar settings": [
+            ""
+         ],
+         "Panel settings": [
+            ""
+         ],
+         "Move an existing control here": [
+            ""
+         ],
+         "Move its controls and panels to remove it.": [
+            ""
+         ],
+         "Remove sidebar": [
+            ""
+         ],
+         "Remove panel": [
+            ""
+         ],
+         "Add panel": [
+            ""
+         ],
+         "Select a control": [
+            ""
+         ],
+         "Move control": [
+            ""
+         ],
          "This control is required.": [
             ""
          ],
-         "Alongside Text": [
+         "Removed option: %s": [
             ""
          ],
-         "Checked by default": [
+         "Please turn on this toggle.": [
+            ""
+         ],
+         "Please select at least one option.": [
+            ""
+         ],
+         "Please check this box.": [
             ""
          ],
          "Unchecked by default": [
@@ -823,13 +2082,7 @@
          "Allows you to select multiple values": [
             ""
          ],
-         "Output Format": [
-            ""
-         ],
-         "Allows you to change attribute output format": [
-            ""
-         ],
-         "Both (Array)": [
+         "Choose what the control returns to your block template.": [
             ""
          ],
          "Open Editor": [
@@ -841,13 +2094,19 @@
          "Save": [
             ""
          ],
+         "Please choose a color.": [
+            ""
+         ],
          "Displays text alongside the color indicator": [
+            ""
+         ],
+         "Color picker": [
             ""
          ],
          "Alpha Channel": [
             ""
          ],
-         "Allow set semi-transparent colors": [
+         "Allow semi-transparent colors.": [
             ""
          ],
          "Color Palette": [
@@ -868,7 +2127,13 @@
          "Select Time": [
             ""
          ],
-         "Reset": [
+         "Please select a date.": [
+            ""
+         ],
+         "Please select a time.": [
+            ""
+         ],
+         "Please select a date and time.": [
             ""
          ],
          "Date": [
@@ -880,13 +2145,16 @@
          "Time": [
             ""
          ],
+         "Please enter a valid email address.": [
+            ""
+         ],
          "Placeholder": [
             ""
          ],
-         "Characters Limit": [
+         "Character limit": [
             ""
          ],
-         "Maximum number of characters allowed. Leave blank to no limit.": [
+         "Leave blank for no character limit.": [
             ""
          ],
          "file": [
@@ -895,10 +2163,10 @@
          "Remove File": [
             ""
          ],
-         "Allowed Mime Types": [
+         "Allowed file types": [
             ""
          ],
-         "If nothing selected, all file types will be allowed to use.": [
+         "Leave empty to allow all file types.": [
             ""
          ],
          "images": [
@@ -916,6 +2184,9 @@
          "%d more image": [
             "",
             "%d more images"
+         ],
+         "Preview grid": [
+            ""
          ],
          "Preview Grid": [
             ""
@@ -944,28 +2215,52 @@
          "Allow insert from URL": [
             ""
          ],
-         "Will be added option that allow you to use custom URL to insert image": [
+         "Adds an Insert from URL option to the control.": [
             ""
          ],
-         "Preview Size": [
+         "Preview size": [
             ""
          ],
-         "The Inner Blocks control deprecated since v3.4.0, you should migrate to the <InnerBlocks /> component as this control will be removed in future plugin updates.": [
+         "The Inner Blocks control has been deprecated since version 3.4.0. Use the <InnerBlocks /> component instead. A future update will remove this control.": [
             ""
          ],
-         "Minimum Value": [
+         "Read More": [
             ""
          ],
-         "Maximum Value": [
+         "Value must be greater than or equal to %s.": [
             ""
          ],
-         "Step Size": [
+         "Value must be less than or equal to %s.": [
+            ""
+         ],
+         "Minimum value": [
+            ""
+         ],
+         "Maximum value": [
+            ""
+         ],
+         "Step size": [
+            ""
+         ],
+         "No selection": [
+            ""
+         ],
+         "Please select an option.": [
             ""
          ],
          "Allow Null": [
             ""
          ],
          "Allows you to reset selected option value to null": [
+            ""
+         ],
+         "Duplicate row": [
+            ""
+         ],
+         "Remove row": [
+            ""
+         ],
+         "Reorder row": [
             ""
          ],
          "Row {{#}}": [
@@ -990,19 +2285,43 @@
             "",
             "Show %d Child Controls"
          ],
+         "Row label": [
+            ""
+         ],
          "Row Label": [
             ""
          ],
          "Example: \"My row number {{#}} with inner control {{control_name}}\"": [
             ""
          ],
+         "Add button label": [
+            ""
+         ],
          "Add Button Label": [
+            ""
+         ],
+         "Minimum rows": [
             ""
          ],
          "Minimum Rows": [
             ""
          ],
+         "Maximum rows": [
+            ""
+         ],
          "Maximum Rows": [
+            ""
+         ],
+         "Row display": [
+            ""
+         ],
+         "Always expanded": [
+            ""
+         ],
+         "Expanded by default": [
+            ""
+         ],
+         "Collapsed by default": [
             ""
          ],
          "Collapsible Rows": [
@@ -1014,13 +2333,16 @@
          "-- Select --": [
             ""
          ],
+         "Please select an item in the list.": [
+            ""
+         ],
+         "Please use at most %s characters.": [
+            ""
+         ],
          "Displays text alongside the toggle": [
             ""
          ],
-         "Checked": [
-            ""
-         ],
-         "Looks like this control does not exists.": [
+         "This control type is unavailable. Activate the plugin that provides it.": [
             ""
          ],
          "Edit URL": [
