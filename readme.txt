@@ -183,7 +183,7 @@ No. You write the output of a block in HTML or PHP, and a field group needs no c
 1. Block builder with a live preview of the block
 2. Custom fields in the post editor
 3. Field group with its post types, fields and their places in the editor
-4. Custom block in the post editor
+4. Custom block on a page, with its settings in the sidebar
 5. Controls you can add to a block
 
 ## Migrating legacy block definitions and post templates
