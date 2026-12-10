@@ -181,9 +181,10 @@ No. You write the output of a block in HTML or PHP, and a field group needs no c
 ## Screenshots
 
 1. Block builder with a live preview of the block
-2. Custom fields from a field group in the post editor
-3. Custom block example in WordPress editor
-4. Available controls for blocks
+2. Custom fields in the post editor
+3. Field group with its post types, fields and their places in the editor
+4. Custom block in the post editor
+5. Controls you can add to a block
 
 ## Migrating legacy block definitions and post templates
 
