@@ -1,7 +1,8 @@
-import { readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 
-const target = 3000;
+const target = 4950;
 const directoryLimit = 5000;
+const file = existsSync('src/readme.md') ? 'src/readme.md' : 'readme.txt';
 const sectionHeading = /^[ \t]*(?:==[^\r\n]*|##(?!#)[^\r\n]+)/gm;
 const releaseHeading =
 	/^=[ \t]+(\d+(?:\.\d+)+(?:-[\w.-]+)?)(?=[ \t=])[^\r\n]*$/gm;
@@ -88,7 +89,6 @@ function verifyArchive(removed) {
 
 try {
 	const trim = process.argv[2] === '--trim';
-	const file = 'readme.txt';
 	const readme = readFileSync(file, 'utf8');
 	const { start, end, body } = changelogSection(readme);
 	const { trimmed, removed } = trimChangelog(body);
@@ -114,14 +114,14 @@ try {
 			readme.slice(0, start) + trimmed + readme.slice(end)
 		);
 		console.log(
-			`readme.txt Changelog: ${count} -> ${trimmedCount} words. See CHANGELOG.md for older releases.`
+			`${file} Changelog: ${count} -> ${trimmedCount} words. See CHANGELOG.md for older releases.`
 		);
 	} else {
 		console.log(
-			`readme.txt Changelog: ${count}/${directoryLimit} words (target ${target}).`
+			`${file} Changelog: ${count}/${directoryLimit} words (target ${target}).`
 		);
 	}
 } catch (error) {
-	console.error(`readme.txt Changelog: ${error.message}`);
+	console.error(`${file} Changelog: ${error.message}`);
 	process.exitCode = 1;
 }

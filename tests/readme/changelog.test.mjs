@@ -1,8 +1,14 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import {
+	mkdirSync,
+	mkdtempSync,
+	readFileSync,
+	rmSync,
+	writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 
@@ -16,12 +22,14 @@ function fixture(
 	t,
 	changelog,
 	archive = changelog,
-	section = '## Changelog ##'
+	section = '## Changelog ##',
+	name = 'readme.txt'
 ) {
 	const cwd = mkdtempSync(join(tmpdir(), 'changelog-test-'));
 	t.after(() => rmSync(cwd, { recursive: true, force: true }));
 	const readme = `${before}${section}\n\n${changelog}\n\n${link}${after}`;
-	const file = join(cwd, 'readme.txt');
+	const file = join(cwd, name);
+	mkdirSync(dirname(file), { recursive: true });
 	writeFileSync(file, readme);
 	writeFileSync(join(cwd, 'CHANGELOG.md'), `# Changelog\n\n${archive}\n`);
 
@@ -62,12 +70,12 @@ test('WordPress.org accepts 5000 words and rejects 5001', (t) => {
 
 test('trim retains a small patch and a large recent version and leaves other sections alone', (t) => {
 	const patch = '= 2.1.1 =\n\n* Fixed it.';
-	const release = `= 2.1.0 =\n\n* ${words(2900)}`;
-	const old = `= 2.0.0 =\n\n* ${words(180)}`;
+	const release = `= 2.1.0 =\n\n* ${words(4850)}`;
+	const old = `= 2.0.0 =\n\n* ${words(100)}`;
 	const example = fixture(t, [patch, release, old].join('\n\n'));
 	const lint = example.run();
 	assert.equal(lint.status, 1);
-	assert.match(lint.stderr, /target of 3000.*npm run changelog:trim/);
+	assert.match(lint.stderr, /target of 4950.*npm run changelog:trim/);
 
 	const trim = example.run('--trim');
 	assert.equal(trim.status, 0, trim.stderr);
@@ -79,14 +87,14 @@ test('trim retains a small patch and a large recent version and leaves other sec
 });
 
 test('trim keeps an oversized latest release and accepts a fuller archived entry', (t) => {
-	const newest = `= 2.0.0 =\n\n* ${words(3500)}`;
+	const newest = `= 2.0.0 =\n\n* ${words(4960)}`;
 	const older = '= 1.0.0 =\n\n* Readme summary.';
 	const archive = `${newest}\n\n= 1.0.0 =\n\n* Detailed release notes.`;
 	const example = fixture(t, `${newest}\n\n${older}`, archive);
 	const trim = example.run('--trim');
 
 	assert.equal(trim.status, 0, trim.stderr);
-	assert.match(trim.stdout, /-> 3506 words/);
+	assert.match(trim.stdout, /-> 4966 words/);
 	assert.equal(
 		example.read(),
 		`${before}## Changelog ##\n\n${newest}\n\n${link}${after}`
@@ -95,7 +103,7 @@ test('trim keeps an oversized latest release and accepts a fuller archived entry
 });
 
 test('trim refuses to remove a release missing from the archive', (t) => {
-	const newest = `= 2.0.0 =\n\n* ${words(3500)}`;
+	const newest = `= 2.0.0 =\n\n* ${words(4960)}`;
 	const example = fixture(
 		t,
 		`${newest}\n\n= 1.0.0 =\n\n* A full description.`,
@@ -116,4 +124,22 @@ test('duplicate changelog headings fail instead of undercounting the combined se
 
 	assert.equal(result.status, 1);
 	assert.match(result.stderr, /single Changelog section/);
+});
+
+test('trim works on a readme kept in src', (t) => {
+	const newest = `= 2.0.0 =\n\n* ${words(4850)}`;
+	const example = fixture(
+		t,
+		`${newest}\n\n= 1.0.0 =\n\n* ${words(100)}`,
+		undefined,
+		'## Changelog',
+		'src/readme.md'
+	);
+	const trim = example.run('--trim');
+
+	assert.equal(trim.status, 0, trim.stderr);
+	assert.equal(
+		example.read(),
+		`${before}## Changelog\n\n${newest}\n\n${link}${after}`
+	);
 });

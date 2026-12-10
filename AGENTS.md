@@ -52,7 +52,7 @@ real fix as a new version.
 ## WordPress.org changelog
 
 Keep full release notes in `CHANGELOG.md`. Run `npm run changelog:trim` after adding
-release notes to `readme.txt`. It keeps whole recent releases under the 3,000-word
+release notes to `readme.txt`. It keeps whole recent releases under the 4,950-word
 target and preserves the archive link. The newest release can use the full
 5,000-word WordPress.org limit, including the link. `npm run lint:readme` checks
 the public section before publication. Keep patch release notes in the archive
