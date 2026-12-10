@@ -20,13 +20,13 @@ addFilter(
 	'lzb.editor',
 	(render, props) => {
 		return (
-			<BaseControl
-				{...useBlockControlProps(props, { label: false, help: false })}
-			>
-				{__(
-					'This control type is unavailable. Activate the plugin that provides it.',
-					'lazy-blocks'
-				)}
+			<BaseControl {...useBlockControlProps(props, { help: false })}>
+				<div>
+					{__(
+						'This control type is unavailable. Activate the plugin that provides it.',
+						'lazy-blocks'
+					)}
+				</div>
 			</BaseControl>
 		);
 	}

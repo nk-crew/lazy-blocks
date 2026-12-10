@@ -61,6 +61,39 @@ class BlockRenderTest extends WP_UnitTestCase {
 		}
 	}
 
+	public function test_unregistered_control_type_keeps_the_output_and_hides_its_meta() {
+		$this->add_test_block(
+			array(
+				'controls' => array(
+					'picked' => array( 'type' => 'missing_picker', 'name' => 'picked', 'default' => 'fallback' ),
+					'rows'   => array( 'type' => 'repeater', 'name' => 'rows' ),
+					'child'  => array( 'type' => 'missing_picker', 'name' => 'child', 'child_of' => 'rows' ),
+					'secret' => array( 'type' => 'missing_picker', 'name' => 'secret', 'save_in_meta' => 'true', 'save_in_meta_name' => 'missing_secret' ),
+				),
+				'code'     => array( 'frontend_html' => '<p>{{picked}}|{{secret}}|{{#each rows}}{{child}}{{/each}}</p>' ),
+			)
+		);
+		$post_id         = self::factory()->post->create( array( 'meta_input' => array( 'missing_secret' => 'stored' ) ) );
+		$previous_post   = $GLOBALS['post'] ?? null;
+		$GLOBALS['post'] = get_post( $post_id );
+		$prepared        = static fn() => 'prepared';
+		add_filter( 'lzb/control_value/control_type=missing_picker', $prepared );
+
+		try {
+			$markup = '<!-- wp:lazyblock/test {"picked":"12","rows":"' . rawurlencode( '[{"child":"3"}]' ) . '"} /-->';
+			$this->assertStringContainsString( '<p>12||3</p>', do_blocks( $markup ) );
+			$this->assertStringContainsString( '<p>||</p>', do_blocks( '<!-- wp:lazyblock/test /-->' ) );
+
+			$GLOBALS['lzb_preview_block_data'] = array( 'block_attributes' => array( 'secret' => '' ) );
+			$this->assertSame( 'stored', get_lzb_meta( 'missing_secret' ) );
+			$this->assertArrayNotHasKey( 'missing_secret', get_registered_meta_keys( 'post' ) );
+		} finally {
+			unset( $GLOBALS['lzb_preview_block_data'] );
+			remove_filter( 'lzb/control_value/control_type=missing_picker', $prepared );
+			$GLOBALS['post'] = $previous_post;
+		}
+	}
+
 	public function test_empty_file_output_preserves_the_saved_empty_string() {
 		$this->add_test_block(
 			array(
