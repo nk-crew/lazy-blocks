@@ -1,7 +1,7 @@
-# Custom Block Builder - Lazy Blocks
+# Custom Block Builder and Custom Fields - Lazy Blocks
 
 * Contributors: nko
-* Tags: gutenberg, blocks, custom, meta, fields
+* Tags: custom fields, custom blocks, gutenberg, blocks, post meta
 * Donate link: https://www.lazyblocks.com/pro/?utm_source=wordpress.org&utm_medium=readme&utm_campaign=donate
 * Requires at least: 6.2
 * Tested up to: 7.2
@@ -10,52 +10,61 @@
 * License: GPLv2 or later
 * License URI: <http://www.gnu.org/licenses/gpl-2.0.html>
 
-Easily create custom blocks and custom meta fields for Gutenberg without hard coding.
+Create custom blocks and custom fields for Gutenberg in a visual builder. Write block output in HTML or PHP, and save field values in post meta.
 
 ## Description
 
-**Custom Blocks Plugin For WordPress**
-★★★★★<br>
-
-**Developers magic wand for WordPress custom blocks.** We created [**Lazy Blocks WordPress plugin**](https://www.lazyblocks.com/?utm_source=wordpress.org&utm_medium=readme&utm_campaign=head), to help every developer get access to the powerful tools they need to quickly run websites based on WordPress block editor (called Gutenberg).
+[**Lazy Blocks**](https://www.lazyblocks.com/?utm_source=wordpress.org&utm_medium=readme&utm_campaign=head) is a visual builder for custom blocks and custom fields in the WordPress block editor (Gutenberg). Build a block from ready-made controls and write its output in HTML or PHP. Add fields to posts, pages and custom post types, and read their values in your theme. The free plugin does both.
 
 [Official Site](https://www.lazyblocks.com/?utm_source=wordpress.org&utm_medium=readme&utm_campaign=head) | [Documentation](https://www.lazyblocks.com/docs?utm_source=wordpress.org&utm_medium=readme&utm_campaign=head) | [GitHub](https://github.com/nk-crew/lazy-blocks)
 
-Create custom blocks visually, add controls to your blocks using drag & drop, write blocks output using HTML or PHP code. You can create custom blocks as well as custom fields for posts, pages and custom post types.
+### 🧱 Custom Blocks
+
+Build a block in three steps, with a live preview as you go:
+
+**1. Configure the Block** <br> Give your block a name, an icon and a category.
+
+**2. Add Controls** <br> Add the controls authors fill in, such as text, an image or a repeater.
+
+**3. Write the Output Code** <br> Write the block output in HTML with Handlebars or in PHP.
+
+### 📝 Custom Fields
+
+Use a field group when a value belongs to the whole post, such as the cooking time of a recipe or the date of an event:
+
+**1. Create a Field Group** <br> Choose the post types that get the fields.
+
+**2. Add Fields** <br> Pick from 18 field types and choose where authors see each field, such as a panel in the post settings or a sidebar of its own.
+
+**3. Use the Values** <br> Each value is saved in post meta. Read it in your theme with `get_post_meta()` or query posts by it with `WP_Query`.
+
+[WordPress custom fields](https://www.lazyblocks.com/wordpress-custom-fields/?utm_source=wordpress.org&utm_medium=readme&utm_campaign=custom_fields) | [How to add custom fields to posts](https://www.lazyblocks.com/docs/create-field-group-lrdwv?utm_source=wordpress.org&utm_medium=readme&utm_campaign=custom_fields)
 
 ### ✨ New in Lazy Blocks 5
 
-* **Field groups** - Add your own fields to posts, pages and custom post types. Authors fill them in the post editor, and the values are saved as post meta
+* **Field groups** - Custom fields for posts, pages and custom post types, without a block
 * **Blocks as files** - Keep a block in your theme or plugin, edit it in the same builder and track it in Git
 * **New block builder** - It opens on a live preview of the block, with the settings in the sidebar as in the post editor
 * **AI agents** - Claude Code, Cursor and other agents can build blocks and field groups on your site through the WordPress [MCP Adapter](https://wordpress.org/plugins/mcp-adapter/) plugin (WordPress 6.9+), or write them as files with the [Lazy Blocks skill](https://www.lazyblocks.com/docs/ai-coding-agent-auqzs?utm_source=wordpress.org&utm_medium=readme&utm_campaign=ai_skill)
 
-### 🚀 Easy To Start
-
-This everything you need to deploy your custom block in WordPress editor:
-
-**1. Configure Custom Block** <br> Give a name to your custom block, set icon, category, etc.
-
-**2. Add Controls** <br> Add control fields like simple text and complex image selectors.
-
-**3. Write Output Code** <br> Output code for your custom block with HTML and PHP support.
-
 ### 🌟 Features
 
-* Custom blocks with output code
-* Custom fields for posts, pages and custom post types, with 18 field types
-* 20 block controls
-* Show controls in block content / inspector
-* Multiple output methods allowed
-  * Custom PHP
-  * Custom HTML + Handlebars
-  * Template files in theme folder
-* Blocks stored in the database or as files in a theme or plugin
-* Export blocks as ZIP, JSON or PHP, and import them from ZIP or JSON
+* Custom blocks
+  * 20 controls, shown in the block content, in the inspector, or in both
+  * Output as custom PHP, as custom HTML + Handlebars, or from template files in your theme folder
+  * Blocks stored in the database or as files in a theme or plugin
+  * Control values can be saved in post meta
+  * Export as ZIP, JSON or PHP, import from ZIP or JSON
+* Custom fields
+  * 18 field types for posts, pages and custom post types
+  * Required fields that authors have to fill in before they publish
+  * Values available in the REST API
+  * Field groups registered from PHP in a theme or plugin
+  * Export as JSON or PHP, import from JSON
 
-### 🔥 Controls
+### 🔥 Controls and Field Types
 
-To manage custom blocks attributes you need to use Controls. Lazy Blocks have a large set of controls predefined for you:
+Blocks and field groups use the same controls. Field groups support every built-in one except Password and Repeater:
 
 * Basic
   * Text
@@ -90,9 +99,9 @@ Lazy Blocks adds a new layer of compatibility for [WPML](https://wpml.org/). All
 
 ### 🛠 Built For Developers
 
-Lazy Blocks built by developers, for developers and gives you unlimited freedom to create custom blocks. Furthermore, there are PHP filters and actions to customize every part of your custom blocks from the backend. Possibility to use PHP and theme templates system.
+Lazy Blocks is built by developers, for developers. Keep block templates in your theme, register blocks and field groups from PHP, and change how blocks are registered and rendered with PHP filters and actions.
 
-Every UI part should be intuitive for simple custom blocks, but if you want to create something more complex, you may be required to [read our extensive documentation](https://www.lazyblocks.com/docs?utm_source=wordpress.org&utm_medium=readme&utm_campaign=developers).
+For anything more complex than a simple block or field group, [read our extensive documentation](https://www.lazyblocks.com/docs?utm_source=wordpress.org&utm_medium=readme&utm_campaign=developers).
 
 See the [Lazy Blocks 5.0 integration upgrade guide](https://github.com/nk-crew/lazy-blocks/blob/master/docs/upgrade-5.0.md) for legacy hooks and block exports.
 
@@ -105,6 +114,7 @@ See the [Lazy Blocks 5.0 integration upgrade guide](https://github.com/nk-crew/l
 > In order to maintain the free version of the plugin on an ongoing basis, and to provide quick and effective support for free, we offer a Pro version of the plugin. The Pro version allows you to:
 
 * **Additional Controls**
+The first six also work in field groups.
 
   * **Posts** - Search and select posts based on post type or taxonomy
   * **Taxonomy** - Search and select categories, tags and any other custom taxonomies
@@ -117,8 +127,8 @@ See the [Lazy Blocks 5.0 integration upgrade guide](https://github.com/nk-crew/l
 * **Code Editor languages**
 Choose the syntax highlighting language for the Code Editor control.
 
-* **Controls Conditions**
-Works for the controls of a block and for the fields of a field group. Conditionally display/hide controls. In order not to overload your block with a huge list of controls, you can hide some of them depending on the values of other controls.
+* **Conditional Logic**
+Show a block control or a custom field only when other controls have the values you set. In a field group, a condition can also check the categories, tags and other terms of the post.
 
 * **Styles & Scripts**
 Add custom CSS and JavaScript to your blocks. Define styles for editor and frontend, and script for interactive frontend functionality. Assets are automatically loaded only when needed for optimal performance.
@@ -132,7 +142,7 @@ Display blocks preview immediately once the page editor loaded.
 * **SEO Enhancements**
 Additional support for content analysis in Rank Math and Yoast SEO plugins.
 
-[**Find much more custom blocks features of Lazy Blocks Pro today!**](https://www.lazyblocks.com/pro/?utm_source=wordpress.org&utm_medium=readme&utm_campaign=pro)
+[**See everything in Lazy Blocks Pro**](https://www.lazyblocks.com/pro/?utm_source=wordpress.org&utm_medium=readme&utm_campaign=pro)
 
 ## Installation
 
@@ -146,12 +156,35 @@ In the search field type “Lazy Blocks” and click Search Plugins. Once you’
 
 The manual installation method involves downloading our Lazy Blocks plugin and uploading it to your webserver via your favourite FTP application. The WordPress codex contains [instructions on how to do this here](https://codex.wordpress.org/Managing_Plugins#Manual_Plugin_Installation).
 
+## Frequently Asked Questions
+
+= Are custom fields part of the free plugin? =
+
+Yes. The free plugin has field groups with 18 field types. Lazy Blocks Pro adds six more and conditional logic.
+
+= Should I use a custom field or a block control? =
+
+Use a custom field for a value of the whole post, such as a price or an event date. It stays when you delete a block. Use a block control for a value of one block, such as a card title or a button link. A block control can save its value in post meta too.
+
+= Do custom fields work with custom post types? =
+
+Yes, if the post type uses the block editor. Register it with `show_in_rest` set to `true`, and with `editor` and `custom-fields` in `supports`. If something is missing, the field group editor tells you.
+
+= Can a field group have a repeater or an options page? =
+
+No. For repeating rows, use the Repeater control in a custom block. Options pages are not supported.
+
+= Do I need to know React? =
+
+No. You write the output of a block in HTML or PHP, and a field group needs no code until you show its values in your theme.
+
 ## Screenshots
 
 1. Block builder with a live preview of the block
-2. Custom block example in WordPress editor
-3. Available block controls
-4. Custom fields from a field group in the post editor
+2. Custom fields in the post editor
+3. Field group with its post types, fields and their places in the editor
+4. Custom block on a page, with its settings in the sidebar
+5. Controls you can add to a block
 
 ## Migrating legacy block definitions and post templates
 
