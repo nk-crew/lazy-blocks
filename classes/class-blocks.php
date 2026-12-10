@@ -1618,6 +1618,7 @@ class LazyBlocks_Blocks {
 			$block_defaults_count = isset( $wp_filter['lzb/block_defaults'] ) ? count( $wp_filter['lzb/block_defaults']->callbacks ) : 0;
 
 			$hash_data = array(
+				'version'                => LAZY_BLOCKS_VERSION,
 				'controls'               => array_keys( $all_controls ),
 				'block_data_filters'     => $block_data_count,
 				'block_defaults_filters' => $block_defaults_count,

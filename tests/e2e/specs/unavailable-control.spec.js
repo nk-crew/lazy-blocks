@@ -164,6 +164,8 @@ test.describe('control of an unregistered type', () => {
 				.getByText(MESSAGE)
 		).toHaveCount(1);
 
+		await expect(block.getByText('Picked items')).toBeVisible();
+
 		await block.getByRole('textbox', { name: 'Title' }).fill('New title');
 		await editor.saveDraft();
 
@@ -173,6 +175,6 @@ test.describe('control of an unregistered type', () => {
 		});
 		expect(content.raw).toContain('"title":"New title"');
 		expect(content.raw).toContain('"picked":["12","7"]');
-		expect(content.raw).toContain('row_picked');
+		expect(content.raw).toContain(`"rows":"${attributes.rows}"`);
 	});
 });
