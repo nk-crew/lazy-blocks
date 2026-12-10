@@ -114,7 +114,8 @@ already defines `code.output_method`, keep that value and remove `code.use_php`.
 ## Post templates
 
 `lazyblocks()->add_template()` still applies the template in 5.0. Set `template`
-on the post type instead, with the array you passed as `blocks`:
+on the post type instead, with the array you passed as `blocks`, and delete the
+old call, because its template wins while both exist:
 
 ```php
 add_filter(
@@ -136,6 +137,11 @@ add_filter(
 
 If the old template has a `template_lock`, set `$args['template_lock']` to the
 same value.
+
+The old call also adds `custom-fields` support to the post type. If your post type
+does not declare it, add `add_post_type_support( 'event', 'custom-fields' )` on
+`init` after the type is registered. Without it, controls with "Save in post meta"
+cannot save their values.
 
 Code from an old export can keep the settings in a `data` array. The wrapper is
 deprecated too. Take the post type from `data.post_type` and the lock from
