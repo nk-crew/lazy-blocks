@@ -2,7 +2,10 @@
  * External dependencies.
  */
 
-import { LinkControl } from '@wordpress/block-editor';
+import {
+	__experimentalLinkControl,
+	LinkControl as StableLinkControl,
+} from '@wordpress/block-editor';
 import { Button, TextControl } from '@wordpress/components';
 /**
  * WordPress dependencies.
@@ -18,6 +21,9 @@ import shorthash from 'shorthash';
 import BaseControl from '../../assets/components/base-control';
 import Modal from '../../assets/components/modal';
 import useBlockControlProps from '../../assets/hooks/use-block-control-props';
+
+// Stable since WordPress 6.8.
+const LinkControl = StableLinkControl || __experimentalLinkControl;
 
 /**
  * Base URL control component - renders BaseControl with LinkControl.
