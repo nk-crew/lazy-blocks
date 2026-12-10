@@ -27,11 +27,13 @@ All notable changes to this project will be documented in this file.
 * removed the legacy Inner Blocks control from the list of control types. Blocks that have it keep working. [Replace the Inner Blocks control](https://www.lazyblocks.com/docs/legacy-inner-blocks-control-h1kun)
 * removed **Add New** from the legacy **Templates** screens. Your templates keep working, and you can still edit, import and export them. [Move Templates to WordPress templates](https://www.lazyblocks.com/docs/legacy-templates-1bgaa)
 * security fix: Password values saved in post meta are available through the REST API only to users who can edit the post. If you saved a password this way on a public post, change it
+* fixed editing a post deleting the values of controls whose plugin is not active, such as Lazy Blocks Pro. These controls now say that their type is unavailable, in the block builder and in the post editor
 * fixed an error in the PHP code saved in the block builder breaking the rest of the page and the post editor. An error in a theme template file still stops the page
 * fixed hidden required controls preventing a post from being saved
 * fixed missing checks of optional Email, Number and Range controls that are filled in, except numbers saved in post meta
 * fixed the minimum and maximum of Number and Range controls ignoring decimals
 * fixed Color Picker: clearing the color did not clear its post meta, and colors added in the Site Editor had no slug in the block output
+* fixed blocks with a URL control crashing in the post editor on WordPress 6.2 to 6.7
 * fixed the URL control showing an "Open in new tab" option that was never saved
 * fixed Select without a placeholder for an empty value, and Radio that could not be cleared when an empty value is allowed
 * fixed a saved Checkbox option that could not be unchecked after it was removed from the choices
