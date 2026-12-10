@@ -111,6 +111,37 @@ Replace `code.use_php => true` with `code.output_method => 'php'` and
 `code.use_php => false` with `code.output_method => 'html'`. If the export
 already defines `code.output_method`, keep that value and remove `code.use_php`.
 
+## Post templates
+
+`lazyblocks()->add_template()` still applies the template in 5.0. Set `template`
+on the post type instead, with the array you passed as `blocks`:
+
+```php
+add_filter(
+    'register_post_type_args',
+    static function ( $args, $post_type ) {
+        if ( 'page' === $post_type ) {
+            $args['template'] = array(
+                array( 'core/heading', array( 'level' => 2 ) ),
+                array( 'lazyblock/team-member' ),
+            );
+        }
+
+        return $args;
+    },
+    10,
+    2
+);
+```
+
+If the old template has a `template_lock`, set `$args['template_lock']` to the
+same value.
+
+Code from an old export can keep the settings in a `data` array. The wrapper is
+deprecated too. Take the post type from `data.post_type` and the lock from
+`data.template_lock`. Write each entry of `data.blocks`, an array with a `name`,
+as `array( 'lazyblock/team-member' )`.
+
 ## Reading block definitions through REST
 
 Authenticate collection and single definition reads at `/wp/v2/lazyblocks` as a
