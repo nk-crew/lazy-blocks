@@ -34,7 +34,7 @@ Use a field group when a value belongs to the whole post, such as the cooking ti
 
 **1. Create a Field Group** <br> Choose the post types that get the fields.
 
-**2. Add Fields** <br> Pick from 18 field types and choose where authors see each field, such as a panel in the post settings, the Summary or a sidebar of its own.
+**2. Add Fields** <br> Pick from 18 field types and choose where authors see each field, such as a panel in the post settings or a sidebar of its own.
 
 **3. Use the Values** <br> Each value is saved in post meta. Read it in your theme with `get_post_meta()` or query posts by it with `WP_Query`.
 
@@ -57,7 +57,7 @@ Use a field group when a value belongs to the whole post, such as the cooking ti
   * Export as ZIP, JSON or PHP, import from ZIP or JSON
 * Custom fields
   * 18 field types for posts, pages and custom post types
-  * Required fields that stop a post from being published while they are empty
+  * Required fields that authors have to fill in before they publish
   * Values available in the REST API
   * Field groups registered from PHP in a theme or plugin
   * Export as JSON or PHP, import from JSON
