@@ -6,7 +6,7 @@
 * Requires at least: 6.2
 * Tested up to: 7.2
 * Requires PHP: 8.3
-* Stable tag: 5.0.0
+* Stable tag: 5.0.1
 * License: GPLv2 or later
 * License URI: <http://www.gnu.org/licenses/gpl-2.0.html>
 
@@ -194,6 +194,10 @@ For the initial blocks of new posts, export the legacy template and use its `blo
 
 ## Upgrade Notice
 
+= 5.0.1 =
+
+Updating from 4.x? Back up your site first. If you use the Handlebars truncate helper or custom Lazy Blocks code, test on a staging copy. In Lazy Blocks Pro, editing Pro settings needs an active license. Your blocks keep working without one.
+
 = 5.0.0 =
 
 Major release. Back up your site first. If your Handlebars code uses truncate, or your theme or plugins have custom code for Lazy Blocks, test on a staging copy. In Lazy Blocks Pro, editing Pro settings needs an active license. Your blocks keep working without one.
@@ -201,6 +205,10 @@ Major release. Back up your site first. If your Handlebars code uses truncate, o
 ## Changelog
 
 **[See the full, up-to-date changelog](https://www.lazyblocks.com/docs/updates?utm_source=wordpress.org&utm_medium=readme&utm_campaign=changelog)**
+
+= 5.0.1 - Dec 11, 2026 =
+
+* updated the WordPress.org listing to explain custom fields alongside custom blocks, with a new banner and screenshots
 
 = 5.0.0 - Dec 10, 2026 =
 
