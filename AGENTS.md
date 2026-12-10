@@ -1,6 +1,6 @@
 # AGENTS
 
-Guidance for automated coding agents. **Do not mirror long-form docs here**—use [lazyblocks.com/docs](https://www.lazyblocks.com/docs/overview/) for product behavior and APIs.
+Guidance for automated coding agents. **Do not mirror long-form docs here**—use [lazyblocks.com/docs](https://www.lazyblocks.com/docs) for product behavior and APIs.
 
 ## Product
 

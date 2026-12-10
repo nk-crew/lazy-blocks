@@ -547,7 +547,7 @@ export default function CustomCodeSettings(props) {
 									'lazy-blocks'
 								)}{' '}
 								<a
-									href={`https://www.lazyblocks.com/docs/blocks-code/theme-template/?utm_source=plugin&utm_medium=block-builder&utm_campaign=how_to_use_theme_template&utm_content=${pluginVersion}`}
+									href={`https://www.lazyblocks.com/docs/theme-template-uu6fb?utm_source=plugin&utm_medium=block-builder&utm_campaign=how_to_use_theme_template&utm_content=${pluginVersion}`}
 									target="_blank"
 									rel="noopener noreferrer"
 								>
@@ -567,11 +567,11 @@ export default function CustomCodeSettings(props) {
 										'lazy-blocks'
 									)}{' '}
 									<a
-										href={`https://www.lazyblocks.com/docs/blocks-controls/text/?utm_source=plugin&utm_medium=block-builder&utm_campaign=how_to_use_control&utm_content=${pluginVersion}`}
+										href={`https://www.lazyblocks.com/docs/text-control-30y2a?utm_source=plugin&utm_medium=block-builder&utm_campaign=how_to_use_control&utm_content=${pluginVersion}`}
 										target="_blank"
 										rel="noopener noreferrer"
 									>
-										https://www.lazyblocks.com/docs/blocks-controls/text/
+										https://www.lazyblocks.com/docs/text-control-30y2a
 									</a>
 								</p>
 								<hr />
@@ -587,11 +587,11 @@ export default function CustomCodeSettings(props) {
 										'lazy-blocks'
 									)}{' '}
 									<a
-										href={`https://www.lazyblocks.com/docs/blocks-code/php-callback/?utm_source=plugin&utm_medium=block-builder&utm_campaign=how_to_use_php_callback&utm_content=${pluginVersion}`}
+										href={`https://www.lazyblocks.com/docs/developers/change-rendering-hmg70?utm_source=plugin&utm_medium=block-builder&utm_campaign=how_to_use_php_callback&utm_content=${pluginVersion}#render-the-block-with-a-php-function`}
 										target="_blank"
 										rel="noopener noreferrer"
 									>
-										https://www.lazyblocks.com/docs/blocks-code/php-callback/
+										https://www.lazyblocks.com/docs/developers/change-rendering-hmg70
 									</a>
 									.
 								</p>

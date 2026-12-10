@@ -17,7 +17,7 @@
 <p align="center">Build custom blocks for WordPress block editor (Gutenberg) without coding.</p>
 
 <p align="center">
-  <a href="https://www.lazyblocks.com/">Website</a> &nbsp; <a href="https://www.lazyblocks.com/docs/overview/">Documentation</a> &nbsp; <a href="https://wordpress.org/plugins/lazy-blocks/">WordPress Plugin</a> &nbsp; <a href="https://www.lazyblocks.com/pro/">Pro Version</a>
+  <a href="https://www.lazyblocks.com/">Website</a> &nbsp; <a href="https://www.lazyblocks.com/docs">Documentation</a> &nbsp; <a href="https://wordpress.org/plugins/lazy-blocks/">WordPress Plugin</a> &nbsp; <a href="https://www.lazyblocks.com/pro/">Pro Version</a>
 </p>
 
 ## Overview
