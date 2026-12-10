@@ -1,4 +1,4 @@
-# Lazy Blocks - Custom Block Builder and Custom Fields
+# Custom Block Builder and Custom Fields - Lazy Blocks
 
 * Contributors: nko
 * Tags: custom fields, custom blocks, gutenberg, blocks, post meta
