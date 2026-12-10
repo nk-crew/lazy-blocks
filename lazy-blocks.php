@@ -504,11 +504,12 @@ if ( ! class_exists( 'LazyBlocks' ) ) :
 		}
 
 		// Find control data by meta name.
-		$blocks = lazyblocks()->blocks()->get_blocks();
+		$blocks       = lazyblocks()->blocks()->get_blocks();
+		$all_controls = lazyblocks()->controls()->get_controls();
 		foreach ( $blocks as $block ) {
 			if ( isset( $block['controls'] ) && is_array( $block['controls'] ) ) {
 				foreach ( $block['controls'] as $control ) {
-					if ( $control_data || 'true' !== $control['save_in_meta'] ) {
+					if ( $control_data || 'true' !== $control['save_in_meta'] || ! isset( $all_controls[ $control['type'] ] ) ) {
 						continue;
 					}
 

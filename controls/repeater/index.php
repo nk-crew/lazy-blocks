@@ -140,9 +140,11 @@ class LazyBlocks_Control_Repeater extends LazyBlocks_Control {
 			$repeater_control_id = $this->get_control_id_by_name( $control_data['name'], $block_data );
 
 			if ( $repeater_control_id ) {
+				$all_controls = lazyblocks()->controls()->get_controls();
+
 				// Find all repeater inner controls data.
 				foreach ( $block_data['controls'] as $inner_control_data ) {
-					if ( isset( $inner_control_data['child_of'] ) && $inner_control_data['child_of'] === $repeater_control_id ) {
+					if ( isset( $inner_control_data['child_of'] ) && $inner_control_data['child_of'] === $repeater_control_id && isset( $all_controls[ $inner_control_data['type'] ] ) ) {
 						// Filter repeater each control output.
 						foreach ( $value as $k => $row_data ) {
 							foreach ( $row_data as $i => $inner_control ) {

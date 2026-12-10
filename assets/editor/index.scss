@@ -353,6 +353,11 @@
 		padding: 5px 0;
 	}
 
+	// WordPress 6.2 does not truncate a long URL, which pushes the buttons out of the sidebar.
+	.block-editor-link-control__search-item-title {
+		overflow-wrap: anywhere;
+	}
+
 	.lzb-inspector-controls & {
 		.block-editor-url-input {
 			min-width: 200px;

@@ -320,6 +320,21 @@ export default class RenderControls extends Component {
 				controlRenderData,
 				this.props
 			);
+
+			// The type is not registered. The control list of the builder shows its label instead.
+			if (
+				!controlResult &&
+				controlTypeData.name === 'undefined' &&
+				!this.props.controlFallback
+			) {
+				controlResult = applyFilters(
+					'lzb.editor.control.undefined.render',
+					'',
+					controlRenderData,
+					this.props
+				);
+			}
+
 			if (controlResult) {
 				controlResult = applyFilters(
 					'lzb.editor.control.render',
@@ -336,6 +351,7 @@ export default class RenderControls extends Component {
 				// Display an error for meta controls when the post type doesn't support custom fields and the control is configured to save_in_meta fields.
 				if (
 					!this.props.isBuilderPreview &&
+					controlTypeData.name !== 'undefined' &&
 					controlData.save_in_meta === 'true'
 				) {
 					const postType = select('core/editor').getCurrentPostType();
