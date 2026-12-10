@@ -2,7 +2,7 @@
 
 All notable changes to this project will be documented in this file.
 
-= 5.0.1 - Dec 11, 2026 =
+= 5.0.2 - Dec 11, 2026 =
 
 * updated the WordPress.org listing to explain custom fields alongside custom blocks, with a new banner and screenshots
 
