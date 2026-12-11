@@ -50,7 +50,7 @@ class LazyBlocks_Definition_Schema {
 			'$id'         => self::ID,
 			'title'       => 'Lazy Blocks block definition',
 			'description' => sprintf(
-				'A version 1 lazy-block.json file. Put the frontend template (%1$s or %2$s) beside this file. Optional files are the editor template (%3$s or %4$s), block and editor stylesheets (%5$s and %6$s), and view script (%7$s).',
+				'A version 1 lazy-block.json file. Put the frontend template (%1$s or %2$s) beside this file. Optional files are the editor template (%3$s or %4$s) and, loaded only with Lazy Blocks Pro, block and editor stylesheets (%5$s and %6$s) and the view script (%7$s).',
 				$html_files['code_frontend_html'],
 				$php_files['code_frontend_html'],
 				$html_files['code_editor_html'],
