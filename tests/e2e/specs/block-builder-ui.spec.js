@@ -305,23 +305,21 @@ test.describe('block builder interface', () => {
 		});
 
 		const inspector = page.locator('.lzb-block-builder-inspector');
-		const first = page.locator(
-			'.lzb-block-builder-controls-item-settings > :first-child'
+		const cardBelowRow = page.locator(
+			'p:text-is("About Title") ~ .lzb-hybrid-definition'
 		);
 		const label = page.locator('#lazyblocks-settings-row-label');
 
 		await inspector.locator('[data-control-id="control_title"]').click();
 		await expect(label).toHaveText('Title');
-		await expect(first).toHaveText('About Title');
+		await expect(cardBelowRow).toBeVisible();
 
 		await inspector
 			.getByRole('button', { name: 'Block', exact: true })
 			.click();
 		await inspector.locator('[data-control-id="control_plain"]').click();
 		await expect(label).toHaveText('Plain');
-		await expect(
-			first.locator('#lazyblocks-settings-row-label')
-		).toHaveCount(1);
+		await expect(inspector.getByText('About')).toHaveCount(0);
 	});
 
 	test('reveals options without changing values and resets only optional fields', async ({

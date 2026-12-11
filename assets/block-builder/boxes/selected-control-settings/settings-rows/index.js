@@ -22,9 +22,9 @@ import TypeRow from './type';
 import WidthRow from './width';
 
 // Rows of the Layout and Behavior groups. A row added through the filter can
-// set `settingsGroup` to 'header' to render above the control card, to 'summary'
-// to join the rows under the card, or to 'panel' to render its own panel. Any
-// other row goes to the Settings group.
+// set `settingsGroup` to 'header' to render its own strip above the control
+// card, to 'summary' to join the rows under the card, or to 'panel' to render
+// its own panel. Any other row goes to the Settings group.
 const LAYOUT_ROWS = ['placement', 'width', 'group'];
 const BEHAVIOR_ROWS = [
 	'required',
