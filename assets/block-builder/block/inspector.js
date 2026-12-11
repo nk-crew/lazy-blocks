@@ -303,6 +303,14 @@ export default function BuilderInspector({
 			) : null}
 			{!showDetails ? (
 				<>
+					{!testing && editing
+						? panels
+								.filter(
+									({ settingsGroup }) =>
+										settingsGroup === 'header'
+								)
+								.map((panel) => renderPanel(panel))
+						: null}
 					{testing ? (
 						<div className="lzb-block-builder-test-heading">
 							<strong>{__('Test values', 'lazy-blocks')}</strong>
@@ -391,7 +399,8 @@ export default function BuilderInspector({
 							) : null}
 							{panels
 								.filter(
-									({ name }) =>
+									({ name, settingsGroup }) =>
+										settingsGroup !== 'header' &&
 										![
 											'supports',
 											'supports-ghost-kit',

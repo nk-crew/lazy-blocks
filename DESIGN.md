@@ -18,7 +18,7 @@ A panel is a control. Add it from the Add control picker and edit its title, ico
 
 Every place that holds panels ends with a dashed Add panel button, so adding a panel never means opening another one. A dashed square "+" at the end of the plugin buttons adds a plugin sidebar, which holds its own controls and panels. Plugin buttons sit before the Settings button, as in the post editor, and sidebars reorder from their header menu.
 
-A notice about the whole control is a full-width strip above the control card: 16 px padding and a bottom border, the same in both builders. A notice about one panel is the first line inside that panel. Never put a notice between two settings, because it then reads as part of one of them.
+A notice about the settings of a control or of the block is one full-width strip, the first line of the inspector above the card: 16 px padding and a bottom border, the same in both builders. Do not repeat it inside a panel or a popover, and never put it between two settings. A message about the value of one field stays with that field.
 
 A group of control settings that is longer than one row gets its own collapsible panel after Options & values. A setting with one value, like a code example, is a summary row under Placement.
 

@@ -322,6 +322,57 @@ test.describe('block builder interface', () => {
 		await expect(inspector.getByText('About')).toHaveCount(0);
 	});
 
+	test('renders a header panel above the block card in Edit block', async ({
+		page,
+		editor,
+		admin,
+		requestUtils,
+	}) => {
+		const blockID = await createBlock({
+			requestUtils,
+			title: 'Test Header Panel Block',
+			slug: 'test-header-panel-block',
+			code: '<p>Header panel</p>',
+		});
+		await openBlockBuilder({ page, editor, admin, blockID });
+		await page.evaluate(() => {
+			const { element, hooks } = window.wp;
+			const HeaderPanel = ({ data }) =>
+				element.createElement('p', null, `About ${data.slug}`);
+			hooks.addFilter(
+				'lzb.constructor.panels',
+				'lzb-e2e/header-panel',
+				(panels) => [
+					...panels,
+					{
+						name: 'test-header',
+						component: HeaderPanel,
+						hasPanelBody: false,
+						settingsGroup: 'header',
+					},
+				]
+			);
+		});
+
+		const inspector = page.locator('.lzb-block-builder-inspector');
+		const notice = inspector.getByText('About test-header-panel-block');
+		const card = inspector.locator('.lzb-block-builder-block-summary');
+
+		await inspector
+			.getByRole('button', { name: 'Edit block', exact: true })
+			.click();
+		await expect(notice).toHaveCount(1);
+		expect((await notice.boundingBox()).y).toBeLessThan(
+			(await card.boundingBox()).y
+		);
+
+		await inspector
+			.getByRole('button', { name: 'Exit block editing', exact: true })
+			.click();
+		await expect(card).toBeVisible();
+		await expect(notice).toHaveCount(0);
+	});
+
 	test('reveals options without changing values and resets only optional fields', async ({
 		page,
 		editor,
