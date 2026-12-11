@@ -22,8 +22,9 @@ import TypeRow from './type';
 import WidthRow from './width';
 
 // Rows of the Layout and Behavior groups. A row added through the filter can
-// set `settingsGroup` to 'summary' to join the rows under the control card, or
-// to 'panel' to render its own panel. Any other row goes to the Settings group.
+// set `settingsGroup` to 'header' to render above the control card, to 'summary'
+// to join the rows under the card, or to 'panel' to render its own panel. Any
+// other row goes to the Settings group.
 const LAYOUT_ROWS = ['placement', 'width', 'group'];
 const BEHAVIOR_ROWS = [
 	'required',
@@ -33,8 +34,8 @@ const BEHAVIOR_ROWS = [
 ];
 
 /**
- * Settings rows of a control, split into the Settings, Layout, Behavior,
- * summary and panel groups.
+ * Settings rows of a control, split into the header, Settings, Layout,
+ * Behavior, summary and panel groups.
  *
  * @param {Object} props Row props: data, id, updateData.
  *
@@ -68,6 +69,7 @@ export default function getSettingsRows(props) {
 
 	const result = {
 		type: null,
+		header: [],
 		settings: [],
 		layout: [],
 		behavior: [],
@@ -138,6 +140,8 @@ export default function getSettingsRows(props) {
 			result.layout.push([i, rows[i]]);
 		} else if (BEHAVIOR_ROWS.includes(i)) {
 			result.behavior.push([i, rows[i]]);
+		} else if (rows[i].settingsGroup === 'header') {
+			result.header.push([i, rows[i]]);
 		} else if (rows[i].settingsGroup === 'summary') {
 			result.summary.push([i, rows[i]]);
 		} else if (rows[i].settingsGroup === 'panel') {

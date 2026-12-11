@@ -18,6 +18,8 @@ A panel is a control. Add it from the Add control picker and edit its title, ico
 
 Every place that holds panels ends with a dashed Add panel button, so adding a panel never means opening another one. A dashed square "+" at the end of the plugin buttons adds a plugin sidebar, which holds its own controls and panels. Plugin buttons sit before the Settings button, as in the post editor, and sidebars reorder from their header menu.
 
+A notice about the whole control is a full-width strip above the control card: 16 px padding and a bottom border, the same in both builders. A notice about one panel is the first line inside that panel. Never put a notice between two settings, because it then reads as part of one of them.
+
 A group of control settings that is longer than one row gets its own collapsible panel after Options & values. A setting with one value, like a code example, is a summary row under Placement.
 
 Field group settings fill the canvas: the title, the post types and a list of the places where fields appear, each opening its sidebar. Keep the sidebars for controls and panels. Lay the list out like a WordPress data view table: light row dividers, no outer frame, a muted hover, and the row whose sidebar is open marked as current. Icons keep their own fill.

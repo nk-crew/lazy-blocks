@@ -88,6 +88,7 @@ export function ControlSettingsInspector(rowProps) {
 
 	return (
 		<div className="lzb-block-builder-controls-item-settings">
+			{renderRows(rows.header, rowProps, controlTypeData)}
 			<ControlSettings
 				rowProps={rowProps}
 				rows={rows}

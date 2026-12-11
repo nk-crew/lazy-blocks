@@ -267,6 +267,63 @@ test.describe('block builder interface', () => {
 		expect(control.name).toBe('title');
 	});
 
+	test('renders a header settings row above the control card', async ({
+		page,
+		editor,
+		admin,
+		requestUtils,
+	}) => {
+		const control = {
+			type: 'text',
+			placement: 'inspector',
+			child_of: '',
+		};
+		const blockID = await createBlock({
+			requestUtils,
+			title: 'Test Header Row Block',
+			slug: 'test-header-row-block',
+			code: '<p>{{title}}</p>',
+			controls: {
+				control_title: { ...control, name: 'title', label: 'Title' },
+				control_plain: { ...control, name: 'plain', label: 'Plain' },
+			},
+		});
+		await openBlockBuilder({ page, editor, admin, blockID });
+		await page.evaluate(() => {
+			const { element, hooks } = window.wp;
+			const HeaderRow = ({ data }) =>
+				element.createElement('p', null, `About ${data.label}`);
+			HeaderRow.settingsGroup = 'header';
+			hooks.addFilter(
+				'lzb.constructor.control.settings-rows',
+				'lzb-e2e/header-row',
+				(rows, { data }) =>
+					data.name === 'title'
+						? { ...rows, test_header: HeaderRow }
+						: rows
+			);
+		});
+
+		const inspector = page.locator('.lzb-block-builder-inspector');
+		const first = page.locator(
+			'.lzb-block-builder-controls-item-settings > :first-child'
+		);
+		const label = page.locator('#lazyblocks-settings-row-label');
+
+		await inspector.locator('[data-control-id="control_title"]').click();
+		await expect(label).toHaveText('Title');
+		await expect(first).toHaveText('About Title');
+
+		await inspector
+			.getByRole('button', { name: 'Block', exact: true })
+			.click();
+		await inspector.locator('[data-control-id="control_plain"]').click();
+		await expect(label).toHaveText('Plain');
+		await expect(
+			first.locator('#lazyblocks-settings-row-label')
+		).toHaveCount(1);
+	});
+
 	test('reveals options without changing values and resets only optional fields', async ({
 		page,
 		editor,
