@@ -309,7 +309,17 @@ export default function BuilderInspector({
 									({ settingsGroup }) =>
 										settingsGroup === 'header'
 								)
-								.map((panel) => renderPanel(panel))
+								.map((panel) => (
+									<div
+										key={panel.name}
+										className="lzb-block-builder-inspector-strip"
+									>
+										{renderPanel({
+											...panel,
+											hasPanelBody: false,
+										})}
+									</div>
+								))
 						: null}
 					{testing ? (
 						<div className="lzb-block-builder-test-heading">

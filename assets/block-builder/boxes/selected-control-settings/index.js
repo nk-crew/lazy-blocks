@@ -88,7 +88,14 @@ export function ControlSettingsInspector(rowProps) {
 
 	return (
 		<div className="lzb-block-builder-controls-item-settings">
-			{renderRows(rows.header, rowProps, controlTypeData)}
+			{rows.header.map((entry) => (
+				<div
+					key={entry[0]}
+					className="lzb-block-builder-inspector-strip"
+				>
+					{renderRows([entry], rowProps, controlTypeData)}
+				</div>
+			))}
 			<ControlSettings
 				rowProps={rowProps}
 				rows={rows}

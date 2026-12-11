@@ -439,9 +439,14 @@ html {
 		padding-inline-start: 10px;
 	}
 
+	.lzb-block-builder-inspector-strip,
 	.lzb-block-builder-block-summary,
 	.lzb-block-builder-test-heading {
 		padding: 16px;
+	}
+
+	.lzb-block-builder-inspector-strip {
+		border-bottom: 1px solid #ddd;
 	}
 
 	.lzb-block-builder-block-summary {

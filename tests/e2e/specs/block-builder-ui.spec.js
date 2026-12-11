@@ -306,7 +306,7 @@ test.describe('block builder interface', () => {
 
 		const inspector = page.locator('.lzb-block-builder-inspector');
 		const cardBelowRow = page.locator(
-			'p:text-is("About Title") ~ .lzb-hybrid-definition'
+			':has(> p:text-is("About Title")) ~ .lzb-hybrid-definition'
 		);
 		const label = page.locator('#lazyblocks-settings-row-label');
 
@@ -336,7 +336,7 @@ test.describe('block builder interface', () => {
 		});
 		await openBlockBuilder({ page, editor, admin, blockID });
 		await page.evaluate(() => {
-			const { element, hooks } = window.wp;
+			const { data: store, element, hooks } = window.wp;
 			const HeaderPanel = ({ data }) =>
 				element.createElement('p', null, `About ${data.slug}`);
 			hooks.addFilter(
@@ -347,11 +347,14 @@ test.describe('block builder interface', () => {
 					{
 						name: 'test-header',
 						component: HeaderPanel,
-						hasPanelBody: false,
 						settingsGroup: 'header',
 					},
 				]
 			);
+			// The builder applies the filter when it renders.
+			store
+				.dispatch('lazy-blocks/block-data')
+				.updateBlockData({ description: 'Rendered again' });
 		});
 
 		const inspector = page.locator('.lzb-block-builder-inspector');
