@@ -35,6 +35,12 @@ A simple file-backed template:
 - For a separately registered block using the Theme Template method, replace the slash in its full name with a hyphen. For `acme/feature-card`, use `blocks/acme-feature-card/block.php`. The editor prefers `editor.php` in that folder and falls back to `block.php`. A file-backed PHP block looks beside its own manifest.
 - Use `useBlockProps` on a template element to receive the wrapper attributes. Lazy Blocks supplies a wrapper when needed if there is no marker.
 
+## Styles and scripts
+
+The block's own CSS and JavaScript load only with Lazy Blocks Pro: `style_block`, `style_editor` and `script_view` in builder data, the `style` and `script` keys of a PHP definition, and `block.css`, `editor.css` and `view.js` next to a template. The free plugin keeps them and loads nothing.
+
+Without Pro, put the CSS in a `<style>` tag and the JavaScript in a `<script>` tag in the block output. In a theme or plugin you can also enqueue your own stylesheet. Check on the published page that the styles apply. The HTML from `render-block` does not include the Pro files.
+
 ## Verify with WordPress
 
 1. Start the project's local WordPress environment and activate Lazy Blocks and the theme or plugin that contains the definitions. For the Lazy Blocks source checkout, install dependencies, build with `npm run build` and start wp-env with `npm run env:start`. A project using the released plugin can use its existing `wp-env` configuration.
