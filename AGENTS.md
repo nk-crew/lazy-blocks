@@ -49,6 +49,10 @@ failure does not block the deploy. After any other failure the release is not
 out: rerun a flaky failure with `gh run rerun <run-id> --failed`, and release a
 real fix as a new version.
 
+To change only the WordPress.org pictures in `.wordpress-org/` between releases, merge them to
+`master` and run `gh workflow run wporg-assets.yml`. It also sends `readme.txt` from `master`,
+so run it only while the readme describes the released version.
+
 ## WordPress.org changelog
 
 Keep full release notes in `CHANGELOG.md`. Run `npm run changelog:trim` after adding
