@@ -302,7 +302,7 @@ class AbilitiesTest extends WP_UnitTestCase {
 
 	public function test_get_block_accepts_exactly_one_selector() {
 		wp_set_current_user( $this->admin_user );
-		foreach ( array( array(), array( 'id' => $this->block_id, 'slug' => 'existing-block' ) ) as $input ) {
+		foreach ( array( array(), array( 'id' => $this->block_id, 'slug' => 'existing-block' ), array( 'slug' => 'existing-block', 'name' => 'existing-block' ) ) as $input ) {
 			$result = $this->run_ability( 'lazy-blocks/get-block', $input );
 			$this->assertWPError( $result );
 			$this->assertSame( 'ability_invalid_input', $result->get_error_code() );
@@ -313,6 +313,7 @@ class AbilitiesTest extends WP_UnitTestCase {
 		$this->assertSame( $this->block_id, $result['id'] );
 		$this->assertSame( 'database', $result['source'] );
 		$this->assertSame( 'lazyblock/existing-block', $result['name'] );
+		$this->assertSame( $result, $this->run_ability( 'lazy-blocks/get-block', array( 'name' => 'lazyblock/existing-block' ) ) );
 	}
 
 	public function test_file_backed_block_can_be_read_but_not_trashed() {
@@ -727,6 +728,58 @@ class AbilitiesTest extends WP_UnitTestCase {
 		// The block registers from the stored data.
 		$registered = lazyblocks()->blocks()->get_block( 'lazyblock/created-block', true );
 		$this->assertSame( 'Created Block', $registered['title'] );
+	}
+
+	public function test_free_plugin_tells_where_to_put_css_and_scripts_it_never_loads() {
+		if ( lazyblocks()->is_pro() ) {
+			$this->markTestSkipped( 'Pro loads these fields.' );
+		}
+		wp_set_current_user( $this->admin_user );
+
+		$fields = wp_get_ability( 'lazy-blocks/create-block' )->get_input_schema()['properties']['data']['properties'];
+		foreach ( array( 'style_block', 'style_editor', 'script_view' ) as $key ) {
+			$this->assertStringContainsString( 'never loaded', $fields[ $key ]['description'] );
+			$this->assertStringContainsString( '<style>', $fields[ $key ]['description'] );
+		}
+
+		$created = $this->run_ability(
+			'lazy-blocks/create-block',
+			array(
+				'title' => 'Styled Block',
+				'data'  => array(
+					'code_frontend_html' => '<p class="card">Card</p>',
+					'style_block'        => '.card { color: red; }',
+					'script_view'        => 'window.card = 1;',
+				),
+			)
+		);
+		$this->assertSame( '.card { color: red; }', $created['data']['style_block'] );
+		$this->assertStringStartsWith( 'style_block, script_view:', $created['notice'] );
+		$this->assertStringContainsString( 'code_frontend_html', $created['notice'] );
+
+		$read = $this->run_ability( 'lazy-blocks/get-block', array( 'id' => $created['id'] ) );
+		$this->assertSame( $created['notice'], $read['notice'] );
+
+		$updated = $this->run_ability(
+			'lazy-blocks/update-block',
+			array(
+				'id'   => $created['id'],
+				'data' => array( 'style_block' => '' ),
+			)
+		);
+		$this->assertStringStartsWith( 'script_view:', $updated['notice'] );
+
+		$moved = $this->run_ability(
+			'lazy-blocks/update-block',
+			array(
+				'id'   => $created['id'],
+				'data' => array(
+					'code_frontend_html' => '<style>.card { color: red; }</style><p class="card">Card</p>',
+					'script_view'        => '',
+				),
+			)
+		);
+		$this->assertArrayNotHasKey( 'notice', $moved );
 	}
 
 	public function test_create_without_slug_uses_title() {
