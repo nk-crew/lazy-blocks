@@ -29,6 +29,9 @@
          "Block slug or full block name.": [
             ""
          ],
+         "Same as slug.": [
+            ""
+         ],
          "List Lazy Blocks": [
             ""
          ],
@@ -89,6 +92,9 @@
          "Describe the block, its controls, and the output it should render.": [
             ""
          ],
+         "Saved data that has no effect on this site, and what to do instead. Present only when there is such data.": [
+            ""
+         ],
          "Block builder data. Keys: %s.": [
             ""
          ],
@@ -96,6 +102,18 @@
             ""
          ],
          "Controls keyed by control ID.": [
+            ""
+         ],
+         "Works only with Lazy Blocks Pro, which is not active on this site: the value is saved but never loaded.": [
+            ""
+         ],
+         "Put the CSS in a <style> tag in the block output instead: code_frontend_html, or the theme file when code_output_method is template. If the block has its own code_editor_html, put it there too.": [
+            ""
+         ],
+         "Put CSS for the editor only in a <style> tag in code_editor_html instead. The editor uses code_editor_html while code_single_output is false.": [
+            ""
+         ],
+         "Put the JavaScript in a <script> tag in the block output instead. The tag prints again for every copy of the block on a page, so let it set up only its own copy and declare no global variables.": [
             ""
          ],
          "You are not allowed to read this block definition.": [
