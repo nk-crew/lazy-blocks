@@ -2,6 +2,10 @@
 
 All notable changes to this project will be documented in this file.
 
+= 5.0.3 - Dec 11, 2026 =
+
+* fixed blocks made by an AI agent coming out without styles in the free version: the agent saved the CSS where only Lazy Blocks Pro loads it. Now it puts the CSS in the output code of the block. If you already have such a block, ask the agent to fix its styles. [Build blocks with an AI agent](https://www.lazyblocks.com/docs/ai-agent-build-vimjo)
+
 = 5.0.2 - Dec 11, 2026 =
 
 * updated the WordPress.org listing to explain custom fields alongside custom blocks, with a new banner and screenshots

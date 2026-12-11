@@ -2,14 +2,14 @@
 # This file is distributed under the GPLv2 or later.
 msgid ""
 msgstr ""
-"Project-Id-Version: Lazy Blocks 5.0.2\n"
+"Project-Id-Version: Lazy Blocks 5.0.3\n"
 "Report-Msgid-Bugs-To: https://github.com/nk-crew/lazyblocks/issues\n"
 "Last-Translator: Lazy Blocks Team\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-12-10T23:36:21+00:00\n"
+"POT-Creation-Date: 2026-12-11T11:48:02+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: lazy-blocks\n"
@@ -50,7 +50,7 @@ msgid "Abilities that read and manage blocks made in the Lazy Blocks builder."
 msgstr ""
 
 #: classes/class-abilities.php:97
-#: classes/class-abilities.php:232
+#: classes/class-abilities.php:238
 msgid "Block post ID."
 msgstr ""
 
@@ -58,149 +58,173 @@ msgstr ""
 msgid "Block slug or full block name."
 msgstr ""
 
-#: classes/class-abilities.php:148
+#: classes/class-abilities.php:107
+msgid "Same as slug."
+msgstr ""
+
+#: classes/class-abilities.php:154
 msgid "List Lazy Blocks"
 msgstr ""
 
-#: classes/class-abilities.php:149
+#: classes/class-abilities.php:155
 msgid "Lists blocks from the database, PHP registrations and block files, with their categories and controls. Only database blocks have a post ID. Read other blocks by slug."
 msgstr ""
 
-#: classes/class-abilities.php:182
+#: classes/class-abilities.php:188
 msgid "Get Lazy Block"
 msgstr ""
 
-#: classes/class-abilities.php:183
+#: classes/class-abilities.php:189
 msgid "Returns the block definition, its full WordPress block name, and the JSON Schema of its block attributes."
 msgstr ""
 
-#: classes/class-abilities.php:197
+#: classes/class-abilities.php:203
 msgid "Create Lazy Block"
 msgstr ""
 
-#: classes/class-abilities.php:198
+#: classes/class-abilities.php:204
 msgid "Creates and publishes a new Lazy Blocks block. Data keys not given take the builder defaults."
 msgstr ""
 
-#: classes/class-abilities.php:205
+#: classes/class-abilities.php:211
 msgid "Block title."
 msgstr ""
 
-#: classes/class-abilities.php:224
+#: classes/class-abilities.php:230
 msgid "Update Lazy Block"
 msgstr ""
 
-#: classes/class-abilities.php:225
+#: classes/class-abilities.php:231
 msgid "Updates the title or builder data of a Lazy Blocks block. Only the given top-level data keys change, and each given key is replaced whole: a given controls or supports object replaces the stored one instead of merging into it."
 msgstr ""
 
-#: classes/class-abilities.php:237
+#: classes/class-abilities.php:243
 msgid "New block title."
 msgstr ""
 
-#: classes/class-abilities.php:255
+#: classes/class-abilities.php:261
 msgid "List Lazy Blocks controls"
 msgstr ""
 
-#: classes/class-abilities.php:256
+#: classes/class-abilities.php:262
 msgid "Lists the registered control types and their settings, restrictions and block attribute schemas."
 msgstr ""
 
-#: classes/class-abilities.php:287
+#: classes/class-abilities.php:293
 msgid "Render Lazy Block"
 msgstr ""
 
-#: classes/class-abilities.php:288
+#: classes/class-abilities.php:294
 msgid "Renders a Lazy Blocks block as HTML. Pass attributes from the schema returned by get-block."
 msgstr ""
 
-#: classes/class-abilities.php:298
+#: classes/class-abilities.php:304
 msgid "Post ID to use as the rendering context."
 msgstr ""
 
-#: classes/class-abilities.php:319
+#: classes/class-abilities.php:325
 msgid "Trash Lazy Block"
 msgstr ""
 
-#: classes/class-abilities.php:320
+#: classes/class-abilities.php:326
 msgid "Moves a database block to the WordPress trash by its post ID so it can be restored. Code and file blocks are read-only."
 msgstr ""
 
-#: classes/class-abilities.php:347
+#: classes/class-abilities.php:353
 msgid "Create a Lazy Blocks block from a description"
 msgstr ""
 
-#: classes/class-abilities.php:348
+#: classes/class-abilities.php:354
 msgid "Provides a guided workflow for creating a block with the registered Lazy Blocks controls."
 msgstr ""
 
-#: classes/class-abilities.php:356
+#: classes/class-abilities.php:362
 msgid "Describe the block, its controls, and the output it should render."
 msgstr ""
 
+#: classes/class-abilities.php:432
+msgid "Saved data that has no effect on this site, and what to do instead. Present only when there is such data."
+msgstr ""
+
 #. translators: %s: comma-separated list of data keys.
-#: classes/class-abilities.php:420
+#: classes/class-abilities.php:438
 #, php-format
 msgid "Block builder data. Keys: %s."
 msgstr ""
 
-#: classes/class-abilities.php:429
+#: classes/class-abilities.php:447
 msgid "Comma-separated keywords."
 msgstr ""
 
-#: classes/class-abilities.php:434
+#: classes/class-abilities.php:452
 msgid "Controls keyed by control ID."
 msgstr ""
 
-#: classes/class-abilities.php:582
+#: classes/class-abilities.php:475
+msgid "Works only with Lazy Blocks Pro, which is not active on this site: the value is saved but never loaded."
+msgstr ""
+
+#: classes/class-abilities.php:485
+msgid "Put the CSS in a <style> tag in the block output instead: code_frontend_html, or the theme file when code_output_method is template. If the block has its own code_editor_html, put it there too."
+msgstr ""
+
+#: classes/class-abilities.php:486
+msgid "Put CSS for the editor only in a <style> tag in code_editor_html instead. The editor uses code_editor_html while code_single_output is false."
+msgstr ""
+
+#: classes/class-abilities.php:487
+msgid "Put the JavaScript in a <script> tag in the block output instead. The tag prints again for every copy of the block on a page, so let it set up only its own copy and declare no global variables."
+msgstr ""
+
+#: classes/class-abilities.php:635
 msgid "You are not allowed to read this block definition."
 msgstr ""
 
-#: classes/class-abilities.php:653
-#: classes/class-abilities.php:1099
+#: classes/class-abilities.php:709
+#: classes/class-abilities.php:1155
 msgid "Block not found."
 msgstr ""
 
-#: classes/class-abilities.php:696
+#: classes/class-abilities.php:752
 msgid "With the multiple setting enabled."
 msgstr ""
 
-#: classes/class-abilities.php:761
+#: classes/class-abilities.php:817
 msgid "You are not allowed to move this block to the trash."
 msgstr ""
 
-#: classes/class-abilities.php:764
+#: classes/class-abilities.php:820
 msgid "WordPress trash is disabled on this site."
 msgstr ""
 
-#: classes/class-abilities.php:769
+#: classes/class-abilities.php:825
 msgid "This block is currently being edited by another user."
 msgstr ""
 
-#: classes/class-abilities.php:774
+#: classes/class-abilities.php:830
 msgid "The block could not be moved to the trash."
 msgstr ""
 
 #. translators: %s: the requested block description.
-#: classes/class-abilities.php:793
+#: classes/class-abilities.php:849
 #, php-format
 msgid "Create a Lazy Blocks block from this description: %s"
 msgstr ""
 
-#: classes/class-abilities.php:795
+#: classes/class-abilities.php:851
 msgid "First call mcp-adapter-execute-ability with {\"ability_name\":\"lazy-blocks/list-controls\",\"parameters\":{}}. Choose registered control types and use their settings and restrictions. On the default MCP server, call mcp-adapter-get-ability-info with {\"ability_name\":\"lazy-blocks/create-block\"} to read the input schema. Then call mcp-adapter-execute-ability with {\"ability_name\":\"lazy-blocks/create-block\",\"parameters\":{\"title\":\"Block title\",\"data\":{\"slug\":\"block-slug\",\"controls\":{\"control_1\":{\"type\":\"text\",\"name\":\"heading\",\"label\":\"Heading\"}}}}}. Put builder settings under data and give each control its own ID. Use the control name in HTML placeholders such as {{heading}}. For HTML output set data.code_output_method to \"html\" and data.code_frontend_html to the markup. Code fields, including frontend HTML, editor HTML and view scripts, require the unfiltered_html capability. If permission is denied, explain which fields require it. PHP output executes on the server, so use it only if the request calls for PHP."
 msgstr ""
 
-#: classes/class-abilities.php:967
+#: classes/class-abilities.php:1023
 msgid "Block slug must include only lowercase alphanumeric characters or dashes, and start with a letter."
 msgstr ""
 
-#: classes/class-abilities.php:1010
+#: classes/class-abilities.php:1066
 msgid "Another block already uses this slug."
 msgstr ""
 
 #. translators: %s: comma-separated list of data keys.
-#: classes/class-abilities.php:1061
+#: classes/class-abilities.php:1117
 #, php-format
 msgid "Only users allowed to post unfiltered HTML can change the block code: %s. Remove these keys from data, or run the ability as a user with the unfiltered_html capability."
 msgstr ""
@@ -631,7 +655,7 @@ msgid "Basic"
 msgstr ""
 
 #: classes/class-controls.php:42
-#: assets/block-builder/block/inspector.js:470
+#: assets/block-builder/block/inspector.js:489
 #: assets/block-builder/boxes/selected-control-settings/fields.js:22
 #: assets/block-builder/boxes/selected-control-settings/settings-rows/group.js:20
 #: assets/block-builder/boxes/selected-control-settings/settings-rows/placement.js:41
@@ -643,7 +667,7 @@ msgid "Choice"
 msgstr ""
 
 #: classes/class-controls.php:44
-#: assets/block-builder/block/inspector.js:515
+#: assets/block-builder/block/inspector.js:534
 #: assets/block-builder/boxes/selected-control-settings/fields.js:29
 #: assets/block-builder/boxes/selected-control-settings/settings-rows/group.js:23
 #: assets/block-builder/boxes/supports/index.js:121
@@ -1710,40 +1734,40 @@ msgstr ""
 msgid "Close settings"
 msgstr ""
 
-#: assets/block-builder/block/inspector.js:308
-#: assets/block-builder/block/inspector.js:350
+#: assets/block-builder/block/inspector.js:326
+#: assets/block-builder/block/inspector.js:368
 msgid "Test values"
 msgstr ""
 
-#: assets/block-builder/block/inspector.js:314
+#: assets/block-builder/block/inspector.js:332
 #: controls/date_time/script.js:180
 msgid "Reset"
 msgstr ""
 
-#: assets/block-builder/block/inspector.js:317
+#: assets/block-builder/block/inspector.js:335
 msgid "Changes here apply only to the preview."
 msgstr ""
 
-#: assets/block-builder/block/inspector.js:333
+#: assets/block-builder/block/inspector.js:351
 msgid "Block options"
 msgstr ""
 
-#: assets/block-builder/block/inspector.js:375
+#: assets/block-builder/block/inspector.js:393
 msgid "Hidden controls"
 msgstr ""
 
-#: assets/block-builder/block/inspector.js:410
+#: assets/block-builder/block/inspector.js:429
 msgid "Inspector groups"
 msgstr ""
 
-#: assets/block-builder/block/inspector.js:418
+#: assets/block-builder/block/inspector.js:437
 #: assets/block-builder/boxes/selected-control-settings/fields.js:123
 #: assets/block-builder/boxes/selected-control-settings/settings-rows/group.js:19
 #: assets/field-groups/panel-editor.js:312
 msgid "Settings"
 msgstr ""
 
-#: assets/block-builder/block/inspector.js:423
+#: assets/block-builder/block/inspector.js:442
 #: assets/block-builder/boxes/selected-control-settings/fields.js:28
 #: assets/block-builder/boxes/selected-control-settings/settings-rows/group.js:22
 #: assets/block-builder/boxes/style-variations/index.js:64
@@ -1751,12 +1775,12 @@ msgstr ""
 msgid "Styles"
 msgstr ""
 
-#: assets/block-builder/block/inspector.js:439
+#: assets/block-builder/block/inspector.js:458
 #: assets/block-builder/boxes/code/index.js:256
 msgid "Content Controls"
 msgstr ""
 
-#: assets/block-builder/block/inspector.js:474
+#: assets/block-builder/block/inspector.js:493
 #: assets/block-builder/boxes/selected-control-settings/settings-rows/group.js:21
 msgid "List View"
 msgstr ""
@@ -2230,7 +2254,7 @@ msgstr ""
 msgid "Select a control in the list to edit its settings."
 msgstr ""
 
-#: assets/block-builder/boxes/selected-control-settings/index.js:105
+#: assets/block-builder/boxes/selected-control-settings/index.js:113
 msgid "Behavior"
 msgstr ""
 
