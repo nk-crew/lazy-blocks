@@ -1,0 +1,36 @@
+name: Update WordPress.org readme and pictures
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: false
+
+jobs:
+  changelog:
+    uses: ./.github/workflows/changelog.yml
+
+  update:
+    needs: changelog
+    if: ${{ github.ref == 'refs/heads/master' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install SVN
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y subversion
+
+      - name: Update readme and pictures
+        uses: nk-crew/action-wordpress-plugin-asset-update@develop
+        env:
+          SVN_PASSWORD: ${{ secrets.SVN_PASSWORD }}
+          SVN_USERNAME: ${{ secrets.SVN_USERNAME }}
+          SLUG: lazy-blocks
+          IGNORE_OTHER_FILES: true
