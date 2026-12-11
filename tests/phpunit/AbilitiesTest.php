@@ -737,9 +737,9 @@ class AbilitiesTest extends WP_UnitTestCase {
 		wp_set_current_user( $this->admin_user );
 
 		$fields = wp_get_ability( 'lazy-blocks/create-block' )->get_input_schema()['properties']['data']['properties'];
-		foreach ( array( 'style_block', 'style_editor', 'script_view' ) as $key ) {
+		foreach ( array( 'style_block' => 'code_frontend_html', 'style_editor' => 'code_editor_html', 'script_view' => '<script>' ) as $key => $place ) {
 			$this->assertStringContainsString( 'never loaded', $fields[ $key ]['description'] );
-			$this->assertStringContainsString( '<style>', $fields[ $key ]['description'] );
+			$this->assertStringContainsString( $place, $fields[ $key ]['description'] );
 		}
 
 		$created = $this->run_ability(
@@ -756,6 +756,7 @@ class AbilitiesTest extends WP_UnitTestCase {
 		$this->assertSame( '.card { color: red; }', $created['data']['style_block'] );
 		$this->assertStringStartsWith( 'style_block, script_view:', $created['notice'] );
 		$this->assertStringContainsString( 'code_frontend_html', $created['notice'] );
+		$this->assertStringContainsString( '<script>', $created['notice'] );
 
 		$read = $this->run_ability( 'lazy-blocks/get-block', array( 'id' => $created['id'] ) );
 		$this->assertSame( $created['notice'], $read['notice'] );
@@ -780,6 +781,20 @@ class AbilitiesTest extends WP_UnitTestCase {
 			)
 		);
 		$this->assertArrayNotHasKey( 'notice', $moved );
+
+		lazyblocks()->add_block(
+			array(
+				'slug'  => 'example/styled-fixture',
+				'title' => 'Styled fixture',
+				'style' => array( 'block' => '.card { color: red; }' ),
+			)
+		);
+		try {
+			$code = $this->run_ability( 'lazy-blocks/get-block', array( 'name' => 'example/styled-fixture' ) );
+			$this->assertStringStartsWith( 'style_block:', $code['notice'] );
+		} finally {
+			lazyblocks()->blocks()->remove_block( 'example/styled-fixture' );
+		}
 	}
 
 	public function test_create_without_slug_uses_title() {

@@ -39,7 +39,7 @@ A simple file-backed template:
 
 The block's own CSS and JavaScript load only with Lazy Blocks Pro: `style_block`, `style_editor` and `script_view` in builder data, the `style` and `script` keys of a PHP definition, and `block.css`, `editor.css` and `view.js` next to a template. The free plugin keeps them and loads nothing.
 
-Without Pro, put the CSS in a `<style>` tag and the JavaScript in a `<script>` tag in the block output. In a theme or plugin you can also enqueue your own stylesheet. Check on the published page that the styles apply. The HTML from `render-block` does not include the Pro files.
+Without Pro, put the CSS in a `<style>` tag in the block output, and in the separate editor output when the block has one. CSS for the editor only goes in the editor output. In a theme or plugin you can enqueue your own stylesheet instead. JavaScript can go in a `<script>` tag in the output. It prints again for every copy of the block on a page, so let it set up only its own copy and declare no global variables, or enqueue one script from the theme. Check on the published page that the styles apply, with two copies of the block when it has a script. The HTML from `render-block` does not include the Pro files.
 
 ## Verify with WordPress
 

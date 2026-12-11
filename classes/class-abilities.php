@@ -39,13 +39,6 @@ class LazyBlocks_Abilities {
 	const CREATED_META = '_lazyblocks_ability_created';
 
 	/**
-	 * Data keys that only Lazy Blocks Pro loads on a page.
-	 *
-	 * @var string[]
-	 */
-	const PRO_ASSET_KEYS = array( 'style_block', 'style_editor', 'script_view' );
-
-	/**
 	 * LazyBlocks_Abilities constructor.
 	 */
 	public function __construct() {
@@ -420,9 +413,12 @@ class LazyBlocks_Abilities {
 			$keys[] = substr( $meta_key, strlen( self::META_PREFIX ) );
 		}
 
-		$pro_asset = array( 'type' => 'string' );
-		if ( ! lazyblocks()->is_pro() ) {
-			$pro_asset['description'] = $this->get_pro_asset_hint();
+		$pro_assets = array();
+		foreach ( $this->get_pro_asset_hints() as $key => $hint ) {
+			$pro_assets[ $key ] = array( 'type' => 'string' );
+			if ( ! lazyblocks()->is_pro() ) {
+				$pro_assets[ $key ]['description'] = $this->get_pro_asset_warning() . ' ' . $hint;
+			}
 		}
 
 		return array(
@@ -463,7 +459,7 @@ class LazyBlocks_Abilities {
 						'code_editor_html'   => array( 'type' => 'string' ),
 						'code_single_output' => array( 'type' => 'boolean' ),
 						'code_show_preview'  => array( 'type' => 'string' ),
-					) + array_fill_keys( self::PRO_ASSET_KEYS, $pro_asset ),
+					) + $pro_assets,
 					'additionalProperties' => true,
 				),
 			),
@@ -471,12 +467,25 @@ class LazyBlocks_Abilities {
 	}
 
 	/**
-	 * Where to put the code of PRO_ASSET_KEYS when Pro is not active.
+	 * Why a Pro-only data key has no effect without Pro.
 	 *
 	 * @return string
 	 */
-	private function get_pro_asset_hint() {
-		return __( 'Works only with Lazy Blocks Pro, which is not active on this site: the value is saved but never loaded. Put CSS in a <style> tag and JavaScript in a <script> tag in the block output instead, for example in code_frontend_html.', 'lazy-blocks' );
+	private function get_pro_asset_warning() {
+		return __( 'Works only with Lazy Blocks Pro, which is not active on this site: the value is saved but never loaded.', 'lazy-blocks' );
+	}
+
+	/**
+	 * Data keys that only Pro loads, with the place for their code without Pro.
+	 *
+	 * @return string[]
+	 */
+	private function get_pro_asset_hints() {
+		return array(
+			'style_block'  => __( 'Put the CSS in a <style> tag in the block output instead: code_frontend_html, or the theme file when code_output_method is template. If the block has its own code_editor_html, put it there too.', 'lazy-blocks' ),
+			'style_editor' => __( 'Put CSS for the editor only in a <style> tag in code_editor_html instead. The editor uses code_editor_html while code_single_output is false.', 'lazy-blocks' ),
+			'script_view'  => __( 'Put the JavaScript in a <script> tag in the block output instead. The tag prints again for every copy of the block on a page, so let it set up only its own copy and declare no global variables.', 'lazy-blocks' ),
+		);
 	}
 
 	/**
@@ -486,10 +495,10 @@ class LazyBlocks_Abilities {
 	 * @return array
 	 */
 	private function add_notice( $block ) {
-		$unused = array_keys( array_filter( array_intersect_key( $block['data'], array_flip( self::PRO_ASSET_KEYS ) ) ) );
+		$unused = array_intersect_key( $this->get_pro_asset_hints(), array_filter( $block['data'] ) );
 
 		if ( $unused && ! lazyblocks()->is_pro() ) {
-			$block['notice'] = implode( ', ', $unused ) . ': ' . $this->get_pro_asset_hint();
+			$block['notice'] = implode( ', ', array_keys( $unused ) ) . ': ' . $this->get_pro_asset_warning() . ' ' . implode( ' ', $unused );
 		}
 
 		return $block;
