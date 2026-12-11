@@ -178,7 +178,8 @@ export default function BlockBuilder({ clientId }) {
 		},
 	];
 
-	// Apply filters to allow extensions
+	// Apply filters to allow extensions. A panel can set `settingsGroup` to
+	// 'header' to render in a strip above the block card while it is edited.
 	const panels = applyFilters('lzb.constructor.panels', defaultPanels, {
 		blockData,
 		updateBlockData,
