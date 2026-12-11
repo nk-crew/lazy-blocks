@@ -102,10 +102,16 @@ class LazyBlocks_Abilities {
 					'description' => __( 'Block slug or full block name.', 'lazy-blocks' ),
 					'minLength'   => 1,
 				),
+				'name' => array(
+					'type'        => 'string',
+					'description' => __( 'Same as slug.', 'lazy-blocks' ),
+					'minLength'   => 1,
+				),
 			),
 			'oneOf'                => array(
 				array( 'required' => array( 'id' ) ),
 				array( 'required' => array( 'slug' ) ),
+				array( 'required' => array( 'name' ) ),
 			),
 			'additionalProperties' => false,
 		);
@@ -407,12 +413,24 @@ class LazyBlocks_Abilities {
 			$keys[] = substr( $meta_key, strlen( self::META_PREFIX ) );
 		}
 
+		$pro_assets = array();
+		foreach ( $this->get_pro_asset_hints() as $key => $hint ) {
+			$pro_assets[ $key ] = array( 'type' => 'string' );
+			if ( ! lazyblocks()->is_pro() ) {
+				$pro_assets[ $key ]['description'] = $this->get_pro_asset_warning() . ' ' . $hint;
+			}
+		}
+
 		return array(
 			'type'       => 'object',
 			'properties' => array(
 				'id'     => array( 'type' => 'integer' ),
 				'title'  => array( 'type' => 'string' ),
 				'status' => array( 'type' => 'string' ),
+				'notice' => array(
+					'type'        => 'string',
+					'description' => __( 'Saved data that has no effect on this site, and what to do instead. Present only when there is such data.', 'lazy-blocks' ),
+				),
 				'data'   => array(
 					'type'                 => 'object',
 					'description'          => sprintf(
@@ -441,14 +459,49 @@ class LazyBlocks_Abilities {
 						'code_editor_html'   => array( 'type' => 'string' ),
 						'code_single_output' => array( 'type' => 'boolean' ),
 						'code_show_preview'  => array( 'type' => 'string' ),
-						'style_block'        => array( 'type' => 'string' ),
-						'style_editor'       => array( 'type' => 'string' ),
-						'script_view'        => array( 'type' => 'string' ),
-					),
+					) + $pro_assets,
 					'additionalProperties' => true,
 				),
 			),
 		);
+	}
+
+	/**
+	 * Why a Pro-only data key has no effect without Pro.
+	 *
+	 * @return string
+	 */
+	private function get_pro_asset_warning() {
+		return __( 'Works only with Lazy Blocks Pro, which is not active on this site: the value is saved but never loaded.', 'lazy-blocks' );
+	}
+
+	/**
+	 * Data keys that only Pro loads, with the place for their code without Pro.
+	 *
+	 * @return string[]
+	 */
+	private function get_pro_asset_hints() {
+		return array(
+			'style_block'  => __( 'Put the CSS in a <style> tag in the block output instead: code_frontend_html, or the theme file when code_output_method is template. If the block has its own code_editor_html, put it there too.', 'lazy-blocks' ),
+			'style_editor' => __( 'Put CSS for the editor only in a <style> tag in code_editor_html instead. The editor uses code_editor_html while code_single_output is false.', 'lazy-blocks' ),
+			'script_view'  => __( 'Put the JavaScript in a <script> tag in the block output instead. The tag prints again for every copy of the block on a page, so let it set up only its own copy and declare no global variables.', 'lazy-blocks' ),
+		);
+	}
+
+	/**
+	 * Point out saved CSS and scripts that this site does not load.
+	 *
+	 * @param array $block Ability output for one block.
+	 * @return array
+	 */
+	private function add_notice( $block ) {
+		$unused = array_intersect_key( $this->get_pro_asset_hints(), array_filter( $block['data'] ) );
+
+		if ( $unused && ! lazyblocks()->is_pro() ) {
+			$block['notice'] = implode( ', ', array_keys( $unused ) ) . ': ' . $this->get_pro_asset_warning() . ' ' . implode( ' ', $unused );
+		}
+
+		return $block;
 	}
 
 	/**
@@ -617,11 +670,13 @@ class LazyBlocks_Abilities {
 			}
 		}
 
-		return array(
-			'id'     => null,
-			'title'  => (string) $block['title'],
-			'status' => 'publish',
-			'data'   => $data,
+		return $this->add_notice(
+			array(
+				'id'     => null,
+				'title'  => (string) $block['title'],
+				'status' => 'publish',
+				'data'   => $data,
+			)
 		) + $this->get_definition_info( $block, $is_file ? 'file' : 'code' );
 	}
 
@@ -636,7 +691,8 @@ class LazyBlocks_Abilities {
 			return $this->get_block_post( $input['id'] );
 		}
 
-		$name   = $this->get_block_name( $input['slug'] );
+		$slug   = $input['slug'] ?? $input['name'];
+		$name   = $this->get_block_name( $slug );
 		$blocks = lazyblocks()->blocks();
 		$block  = $blocks->get_block( $name );
 		if ( $block ) {
@@ -645,7 +701,7 @@ class LazyBlocks_Abilities {
 
 		foreach ( $this->get_block_posts() as $post ) {
 			$raw_slug = get_post_meta( $post->ID, self::META_PREFIX . 'slug', true );
-			if ( $raw_slug === $input['slug'] || $name === $this->get_block_name( $raw_slug ) ) {
+			if ( $raw_slug === $slug || $name === $this->get_block_name( $raw_slug ) ) {
 				return $post;
 			}
 		}
@@ -1191,11 +1247,13 @@ class LazyBlocks_Abilities {
 			}
 		}
 
-		return array(
-			'id'     => $post->ID,
-			'title'  => $post->post_title,
-			'status' => $post->post_status,
-			'data'   => $data,
+		return $this->add_notice(
+			array(
+				'id'     => $post->ID,
+				'title'  => $post->post_title,
+				'status' => $post->post_status,
+				'data'   => $data,
+			)
 		);
 	}
 

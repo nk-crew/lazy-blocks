@@ -56,7 +56,7 @@ Save this as `blocks/feature-card/lazy-block.json` in the active theme. Lazy Blo
 }
 ```
 
-Save `<h2 useBlockProps>{{heading}}</h2>` as `block.html` in that folder. Add `editor.html` when the editor needs different output. For `"output_method": "php"` use `block.php` and optionally `editor.php`. With no editor file the block shares the frontend template. Optional siblings are `block.css`, `editor.css` and `view.js`. The folder name is independent of the full block name. Pick one source for a block name to avoid collisions. This manifest defines a Lazy Blocks bundle and differs from WordPress `block.json` and the builder's JSON Import/Export format.
+Save `<h2 useBlockProps>{{heading}}</h2>` as `block.html` in that folder. Add `editor.html` when the editor needs different output. For `"output_method": "php"` use `block.php` and optionally `editor.php`. With no editor file the block shares the frontend template. Optional siblings are `block.css`, `editor.css` and `view.js`. Only Lazy Blocks Pro loads these three, see [Styles and scripts](rendering.md#styles-and-scripts). The folder name is independent of the full block name. Pick one source for a block name to avoid collisions. This manifest defines a Lazy Blocks bundle and differs from WordPress `block.json` and the builder's JSON Import/Export format.
 
 ## Abilities on a connected site
 
@@ -84,7 +84,7 @@ Save `<h2 useBlockProps>{{heading}}</h2>` as `block.html` in that folder. Add `e
 }
 ```
 
-Here the short slug becomes `lazyblock/feature-card`. Use the full name returned by the site when inserting or rendering. `lazy-blocks/update-block` takes the database post ID. Read the current definition first because a supplied `data` key such as `controls` replaces its whole value. Use the returned ID on later edits instead of sending create a second time.
+Here the short slug becomes `lazyblock/feature-card`. Use the full name returned by the site when inserting or rendering. `lazy-blocks/update-block` takes the database post ID. Read the current definition first because a supplied `data` key such as `controls` replaces its whole value. Use the returned ID on later edits instead of sending create a second time. A `notice` in the answer names saved data that has no effect on the site, such as `style_block` without Lazy Blocks Pro.
 
 ## Post fields
 

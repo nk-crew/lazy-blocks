@@ -2,7 +2,7 @@
 	"$schema": "https://json-schema.org/draft/2020-12/schema",
 	"$id": "https://www.lazyblocks.com/schemas/lazy-block/v1.json",
 	"title": "Lazy Blocks block definition",
-	"description": "A version 1 lazy-block.json file. Put the frontend template (block.html or block.php) beside this file. Optional files are the editor template (editor.html or editor.php), block and editor stylesheets (block.css and editor.css), and view script (view.js).",
+	"description": "A version 1 lazy-block.json file. Put the frontend template (block.html or block.php) beside this file. Optional files are the editor template (editor.html or editor.php) and, loaded only with Lazy Blocks Pro, block and editor stylesheets (block.css and editor.css) and the view script (view.js).",
 	"type": "object",
 	"required": ["version", "slug", "title"],
 	"properties": {
