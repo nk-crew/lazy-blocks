@@ -98,7 +98,9 @@ class FieldGroupAbilitiesTest extends WP_UnitTestCase {
 			$this->assertSame( 'lazy-blocks', $ability->get_category() );
 			$this->assertTrue( $ability->get_meta_item( 'mcp' )['public'] );
 			$this->assertTrue( $ability->get_meta_item( 'show_in_rest' ) );
-			$this->assertSame( array_combine( array( 'readonly', 'destructive', 'idempotent' ), $flags ), $ability->get_meta_item( 'annotations' ) );
+			// WordPress can add defaults for annotations the plugin does not set.
+			$expected_annotations = array_combine( array( 'readonly', 'destructive', 'idempotent' ), $flags );
+			$this->assertSame( $expected_annotations, array_intersect_key( $ability->get_meta_item( 'annotations' ), $expected_annotations ) );
 			$this->assertSame( 'object', $ability->get_input_schema()['type'] );
 			$this->assertSame( 'object', $ability->get_output_schema()['type'] );
 		}
