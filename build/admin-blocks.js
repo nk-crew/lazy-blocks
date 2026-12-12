@@ -1,1 +1,0 @@
-(()=>{var e=document.querySelector(".lzb-list-menu");if(e){var n=e.querySelector("summary");document.addEventListener("click",function(n){e.open&&!e.contains(n.target)&&(e.open=!1)}),e.addEventListener("keydown",function(t){"Escape"===t.key&&e.open&&(t.preventDefault(),e.open=!1,n.focus())})}})();

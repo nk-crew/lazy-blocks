@@ -23,14 +23,8 @@ coverage
 # Plugin ZIP production build
 dist-zip
 
-# Webpack dev build
-build/runtime*
-build/*.hot-update.json
-build/*.hot-update.js
-build/*.hot-update.js.map
-
-# Compiled binary addons (https://nodejs.org/api/addons.html)
-build/Release
+# Webpack output
+/build/
 
 # Composer directories
 /vendor
@@ -68,3 +62,7 @@ Thumbs.db
 .specs/
 
 .oner/
+
+# Generated release files
+/languages/lazy-blocks.pot
+/languages/lazy-blocks.json

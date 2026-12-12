@@ -3,9 +3,21 @@ name: Dependency checks
 on:
   pull_request:
     paths:
-      - package.json
-      - package-lock.json
+      - .github/setup-node/**
       - .github/workflows/dependency-checks.yml
+      - .github/workflows/deploy.yml
+      - .gitignore
+      - .nvmrc
+      - build/**
+      - composer.json
+      - composer.lock
+      - gulpfile.js
+      - languages/**
+      - package-lock.json
+      - package.json
+      - scripts/**
+      - tests/package/**
+      - webpack.config.js
 
 permissions:
   contents: read
@@ -18,6 +30,17 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           persist-credentials: false
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          coverage: none
       - uses: ./.github/setup-node
       - run: npm run lint
-      - run: npm run build
+      - name: Check that generated files are untracked
+        run: |
+          tracked=$(git ls-files --cached --ignored --exclude-standard -- build languages)
+          if [[ -n "$tracked" ]]; then
+            printf 'Generated files in Git:\n%s\n' "$tracked"
+            exit 1
+          fi
+      - run: npm run build:prod
