@@ -1,3 +1,4 @@
+const { writeFileSync } = require('node:fs');
 /**
  * External Dependencies
  */
@@ -125,6 +126,9 @@ if (isProduction) {
 if (!isProduction) {
 	newConfig.devServer = {
 		...newConfig.devServer,
+		onListening() {
+			writeFileSync('node_modules/.build-inputs', `watch:${process.pid}`);
+		},
 		// Support for dev server on all domains.
 		allowedHosts: 'all',
 	};
