@@ -1,42 +1,38 @@
 const assert = require('node:assert/strict');
-const { execFileSync } = require('node:child_process');
-const { readdirSync, statSync } = require('node:fs');
-const { relative, join, sep } = require('node:path');
+const { readFileSync, statSync } = require('node:fs');
 const { test } = require('node:test');
+const AdmZip = require('adm-zip');
+const { globSync } = require('glob');
 
 const assets = require('../../scripts/required-assets.cjs');
 
 const plugin = 'lazy-blocks';
 const stage = `dist-zip/${plugin}`;
-const zip = `${stage}.zip`;
-const entries = execFileSync('unzip', ['-Z1', zip], { encoding: 'utf8' })
-	.trimEnd()
-	.split(/\r?\n/)
-	.filter((name) => !name.endsWith('/'))
-	.sort();
+const entries = new AdmZip(`${stage}.zip`)
+	.getEntries()
+	.filter((entry) => !entry.isDirectory);
 
-test('the release archive matches the staged plugin', () => {
-	execFileSync('unzip', ['-tq', zip]);
-	const files = readdirSync(stage, { recursive: true, withFileTypes: true })
-		.filter((entry) => entry.isFile())
-		.map((entry) =>
-			relative('dist-zip', join(entry.parentPath, entry.name))
-				.split(sep)
-				.join('/')
-		)
+test('the release archive matches the staged plugin byte for byte', () => {
+	const files = globSync('**/*', { cwd: stage, nodir: true, posix: true })
+		.map((file) => `${plugin}/${file}`)
 		.sort();
-	assert.deepEqual(entries, files);
+	assert.deepEqual(entries.map((entry) => entry.entryName).sort(), files);
+	for (const entry of entries) {
+		const staged = readFileSync(`dist-zip/${entry.entryName}`);
+		assert(
+			entry.getData().equals(staged),
+			`Wrong contents in ${entry.entryName}`
+		);
+	}
 });
 
 test('the release includes runtime assets and translations', () => {
-	const files = new Set(entries);
 	for (const file of [
 		...assets,
 		'lazy-blocks.php',
 		'languages/lazy-blocks.json',
 		'languages/lazy-blocks.pot',
 	]) {
-		assert(files.has(`${plugin}/${file}`), `Missing ${file}`);
 		assert(statSync(`${stage}/${file}`).size, `Empty ${file}`);
 	}
 });
