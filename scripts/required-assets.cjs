@@ -18,7 +18,7 @@ const assets = [
 	'build/editor.js',
 ];
 
-if (require.main === module) {
+async function checkBuild() {
 	const recording = process.argv[2] === '--record';
 	const missing = assets.find(
 		(file) => !statSync(file, { throwIfNoEntry: false })?.size
@@ -26,19 +26,43 @@ if (require.main === module) {
 	if (missing && recording) {
 		throw new Error(`Missing build output: ${missing}`);
 	}
-	if (!recording && existsSync('build/runtime.js')) {
-		// WordPress uses this file to detect the hot reload server.
-		process.exit(0);
-	}
 
 	const stamp = 'node_modules/.build-inputs';
+	const previous = existsSync(stamp) ? readFileSync(stamp, 'utf8') : '';
+	// Requesting the runtime waits for webpack's first compilation. Another checkout can reuse its port.
+	const marker = 'node_modules/.webpack-watch';
+	if (!recording && existsSync(marker)) {
+		const watch = /^watch:(\d+):([a-f0-9-]+)$/.exec(
+			readFileSync(marker, 'utf8')
+		);
+		if (watch) {
+			const [, port, id] = watch;
+			try {
+				const response = await fetch(
+					`http://localhost:${port}/runtime.js`,
+					{
+						method: 'HEAD',
+						redirect: 'error',
+					}
+				);
+				if (
+					response.ok &&
+					response.headers.get('X-Webpack-Build') === id
+				)
+					return;
+			} catch {
+				// The dev server has stopped.
+			}
+		}
+	}
 	const hash = createHash('sha256');
 	for (const file of globSync(
 		[
 			'package.json',
 			'package-lock.json',
 			'webpack.config.js',
-			'{assets,controls}/**/*.{js,jsx,ts,tsx,json,scss,svg}',
+			'babel.config.js',
+			'{assets,controls}/**/*.{js,jsx,mjs,cjs,ts,tsx,json,scss,svg}',
 		],
 		{
 			nodir: true,
@@ -52,16 +76,18 @@ if (require.main === module) {
 	).sort()) {
 		hash.update(file).update(readFileSync(file));
 	}
+	if (existsSync('build/runtime.js'))
+		hash.update(readFileSync('build/runtime.js'));
 	const inputs = hash.digest('hex');
 	if (recording) {
 		writeFileSync(stamp, inputs);
-	} else if (
-		missing ||
-		!existsSync(stamp) ||
-		readFileSync(stamp, 'utf8') !== inputs
-	) {
+	} else if (missing || previous !== inputs) {
 		process.exitCode = 1;
 	}
+}
+
+if (require.main === module) {
+	checkBuild();
 }
 
 module.exports = assets;
