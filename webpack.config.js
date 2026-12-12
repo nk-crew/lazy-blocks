@@ -124,10 +124,15 @@ if (isProduction) {
 
 // Development only.
 if (!isProduction) {
+	const buildId = require('node:crypto').randomUUID();
 	newConfig.devServer = {
 		...newConfig.devServer,
-		onListening() {
-			writeFileSync('node_modules/.build-inputs', `watch:${process.pid}`);
+		headers: { ...newConfig.devServer.headers, 'X-Webpack-Build': buildId },
+		onListening({ server }) {
+			writeFileSync(
+				'node_modules/.webpack-watch',
+				`watch:${server.address().port}:${buildId}`
+			);
 		},
 		// Support for dev server on all domains.
 		allowedHosts: 'all',

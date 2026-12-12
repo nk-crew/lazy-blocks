@@ -1,5 +1,7 @@
 const assert = require('node:assert/strict');
-const { spawnSync } = require('node:child_process');
+const { execFile } = require('node:child_process');
+const { createServer } = require('node:http');
+const { promisify } = require('node:util');
 const {
 	mkdirSync,
 	mkdtempSync,
@@ -47,19 +49,32 @@ test('the release includes runtime assets and translations', () => {
 	}
 });
 
-test('restart after a stopped watcher requires a fresh build', (t) => {
+test('local startup reuses only the active webpack server', async (t) => {
 	const cwd = mkdtempSync(join(tmpdir(), 'webpack-restart-'));
 	t.after(() => rmSync(cwd, { recursive: true, force: true }));
 	mkdirSync(join(cwd, 'build'));
 	mkdirSync(join(cwd, 'node_modules'));
-	writeFileSync(join(cwd, 'build/runtime.js'), 'runtime');
-	const stamp = join(cwd, 'node_modules/.build-inputs');
+	const stamp = join(cwd, 'node_modules/.webpack-watch');
 	const script = require.resolve('../../scripts/required-assets.cjs');
-	writeFileSync(stamp, `watch:${process.pid}`);
-	const live = spawnSync(process.execPath, [script], { cwd });
-	assert.equal(live.status, 0);
-	writeFileSync(stamp, `watch:${live.pid}`);
-	const stopped = spawnSync(process.execPath, [script], { cwd });
-	assert.equal(stopped.stderr.toString(), '');
-	assert.equal(stopped.status, 1);
+	const probe = () =>
+		promisify(execFile)(process.execPath, [script], { cwd });
+	const server = createServer((request, response) => {
+		assert.equal(request.method, 'HEAD');
+		assert.equal(request.url, '/runtime.js');
+		response.writeHead(204, { 'X-Webpack-Build': 'abc123' });
+		response.end();
+	});
+	await new Promise((resolve) => server.listen(0, 'localhost', resolve));
+	t.after(() => server.close());
+	const { port } = server.address();
+	writeFileSync(stamp, `watch:${port}:abc123`);
+	await probe();
+	writeFileSync(join(cwd, 'node_modules/.build-inputs'), 'other build');
+	writeFileSync(join(cwd, 'build/runtime.js'), 'runtime');
+	await probe();
+	writeFileSync(stamp, `watch:${port}:def456`);
+	await assert.rejects(probe, { code: 1, stderr: '' });
+	writeFileSync(stamp, `watch:${port}:abc123`);
+	await new Promise((resolve) => server.close(resolve));
+	await assert.rejects(probe, { code: 1, stderr: '' });
 });

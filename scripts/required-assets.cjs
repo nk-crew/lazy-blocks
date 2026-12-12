@@ -18,7 +18,7 @@ const assets = [
 	'build/editor.js',
 ];
 
-if (require.main === module) {
+async function checkBuild() {
 	const recording = process.argv[2] === '--record';
 	const missing = assets.find(
 		(file) => !statSync(file, { throwIfNoEntry: false })?.size
@@ -29,20 +29,32 @@ if (require.main === module) {
 
 	const stamp = 'node_modules/.build-inputs';
 	const previous = existsSync(stamp) ? readFileSync(stamp, 'utf8') : '';
-	if (!recording && existsSync('build/runtime.js')) {
-		// Webpack leaves runtime.js on disk when the dev server stops.
-		const watch = /^watch:([1-9]\d*)$/.exec(previous);
+	// Requesting the runtime waits for webpack's first compilation. Another checkout can reuse its port.
+	const marker = 'node_modules/.webpack-watch';
+	if (!recording && existsSync(marker)) {
+		const watch = /^watch:(\d+):([a-f0-9-]+)$/.exec(
+			readFileSync(marker, 'utf8')
+		);
 		if (watch) {
+			const [, port, id] = watch;
 			try {
-				process.kill(Number(watch[1]), 0);
-				process.exit(0);
-			} catch (error) {
-				if (error.code !== 'ESRCH') throw error;
+				const response = await fetch(
+					`http://localhost:${port}/runtime.js`,
+					{
+						method: 'HEAD',
+						redirect: 'error',
+					}
+				);
+				if (
+					response.ok &&
+					response.headers.get('X-Webpack-Build') === id
+				)
+					return;
+			} catch {
+				// The dev server has stopped.
 			}
 		}
-		process.exit(1);
 	}
-
 	const hash = createHash('sha256');
 	for (const file of globSync(
 		[
@@ -64,12 +76,18 @@ if (require.main === module) {
 	).sort()) {
 		hash.update(file).update(readFileSync(file));
 	}
+	if (existsSync('build/runtime.js'))
+		hash.update(readFileSync('build/runtime.js'));
 	const inputs = hash.digest('hex');
 	if (recording) {
 		writeFileSync(stamp, inputs);
 	} else if (missing || previous !== inputs) {
 		process.exitCode = 1;
 	}
+}
+
+if (require.main === module) {
+	checkBuild();
 }
 
 module.exports = assets;
