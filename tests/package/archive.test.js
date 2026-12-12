@@ -1,5 +1,15 @@
 const assert = require('node:assert/strict');
-const { readFileSync, statSync } = require('node:fs');
+const { spawnSync } = require('node:child_process');
+const {
+	mkdirSync,
+	mkdtempSync,
+	readFileSync,
+	rmSync,
+	statSync,
+	writeFileSync,
+} = require('node:fs');
+const { tmpdir } = require('node:os');
+const { join } = require('node:path');
 const { test } = require('node:test');
 const AdmZip = require('adm-zip');
 const { globSync } = require('glob');
@@ -35,4 +45,21 @@ test('the release includes runtime assets and translations', () => {
 	]) {
 		assert(statSync(`${stage}/${file}`).size, `Empty ${file}`);
 	}
+});
+
+test('restart after a stopped watcher requires a fresh build', (t) => {
+	const cwd = mkdtempSync(join(tmpdir(), 'webpack-restart-'));
+	t.after(() => rmSync(cwd, { recursive: true, force: true }));
+	mkdirSync(join(cwd, 'build'));
+	mkdirSync(join(cwd, 'node_modules'));
+	writeFileSync(join(cwd, 'build/runtime.js'), 'runtime');
+	const stamp = join(cwd, 'node_modules/.build-inputs');
+	const script = require.resolve('../../scripts/required-assets.cjs');
+	writeFileSync(stamp, `watch:${process.pid}`);
+	const live = spawnSync(process.execPath, [script], { cwd });
+	assert.equal(live.status, 0);
+	writeFileSync(stamp, `watch:${live.pid}`);
+	const stopped = spawnSync(process.execPath, [script], { cwd });
+	assert.equal(stopped.stderr.toString(), '');
+	assert.equal(stopped.status, 1);
 });
