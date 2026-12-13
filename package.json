@@ -16,13 +16,18 @@
 		"test:package": "node --test tests/package/archive.test.js",
 		"zip": "npm run build:prod",
 		"wp-env": "nk-wp-env",
-		"build:if-needed": "node scripts/required-assets.cjs || npm run build",
+		"build:if-needed": "node scripts/required-assets.cjs || nk-check run -- node node_modules/npm-run-all/bin/npm-run-all/index.js build",
 		"env:start": "npm run build:if-needed && nk-wp-env start",
 		"env:stop": "nk-wp-env stop",
 		"env:destroy": "nk-wp-env destroy",
 		"env:ports": "nk-env-ports",
-		"test": "npm-run-all lint test:unit:php test:e2e",
-		"ci:local": "npm-run-all build:prod lint env:start lint:php test:e2e test:unit:php",
+		"test": "nk-check run -- node node_modules/npm-run-all/bin/npm-run-all/index.js lint build:if-needed && nk-check test -- node node_modules/npm-run-all/bin/npm-run-all/index.js check:phpunit check:playwright",
+		"ci:local": "nk-check run -- node node_modules/npm-run-all/bin/npm-run-all/index.js build:prod lint && nk-check test -- node node_modules/npm-run-all/bin/npm-run-all/index.js check:phpcs check:playwright check:phpunit",
+		"preplay": "npm run build:if-needed",
+		"play": "nk-check play",
+		"check:phpcs": "nk-check phpcs --host --",
+		"check:phpunit": "nk-check phpunit -- --verbose",
+		"check:playwright": "nk-check playwright --",
 		"schema:generate": "nk-wp-env run --env-cwd='wp-content/plugins/lazy-blocks' cli wp eval-file tests/generate-definition-schema.php && biome format --write schemas/lazy-block/v1.json",
 		"test:e2e": "playwright test --config tests/e2e/playwright.config.js",
 		"test:e2e:ui": "playwright test --config tests/e2e/playwright.config.js --ui",
@@ -72,12 +77,13 @@
 		"@babel/preset-env": "^7.24.0",
 		"@babel/register": "^7.23.7",
 		"@biomejs/biome": "2.5.7",
-		"@nk-crew/plugin-toolkit": "^0.6.0",
+		"@nk-crew/plugin-toolkit": "^0.7.1",
 		"@playwright/test": "^1.45.3",
 		"@wordpress/e2e-test-utils-playwright": "^3.3.0",
-		"@wordpress/env": "^12.0.0",
+		"@wordpress/env": "^12.2.0",
 		"@wordpress/scripts": "^37.2.0",
 		"@wordpress/stylelint-config": "^23.29.0",
+		"@wp-playground/cli": "3.1.54",
 		"adm-zip": "0.6.1",
 		"ajv": "8.18.0",
 		"concurrently": "^8.2.0",
@@ -124,9 +130,13 @@
 		},
 		"copy-webpack-plugin@10": {
 			"serialize-javascript": "^7.1.4"
+		},
+		"@php-wasm/node@3.1.54": {
+			"fs-ext-extra-prebuilt": "2.2.17"
 		}
 	},
 	"nkPluginToolkit": {
+		"hostPhp": "8.3",
 		"plugins": [
 			"lazy-blocks",
 			"gutenberg-test-plugin-disables-the-css-animations"

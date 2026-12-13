@@ -35,12 +35,23 @@ WordPress plugin: visual block builder for Gutenberg; blocks stored as CPT; PHP 
 
 ## Commands
 
-Scripts are defined in `package.json` (e.g. `npm run build`, `npm run dev`, `npm run test:e2e`). Use those names; do not invent scripts.
+- Use Node.js 22, PHP 8.3 or later, Composer, and Docker for local development.
+- Run `npm run build:if-needed` before the first focused test and after changing asset sources.
+- Run `npm run check:phpunit -- --filter RestPermissionTest` or
+  `npm run check:playwright -- --project=chromium initial-loading.spec.js` while iterating.
+- Run `npm run check:phpcs` for PHP coding standards. It uses compatible host PHP
+  and locked Composer dependencies when available, with Docker as a fallback.
+- Run `npm run play` to open the actual Lazy Blocks checkout in WordPress Playground.
+  Playground uses SQLite. Use the MariaDB checks for database behavior.
+- Run Oner's memory gate before heavy local checks when Oner is installed.
+- Use `npm run env:start` for a manual development site. The focused checks clean
+  up their own site and leave manual sites running.
 
 ## CI
 
 `npm run ci:local` is the gate before a pull request. It runs the build, the
-linters, PHPUnit, the PHP coding standards, and the E2E suite. GitHub runs
+linters, PHP coding standards, PHPUnit, and the complete Playwright suite.
+PHPUnit and Playwright run sequentially on one disposable MariaDB site. GitHub runs
 the focused Changelog check on pull requests that change the readme or its check.
 
 A `v*` tag runs the same checks on GitHub, with the previous WordPress version and
