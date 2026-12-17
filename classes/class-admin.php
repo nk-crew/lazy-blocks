@@ -579,7 +579,7 @@ class LazyBlocks_Admin {
 	 * @return bool
 	 */
 	public static function is_plugin_post_type( $post_type ) {
-		return in_array( $post_type, array( 'lazyblocks', LazyBlocks_Field_Groups::POST_TYPE ), true );
+		return in_array( $post_type, array( 'lazyblocks', 'lazyblocks_templates', LazyBlocks_Field_Groups::POST_TYPE ), true );
 	}
 
 	/**
