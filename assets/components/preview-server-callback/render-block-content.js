@@ -157,9 +157,9 @@ export default function RenderBlockContent({
 		}
 	);
 
-	let thereIsInnerBlocks = false;
-
 	function parse(str) {
+		let thereIsInnerBlocks = false;
+
 		const options = {
 			replace(domNode) {
 				// Allow 3rd-party code to replace custom components in the block markup.
@@ -283,12 +283,5 @@ export default function RenderBlockContent({
 		return result;
 	}
 
-	const result = parse(content);
-	const { onInnerBlocksAreaChange } = props;
-
-	useEffect(() => {
-		onInnerBlocksAreaChange?.(thereIsInnerBlocks);
-	}, [onInnerBlocksAreaChange, thereIsInnerBlocks]);
-
-	return result;
+	return parse(content);
 }

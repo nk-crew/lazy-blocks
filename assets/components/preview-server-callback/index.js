@@ -57,6 +57,9 @@ export default function PreviewServerCallback(props) {
 		onBeforeChange = () => {},
 		onChange = () => {},
 		withBlockProps = false,
+		// Load the output without rendering it, so its scripts do not run.
+		isHidden = false,
+		onInnerBlocksAreaChange,
 		context,
 	} = props;
 
@@ -232,9 +235,15 @@ export default function PreviewServerCallback(props) {
 		dispatchPreviewAction('onChange', props);
 	}, [onChange, onChanged, props]);
 
+	useEffect(() => {
+		if (typeof response === 'string') {
+			onInnerBlocksAreaChange?.(/<innerblocks[\s/>]/i.test(response));
+		}
+	}, [onInnerBlocksAreaChange, response]);
+
 	let result = '';
 
-	if (!allowRender) {
+	if (!allowRender || isHidden) {
 		result = '';
 	} else if (response && response.error) {
 		// translators: %s: error message describing the problem

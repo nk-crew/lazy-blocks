@@ -348,12 +348,24 @@ test('shows a saved Select or Radio value that is no longer a choice', async ({
 				allow_null: 'true',
 			},
 			shade: { ...control, type: 'radio', name: 'shade', label: 'Shade' },
+			size: {
+				...control,
+				type: 'select',
+				name: 'size',
+				label: 'Size',
+				choices: [{ value: 1, label: 'Small' }],
+			},
 		},
 	});
 	await createNewPost({ admin, page });
 	await editor.insertBlock({
 		name: 'lazyblock/removed-choices',
-		attributes: { one: 'red', many: ['blue', 'red'], shade: 'red' },
+		attributes: {
+			one: 'red',
+			many: ['blue', 'red'],
+			shade: 'red',
+			size: '1',
+		},
 	});
 
 	const one = editor.canvas.getByRole('combobox', { name: 'One' });
@@ -377,6 +389,11 @@ test('shows a saved Select or Radio value that is no longer a choice', async ({
 	await expect(
 		editor.canvas.getByRole('radio', { name: 'Removed option: red' })
 	).toBeChecked();
+
+	// A block registered in code can have numbers as choices.
+	await expect(
+		editor.canvas.getByRole('combobox', { name: 'Size' }).locator('option')
+	).toHaveText(['Small']);
 });
 
 test('keeps a Select value saved before Multiple was turned on', async ({

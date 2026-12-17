@@ -31,6 +31,7 @@ class LazyBlocks_Control_Select extends LazyBlocks_Control {
 
 		// Filters.
 		add_filter( 'lzb/prepare_block_attribute', array( $this, 'filter_lzb_prepare_block_attribute' ), 10, 2 );
+		add_filter( 'lzb/register_block_type_data', array( $this, 'filter_lzb_register_block_type_data' ), 10, 2 );
 
 		parent::__construct();
 	}
@@ -63,26 +64,44 @@ class LazyBlocks_Control_Select extends LazyBlocks_Control {
 		if (
 			! $control ||
 			! isset( $control['type'] ) ||
-			$this->name !== $control['type']
+			$this->name !== $control['type'] ||
+			! isset( $control['multiple'] )
 		) {
 			return $attribute_data;
 		}
 
-		$multiple = 'true' === ( $control['multiple'] ?? '' );
-		if ( $multiple ) {
+		if ( 'true' === $control['multiple'] ) {
 			$attribute_data['type']    = 'array';
 			$attribute_data['items']   = array( 'type' => 'string' );
 			$attribute_data['default'] = $attribute_data['default'] ? explode( ',', $attribute_data['default'] ) : array();
 		}
 
-		// A value saved before the Multiple setting was changed has the other type. Accept it, so
-		// the editor does not delete it. `filter_control_value()` converts it for the template.
-		// Skipped for meta controls, because `register_meta()` accepts a single type.
-		if ( 'meta' !== ( $attribute_data['source'] ?? '' ) ) {
-			$attribute_data['type'] = $multiple ? array( 'array', 'string' ) : array( 'string', 'array' );
+		return $attribute_data;
+	}
+
+	/**
+	 * Accept values saved before the Multiple setting of a control was changed.
+	 *
+	 * The type of such a value is the other one. WordPress would replace it with the default,
+	 * and the editor would delete it. `filter_control_value()` converts it for the template.
+	 *
+	 * @param array $data - block registration data.
+	 * @param array $block - block data.
+	 *
+	 * @return array
+	 */
+	public function filter_lzb_register_block_type_data( $data, $block ) {
+		foreach ( $block['controls'] as $control ) {
+			if (
+				$this->name === $control['type'] &&
+				empty( $control['child_of'] ) &&
+				isset( $data['attributes'][ $control['name'] ] )
+			) {
+				$data['attributes'][ $control['name'] ]['type'] = array( 'string', 'array' );
+			}
 		}
 
-		return $attribute_data;
+		return $data;
 	}
 
 	/**

@@ -359,8 +359,8 @@ export default function BlockEdit(props) {
 		// no default
 	}
 
-	// A new block is selected, so nobody has seen its preview yet. Render it out of sight
-	// to learn whether it has an area for nested blocks.
+	// A new block is selected, so its preview was never loaded. Load it to learn whether
+	// it has an area for nested blocks.
 	const checkPreview =
 		lazyBlockData.code.show_preview === 'unselected' &&
 		hasInnerBlocksArea === null;
@@ -508,6 +508,7 @@ export default function BlockEdit(props) {
 							clientId={clientId}
 							attributes={filteredAttsForRender}
 							context={context}
+							isHidden={!showPreview}
 							onInnerBlocksAreaChange={setHasInnerBlocksArea}
 						/>
 					</div>

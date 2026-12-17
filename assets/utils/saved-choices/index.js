@@ -3,6 +3,11 @@
  */
 import { __, sprintf } from '@wordpress/i18n';
 
+function isChoice(value, choices) {
+	// A block registered in code can have numbers here, while saved values are text.
+	return choices.some((choice) => String(choice.value) === String(value));
+}
+
 /**
  * Get options for the saved values which are no longer among the choices.
  *
@@ -13,10 +18,7 @@ import { __, sprintf } from '@wordpress/i18n';
  */
 export function getRemovedChoices(values, choices) {
 	return [...new Set(values)]
-		.filter(
-			(value) =>
-				value && !choices.some((choice) => choice.value === value)
-		)
+		.filter((value) => value && !isChoice(value, choices))
 		.map((value) => ({
 			value,
 			label: sprintf(
@@ -40,7 +42,9 @@ export function getSelectedValues(value, choices) {
 	if (Array.isArray(value)) return value;
 	if (typeof value !== 'string' || !value) return [];
 
-	return choices.some((choice) => choice.value === value)
-		? [value]
-		: value.split(',');
+	const values = value.split(',');
+	return !isChoice(value, choices) &&
+		values.some((item) => isChoice(item, choices))
+		? values
+		: [value];
 }

@@ -87,6 +87,23 @@ addFilter(
 );
 
 /**
+ * getValue filter in editor.
+ * A checked box does not name an option, and a list of options is not a state, so a value saved
+ * before the Multiple setting was changed gives the default, as in the template.
+ */
+addFilter(
+	'lzb.editor.control.checkbox.getValue',
+	'lzb.editor',
+	(value, control) => {
+		if (control.multiple === 'true') {
+			return typeof value === 'boolean' ? control.default : value;
+		}
+
+		return Array.isArray(value) ? getCheckedDefault(control) : value;
+	}
+);
+
+/**
  * Required check.
  *
  * @param {Object} validationData

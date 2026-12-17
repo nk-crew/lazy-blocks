@@ -79,6 +79,7 @@ class MultipleSettingChangeTest extends WP_UnitTestCase {
 		return array(
 			'select: one value becomes a list'            => array( $select_list, 'one', array( 'one' ) ),
 			'select: a value with a comma stays whole'    => array( $select_list, 'two,also', array( 'two,also' ) ),
+			'select: a removed value stays whole'          => array( $select_list, 'red,white', array( 'red,white' ) ),
 			'select: labels'                              => array( $select_list + array( 'output_format' => 'label' ), 'one', array( 'One' ) ),
 			'select: both'                                => array( $select_list + array( 'output_format' => 'array' ), 'one', array( self::CHOICES[0] ) ),
 			'select: a list stays a list'                 => array( $select_list, array( 'one', 'two,also' ), array( 'one', 'two,also' ) ),
