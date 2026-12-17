@@ -2106,16 +2106,17 @@ class LazyBlocks_Blocks {
 	 * @param Throwable     $error Thrown error.
 	 * @param array         $block Block data.
 	 * @param callable|null $error_handler Handles the error for previews.
+	 * @param bool          $is_block_code Whether the code of the block failed, not a template file, callback or filter.
 	 *
 	 * @return mixed Handler result, the message for users who can edit blocks, or null.
 	 */
-	private function get_render_error_output( $error, $block, $error_handler ) {
+	private function get_render_error_output( $error, $block, $error_handler, $is_block_code = false ) {
 		if ( null !== $error_handler ) {
-			return $error_handler( $error );
+			return $error_handler( $error, ! $is_block_code || 'php' === ( $block['code']['output_method'] ?? '' ) );
 		}
 
-		// Visitors only miss the block when a template file fails, so the log is where a live site shows it.
-		if ( WP_DEBUG || ! empty( $block['file_backed'] ) || 'template' === ( $block['code']['output_method'] ?? '' ) ) {
+		// Visitors only miss the block when a file fails, so the log is where a live site shows it.
+		if ( WP_DEBUG || ! $is_block_code || ! empty( $block['file_backed'] ) ) {
 			// phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
 			error_log( sprintf( 'Lazy Blocks: Could not render %s: %s in %s:%d', $block['slug'], $error->getMessage(), $error->getFile(), $error->getLine() ) );
 		}
@@ -2130,6 +2131,8 @@ class LazyBlocks_Blocks {
 		$blocks             = $this->get_blocks();
 		$meta_registrations = array();
 		$password_keys      = array();
+		$multiple_keys      = array();
+		$control_types      = lazyblocks()->controls()->get_controls();
 
 		foreach ( $blocks as $block ) {
 			if ( ! empty( $block['file_backed'] ) && WP_Block_Type_Registry::get_instance()->is_registered( $block['slug'] ) ) {
@@ -2183,7 +2186,14 @@ class LazyBlocks_Blocks {
 
 			// Register meta.
 			$meta_attributes = $this->prepare_block_meta_attributes( $block['controls'], '', $block, $password_keys );
-			foreach ( $meta_attributes as $attribute ) {
+			$meta_controls   = array();
+			foreach ( $block['controls'] as $control ) {
+				if ( empty( $control['child_of'] ) && isset( $control_types[ $control['type'] ?? '' ]['attributes']['multiple'] ) ) {
+					$meta_controls[ $control['name'] ] = $control;
+				}
+			}
+
+			foreach ( $meta_attributes as $name => $attribute ) {
 				if ( isset( $attribute['meta'] ) && $attribute['meta'] ) {
 					$meta_args = array(
 						'single'  => true,
@@ -2203,6 +2213,18 @@ class LazyBlocks_Blocks {
 						$meta_args['show_in_rest'] = true;
 					}
 
+					if ( isset( $meta_controls[ $name ] ) ) {
+						$convert = static fn( $value ) => lazyblocks()->controls()->get_value_for_multiple_setting( $value, $meta_controls[ $name ], $attribute['default'] );
+						$rest    = is_array( $meta_args['show_in_rest'] ) ? $meta_args['show_in_rest'] : array();
+
+						// WordPress gives null for a value saved before the Multiple setting was changed,
+						// and then refuses to save the post.
+						$rest['prepare_callback']  = static fn( $value, $request, $args ) => WP_REST_Post_Meta_Fields::prepare_value( $convert( $value ), $request, $args );
+						$meta_args['show_in_rest'] = $rest;
+
+						$multiple_keys[ $attribute['meta'] ] = $convert;
+					}
+
 					$meta_registrations[] = array( $attribute['meta'], $meta_args );
 				}
 			}
@@ -2217,6 +2239,66 @@ class LazyBlocks_Blocks {
 				$meta_args['show_in_rest'] = $rest;
 			}
 			register_meta( 'post', $key, $meta_args );
+		}
+
+		if ( $multiple_keys ) {
+			add_action(
+				'rest_api_init',
+				static function () use ( $multiple_keys ) {
+					foreach ( get_post_types( array( 'show_in_rest' => true ) ) as $post_type ) {
+						add_filter(
+							'rest_pre_insert_' . $post_type,
+							static function ( $post, $request ) use ( $multiple_keys, $post_type ) {
+								$id   = (int) $request['id'];
+								$meta = $request['meta'];
+								if ( ! $id || ! is_array( $meta ) ) {
+									return $post;
+								}
+
+								$removed = array();
+								foreach ( array_intersect_key( $multiple_keys, $meta ) as $key => $convert ) {
+									if ( ! metadata_exists( 'post', $id, $key ) ) {
+										continue;
+									}
+
+									$stored    = get_post_meta( $id, $key, true );
+									$converted = $convert( $stored );
+									if ( $converted === $meta[ $key ] ) {
+										// The editor sends back every field. Writing an untouched one would cut a list to its first value.
+										unset( $meta[ $key ] );
+									} elseif (
+										null === $meta[ $key ] && $converted !== $stored &&
+										isset( $request->get_attributes()['args']['meta'] ) && current_user_can( 'delete_post_meta', $id, $key )
+									) {
+										// WordPress refuses to delete a value of another type than the registered one.
+										unset( $meta[ $key ] );
+										$removed[] = $key;
+									}
+								}
+								$request->set_param( 'meta', $meta );
+
+								if ( $removed ) {
+									add_action(
+										'rest_after_insert_' . $post_type,
+										static function ( $saved, $saved_request ) use ( $request, $removed ) {
+											// A batch can save the same post again with a new value.
+											foreach ( $saved_request === $request ? $removed : array() as $key ) {
+												delete_post_meta( $saved->ID, $key );
+											}
+										},
+										10,
+										2
+									);
+								}
+
+								return $post;
+							},
+							10,
+							2
+						);
+					}
+				}
+			);
 		}
 
 		if ( $password_keys ) {
@@ -2280,7 +2362,44 @@ class LazyBlocks_Blocks {
 		}
 
 		$render_location = 'editor' === $render_location ? 'editor' : 'frontend';
-		$result          = null;
+		$running_filters = count( $GLOBALS['wp_current_filter'] ?? array() );
+		$buffer_level    = ob_get_level();
+		$is_block_code   = false;
+		ob_start();
+
+		// Callbacks, filters and template files of the site can throw, not only the code of the block.
+		try {
+			$output = $this->render_block_output( $attributes, $context, $content, $render_location, $block, $handlebars_error_handler, $is_builder_preview, $is_block_code );
+			if ( ob_get_level() > $buffer_level ) {
+				ob_end_flush();
+			}
+			return $output;
+		} catch ( Throwable $error ) {
+			while ( ob_get_level() > $buffer_level && ob_end_clean() ) {
+				continue;
+			}
+			// WordPress removes a filter from this list only when it returns.
+			array_splice( $GLOBALS['wp_current_filter'], $running_filters );
+			return $this->get_render_error_output( $error, $block, $handlebars_error_handler, $is_block_code );
+		}
+	}
+
+	/**
+	 * Render the output of a block. Takes the arguments of `render_callback()`.
+	 *
+	 * @param array         $attributes - The block attributes.
+	 * @param array         $context - Data containing the block's context.
+	 * @param string        $content - The block content.
+	 * @param string        $render_location - block context [frontend, editor].
+	 * @param array         $block - Data containing the block's specifications.
+	 * @param callable|null $handlebars_error_handler - Handles template exceptions for previews.
+	 * @param bool          $is_builder_preview - Resolve the wrapper in the builder's standalone preview.
+	 * @param bool          $is_block_code - Set to true while the code of the block runs.
+	 *
+	 * @return string|null|WP_Error Rendered block content or an error.
+	 */
+	private function render_block_output( $attributes, $context, $content, $render_location, $block, $handlebars_error_handler, $is_builder_preview, &$is_block_code ) {
+		$result = null;
 
 		if ( isset( $block['controls'] ) && ! empty( $block['controls'] ) ) {
 			$all_controls = lazyblocks()->controls()->get_controls();
@@ -2359,22 +2478,18 @@ class LazyBlocks_Blocks {
 				}
 
 				if ( $source ) {
-					$args = array(
+					$args   = array(
 						'attributes'      => $attributes,
 						'block'           => $block,
 						'render_location' => $render_location,
 						'context'         => $context,
 					);
-					try {
-						$result = $this->capture_output(
-							// phpcs:ignore VariableAnalysis.CodeAnalysis.VariableAnalysis.UnusedVariable -- The included PHP template can read these variables.
-							function () use ( $source, $args, $attributes, $block, $render_location, $context, $content ) {
-								include $source;
-							}
-						);
-					} catch ( Throwable $error ) {
-						return $this->get_render_error_output( $error, $block, $handlebars_error_handler );
-					}
+					$result = $this->capture_output(
+						// phpcs:ignore VariableAnalysis.CodeAnalysis.VariableAnalysis.UnusedVariable -- The included PHP template can read these variables.
+						function () use ( $source, $args, $attributes, $block, $render_location, $context, $content ) {
+							include $source;
+						}
+					);
 				}
 			} elseif ( isset( $code['output_method'] ) && 'template' === $code['output_method'] ) {
 				$template_slug        = str_replace( '/', '-', $block ? $block['slug'] : $attributes['lazyblock']['slug'] );
@@ -2399,15 +2514,11 @@ class LazyBlocks_Blocks {
 					$template_fallback              = current_user_can( 'edit_lazyblocks' ) ? $template_path : '';
 				}
 
-				try {
-					$result = $this->capture_output(
-						function () use ( $template_path, $template_args, $template_fallback ) {
-							$this->include_template( $template_path, $template_args, $template_fallback );
-						}
-					);
-				} catch ( Throwable $error ) {
-					return $this->get_render_error_output( $error, $block, $handlebars_error_handler );
-				}
+				$result = $this->capture_output(
+					function () use ( $template_path, $template_args, $template_fallback ) {
+						$this->include_template( $template_path, $template_args, $template_fallback );
+					}
+				);
 
 				// Callback function.
 			} elseif ( isset( $code[ $render_location . '_callback' ] ) && ! empty( $code[ $render_location . '_callback' ] ) && is_callable( $code[ $render_location . '_callback' ] ) ) {
@@ -2419,32 +2530,32 @@ class LazyBlocks_Blocks {
 				// Previously we checked for empty, but we should output even an empty string
 				// to prevent error message in the editor block preview.
 			} elseif ( isset( $code[ $custom_render_name ] ) ) {
-				try {
-					// PHP output.
-					if ( isset( $code['output_method'] ) && 'php' === $code['output_method'] ) {
-						// Only check capabilities when in block builder preview context (creating/editing unsaved blocks).
-						// Saved blocks should render for all users regardless of who is viewing.
-						global $lzb_block_builder_preview;
-						if ( ! empty( $lzb_block_builder_preview ) && ! $this->is_allowed_unfiltered_html() ) {
-							return new WP_Error( 'lazy_block_cannot_execute_php', __( 'Not allowed to execute PHP code.', 'lazy-blocks' ) );
-						}
-						$args   = array(
-							'attributes'      => $attributes,
-							'block'           => $block,
-							'render_location' => $render_location,
-							'context'         => $context,
-						);
-						$result = $this->php_eval( $code[ $custom_render_name ], $attributes, $context, $args );
+				$is_block_code = true;
 
-						// Handlebars.
-					} else {
-						$data = is_array( $context ) && ! empty( $context ) ? array_merge( $attributes, $context ) : $attributes;
-
-						$result = lazyblocks()->handlebars()->object->render( $code[ $custom_render_name ], $data );
+				// PHP output.
+				if ( isset( $code['output_method'] ) && 'php' === $code['output_method'] ) {
+					// Only check capabilities when in block builder preview context (creating/editing unsaved blocks).
+					// Saved blocks should render for all users regardless of who is viewing.
+					global $lzb_block_builder_preview;
+					if ( ! empty( $lzb_block_builder_preview ) && ! $this->is_allowed_unfiltered_html() ) {
+						return new WP_Error( 'lazy_block_cannot_execute_php', __( 'Not allowed to execute PHP code.', 'lazy-blocks' ) );
 					}
-				} catch ( Throwable $e ) {
-					return $this->get_render_error_output( $e, $block, $handlebars_error_handler );
+					$args   = array(
+						'attributes'      => $attributes,
+						'block'           => $block,
+						'render_location' => $render_location,
+						'context'         => $context,
+					);
+					$result = $this->php_eval( $code[ $custom_render_name ], $attributes, $context, $args );
+
+					// Handlebars.
+				} else {
+					$data = is_array( $context ) && ! empty( $context ) ? array_merge( $attributes, $context ) : $attributes;
+
+					$result = lazyblocks()->handlebars()->object->render( $code[ $custom_render_name ], $data );
 				}
+
+				$is_block_code = false;
 			}
 		}
 

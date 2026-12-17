@@ -246,7 +246,7 @@ class LazyBlocks_Control {
 	 *
 	 * @return mixed
 	 */
-	protected function get_value_for_multiple_setting( $value, $control_data ) {
+	public static function get_value_for_multiple_setting( $value, $control_data ) {
 		if ( 'true' !== ( $control_data['multiple'] ?? '' ) ) {
 			return is_array( $value ) ? (string) reset( $value ) : $value;
 		}

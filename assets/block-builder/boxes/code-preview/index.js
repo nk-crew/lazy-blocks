@@ -164,9 +164,11 @@ export default function CodePreview({
 	const canvasStyles = useMemo(
 		() =>
 			themeStyles
-				? transformStyles(themeStyles, '.editor-styles-wrapper').join(
-						'\n'
-					)
+				? transformStyles(
+						// WordPress 6.6 throws for the SVG filters, which have no CSS.
+						themeStyles.filter(({ css }) => css),
+						'.editor-styles-wrapper'
+					).join('\n')
 				: '',
 		[themeStyles]
 	);

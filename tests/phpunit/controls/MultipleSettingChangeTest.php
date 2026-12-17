@@ -20,6 +20,8 @@ class MultipleSettingChangeTest extends WP_UnitTestCase {
 			$registry->unregister( 'lazyblock/multiple-change' );
 		}
 		lazyblocks()->blocks()->remove_block( 'lazyblock/multiple-change' );
+		unregister_meta_key( 'post', 'multiple_change' );
+		unregister_meta_key( 'post', 'multiple_change_note' );
 
 		parent::tear_down();
 	}
@@ -167,5 +169,98 @@ class MultipleSettingChangeTest extends WP_UnitTestCase {
 			),
 			$received
 		);
+	}
+
+	/**
+	 * @dataProvider saved_meta
+	 */
+	public function test_post_meta_gets_the_shape_of_the_current_setting( $control, $saved, $expected ) {
+		$post_id = $this->create_post_with_meta( $control, $saved );
+		$route   = '/wp/v2/posts/' . $post_id;
+		$meta    = rest_do_request( $route )->get_data()['meta'];
+		$this->assertSame( $expected, $meta['multiple_change'] );
+
+		// The editor sends back the fields the author did not touch.
+		$request = new WP_REST_Request( 'POST', $route );
+		$request->set_body_params( array( 'meta' => array( 'multiple_change_note' => 'New note' ) + $meta ) );
+		$response = rest_do_request( $request );
+
+		$this->assertSame( 200, $response->get_status() );
+		$this->assertSame( 'New note', get_post_meta( $post_id, 'multiple_change_note', true ) );
+		$this->assertSame( $saved, get_post_meta( $post_id, 'multiple_change', true ) );
+	}
+
+	public function saved_meta() {
+		return array(
+			'select: one value becomes a list'           => array( array( 'type' => 'select', 'multiple' => 'true' ), 'two,also', array( 'two,also' ) ),
+			'select: a list becomes its first value'     => array( array( 'type' => 'select' ), array( 'two,also', 'one' ), 'two,also' ),
+			'checkbox: a checked box becomes no options' => array( array( 'type' => 'checkbox', 'multiple' => 'true' ), '1', array() ),
+			'checkbox: a list becomes the default state' => array( array( 'type' => 'checkbox', 'checked' => 'true' ), array( 'one' ), true ),
+		);
+	}
+
+	public function test_post_meta_is_saved_in_the_shape_of_the_current_setting() {
+		$post_id = $this->create_post_with_meta( array( 'type' => 'select' ), array( 'one', 'two,also' ) );
+		$request = new WP_REST_Request( 'POST', '/wp/v2/posts/' . $post_id );
+		$request->set_body_params( array( 'meta' => array( 'multiple_change' => 'two,also' ) ) );
+
+		$this->assertSame( 200, rest_do_request( $request )->get_status() );
+		$this->assertSame( 'two,also', get_post_meta( $post_id, 'multiple_change', true ) );
+	}
+
+	public function test_post_meta_of_the_other_type_can_be_removed() {
+		$post_id = $this->create_post_with_meta( array( 'type' => 'select' ), array( 'one', 'two,also' ) );
+		$request = new WP_REST_Request( 'POST', '/wp/v2/posts/' . $post_id );
+		$request->set_body_params( array( 'meta' => array( 'multiple_change' => null ) ) );
+		$response = rest_do_request( $request );
+
+		$this->assertSame( 200, $response->get_status() );
+		$this->assertSame( '', $response->get_data()['meta']['multiple_change'] );
+		$this->assertFalse( metadata_exists( 'post', $post_id, 'multiple_change' ) );
+
+		// A later save of the same post in one batch keeps its value.
+		$request = new WP_REST_Request( 'POST', '/wp/v2/posts/' . $post_id );
+		$request->set_body_params( array( 'meta' => array( 'multiple_change' => 'one' ) ) );
+		rest_do_request( $request );
+		$this->assertSame( 'one', get_post_meta( $post_id, 'multiple_change', true ) );
+	}
+
+	/**
+	 * Create a post with a value saved before the setting was changed.
+	 *
+	 * @param array $control Control settings.
+	 * @param mixed $saved   Value in the post meta.
+	 * @return int
+	 */
+	private function create_post_with_meta( $control, $saved ) {
+		global $wp_rest_server;
+		$wp_rest_server = null;
+
+		lazyblocks()->add_block(
+			array(
+				'slug'     => 'lazyblock/multiple-change',
+				'controls' => array(
+					'control_field' => $control + array(
+						'name'              => 'field',
+						'default'           => '',
+						'choices'           => self::CHOICES,
+						'save_in_meta'      => 'true',
+						'save_in_meta_name' => 'multiple_change',
+					),
+					'control_note'  => array(
+						'type'              => 'text',
+						'name'              => 'note',
+						'save_in_meta'      => 'true',
+						'save_in_meta_name' => 'multiple_change_note',
+					),
+				),
+			)
+		);
+		lazyblocks()->blocks()->register_block_render();
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
+		$post_id = self::factory()->post->create();
+		update_post_meta( $post_id, 'multiple_change', $saved );
+
+		return $post_id;
 	}
 }

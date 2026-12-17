@@ -72,6 +72,33 @@ class LazyBlocks_Controls {
 	}
 
 	/**
+	 * Get a saved value in the shape the Multiple setting promises now, without the output format.
+	 *
+	 * @param mixed $value Saved value.
+	 * @param array $control Control data.
+	 * @param mixed $initial Value of the control before the first edit.
+	 *
+	 * @return mixed
+	 */
+	public function get_value_for_multiple_setting( $value, $control, $initial = null ) {
+		$type = $this->get_controls()[ $control['type'] ] ?? array();
+		if (
+			! isset( $type['attributes']['multiple'] ) ||
+			! in_array( $type['type'], array( 'string', 'boolean' ), true ) ||
+			( is_array( $value ) && array_filter( $value, 'is_array' ) )
+		) {
+			return $value;
+		}
+
+		// A checked box does not name an option, and a list of options is not a state.
+		if ( 'boolean' === $type['type'] ) {
+			return is_array( $value ) === ( 'true' === ( $control['multiple'] ?? '' ) ) ? $value : $initial;
+		}
+
+		return LazyBlocks_Control::get_value_for_multiple_setting( $value, $control );
+	}
+
+	/**
 	 * Include controls.
 	 */
 	public function include_controls() {

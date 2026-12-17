@@ -413,10 +413,16 @@ class LazyBlocks_Rest extends WP_REST_Controller {
 				null,
 				$render_location,
 				$block,
-				static function ( Throwable $e ) use ( $block ) {
+				static function ( Throwable $e, $is_php ) use ( $block ) {
 					$message = $e->getMessage();
-					if ( in_array( $block['code']['output_method'] ?? '', array( 'php', 'template' ), true ) && ! current_user_can( 'edit_lazyblocks' ) ) {
-						$message = __( 'Could not render the block PHP code.', 'lazy-blocks' );
+					if ( $is_php && ! current_user_can( 'edit_lazyblocks' ) ) {
+						if ( WP_DEBUG ) {
+							// phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
+							error_log( (string) $e );
+						}
+						$message = in_array( $block['code']['output_method'] ?? '', array( 'php', 'template' ), true )
+							? __( 'Could not render the block PHP code.', 'lazy-blocks' )
+							: __( 'Could not render the block.', 'lazy-blocks' );
 					}
 					return new WP_Error( 'lazy_block_render_failed', $message, array( 'status' => 500 ) );
 				}
