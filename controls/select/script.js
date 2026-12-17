@@ -41,7 +41,8 @@ addFilter('lzb.editor.control.select.render', 'lzb.editor', (render, props) => {
 	];
 
 	if (
-		(allowNull || (!multiple && value === '')) &&
+		!multiple &&
+		(allowNull || value === '') &&
 		!choices.some((choice) => choice.value === '')
 	) {
 		choices = [

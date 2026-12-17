@@ -321,3 +321,60 @@ test('locks saving of a new block and says why once the user tries to save', asy
 		page.getByRole('button', { name: 'Saved', exact: true })
 	).toBeVisible();
 });
+
+test('shows a saved Select or Radio value that is no longer a choice', async ({
+	admin,
+	editor,
+	page,
+	requestUtils,
+}) => {
+	const choices = [
+		{ value: 'blue', label: 'Blue' },
+		{ value: 'green', label: 'Green' },
+	];
+	const control = { placement: 'content', choices };
+	await createBlock({
+		requestUtils,
+		title: 'Removed choices',
+		slug: 'removed-choices',
+		controls: {
+			one: { ...control, type: 'select', name: 'one', label: 'One' },
+			many: {
+				...control,
+				type: 'select',
+				name: 'many',
+				label: 'Many',
+				multiple: 'true',
+				allow_null: 'true',
+			},
+			shade: { ...control, type: 'radio', name: 'shade', label: 'Shade' },
+		},
+	});
+	await createNewPost({ admin, page });
+	await editor.insertBlock({
+		name: 'lazyblock/removed-choices',
+		attributes: { one: 'red', many: ['blue', 'red'], shade: 'red' },
+	});
+
+	const one = editor.canvas.getByRole('combobox', { name: 'One' });
+	await expect(one).toHaveValue('red');
+	await expect(one.locator('option')).toHaveText([
+		'Blue',
+		'Green',
+		'Removed option: red',
+	]);
+	await one.selectOption('green');
+	await expect(one.locator('option')).toHaveText(['Blue', 'Green']);
+
+	const many = editor.canvas.getByRole('listbox', { name: 'Many' });
+	await expect(many).toHaveValues(['blue', 'red']);
+	await expect(many.locator('option')).toHaveText([
+		'Blue',
+		'Green',
+		'Removed option: red',
+	]);
+
+	await expect(
+		editor.canvas.getByRole('radio', { name: 'Removed option: red' })
+	).toBeChecked();
+});
