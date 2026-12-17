@@ -220,6 +220,7 @@ test.describe('editor block with Repeater control', () => {
 		);
 		const handles = editor.canvas.getByRole('button', {
 			name: 'Reorder row',
+			exact: true,
 		});
 		await expect(titles).toHaveText(['Row one', 'Row two', 'Row three']);
 
