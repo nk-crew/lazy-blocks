@@ -2,7 +2,7 @@
 /**
  * Plugin Name:  Lazy Blocks
  * Description:  Create custom blocks and custom fields for Gutenberg in a visual builder. Write block output in HTML or PHP, and save field values in post meta.
- * Version:      5.0.3
+ * Version:      5.1.0
  * Requires at least: 6.2
  * Requires PHP: 8.3
  * Plugin URI:   https://www.lazyblocks.com/?utm_source=wordpress.org&utm_medium=readme&utm_campaign=byline
@@ -57,7 +57,7 @@ if (
 unset( $lzb_active_plugins );
 
 if ( ! defined( 'LAZY_BLOCKS_VERSION' ) ) {
-	define( 'LAZY_BLOCKS_VERSION', '5.0.3' );
+	define( 'LAZY_BLOCKS_VERSION', '5.1.0' );
 }
 
 if ( ! class_exists( 'LazyBlocks' ) ) :
