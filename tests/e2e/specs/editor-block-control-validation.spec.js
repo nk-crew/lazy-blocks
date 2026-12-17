@@ -384,12 +384,17 @@ test('keeps the Rich Text toolbar open only while it is used', async ({
 	await note.focus();
 	await expect(toolbar).toHaveCount(0);
 
+	// The text that was selected before must not be selected again.
 	await text.click();
+	await expect(toolbar).toBeVisible();
+	await page.keyboard.type('!');
+	await expect(text).toHaveText('Hello!');
+
 	await page.keyboard.press('ControlOrMeta+a');
 	await page.keyboard.press('Alt+F10');
 	await page.keyboard.press('ArrowRight');
 	await page.keyboard.press('Enter');
-	await expect(text.locator('em')).toHaveText('Hello');
+	await expect(text.locator('em')).toHaveText('Hello!');
 
 	await more.click();
 	await page.keyboard.press('Escape');
