@@ -3,40 +3,89 @@
  */
 
 import { PanelBody, TextareaControl, TextControl } from '@wordpress/components';
+import { useState } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
 
-export default function DefaultRow(props) {
-	const { updateData, data } = props;
+/**
+ * Internal dependencies.
+ */
+import ColorControl from '../../../../../controls/color/color-control';
+import DateTimeControl from '../../../../../controls/date_time/date-time-control';
+import BaseControl from '../../../../components/base-control';
 
-	let ControlType = TextControl;
+// Template code may rely on a color variable, or on a time without a date. The
+// pickers read neither, so such a value keeps its text field.
+const pickerReads = {
+	color: (value) => /^(#|rgb|hsl)/i.test(value),
+	date_time: (value) => !Number.isNaN(new Date(value).getTime()),
+};
 
-	switch (data.type) {
-		case 'classic_editor':
-		case 'code_editor':
-		case 'rich_text':
-		case 'textarea':
-			ControlType = TextareaControl;
-			break;
-		// no default
+function DefaultField({ updateData, data }) {
+	const label = __('Default value', 'lazy-blocks');
+	const help = data.child_of
+		? __('Used when adding a repeater row.', 'lazy-blocks')
+		: __(
+				'Used when no value has been saved for this control.',
+				'lazy-blocks'
+			);
+	const update = (value) => updateData({ default: value ?? '' });
+
+	const [hasPicker] = useState(
+		() =>
+			pickerReads[data.type] &&
+			(!data.default || pickerReads[data.type](data.default))
+	);
+
+	if (hasPicker) {
+		return (
+			<PanelBody>
+				<BaseControl label={label} help={help}>
+					{(field) =>
+						data.type === 'color' ? (
+							<ColorControl
+								field={field}
+								alpha={data.alpha === 'true'}
+								palette={data.palette === 'true'}
+								value={data.default}
+								onChange={update}
+							/>
+						) : (
+							<DateTimeControl
+								field={field}
+								mode={data.date_time_picker}
+								value={data.default}
+								onChange={update}
+							/>
+						)
+					}
+				</BaseControl>
+			</PanelBody>
+		);
 	}
+
+	const Field = [
+		'classic_editor',
+		'code_editor',
+		'rich_text',
+		'textarea',
+	].includes(data.type)
+		? TextareaControl
+		: TextControl;
 
 	return (
 		<PanelBody>
-			<ControlType
-				label={__('Default value', 'lazy-blocks')}
-				help={
-					data.child_of
-						? __('Used when adding a repeater row.', 'lazy-blocks')
-						: __(
-								'Used when no value has been saved for this control.',
-								'lazy-blocks'
-							)
-				}
+			<Field
+				label={label}
+				help={help}
 				value={data.default}
-				onChange={(value) => updateData({ default: value })}
+				onChange={update}
 				__next40pxDefaultSize
 				__nextHasNoMarginBottom
 			/>
 		</PanelBody>
 	);
+}
+
+export default function DefaultRow(props) {
+	return <DefaultField key={props.data.type} {...props} />;
 }

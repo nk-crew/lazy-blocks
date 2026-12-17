@@ -4,12 +4,24 @@ import {
 	__experimentalHStack as HStack,
 } from '@wordpress/components';
 import { useRef, useState } from '@wordpress/element';
-import { __, isRTL, sprintf } from '@wordpress/i18n';
-import { InspectorPopoverContent } from './inspector-popover';
+import { __, sprintf } from '@wordpress/i18n';
+import { InspectorPopoverContent } from '../../block-builder/block/inspector-popover';
+import { besideSidebar } from '../popover-props';
 
+/**
+ * Row with a setting and its value that opens the setting beside the sidebar.
+ *
+ * @param {Object}          props              Component props.
+ * @param {string}          props.label        Name of the setting.
+ * @param {string}          props.value        Value in words.
+ * @param {string}          props.buttonLabel  Accessible name, when the row does not change a value.
+ * @param {string}          props.contentClass Class of the popover.
+ * @param {Object|Function} props.children     Setting, or a function that gets `onClose`.
+ */
 export default function SettingRow({
 	label,
 	value,
+	buttonLabel,
 	contentClass = '',
 	children,
 }) {
@@ -20,23 +32,22 @@ export default function SettingRow({
 		<div ref={setAnchor} className="lzb-hybrid-row">
 			<Dropdown
 				contentClassName={`lzb-hybrid-popover ${contentClass}`}
-				popoverProps={{
-					anchor,
-					placement: isRTL() ? 'right-start' : 'left-start',
-					offset: 36,
-					shift: true,
-				}}
+				popoverProps={{ ...besideSidebar, anchor }}
 				renderToggle={({ isOpen, onToggle }) => (
 					<Button
 						ref={toggle}
 						variant="tertiary"
 						size="compact"
 						className="lzb-hybrid-row-button"
-						aria-label={sprintf(
-							__('Change %1$s: %2$s', 'lazy-blocks'),
-							label,
-							value
-						)}
+						aria-label={
+							buttonLabel ||
+							sprintf(
+								// translators: %1$s: setting, %2$s: its value.
+								__('Change %1$s: %2$s', 'lazy-blocks'),
+								label,
+								value
+							)
+						}
 						aria-haspopup="dialog"
 						aria-expanded={isOpen}
 						title={value}

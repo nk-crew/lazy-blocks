@@ -50,7 +50,7 @@ test.describe('editor block with Repeater control', () => {
 			.locator('.lzb-block-builder-inspector')
 			.getByRole('button', { name: 'Block', exact: true })
 			.click();
-		await page.getByRole('button', { name: 'Show Child Controls' }).click();
+		await page.getByRole('button', { name: 'Show child controls' }).click();
 
 		await createControl({
 			page,

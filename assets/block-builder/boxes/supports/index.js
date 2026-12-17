@@ -1,9 +1,4 @@
-import {
-	Notice,
-	PanelBody,
-	TextControl,
-	ToggleControl,
-} from '@wordpress/components';
+import { PanelBody, TextControl, ToggleControl } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
 import { advancedGhostKitSupports } from '../supports-ghost-kit';
 import { getInitialValue } from './details';
@@ -26,6 +21,38 @@ const definitionPanels = {
 	code: __('Code', 'lazy-blocks'),
 };
 
+function supportValue(data, support) {
+	const current = data[support.key] ?? support.defaultValue;
+	if (current === 'true') return true;
+	if (current === 'false') return false;
+	return current;
+}
+
+/**
+ * Hint for the strip above the block card.
+ *
+ * @param {Object} data Block data.
+ *
+ * @return {string} Text, empty when there is nothing to say.
+ */
+export function getSupportsHint(data) {
+	const hasStyles = coreSupports.some(
+		(support) =>
+			(support.section || 'styles') === 'styles' &&
+			isEnabled(supportValue(data, support))
+	);
+
+	return hasStyles &&
+		data.code_output_method !== 'template' &&
+		data.code_frontend_html &&
+		!/<\w+[^>]*\s+useBlockProps[^>]*>/.test(data.code_frontend_html)
+		? __(
+				'Style supports use a wrapper. Add useBlockProps to the root element of your template to apply styles directly to it.',
+				'lazy-blocks'
+			)
+		: '';
+}
+
 export default function SupportsSettings({
 	data,
 	updateData,
@@ -35,12 +62,7 @@ export default function SupportsSettings({
 	const supports = coreSupports.filter(
 		(support) => (support.section || 'styles') === section
 	);
-	const value = (support) => {
-		const current = data[support.key] ?? support.defaultValue;
-		if (current === 'true') return true;
-		if (current === 'false') return false;
-		return current;
-	};
+	const value = (support) => supportValue(data, support);
 	if (!supports.length) return null;
 
 	if (definitionPanels[section]) {
@@ -174,31 +196,12 @@ export default function SupportsSettings({
 				</SupportPanel>
 			))}
 			{section === 'styles' ? (
-				<>
-					{enabled.length > 0 &&
-					data.code_output_method !== 'template' &&
-					data.code_frontend_html &&
-					!/<\w+[^>]*\s+useBlockProps[^>]*>/.test(
-						data.code_frontend_html
-					) ? (
-						<Notice
-							className="lzb-block-builder-supports-hint"
-							status="info"
-							isDismissible={false}
-						>
-							{__(
-								'Style supports use a wrapper. Add useBlockProps to the root element of your template to apply styles directly to it.',
-								'lazy-blocks'
-							)}
-						</Notice>
-					) : null}
-					<NativeSupportPreview
-						configuration={configuration}
-						groups={groups}
-						data={data}
-						updateData={updateData}
-					/>
-				</>
+				<NativeSupportPreview
+					configuration={configuration}
+					groups={groups}
+					data={data}
+					updateData={updateData}
+				/>
 			) : null}
 		</section>
 	);

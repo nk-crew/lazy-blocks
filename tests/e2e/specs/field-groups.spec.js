@@ -21,14 +21,14 @@ test('hides the Color Picker output setting for field groups', async ({
 	const panel = page
 		.getByRole('button', { name: 'Panel', exact: true })
 		.locator('xpath=../..');
-	await panel.getByRole('button', { name: 'Add control' }).click();
+	await panel.getByRole('button', { name: 'Add field' }).click();
 	await pick(page, 'Color Picker');
 	await page
 		.getByRole('button', { name: 'Options & values options', exact: true })
 		.click();
 	const options = page.getByRole('menu');
 	await expect(
-		options.getByText('Color picker', { exact: true })
+		options.getByText('Color palette', { exact: true })
 	).toBeVisible();
 	await expect(
 		options.getByText('Output format', { exact: true })
@@ -429,7 +429,7 @@ test('builds configurable panels and publishes after completing a required field
 	const documentPanel = page
 		.getByRole('button', { name: 'Panel', exact: true })
 		.locator('xpath=../..');
-	const add = documentPanel.getByRole('button', { name: 'Add control' });
+	const add = documentPanel.getByRole('button', { name: 'Add field' });
 	await add.focus();
 	await page.keyboard.press('Enter');
 	await expect(
@@ -481,19 +481,19 @@ test('builds configurable panels and publishes after completing a required field
 		page,
 		page
 			.locator('[data-location="document"]')
-			.getByRole('button', { name: 'Add control' }),
+			.getByRole('button', { name: 'Add field' }),
 		'Catalogue'
 	);
 	const otherPanel = page
 		.getByRole('button', { name: 'Catalogue', exact: true })
 		.locator('xpath=../..');
 	await expect(
-		otherPanel.getByRole('button', { name: 'Add control' })
+		otherPanel.getByRole('button', { name: 'Add field' })
 	).toBeFocused();
 	await page.getByLabel('Author preview').check();
 	await expect(otherPanel).toHaveCount(0);
 	await page.getByLabel('Author preview').uncheck();
-	await otherPanel.getByRole('button', { name: 'Add control' }).click();
+	await otherPanel.getByRole('button', { name: 'Add field' }).click();
 	await pick(page, 'Text');
 	await label.fill('Shelf mark');
 	await back(page).click();
@@ -536,7 +536,7 @@ test('builds configurable panels and publishes after completing a required field
 	await page.getByRole('button', { name: 'Undo', exact: true }).click();
 	await expect(otherPanel).toBeVisible();
 	await openPanel(page, 'Catalogue');
-	await otherPanel.getByRole('button', { name: 'Add control' }).click();
+	await otherPanel.getByRole('button', { name: 'Add field' }).click();
 	await pick(page, 'Text');
 	await label.fill('Edition');
 	await back(page).click();
@@ -555,7 +555,7 @@ test('builds configurable panels and publishes after completing a required field
 
 	const summary = page
 		.locator('.lzb-field-group-summary')
-		.getByRole('button', { name: 'Add control' });
+		.getByRole('button', { name: 'Add field' });
 	await summary.click();
 	await expect(
 		page.getByRole('button', { name: 'Image', exact: true })
@@ -579,9 +579,9 @@ test('builds configurable panels and publishes after completing a required field
 		'.lzb-field-group-placement[data-location="sidebar"]'
 	);
 	await expect(
-		sidebar.getByRole('button', { name: 'Add control' })
+		sidebar.getByRole('button', { name: 'Add field' })
 	).toBeFocused();
-	await sidebar.getByRole('button', { name: 'Add control' }).click();
+	await sidebar.getByRole('button', { name: 'Add field' }).click();
 	await pick(page, 'Text');
 	await label.fill('Collection');
 	await back(page).click();
@@ -626,7 +626,7 @@ test('builds configurable panels and publishes after completing a required field
 		page
 			.getByRole('button', { name: 'Reading tools', exact: true })
 			.locator('xpath=../..')
-			.getByRole('button', { name: 'Add control' })
+			.getByRole('button', { name: 'Add field' })
 	).toBeFocused();
 	await expect(
 		toolbar.getByRole('button', { name: 'Reading tools', exact: true })
@@ -642,7 +642,7 @@ test('builds configurable panels and publishes after completing a required field
 	await expect(
 		publication.getByRole('button', { name: 'Cancel', exact: true })
 	).toHaveCount(0);
-	await publication.getByRole('button', { name: 'Add control' }).click();
+	await publication.getByRole('button', { name: 'Add field' }).click();
 	await pick(page, 'Text');
 	await label.fill('Editorial note');
 	await back(page).click();
@@ -659,7 +659,7 @@ test('builds configurable panels and publishes after completing a required field
 	await page
 		.getByRole('tab', { name: 'After publishing', exact: true })
 		.click();
-	await publication.getByRole('button', { name: 'Add control' }).click();
+	await publication.getByRole('button', { name: 'Add field' }).click();
 	await pick(page, 'Text');
 	await label.fill('Release note');
 	await back(page).click();
@@ -920,6 +920,7 @@ test('reorders plugin sidebars and adds panels after the last one', async ({
 
 		// Add field lists every place and opens the type picker there.
 		await page
+			.locator('.lzb-field-group-canvas')
 			.getByRole('button', { name: 'Add field', exact: true })
 			.click();
 		await page
@@ -1741,7 +1742,7 @@ test('keeps the control picker on screen and restores focus on a phone', async (
 	await openDocumentSettings(page);
 	const add = page
 		.locator('.lzb-field-group-summary')
-		.getByRole('button', { name: 'Add control' });
+		.getByRole('button', { name: 'Add field' });
 	await add.focus();
 	await page.keyboard.press('Enter');
 

@@ -45,7 +45,7 @@ export async function createControl({
 	if (options && Array.isArray(options)) {
 		const choices = await openSetting(page, 'Choices');
 		for (let i = 0; i < options.length; i++) {
-			await choices.getByRole('button', { name: '+ Add Choice' }).click();
+			await choices.getByRole('button', { name: 'Add choice' }).click();
 
 			await choices
 				.getByPlaceholder('Label')

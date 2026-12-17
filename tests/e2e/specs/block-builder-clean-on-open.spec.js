@@ -110,7 +110,7 @@ test.describe('block builder unsaved changes', () => {
 	}) => {
 		const blockID = await createBlock({
 			requestUtils,
-			title: 'Test Dirty Edit Block',
+			title: 'Test Dirty Edit block',
 			slug: 'test-dirty-edit-block',
 			code: '<p>Dirty</p>',
 		});

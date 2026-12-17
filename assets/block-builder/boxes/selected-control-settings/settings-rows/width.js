@@ -1,21 +1,15 @@
 /**
  * WordPress dependencies.
  */
-
-import {
-	// eslint-disable-next-line @wordpress/no-unsafe-wp-apis
-	__experimentalToggleGroupControl,
-	// eslint-disable-next-line @wordpress/no-unsafe-wp-apis
-	__experimentalToggleGroupControlOption,
-	ToggleGroupControl as StableToggleGroupControl,
-	ToggleGroupControlOption as StableToggleGroupControlOption,
-} from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
 
-const ToggleGroupControl =
-	StableToggleGroupControl || __experimentalToggleGroupControl;
-const ToggleGroupControlOption =
-	StableToggleGroupControlOption || __experimentalToggleGroupControlOption;
+/**
+ * Internal dependencies.
+ */
+import {
+	ToggleGroupControl,
+	ToggleGroupControlOption,
+} from '../../../../components/toggle-group-control';
 
 export default function WidthRow(props) {
 	const { updateData, data } = props;

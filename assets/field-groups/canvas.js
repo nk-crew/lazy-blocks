@@ -1,5 +1,4 @@
 import {
-	Button,
 	CheckboxControl,
 	Dropdown,
 	Icon,
@@ -10,6 +9,7 @@ import {
 } from '@wordpress/components';
 import { createPortal, useEffect, useState } from '@wordpress/element';
 import { __, _n, sprintf } from '@wordpress/i18n';
+import AddButton from '../components/add-button';
 import { chevronRight, plus } from '../components/wordpress-icons';
 
 function useCanvas() {
@@ -109,7 +109,7 @@ function Places({ places, targets, onAddSidebar }) {
 			</h2>
 			<p className="lzb-field-group-canvas__help">
 				{__(
-					'Open a place to add controls and panels to it.',
+					'Open a place to add fields and panels to it.',
 					'lazy-blocks'
 				)}
 			</p>
@@ -160,14 +160,14 @@ function Places({ places, targets, onAddSidebar }) {
 					className="lzb-block-builder-controls-inspector lzb-field-group-canvas__add"
 					popoverProps={{ placement: 'bottom-start' }}
 					renderToggle={({ isOpen, onToggle }) => (
-						<Button
+						<AddButton
 							className="lzb-block-builder-inspector-appender"
 							aria-expanded={isOpen}
 							aria-haspopup="true"
 							onClick={onToggle}
 						>
 							{__('Add field', 'lazy-blocks')}
-						</Button>
+						</AddButton>
 					)}
 					renderContent={({ onClose }) => (
 						<div className="lzb-field-group-canvas__targets">

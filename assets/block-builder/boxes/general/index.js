@@ -26,10 +26,10 @@ import { create, getTextContent } from '@wordpress/rich-text';
  */
 import BlockSlugControl from '../../../components/block-slug';
 import Select from '../../../components/select';
+import SettingRow from '../../../components/setting-row';
 import { isValidSlug } from '../../../utils/block-slug';
 import IconSetting from '../../block/icon-setting';
 import InspectorCard, { InspectorCardTitle } from '../../block/inspector-card';
-import SettingRow from '../../block/inspector-setting-row';
 import { fileEditor } from '../../file-editor';
 import useTitleSettings from '../title';
 

@@ -1,11 +1,11 @@
 import { MenuGroup, MenuItem, NavigableMenu } from '@wordpress/components';
 import { useRef, useState } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
+import { plus } from '../../../components/wordpress-icons';
 import { checkIcon } from '../../block/icons';
 import InspectorPopover, {
 	InspectorPanel,
 } from '../../block/inspector-popover';
-import { plusIcon } from '../controls/add-control';
 import SupportDetails from './details';
 
 export function SupportMenu({
@@ -25,7 +25,7 @@ export function SupportMenu({
 			action={
 				<InspectorPopover
 					label={sprintf(__('Add %s', 'lazy-blocks'), label)}
-					icon={plusIcon}
+					icon={plus}
 					className="lzb-inspector-panel-action"
 				>
 					{(onClose) => (

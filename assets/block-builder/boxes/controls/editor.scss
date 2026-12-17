@@ -141,8 +141,10 @@ $items_gap: 8px;
 			outline-offset: 2px;
 		}
 
-		.lzb-block-builder-controls-item-label-no {
-			opacity: 0.3;
+		.lzb-block-builder-controls-item-label-no,
+		.lzb-block-builder-controls-item-label-type {
+			font-weight: 400;
+			color: #757575;
 		}
 	}
 

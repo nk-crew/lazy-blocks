@@ -4,7 +4,7 @@ import { useDispatch, useSelect } from '@wordpress/data';
 import { useLayoutEffect } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
 import Choices from '../../../components/choices';
-import { moreVertical } from '../../block/icons';
+import { moreVertical } from '../../../components/wordpress-icons';
 import InspectorPopover, {
 	InspectorPanel,
 } from '../../block/inspector-popover';

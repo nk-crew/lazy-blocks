@@ -12,7 +12,8 @@
 		min-height: 17px;
 	}
 	.ace_gutter-cell {
-		padding-left: 10px;
+		// The editor is left to right in every language, so the build must not mirror this side.
+		padding-inline-start: 10px;
 	}
 	.ace_gutter,
 	.ace_gutter-layer,

@@ -1,5 +1,4 @@
 import { InspectorControls } from '@wordpress/block-editor';
-import { Notice } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
 import { NativeInspectorEditor } from '../supports/native-preview';
 import { isEnabled } from '../supports/options';
@@ -81,6 +80,27 @@ export const advancedGhostKitSupports = GHOSTKIT_SUPPORTS.filter(
 	({ section }) => section === 'advanced'
 );
 
+function isSupported(data, { key, legacyKey }) {
+	return isEnabled(data[key]) || isEnabled(data[legacyKey]);
+}
+
+/**
+ * Hint for the strip above the block card.
+ *
+ * @param {Object} data Block data.
+ *
+ * @return {string} Text, empty when there is nothing to say.
+ */
+export function getGhostKitHint(data) {
+	return !window.GHOSTKIT &&
+		GHOSTKIT_SUPPORTS.some((support) => isSupported(data, support))
+		? __(
+				'Activate Ghost Kit to see its controls in the editor.',
+				'lazy-blocks'
+			)
+		: '';
+}
+
 export default function SupportsGhostKitSettings({
 	data,
 	updateData,
@@ -90,12 +110,7 @@ export default function SupportsGhostKitSettings({
 	const options = GHOSTKIT_SUPPORTS.filter(
 		(support) => support.section === section
 	);
-	const enabled = options.filter(
-		({ key }) =>
-			isEnabled(data[key]) ||
-			(key === 'supports_ghostkit_effects' &&
-				isEnabled(data.supports_ghostkit_scroll_reveal))
-	);
+	const enabled = options.filter((support) => isSupported(data, support));
 
 	return (
 		<section
@@ -172,17 +187,6 @@ export default function SupportsGhostKitSettings({
 					) : null}
 				</SupportPanel>
 			))}
-			{enabled.length && !window.GHOSTKIT ? (
-				<Notice
-					className="lzb-block-builder-supports-hint"
-					isDismissible={false}
-				>
-					{__(
-						'Activate Ghost Kit to see these controls in the editor.',
-						'lazy-blocks'
-					)}
-				</Notice>
-			) : null}
 		</section>
 	);
 }

@@ -1,20 +1,20 @@
-import {
-	SelectControl,
-	TextControl,
-	ToggleControl,
-} from '@wordpress/components';
+import { TextControl, ToggleControl } from '@wordpress/components';
 import { decodeEntities } from '@wordpress/html-entities';
-import { __, _n, sprintf } from '@wordpress/i18n';
-import Choices from '../../../components/choices';
+import { __ } from '@wordpress/i18n';
 import OptionalSetting, {
 	OptionsPanel,
 } from '../../../components/control-option';
+import {
+	ChoicesSetting,
+	OutputFormatSetting,
+	ToggleSetting,
+} from '../../../components/control-settings';
+import SettingRow from '../../../components/setting-row';
 import getCheckedDefault, {
 	getCheckedDefaultUpdate,
 } from '../../../utils/get-checked-default';
 import getControlTypeData from '../../../utils/get-control-type-data';
 import InspectorCard from '../../block/inspector-card';
-import SettingRow from '../../block/inspector-setting-row';
 import DefaultRow from './settings-rows/default';
 import RequiredRow from './settings-rows/required';
 
@@ -44,29 +44,6 @@ function layoutSummary(data, rows) {
 	}
 	return [placementLabels[placement], ...details].filter(Boolean).join(' · ');
 }
-
-function choicesSummary(data) {
-	const choices = Array.isArray(data.choices) ? data.choices : [];
-	const values = String(data.default ?? '')
-		.split(',')
-		.filter(Boolean);
-	const defaults = values.map(
-		(value) =>
-			choices.find((choice) => String(choice.value) === value)?.label ||
-			value
-	);
-	const count = sprintf(
-		_n('%d choice', '%d choices', choices.length, 'lazy-blocks'),
-		choices.length
-	);
-	return defaults.length ? `${count} · ${defaults.join(', ')}` : count;
-}
-
-const outputFormats = [
-	{ label: __('Value', 'lazy-blocks'), value: '' },
-	{ label: __('Label', 'lazy-blocks'), value: 'label' },
-	{ label: __('Both (array)', 'lazy-blocks'), value: 'array' },
-];
 
 export default function ControlSettings({ rowProps, rows, renderRows }) {
 	const { data, updateData, fieldGroup, locked } = rowProps;
@@ -144,20 +121,7 @@ export default function ControlSettings({ rowProps, rows, renderRows }) {
 						description={renderRows(help)}
 					/>
 					<div className="lzb-hybrid-summary">
-						{TypeRow ? (
-							<TypeRow
-								{...rowProps}
-								renderTypeRow={(value, renderPicker) => (
-									<SettingRow
-										label={__('Type', 'lazy-blocks')}
-										value={value}
-										contentClass="lzb-hybrid-type-menu lzb-control-type-picker-popover block-editor-inserter__popover is-quick"
-									>
-										{renderPicker}
-									</SettingRow>
-								)}
-							/>
-						) : null}
+						{TypeRow ? <TypeRow {...rowProps} /> : null}
 						{name.length ? (
 							<SettingRow
 								label={
@@ -197,129 +161,71 @@ export default function ControlSettings({ rowProps, rows, renderRows }) {
 			required ||
 			settings.length ? (
 				<OptionsPanel controlId={rowProps.id} updateData={updateData}>
-					{hasChoices ||
-					showSavedChoices ||
-					(checkbox && !multiple) ? (
-						<div className="lzb-block-builder-control-group">
+					{hasChoices || showSavedChoices || showFormat ? (
+						<div className="lzb-hybrid-summary">
 							{hasChoices || showSavedChoices ? (
-								<SettingRow
-									label={__('Choices', 'lazy-blocks')}
-									value={choicesSummary(data)}
-								>
-									{hasChoices ? (
-										<>
-											<Choices
-												value={data.choices || []}
-												onChange={(choices) =>
-													updateData({ choices })
-												}
-											/>
-											{renderRows(defaults)}
-										</>
-									) : (
-										<p>
-											{__(
-												'These choices are saved. Enable Multiple to edit them.',
-												'lazy-blocks'
-											)}
-										</p>
-									)}
-								</SettingRow>
-							) : null}
-							{checkbox && !multiple ? (
-								<>
-									<TextControl
-										label={__(
-											'Alongside text',
-											'lazy-blocks'
-										)}
-										value={data.alongside_text || ''}
-										onChange={(alongside_text) =>
-											updateData({ alongside_text })
-										}
-										__next40pxDefaultSize
-										__nextHasNoMarginBottom
-									/>
-									<ToggleControl
-										label={__(
-											'Checked by default',
-											'lazy-blocks'
-										)}
-										checked={getCheckedDefault(data)}
-										onChange={(value) =>
-											updateData(
-												getCheckedDefaultUpdate(
-													data,
-													value
+								<ChoicesSetting
+									data={data}
+									updateData={updateData}
+									notice={
+										hasChoices
+											? undefined
+											: __(
+													'These choices are saved. Enable Multiple to edit them.',
+													'lazy-blocks'
 												)
-											)
-										}
-										__nextHasNoMarginBottom
-									/>
-								</>
+									}
+								>
+									{renderRows(defaults)}
+								</ChoicesSetting>
+							) : null}
+							{showFormat ? (
+								<OutputFormatSetting
+									data={data}
+									updateData={updateData}
+									notice={
+										hasChoices
+											? undefined
+											: __(
+													'The format is saved. Enable Multiple to edit it.',
+													'lazy-blocks'
+												)
+									}
+								/>
 							) : null}
 						</div>
 					) : null}
-					{showFormat ? (
-						<OptionalSetting
-							data={data}
-							updateData={updateData}
-							label={__('Output format', 'lazy-blocks')}
-							initial={{ output_format: '' }}
-						>
-							<SettingRow
-								label={__('Output format', 'lazy-blocks')}
-								value={
-									outputFormats.find(
-										({ value }) =>
-											value === (data.output_format || '')
-									)?.label || data.output_format
+					{checkbox && !multiple ? (
+						<>
+							<TextControl
+								label={__('Alongside text', 'lazy-blocks')}
+								value={data.alongside_text || ''}
+								onChange={(alongside_text) =>
+									updateData({ alongside_text })
 								}
-							>
-								{hasChoices ? (
-									<SelectControl
-										label={__(
-											'Output format',
-											'lazy-blocks'
-										)}
-										value={data.output_format || ''}
-										options={outputFormats}
-										onChange={(output_format) =>
-											updateData({ output_format })
-										}
-										__next40pxDefaultSize
-										__nextHasNoMarginBottom
-									/>
-								) : (
-									<p>
-										{__(
-											'The format is saved. Enable Multiple to edit it.',
-											'lazy-blocks'
-										)}
-									</p>
-								)}
-							</SettingRow>
-						</OptionalSetting>
-					) : null}
-					{toggles.map(([key, title]) => (
-						<OptionalSetting
-							key={key}
-							label={title}
-							initial={{ [key]: 'false' }}
-							data={data}
-							updateData={updateData}
-						>
+								__next40pxDefaultSize
+								__nextHasNoMarginBottom
+							/>
 							<ToggleControl
-								label={title}
-								checked={data[key] === 'true'}
+								label={__('Checked by default', 'lazy-blocks')}
+								checked={getCheckedDefault(data)}
 								onChange={(value) =>
-									updateData({
-										[key]: value ? 'true' : 'false',
-									})
+									updateData(
+										getCheckedDefaultUpdate(data, value)
+									)
 								}
 								__nextHasNoMarginBottom
 							/>
-						</OptionalSetting>
+						</>
+					) : null}
+					{toggles.map(([key, title]) => (
+						<ToggleSetting
+							key={key}
+							name={key}
+							label={title}
+							data={data}
+							updateData={updateData}
+						/>
 					))}
 					{required && !optionalRequired
 						? renderRows([required])

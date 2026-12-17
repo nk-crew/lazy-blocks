@@ -72,7 +72,7 @@ addFilter(
 						target="_blank"
 						variant="primary"
 					>
-						{__('Read More', 'lazy-blocks')}
+						{__('Read more', 'lazy-blocks')}
 					</Button>
 				</Notice>
 			</PanelBody>

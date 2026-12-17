@@ -21,7 +21,6 @@ import { decodeEntities } from '@wordpress/html-entities';
 import { __, sprintf } from '@wordpress/i18n';
 import { v4 as uuid } from 'uuid';
 import InspectorBack from '../block-builder/block/inspector-back';
-import SettingRow from '../block-builder/block/inspector-setting-row';
 import BuilderTabs from '../block-builder/block/tabs';
 import {
 	ControlAppender,
@@ -36,6 +35,7 @@ import {
 	markNewControl,
 } from '../block-builder/boxes/controls/control-types';
 import { ControlSettingsInspector } from '../block-builder/boxes/selected-control-settings';
+import SettingRow from '../components/setting-row';
 import SortableList from '../components/sortable-list';
 import {
 	check,

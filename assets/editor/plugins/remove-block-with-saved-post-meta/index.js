@@ -176,7 +176,7 @@ function RemoveBlockWithSavedMeta() {
 					onClick={handleConfirmDelete}
 					disabled={!savedMetaNames.some((m) => m.checked)}
 				>
-					{__('Remove selected Meta', 'lazy-blocks')}
+					{__('Remove selected meta', 'lazy-blocks')}
 				</Button>
 				<Button variant="link" onClick={handleCancel}>
 					{__('Cancel', 'lazy-blocks')}

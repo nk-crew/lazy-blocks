@@ -199,15 +199,15 @@ function ControlsRepeaterItem(props) {
 		}
 	});
 
-	let toggleText = __('Show Child Controls', 'lazy-blocks');
+	let toggleText = __('Show child controls', 'lazy-blocks');
 	if (expanded) {
-		toggleText = __('Hide Child Controls', 'lazy-blocks');
+		toggleText = __('Hide child controls', 'lazy-blocks');
 	} else if (childItemsNum) {
 		toggleText = sprintf(
 			// translators: %d: number of child controls.
 			_n(
-				'Show %d Child Control',
-				'Show %d Child Controls',
+				'Show %d child control',
+				'Show %d child controls',
 				childItemsNum,
 				'lazy-blocks'
 			),

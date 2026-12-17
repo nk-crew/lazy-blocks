@@ -101,7 +101,7 @@ export const coreSupports = [
 	},
 	{
 		name: 'position',
-		label: __('Sticky Position', 'lazy-blocks'),
+		label: __('Sticky position', 'lazy-blocks'),
 		panel: 'position',
 		initial: { sticky: true },
 	},
@@ -142,7 +142,7 @@ export const coreSupports = [
 	},
 	{
 		name: 'anchor',
-		label: __('HTML Anchor', 'lazy-blocks'),
+		label: __('HTML anchor', 'lazy-blocks'),
 		section: 'advanced',
 	},
 	{

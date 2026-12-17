@@ -15,6 +15,11 @@ import {
 
 import { __ } from '@wordpress/i18n';
 
+/**
+ * Internal dependencies.
+ */
+import { besideSidebar } from '../popover-props';
+
 export default function BlockSlug(props) {
 	return (
 		<BaseControl
@@ -26,11 +31,7 @@ export default function BlockSlug(props) {
 				<Dropdown
 					className="lazyblocks-component-block-slug-prefix-dropdown"
 					contentClassName="lazyblocks-component-block-slug-prefix-dropdown-content"
-					popoverProps={{
-						placement: 'left-start',
-						offset: 36,
-						shift: true,
-					}}
+					popoverProps={besideSidebar}
 					renderToggle={({ isOpen, onToggle }) => (
 						<Button
 							className="lazyblocks-component-block-slug-prefix"
@@ -57,7 +58,7 @@ export default function BlockSlug(props) {
 											.pro_url
 									}
 								>
-									{__('Upgrade Now', 'lazy-blocks')}
+									{__('Upgrade now', 'lazy-blocks')}
 								</a>
 							)}
 						</div>

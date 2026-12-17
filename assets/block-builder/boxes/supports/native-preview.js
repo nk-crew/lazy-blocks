@@ -34,7 +34,7 @@ const panelLabels = {
 	color: __('Color', 'lazy-blocks'),
 	typography: __('Typography', 'lazy-blocks'),
 	dimensions: __('Dimensions', 'lazy-blocks'),
-	border: __('Border & Shadow', 'lazy-blocks'),
+	border: __('Border & shadow', 'lazy-blocks'),
 	background: __('Background', 'lazy-blocks'),
 	layout: __('Layout', 'lazy-blocks'),
 	position: __('Position', 'lazy-blocks'),
