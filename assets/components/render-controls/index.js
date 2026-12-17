@@ -10,6 +10,7 @@ import { applyFilters } from '@wordpress/hooks';
 import { __ } from '@wordpress/i18n';
 import { cloneDeep } from 'lodash';
 import checkControlValidity, {
+	FORMATTED_TYPES,
 	requiredMessage,
 } from '../../utils/check-control-validity';
 /**
@@ -156,11 +157,15 @@ export default class RenderControls extends Component {
 			: !value && value !== 0;
 
 		if (isInvalidField) {
-			// The server found the required field empty, also when it has only spaces or empty tags.
+			// The server found the required field empty, also when it has only spaces or tags
+			// that it does not save.
+			const droppedTags = FORMATTED_TYPES.includes(control.type)
+				? /<(?!(?:img|audio|video)\b)[^>]*>/gi
+				: /<[^>]*>/g;
 			const isBlank =
 				isEmpty ||
 				(typeof value === 'string' &&
-					!value.replace(/<[^>]*>/g, '').trim());
+					!value.replace(droppedTags, '').trim());
 			return error || (isBlank ? requiredMessage : '');
 		}
 

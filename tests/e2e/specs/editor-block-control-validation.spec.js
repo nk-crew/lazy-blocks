@@ -182,6 +182,82 @@ test('validates a non-empty optional number against a fractional minimum', async
 		.toBe(false);
 });
 
+test('locks saving while a required media field is empty', async ({
+	admin,
+	editor,
+	page,
+	requestUtils,
+}) => {
+	const field = { placement: 'inspector', required: 'true' };
+	await createBlock({
+		requestUtils,
+		title: 'Required media',
+		slug: 'required-media',
+		code: '<p>Required media</p>',
+		codeSingleOutput: true,
+		controls: {
+			image: { ...field, type: 'image', name: 'image', label: 'Image' },
+			photos: {
+				...field,
+				type: 'gallery',
+				name: 'photos',
+				label: 'Photos',
+			},
+			brochure: {
+				...field,
+				type: 'file',
+				name: 'brochure',
+				label: 'Brochure',
+			},
+			body: {
+				...field,
+				type: 'classic_editor',
+				name: 'body',
+				label: 'Body',
+			},
+			embed: {
+				...field,
+				type: 'textarea',
+				name: 'embed',
+				label: 'Embed',
+			},
+		},
+	});
+	const isLocked = () =>
+		page.evaluate(() => wp.data.select('core/editor').isPostSavingLocked());
+	const inspector = page.locator('.lzb-inspector-controls');
+	const errors = inspector.getByText('This field is required.');
+	const media = { id: 5, url: 'https://example.com/a.jpg' };
+
+	// The shapes that pages hold: encoded by the editor, written by hand and decoded by WPML.
+	const filled = {
+		image: encodeURI(JSON.stringify(media)),
+		photos: [media],
+		brochure: encodeURIComponent(JSON.stringify(media)),
+		body: '<p><img src="https://example.com/a.jpg" alt="" /></p>',
+		embed: '<iframe src="https://example.com"></iframe>',
+	};
+	await createNewPost({ admin, page });
+	await editor.setContent(
+		`<!-- wp:lazyblock/required-media ${JSON.stringify(filled)} /-->`
+	);
+	await editor.canvas.getByText('Required media').click();
+	await editor.openDocumentSettingsSidebar();
+	await expect(inspector.getByText('Brochure')).toBeVisible();
+	await expect(errors).toHaveCount(0);
+	expect(await isLocked()).toBe(false);
+
+	const image = inspector.locator('.lazyblocks-control-image');
+	await image.getByRole('button', { name: /^Remove/ }).click();
+	await expect(errors).toHaveCount(1);
+	await expect.poll(isLocked).toBe(true);
+
+	await editor.setContent('<!-- wp:lazyblock/required-media /-->');
+	await editor.canvas.getByText('Required media').click();
+	await expect(errors).toHaveCount(5);
+	await expect.poll(isLocked).toBe(true);
+});
+
 test.describe('optional choices', () => {
 	test.beforeEach(async ({ admin, editor, page, requestUtils }) => {
 		const choices = [

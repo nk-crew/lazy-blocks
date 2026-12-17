@@ -213,6 +213,19 @@ class FieldGroupsTest extends WP_UnitTestCase {
 		$this->assertSame( 200, $this->save_post( $id, array( 'meta' => array( 'lzb_isbn' => '' ) ) )->get_status() );
 	}
 
+	public function test_required_formatted_text_accepts_an_image_and_refuses_empty_tags() {
+		$group = $this->definition();
+		$group['controls'][0]['type']     = 'classic_editor';
+		$group['controls'][2]['required'] = 'false';
+		$this->groups->add( $group );
+		$this->groups->register_values();
+		$id   = self::factory()->post->create( array( 'post_status' => 'draft' ) );
+		$save = fn( $html ) => $this->save_post( $id, array( 'status' => 'publish', 'meta' => array( 'lzb_isbn' => $html ) ) );
+
+		$this->assertSame( 'lzb_field_group_required', $save( '<p><strong></strong><br /></p>' )->get_data()['code'] );
+		$this->assertSame( 200, $save( '<p><img src="https://example.com/a.jpg" alt="" /></p>' )->get_status() );
+	}
+
 	public function test_explicit_connection_preserves_existing_key_permissions() {
 		register_post_meta(
 			'post',
