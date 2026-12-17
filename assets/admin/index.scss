@@ -86,10 +86,6 @@
 		#posts-filter tr:not(.is-expanded) .lzb-mobile-source {
 			display: block;
 		}
-
-		#posts-filter tr:not(.is-expanded) .row-actions {
-			display: none;
-		}
 	}
 
 	.lzb-mobile-source {
@@ -231,6 +227,13 @@
 	.lazyblocks-row-active th.check-column {
 		border-left: 1px solid var(--wp-components-color-accent, var(--wp-admin-theme-color, #3858e9));
 		box-shadow: -1px 0 0 var(--wp-components-color-accent, var(--wp-admin-theme-color, #3858e9));
+	}
+}
+
+// Blocks and Field Groups lists.
+@media screen and (max-width: 782px) {
+	.lzb-definitions-list tr:not(.is-expanded) .row-actions {
+		display: none;
 	}
 }
 

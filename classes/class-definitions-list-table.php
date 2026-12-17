@@ -59,6 +59,15 @@ abstract class LazyBlocks_Definitions_List_Table extends WP_List_Table {
 	}
 
 	/**
+	 * CSS classes of the table.
+	 *
+	 * @return array
+	 */
+	protected function get_table_classes() {
+		return array_merge( parent::get_table_classes(), array( 'lzb-definitions-list' ) );
+	}
+
+	/**
 	 * All, Active, Inactive and Trash views.
 	 *
 	 * @return array
