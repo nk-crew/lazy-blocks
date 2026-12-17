@@ -2114,8 +2114,8 @@ class LazyBlocks_Blocks {
 			return $error_handler( $error );
 		}
 
-		// Visitors only miss the block when a theme template fails, so the log is where a live site shows it.
-		if ( WP_DEBUG || 'template' === ( $block['code']['output_method'] ?? '' ) ) {
+		// Visitors only miss the block when a template file fails, so the log is where a live site shows it.
+		if ( WP_DEBUG || ! empty( $block['file_backed'] ) || 'template' === ( $block['code']['output_method'] ?? '' ) ) {
 			// phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
 			error_log( sprintf( 'Lazy Blocks: Could not render %s: %s in %s:%d', $block['slug'], $error->getMessage(), $error->getFile(), $error->getLine() ) );
 		}
@@ -2560,7 +2560,7 @@ class LazyBlocks_Blocks {
 
 		// The callback inserts $content verbatim, a preg_replace replacement would expand "$1" and "\1" in it.
 		$result = preg_replace_callback(
-			'/<InnerBlocks' . ( $marked === $html ? '' : '\s+' . $marker ) . '([\S\s]*?)\/>/i',
+			'/<!--[\S\s]*?-->(*SKIP)(*FAIL)|<InnerBlocks' . ( $marked === $html ? '' : '\s+' . $marker ) . '([\S\s]*?)\/>/i',
 			function () use ( &$content ) {
 				$output  = $content;
 				$content = '';

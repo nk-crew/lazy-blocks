@@ -354,6 +354,7 @@ class BlockRenderTest extends WP_UnitTestCase {
 			'attributes'        => array( 'class=a&loading=eager', '<img src="https://example.com/image.jpg" alt="Saved" class="a" loading="eager">' ),
 			'alt in attributes' => array( 'class=a&alt=Own "text"', '<img src="https://example.com/image.jpg" alt="Own &quot;text&quot;" class="a">' ),
 			'plain alt text'    => array( 'Q&A: is 1 + 1 = 2?', '<img src="https://example.com/image.jpg" alt="Q&amp;A: is 1 + 1 = 2?">' ),
+			'known name later'  => array( 'custom=1&class=a', '<img src="https://example.com/image.jpg" alt="Saved" custom="1" class="a">' ),
 			'alt like a list'   => array( 'e=mc2', '<img src="https://example.com/image.jpg" alt="e=mc2">' ),
 			'event handler'     => array( 'class=a&onerror=alert(1)&x/onload=alert(1)', '<img src="https://example.com/image.jpg" alt="Saved" class="a">' ),
 			'unsafe address'    => array( 'src=javascript:alert(1)', '<img src="" alt="Saved">' ),
@@ -743,6 +744,15 @@ class BlockRenderTest extends WP_UnitTestCase {
 		$this->assertSame(
 			'<div class="wp-block-lazyblock-test"><!-- Was <InnerBlocks /> --><div title="<InnerBlocks />"><div class="first">' . $inner . '</div></div><aside></aside></div>',
 			do_blocks( '<!-- wp:lazyblock/test --><!-- wp:html -->' . $inner . '<!-- /wp:html --><!-- /wp:lazyblock/test -->' )
+		);
+	}
+
+	public function test_inner_blocks_in_a_comment_do_not_print_the_nested_blocks() {
+		$this->add_test_block( array( 'code' => array( 'frontend_html' => '<!-- <InnerBlocks /> --><p>Text</p>' ) ) );
+
+		$this->assertSame(
+			'<div class="wp-block-lazyblock-test"><!-- <InnerBlocks /> --><p>Text</p></div>',
+			do_blocks( '<!-- wp:lazyblock/test --><!-- wp:html --><p>Inner</p><!-- /wp:html --><!-- /wp:lazyblock/test -->' )
 		);
 	}
 

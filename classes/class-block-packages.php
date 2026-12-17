@@ -546,7 +546,7 @@ class LazyBlocks_Block_Packages {
 			// phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents
 			if ( isset( $files[ $name ] ) && ! is_link( $path ) && is_file( $path ) && file_get_contents( $path ) === $files[ $name ] ) {
 				$in_place[ $name ] = $files[ $name ];
-			} elseif ( isset( $files[ $name ] ) || ! in_array( $name, array( 'block.css', 'editor.css', 'view.js' ), true ) || ! is_file( $path ) || filesize( $path ) ) {
+			} elseif ( isset( $files[ $name ] ) || ! in_array( $name, array( 'block.css', 'editor.css', 'view.js' ), true ) || is_link( $path ) || ! is_file( $path ) || filesize( $path ) ) {
 				// A package leaves out an empty style or script, so such a file is not a foreign one.
 				$others[] = $name;
 			}
