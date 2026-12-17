@@ -84,6 +84,13 @@ function useFocusWithin() {
 		// click. Shown earlier, it would select the old text again.
 		function onFocusIn({ target }) {
 			if (field.contains(target)) {
+				// Before WordPress 6.6 RichText learns the place of the caret from this event alone,
+				// and the browser sends none when the caret stays where it was.
+				queueMicrotask(() =>
+					field.ownerDocument.dispatchEvent(
+						new Event('selectionchange')
+					)
+				);
 				setIsFocused(true);
 			} else if (
 				// The guards around the editor canvas send the focus on at once.
@@ -96,18 +103,20 @@ function useFocusWithin() {
 			}
 		}
 
+		const views = new Set([window, defaultView]);
+
 		// An iframe, such as the editor canvas, takes the focus without an event of its own, and
 		// Firefox makes it the active element only after the window loses the focus.
-		function onBlur({ currentTarget }) {
+		function onBlur() {
 			setTimeout(() => {
-				const { activeElement } = currentTarget.document;
-				if (activeElement?.tagName === 'IFRAME') {
-					onFocusIn({ target: activeElement });
+				for (const { document } of views) {
+					if (document.activeElement?.tagName === 'IFRAME') {
+						onFocusIn({ target: document.activeElement });
+					}
 				}
 			});
 		}
 
-		const views = new Set([window, defaultView]);
 		for (const view of views) {
 			view.addEventListener('focusin', onFocusIn);
 			view.addEventListener('blur', onBlur);
