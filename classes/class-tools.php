@@ -869,8 +869,7 @@ class LazyBlocks_Tools {
 			$block       = $blocks->marshal_block_data_with_controls( $id, $post->post_title, null, lazyblocks()->controls()->get_controls() );
 			$block_files = lazyblocks()->file_blocks()->get_export_files( $post, $block['slug'] );
 			if ( is_wp_error( $block_files ) || array_intersect_key( $files, $block_files ) ) {
-				$message = is_wp_error( $block_files ) ? $block_files->get_error_message() : __( 'Two selected blocks have the same name.', 'lazy-blocks' );
-				wp_die( esc_html( $message ) );
+				$this->refuse_export( $block, is_wp_error( $block_files ) ? $block_files->get_error_message() : __( 'Another selected block has the same slug.', 'lazy-blocks' ) );
 			}
 			$files += $block_files;
 		}
@@ -882,8 +881,7 @@ class LazyBlocks_Tools {
 			}
 			$block_files = lazyblocks()->file_blocks()->get_bundle_files( $name );
 			if ( is_wp_error( $block_files ) || array_intersect_key( $files, $block_files ) ) {
-				$message = is_wp_error( $block_files ) ? $block_files->get_error_message() : __( 'Two selected blocks would use the same folder.', 'lazy-blocks' );
-				wp_die( esc_html( $message ) );
+				$this->refuse_export( $block, is_wp_error( $block_files ) ? $block_files->get_error_message() : __( 'Another selected block would use the same folder.', 'lazy-blocks' ) );
 			}
 			$files += $block_files;
 		}
@@ -922,6 +920,26 @@ class LazyBlocks_Tools {
 	}
 
 	/**
+	 * Stop an export and name the block that cannot be exported.
+	 *
+	 * @param array  $block Block data.
+	 * @param string $reason Why the block cannot be exported.
+	 */
+	private function refuse_export( $block, $reason ) {
+		wp_die(
+			esc_html(
+				sprintf(
+					/* translators: 1: block title, 2: block slug, 3: reason. */
+					__( 'Could not export the block "%1$s" (%2$s). %3$s', 'lazy-blocks' ),
+					$block['title'] ? $block['title'] : __( '(no title)', 'lazy-blocks' ),
+					$block['slug'],
+					$reason
+				)
+			)
+		);
+	}
+
+	/**
 	 * Export JSON.
 	 *
 	 * @param array  $items blocks/templates to export.
@@ -955,7 +973,8 @@ class LazyBlocks_Tools {
 				}
 			}
 			foreach ( array_unique( $file_names ) as $slug ) {
-				if ( empty( $registry->get_block( $slug )['file_backed'] ) ) {
+				$registered = $registry->get_block( $slug );
+				if ( empty( $registered['file_backed'] ) ) {
 					wp_die(
 						esc_html(
 							sprintf(
@@ -970,7 +989,7 @@ class LazyBlocks_Tools {
 				}
 				$block = $this->get_file_export_block( $slug );
 				if ( is_wp_error( $block ) ) {
-					wp_die( esc_html( $block->get_error_message() ) );
+					$this->refuse_export( $registered, $block->get_error_message() );
 				}
 				$result[] = $block;
 			}

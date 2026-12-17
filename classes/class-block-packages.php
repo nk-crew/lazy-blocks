@@ -44,11 +44,40 @@ class LazyBlocks_Block_Packages {
 				if ( ZipArchive::OPSYS_UNIX === $platform && 0120000 === ( ( $attributes >> 16 ) & 0170000 ) ) {
 					return new WP_Error( 'lzb_invalid_zip_entry', __( 'The archive contains a symbolic link.', 'lazy-blocks' ) );
 				}
-				if ( preg_match( '~^blocks/(?:[a-z][a-z0-9-]*/)?$~D', $name ) ) {
+				// macOS adds __MACOSX and .DS_Store to the archives it makes.
+				if ( preg_match( '~^blocks/(?:[a-z][a-z0-9-]*/)?$|^__MACOSX/|(?:^|/)\.DS_Store$~D', $name ) ) {
 					continue;
 				}
-				if ( ! $this->is_package_path( $name ) || isset( $files[ $name ] ) || $entry['size'] > $limit - $total ) {
-					return new WP_Error( 'lzb_invalid_zip_entry', __( 'The archive contains duplicate, unsupported or oversized files.', 'lazy-blocks' ) );
+				if ( ! $this->is_package_path( $name ) ) {
+					return new WP_Error(
+						'lzb_invalid_zip_entry',
+						sprintf(
+							/* translators: %s: file name. */
+							__( 'The archive contains a file that does not belong to a block: %s', 'lazy-blocks' ),
+							$name
+						)
+					);
+				}
+				if ( isset( $files[ $name ] ) ) {
+					return new WP_Error(
+						'lzb_invalid_zip_entry',
+						sprintf(
+							/* translators: %s: file name. */
+							__( 'The archive contains the same file twice: %s', 'lazy-blocks' ),
+							$name
+						)
+					);
+				}
+				if ( $entry['size'] > $limit - $total ) {
+					return new WP_Error(
+						'lzb_invalid_zip_entry',
+						sprintf(
+							/* translators: 1: size limit, 2: file name. */
+							__( 'The unpacked files are larger than the %1$s upload limit of this site. Reading stopped at: %2$s', 'lazy-blocks' ),
+							size_format( $limit ),
+							$name
+						)
+					);
 				}
 
 				$stream = $zip->getStreamIndex( $index );

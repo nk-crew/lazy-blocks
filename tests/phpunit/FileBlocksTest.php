@@ -471,6 +471,63 @@ class FileBlocksTest extends WP_UnitTestCase {
 		}
 	}
 
+	/**
+	 * @dataProvider zip_members
+	 */
+	public function test_zip_import_names_a_refused_file_and_skips_macos_files( $members, $expected ) {
+		$manifest = '{"version":1,"slug":"lazyblock/zipped","title":"Zipped"}';
+		$path     = wp_tempnam( 'lazy-blocks-members.zip' );
+		$zip      = new ZipArchive();
+		$zip->open( $path, ZipArchive::OVERWRITE );
+		foreach ( array( 'lazy-block.json' => $manifest, 'block.html' => '<p>Zipped</p>' ) as $name => $content ) {
+			$zip->addFromString( 'blocks/lazyblock-zipped/' . $name, $content );
+		}
+		foreach ( $members as $name ) {
+			$zip->addFromString( $name, 'Extra' );
+		}
+		$zip->close();
+		$limit = static fn() => strlen( $manifest ) + 20;
+		add_filter( 'upload_size_limit', $limit );
+
+		try {
+			$result = ( new LazyBlocks_Block_Packages() )->read_zip( $path );
+			if ( $expected ) {
+				$this->assertWPError( $result );
+				$this->assertSame( $expected, $result->get_error_message() );
+			} else {
+				$this->assertSame( array( 'lazy-block.json', 'block.html' ), array_keys( $result['lazyblock/zipped']['files'] ) );
+			}
+		} finally {
+			remove_filter( 'upload_size_limit', $limit );
+			wp_delete_file( $path );
+		}
+	}
+
+	public static function zip_members() {
+		return array(
+			'macOS files'      => array( array( '.DS_Store', 'blocks/.DS_Store', '__MACOSX/blocks/lazyblock-zipped/._block.html' ), '' ),
+			'unsupported file' => array( array( 'blocks/lazyblock-zipped/notes.md' ), 'The archive contains a file that does not belong to a block: blocks/lazyblock-zipped/notes.md' ),
+			'too large'        => array( array( 'blocks/lazyblock-zipped/block.css', 'blocks/lazyblock-zipped/view.js' ), 'The unpacked files are larger than the 76 B upload limit of this site. Reading stopped at: blocks/lazyblock-zipped/view.js' ),
+		);
+	}
+
+	public function test_refused_export_names_the_block() {
+		lazyblocks()->blocks()->sync_role_caps();
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
+		$ids = array();
+		foreach ( array( 'Portable' => '<p>Portable</p>', 'Reads its folder' => '<?php echo __DIR__; ?>' ) as $title => $code ) {
+			$id = self::factory()->post->create( array( 'post_type' => 'lazyblocks', 'post_title' => $title ) );
+			update_post_meta( $id, 'lazyblocks_slug', sanitize_title( $title ) );
+			update_post_meta( $id, 'lazyblocks_code_output_method', 'php' );
+			update_post_meta( $id, 'lazyblocks_code_frontend_html', $code );
+			$ids[] = $id;
+		}
+
+		$this->expectException( WPDieException::class );
+		$this->expectExceptionMessage( 'Could not export the block &quot;Reads its folder&quot; (lazyblock/reads-its-folder). This PHP template uses its file location' );
+		lazyblocks()->tools()->export_blocks_zip( $ids );
+	}
+
 	public function test_moving_a_site_block_preserves_the_existing_post_and_rendering() {
 		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
 		lazyblocks()->blocks()->sync_role_caps();
