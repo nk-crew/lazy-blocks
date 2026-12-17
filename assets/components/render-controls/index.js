@@ -49,6 +49,8 @@ export default class RenderControls extends Component {
 		this.getControls = this.getControls.bind(this);
 		this.renderControl = this.renderControl.bind(this);
 		this.renderControls = this.renderControls.bind(this);
+
+		this.state = { showFieldError: false };
 	}
 
 	onControlChange(val, control, childIndex) {
@@ -381,7 +383,13 @@ export default class RenderControls extends Component {
 
 				// show error for required fields
 				const requiredError = checkControlValidity(val, controlData);
-				if (allowErrorNotice && requiredError) {
+				// The field group says itself which required fields are empty.
+				const showFieldError =
+					this.state.showFieldError &&
+					val !== '' &&
+					val !== null &&
+					val !== undefined;
+				if ((allowErrorNotice || showFieldError) && requiredError) {
 					controlNotice.push(
 						<Notice
 							key={`notice-required-${controlData.name}`}
@@ -429,17 +437,25 @@ export default class RenderControls extends Component {
 	}
 
 	render() {
-		const { placement, group, controlId } = this.props;
+		const { placement, group, controlId, isFieldGroup } = this.props;
 		if (controlId) {
 			const control = this.props.lazyBlockData.controls[controlId];
 			if (!control || control.child_of) return null;
 
-			return this.renderControl(
+			const result = this.renderControl(
 				this.normalizeControl(control),
 				placement,
 				controlId,
 				false,
 				normalizeControlGroup(group)
+			);
+
+			return isFieldGroup && result ? (
+				<div onBlur={() => this.setState({ showFieldError: true })}>
+					{result}
+				</div>
+			) : (
+				result
 			);
 		}
 		return this.renderControls(placement, group);

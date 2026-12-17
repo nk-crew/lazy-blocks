@@ -416,3 +416,60 @@ test('keeps a Select value saved before Multiple was turned on', async ({
 	]);
 	expect(await editor.getEditedPostContent()).toContain('"colours":"green"');
 });
+
+test('says what is wrong with a field group value before it is saved', async ({
+	admin,
+	page,
+	requestUtils,
+}) => {
+	const path = '/wp/v2/lzb_field_group';
+	const group = await requestUtils.rest({
+		method: 'POST',
+		path,
+		data: {
+			title: 'Contact details',
+			status: 'publish',
+			meta: {
+				_lzb_field_group: JSON.stringify({
+					id: 'contact-details',
+					title: 'Contact details',
+					version: 1,
+					post_types: ['post'],
+					controls: [
+						{
+							id: 'mail',
+							name: 'lzb_contact_mail',
+							label: 'Contact',
+							type: 'email',
+							location: 'document',
+						},
+					],
+				}),
+			},
+		},
+	});
+	try {
+		await createNewPost({ admin, page });
+		const panel = page.getByRole('button', { name: 'Contact details' });
+		if ((await panel.getAttribute('aria-expanded')) === 'false') {
+			await panel.click();
+		}
+		const mail = page.getByRole('textbox', { name: 'Contact' });
+		const error = page
+			.locator('.lzb-field-group-field')
+			.getByText('Please enter a valid email address.')
+			.first();
+		await mail.fill('shop@example');
+		await expect(error).toHaveCount(0);
+		await mail.press('Tab');
+		await expect(error).toBeVisible();
+		await mail.fill('shop@example.com');
+		await expect(error).toHaveCount(0);
+	} finally {
+		await requestUtils.rest({
+			method: 'DELETE',
+			path: `${path}/${group.id}`,
+			data: { force: true },
+		});
+	}
+});
