@@ -40,6 +40,8 @@ Image, Gallery and File are one `MediaField`: the same upload, drop zone, progre
 
 A row of a Repeater shows its drag handle, its title and a menu with Duplicate, Move up, Move down and Remove at all times. Expand all stands at the end of the line with the label, in the `action` of the frame. A list of choices with Multiple is the `Select` with search, and it saves the values in the order of the choices. A color shows its name in the palette or its code, and its opacity when it is see-through.
 
+The formatting toolbar of a Rich Text follows the focus, the same in the block sidebar, a Repeater row, a panel, the content area and a field group. It shows while the focus is in the text, in the toolbar or in anything the toolbar opens, such as a menu, the link popover or the Media Library. It hides once the focus is anywhere else in the editor, the canvas and another field included.
+
 A type whose saved value is not readable by itself, such as a date or an id, gives its text through the `lzb.editor.control.{type}.renderValue` filter.
 
 Use logical properties or a `dir` attribute where a side must not change: the build mirrors `left`, `right` and `direction` in the right-to-left styles.
