@@ -28,16 +28,20 @@ import {
  */
 addFilter('lzb.editor.control.select.render', 'lzb.editor', (render, props) => {
 	let { choices } = props.data;
-	const value = props.getValue();
+	let value = props.getValue();
 	const multiple = props.data.multiple === 'true';
 	const allowNull = props.data.allow_null === 'true';
 
+	if (multiple) {
+		value = getSelectedValues(value, choices);
+	} else if (Array.isArray(value)) {
+		// Saved before Multiple was turned off. The template gets the first value too.
+		value = value[0] ?? '';
+	}
+
 	choices = [
 		...choices,
-		...getRemovedChoices(
-			multiple ? getSelectedValues(value, choices) : [value],
-			choices
-		),
+		...getRemovedChoices(multiple ? value : [value], choices),
 	];
 
 	if (
@@ -84,7 +88,7 @@ function validate(validationData, value, data) {
 		return { valid: true };
 	}
 
-	if (!value || (data.multiple === 'true' && !value.length)) {
+	if (Array.isArray(value) ? !value.length : !value) {
 		return {
 			valid: false,
 			message: __('Please select an item in the list.', 'lazy-blocks'),

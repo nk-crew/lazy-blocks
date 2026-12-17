@@ -236,6 +236,35 @@ class LazyBlocks_Control {
 	}
 
 	/**
+	 * Get a saved value in the shape the Multiple setting promises now.
+	 *
+	 * Turning the setting on or off does not change the blocks already on pages, so a list
+	 * control can get one saved value, and the other way around.
+	 *
+	 * @param mixed $value - control value.
+	 * @param array $control_data - control data.
+	 *
+	 * @return mixed
+	 */
+	protected function get_value_for_multiple_setting( $value, $control_data ) {
+		if ( 'true' !== ( $control_data['multiple'] ?? '' ) ) {
+			return is_array( $value ) ? (string) reset( $value ) : $value;
+		}
+
+		if ( ! is_string( $value ) ) {
+			return $value;
+		}
+
+		if ( '' === $value ) {
+			return array();
+		}
+
+		// A new Repeater row saves the default as comma-separated text.
+		$is_choice = in_array( $value, array_column( (array) ( $control_data['choices'] ?? array() ), 'value' ), true );
+		return $is_choice ? array( $value ) : explode( ',', $value );
+	}
+
+	/**
 	 * Filter control value.
 	 *
 	 * @param mixed  $value - control value.

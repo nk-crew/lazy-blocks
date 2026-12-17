@@ -378,3 +378,41 @@ test('shows a saved Select or Radio value that is no longer a choice', async ({
 		editor.canvas.getByRole('radio', { name: 'Removed option: red' })
 	).toBeChecked();
 });
+
+test('keeps a Select value saved before Multiple was turned on', async ({
+	admin,
+	editor,
+	page,
+	requestUtils,
+}) => {
+	await createBlock({
+		requestUtils,
+		title: 'Now multiple',
+		slug: 'now-multiple',
+		code: '<p>Picked:{{#each colours}} {{this}}{{/each}}</p>',
+		codeSingleOutput: true,
+		controls: {
+			colours: {
+				type: 'select',
+				name: 'colours',
+				label: 'Colours',
+				placement: 'inspector',
+				multiple: 'true',
+				choices: [
+					{ value: 'blue', label: 'Blue' },
+					{ value: 'green', label: 'Green' },
+				],
+			},
+		},
+	});
+	await createNewPost({ admin, page });
+	await editor.setContent(
+		'<!-- wp:lazyblock/now-multiple {"colours":"green"} /-->'
+	);
+	await editor.canvas.getByText('Picked: green').click();
+	await editor.openDocumentSettingsSidebar();
+	await expect(page.getByRole('listbox', { name: 'Colours' })).toHaveValues([
+		'green',
+	]);
+	expect(await editor.getEditedPostContent()).toContain('"colours":"green"');
+});

@@ -63,16 +63,23 @@ class LazyBlocks_Control_Select extends LazyBlocks_Control {
 		if (
 			! $control ||
 			! isset( $control['type'] ) ||
-			$this->name !== $control['type'] ||
-			! isset( $control['multiple'] )
+			$this->name !== $control['type']
 		) {
 			return $attribute_data;
 		}
 
-		if ( 'true' === $control['multiple'] ) {
+		$multiple = 'true' === ( $control['multiple'] ?? '' );
+		if ( $multiple ) {
 			$attribute_data['type']    = 'array';
 			$attribute_data['items']   = array( 'type' => 'string' );
 			$attribute_data['default'] = $attribute_data['default'] ? explode( ',', $attribute_data['default'] ) : array();
+		}
+
+		// A value saved before the Multiple setting was changed has the other type. Accept it, so
+		// the editor does not delete it. `filter_control_value()` converts it for the template.
+		// Skipped for meta controls, because `register_meta()` accepts a single type.
+		if ( 'meta' !== ( $attribute_data['source'] ?? '' ) ) {
+			$attribute_data['type'] = $multiple ? array( 'array', 'string' ) : array( 'string', 'array' );
 		}
 
 		return $attribute_data;
@@ -149,6 +156,8 @@ class LazyBlocks_Control_Select extends LazyBlocks_Control {
 	 */
 	// phpcs:ignore
 	public function filter_control_value( $value, $control_data, $block_data, $context ) {
+		$value = $this->get_value_for_multiple_setting( $value, $control_data );
+
 		if ( ! isset( $control_data['output_format'] ) || ! $control_data['output_format'] ) {
 			return $value;
 		}

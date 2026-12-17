@@ -268,7 +268,7 @@ class AbilitiesTest extends WP_UnitTestCase {
 			$this->assertSame( 'example/code-fixture', $result['name'] );
 			$properties = (array) $result['attributes_schema']['properties'];
 			$this->assertSame( array( 'type' => 'number', 'default' => 3.0 ), $properties['count'] );
-			$this->assertSame( array( 'type' => 'array', 'default' => array(), 'items' => array( 'type' => 'string' ) ), $properties['flags'] );
+			$this->assertSame( array( 'type' => array( 'array', 'string' ), 'default' => array(), 'items' => array( 'type' => 'string' ) ), $properties['flags'] );
 			$this->assertArrayNotHasKey( 'private_note', $properties );
 		} finally {
 			lazyblocks()->blocks()->remove_block( $name );
@@ -439,7 +439,7 @@ class AbilitiesTest extends WP_UnitTestCase {
 			$this->assertSame( array( 'once' => true ), (array) $controls['fixture']['restrictions'] );
 			$this->assertSame( array( 'type' => 'number', 'default' => 2.0 ), $controls['fixture']['attribute_schema'] );
 			$this->assertSame( 'choice', $controls['select']['category'] );
-			$this->assertSame( 'array', $controls['select']['attribute_schema']['oneOf'][1]['type'] );
+			$this->assertSame( array( 'array', 'string' ), $controls['select']['attribute_schema']['oneOf'][1]['type'] );
 			$this->assertSame( array( 'type' => 'string' ), $controls['select']['attribute_schema']['oneOf'][1]['items'] );
 		} finally {
 			remove_filter( 'lzb/controls/all', $custom );
