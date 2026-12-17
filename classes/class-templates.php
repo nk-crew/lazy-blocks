@@ -185,6 +185,7 @@ class LazyBlocks_Templates {
 				'labels'            => array(
 					'name'          => __( 'Templates', 'lazy-blocks' ),
 					'singular_name' => __( 'Template', 'lazy-blocks' ),
+					'search_items'  => __( 'Search templates', 'lazy-blocks' ),
 				),
 				'public'            => false,
 				'has_archive'       => false,

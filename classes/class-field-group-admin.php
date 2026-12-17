@@ -197,7 +197,7 @@ class LazyBlocks_Field_Group_Admin {
 			<form id="lzb-field-group-filters" method="get" action="<?php echo esc_url( admin_url( 'edit.php' ) ); ?>">
 				<input type="hidden" name="post_type" value="<?php echo esc_attr( LazyBlocks_Field_Groups::POST_TYPE ); ?>">
 				<input type="hidden" name="post_status" value="<?php echo esc_attr( $status ); ?>">
-				<?php $table->search_box( __( 'Search Field Groups', 'lazy-blocks' ), 'lzb-field-group' ); ?>
+				<?php $table->search_box( __( 'Search field groups', 'lazy-blocks' ), 'lzb-field-group' ); ?>
 			</form>
 			<form id="posts-filter" method="post" action="<?php echo esc_url( remove_query_arg( array( 'lzb_bulk', 'lzb_count', 'trashed', 'untrashed', 'deleted', 'ids' ) ) ); ?>">
 				<?php $table->display(); ?>
