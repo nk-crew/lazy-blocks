@@ -309,7 +309,10 @@ class BlockRenderTest extends WP_UnitTestCase {
 			throw new RuntimeException( 'Fixture hook error' );
 		};
 		$level = ob_get_level();
-		$code  = array( 'frontend_html' => '<p>Output</p>' );
+		$code  = array(
+			'frontend_html' => '<p>Output</p><?php do_action( "lzb_fixture_code_hook" ); ?>',
+			'output_method' => 'lzb_fixture_code_hook' === $hook ? 'php' : 'html',
+		);
 		if ( 'frontend_callback' === $hook ) {
 			$code = array( $hook => $fail );
 		} else {
@@ -327,9 +330,11 @@ class BlockRenderTest extends WP_UnitTestCase {
 			$request = new WP_REST_Request( 'POST', '/lazy-blocks/v1/block-render' );
 			$request->set_param( 'name', 'lazyblock/test' );
 			$request->set_param( 'attributes', array() );
-			$this->assertSame( 'Could not render the block.', rest_do_request( $request )->get_data()['message'] );
+			$this->assertStringStartsWith( 'Could not render the block', rest_do_request( $request )->get_data()['message'] );
 
-			wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
+			$administrator = self::factory()->user->create_and_get( array( 'role' => 'administrator' ) );
+			$administrator->add_cap( 'edit_lazyblocks' );
+			wp_set_current_user( $administrator->ID );
 			$this->assertSame( '<p>Before</p>Fixture hook error<p>After</p>', do_blocks( $source ) );
 			$this->assertSame( $level, ob_get_level() );
 			$this->assertFalse( doing_filter( $hook ) );
@@ -348,6 +353,7 @@ class BlockRenderTest extends WP_UnitTestCase {
 			'attributes'            => array( 'lzb/block_render/attributes' ),
 			'callback filter'       => array( 'lazyblock/test/callback' ),
 			'output'                => array( 'lzb/block_render/output' ),
+			'hook in block code'    => array( 'lzb_fixture_code_hook' ),
 		);
 	}
 

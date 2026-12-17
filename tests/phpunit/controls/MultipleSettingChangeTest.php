@@ -217,6 +217,12 @@ class MultipleSettingChangeTest extends WP_UnitTestCase {
 		$this->assertSame( 200, $response->get_status() );
 		$this->assertSame( '', $response->get_data()['meta']['multiple_change'] );
 		$this->assertFalse( metadata_exists( 'post', $post_id, 'multiple_change' ) );
+
+		// A later save of the same post in one batch keeps its value.
+		$request = new WP_REST_Request( 'POST', '/wp/v2/posts/' . $post_id );
+		$request->set_body_params( array( 'meta' => array( 'multiple_change' => 'one' ) ) );
+		rest_do_request( $request );
+		$this->assertSame( 'one', get_post_meta( $post_id, 'multiple_change', true ) );
 	}
 
 	/**

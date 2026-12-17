@@ -19,6 +19,7 @@ export default async function copyText(text, trigger) {
 		// Browsers have no Clipboard API on a site without HTTPS, and can refuse the write.
 	}
 
+	const { activeElement } = ownerDocument;
 	const textarea = ownerDocument.createElement('textarea');
 	textarea.value = text;
 	textarea.style.position = 'fixed';
@@ -27,6 +28,6 @@ export default async function copyText(text, trigger) {
 	textarea.select();
 	const isCopied = ownerDocument.execCommand('copy');
 	textarea.remove();
-	trigger.focus();
+	activeElement?.focus();
 	return isCopied;
 }
