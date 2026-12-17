@@ -13,7 +13,6 @@ import {
 	Path,
 	SVG,
 } from '@wordpress/components';
-import { useCopyToClipboard } from '@wordpress/compose';
 import { useDispatch, useSelect } from '@wordpress/data';
 import { useEffect, useRef, useState } from '@wordpress/element';
 import { applyFilters } from '@wordpress/hooks';
@@ -31,10 +30,9 @@ import { merge } from 'lodash';
 import BaseControl from '../../../components/base-control';
 import RenderControls from '../../../components/render-controls';
 import { moreVertical } from '../../../components/wordpress-icons';
+import copyText from '../../../utils/copy-text';
 import getControlTypeData from '../../../utils/get-control-type-data';
 import { getLabelUpdate } from './control-types';
-
-const { navigator } = window;
 
 const copyIcon = (
 	<SVG xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
@@ -63,19 +61,20 @@ function CopyName({ name }) {
 	const [copied, setCopied] = useState(false);
 	const timeout = useRef();
 
-	const ref = useCopyToClipboard(name, () => {
+	async function copy(event) {
+		if (!(await copyText(name, event.currentTarget))) return;
 		setCopied(true);
 		clearTimeout(timeout.current);
 		timeout.current = setTimeout(() => setCopied(false), 1000);
-	});
+	}
 
 	useEffect(() => () => clearTimeout(timeout.current), []);
 
 	return (
 		<button
-			ref={ref}
 			type="button"
 			title={name}
+			onClick={copy}
 			className={classnames(
 				'lzb-block-builder-controls-item-name',
 				copied ? 'is-copied' : ''
@@ -530,9 +529,10 @@ export function ControlItem(props) {
 									)}
 									{!data.child_of && controlName && (
 										<MenuItem
-											onClick={() => {
-												navigator.clipboard.writeText(
-													controlName
+											onClick={(event) => {
+												copyText(
+													controlName,
+													event.currentTarget
 												);
 												onClose();
 											}}
