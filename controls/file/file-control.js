@@ -1,133 +1,31 @@
 /**
- * WordPress dependencies.
+ * Internal dependencies.
  */
-
-import { isBlobURL } from '@wordpress/blob';
-import { MediaPlaceholder } from '@wordpress/block-editor';
-import { Button, DropZone, withNotices } from '@wordpress/components';
-import { useSelect } from '@wordpress/data';
-import { __ } from '@wordpress/i18n';
+import MediaField from '../../assets/components/media-field';
 
 const { allowed_mime_types: wpAllowedMimeTypes } =
 	window.lazyblocksBlockBuilderData || window.lazyblocksGutenberg;
 
-function FileControl(props) {
-	const {
-		label,
-		value,
-		allowedMimeTypes,
-		noticeOperations,
-		noticeUI,
-		onChange = () => {},
-	} = props;
-
-	const { mediaUpload } = useSelect((select) => ({
-		mediaUpload: select('core/block-editor').getSettings().mediaUpload,
-	}));
-
-	function onUploadError(message) {
-		noticeOperations.removeAllNotices();
-		noticeOperations.createErrorNotice(message);
-	}
-
-	const ALLOWED_MEDIA_TYPES = [];
-
-	// If selected specific media types.
-	if (allowedMimeTypes && allowedMimeTypes.length) {
-		allowedMimeTypes.forEach((typeName) => {
-			if (wpAllowedMimeTypes[typeName]) {
-				ALLOWED_MEDIA_TYPES.push(wpAllowedMimeTypes[typeName]);
-			}
-		});
-
-		// If nothing selected - all types allowed.
-	} else {
-		Object.keys(wpAllowedMimeTypes).forEach((typeName) => {
-			ALLOWED_MEDIA_TYPES.push(wpAllowedMimeTypes[typeName]);
-		});
-	}
+export default function FileControl({ value, allowedMimeTypes, onChange }) {
+	// Without a choice every type WordPress accepts is allowed.
+	const names = (
+		allowedMimeTypes?.length
+			? allowedMimeTypes
+			: Object.keys(wpAllowedMimeTypes)
+	).filter((name) => wpAllowedMimeTypes[name]);
 
 	return (
-		<div className="lzb-gutenberg-file-wrap">
-			{!value || !Object.keys(value).length ? (
-				<MediaPlaceholder
-					icon="media-default"
-					labels={{
-						title: label,
-						name: __('file', 'lazy-blocks'),
-					}}
-					onSelect={(file) => {
-						// Uploads report a temporary blob URL first, keep the placeholder until the attachment arrives.
-						if (isBlobURL(file?.url)) {
-							return;
-						}
-
-						onChange(file);
-					}}
-					notices={noticeUI}
-					// Looks like we can't just use the ALLOWED_MEDIA_TYPES,
-					// since it is not complete. https://wordpress.org/support/topic/file-note-respecting-allowed-mime-types/
-					// accept={ ALLOWED_MEDIA_TYPES }
-					allowedTypes={ALLOWED_MEDIA_TYPES}
-					disableMaxUploadErrorMessages
-					onError={(message) => onUploadError(message)}
-				/>
-			) : (
-				''
-			)}
-			{value && Object.keys(value).length ? (
-				<div className="lzb-gutenberg-file">
-					<DropZone
-						onFilesDrop={(files) => {
-							mediaUpload({
-								allowedTypes: ALLOWED_MEDIA_TYPES,
-								filesList: files,
-								onFileChange: (file) => {
-									if (isBlobURL(file[0]?.url)) {
-										return;
-									}
-
-									onChange(file[0]);
-								},
-								onError: (message) => {
-									noticeOperations.createErrorNotice(message);
-								},
-							});
-						}}
-					/>
-					<div
-						className="lzb-gutenberg-file-item"
-						key={value.id || value.url}
-					>
-						<div className="lzb-gutenberg-file-item-icon">
-							<span className="dashicons dashicons-media-default" />
-						</div>
-						<div className="lzb-gutenberg-file-item-content">
-							<div className="lzb-gutenberg-file-item-content-title">
-								{value.title}
-							</div>
-							<div className="lzb-gutenberg-file-item-content-filename">
-								{value.url.replace(/^.*[\\/]/, '')}
-							</div>
-						</div>
-					</div>
-					<div className="lzb-gutenberg-file-button">
-						<Button
-							variant="secondary"
-							size="small"
-							onClick={() => {
-								onChange('');
-							}}
-						>
-							{__('Remove file', 'lazy-blocks')}
-						</Button>
-					</div>
-				</div>
-			) : (
-				''
-			)}
-		</div>
+		<MediaField
+			type="file"
+			items={value && Object.keys(value).length ? [value] : []}
+			allowedTypes={names.map((name) => wpAllowedMimeTypes[name])}
+			// A name holds extensions, such as `jpg|jpeg|jpe`.
+			accept={names
+				.flatMap((name) => name.split('|'))
+				.map((extension) => `.${extension}`)
+				.join(',')}
+			onSelect={onChange}
+			onRemove={() => onChange('')}
+		/>
 	);
 }
-
-export default withNotices(FileControl);

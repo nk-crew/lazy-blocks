@@ -35,8 +35,8 @@ export default function updateRowExpansion(expansion, { type, index, to }) {
 							row > index ? row + 1 : row
 						)
 					)
-				: expansion === index
-					? index + 1
+				: expansion >= index
+					? expansion + 1
 					: expansion;
 		case 'remove':
 			return expandedMode
@@ -45,14 +45,18 @@ export default function updateRowExpansion(expansion, { type, index, to }) {
 							.filter((row) => row !== index)
 							.map((row) => (row > index ? row - 1 : row))
 					)
-				: expansion;
+				: expansion === index
+					? -1
+					: expansion > index
+						? expansion - 1
+						: expansion;
 		case 'move':
 			return expandedMode
 				? new Set(
 						[...expansion].map((row) => movedIndex(row, index, to))
 					)
 				: expansion > -1
-					? to
+					? movedIndex(expansion, index, to)
 					: expansion;
 		default:
 			return expansion;

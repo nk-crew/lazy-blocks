@@ -48,7 +48,7 @@ test('displays the CSV defaults of a multiple Checkbox in a new Repeater row', a
 	});
 	await createNewPost({ admin, page });
 	await editor.insertBlock({ name: 'lazyblock/repeater-checkbox-defaults' });
-	await editor.canvas.getByRole('button', { name: '+ Add Row' }).click();
+	await editor.canvas.getByRole('button', { name: 'Add row' }).click();
 	await expect(
 		editor.canvas.getByRole('checkbox', { name: 'Alpha' })
 	).toBeChecked();
@@ -387,13 +387,12 @@ test('shows a saved Select or Radio value that is no longer a choice', async ({
 	await one.selectOption('green');
 	await expect(one.locator('option')).toHaveText(['Blue', 'Green']);
 
-	const many = editor.canvas.getByRole('listbox', { name: 'Many' });
-	await expect(many).toHaveValues(['blue', 'red']);
-	await expect(many.locator('option')).toHaveText([
-		'Blue',
-		'Green',
-		'Removed option: red',
-	]);
+	const many = editor.canvas.locator('[data-lazyblocks-control-name="many"]');
+	for (const name of ['Remove Blue', 'Remove Removed option: red']) {
+		await expect(many.getByRole('button', { name })).toBeVisible();
+	}
+	await many.getByRole('combobox', { name: 'Many' }).click();
+	await expect(many.getByRole('option')).toHaveText(['Green']);
 
 	await expect(
 		editor.canvas.getByRole('radio', { name: 'Removed option: red' })
@@ -440,9 +439,11 @@ test('keeps a Select value saved before Multiple was turned on', async ({
 	);
 	await editor.canvas.getByText('Picked: green').click();
 	await editor.openDocumentSettingsSidebar();
-	await expect(page.getByRole('listbox', { name: 'Colours' })).toHaveValues([
-		'green',
-	]);
+	await expect(
+		page
+			.locator('.lzb-inspector-controls')
+			.getByRole('button', { name: 'Remove Green' })
+	).toBeVisible();
 	expect(await editor.getEditedPostContent()).toContain('"colours":"green"');
 });
 

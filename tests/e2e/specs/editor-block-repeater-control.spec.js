@@ -110,68 +110,44 @@ test.describe('editor block with Repeater control', () => {
 			name: 'lazyblock/test-repeater-block',
 		});
 
-		await page.getByRole('button', { name: '+ Add Row' }).click();
-		await page.getByRole('button', { name: '+ Add Row' }).click();
+		await page.getByRole('button', { name: 'Add row' }).click();
+		await page.getByRole('button', { name: 'Add row' }).click();
 
 		const rows = page.locator('.lzb-gutenberg-repeater-btn');
 		await expect(rows).toHaveCount(2);
 
 		// A new row opens itself, so the second row is the open one.
-		await expect(rows.nth(1)).toHaveClass(
-			/lzb-gutenberg-repeater-btn-active/
-		);
+		await expect(rows.nth(1)).toHaveAttribute('aria-expanded', 'true');
 
 		await rows.nth(0).focus();
 		await page.keyboard.press('Enter');
 
-		await expect(rows.nth(0)).toHaveClass(
-			/lzb-gutenberg-repeater-btn-active/
-		);
-		await expect(rows.nth(1)).not.toHaveClass(
-			/lzb-gutenberg-repeater-btn-active/
-		);
+		await expect(rows.nth(0)).toHaveAttribute('aria-expanded', 'true');
+		await expect(rows.nth(1)).toHaveAttribute('aria-expanded', 'false');
 
 		await page.keyboard.press('Space');
 
-		await expect(rows.nth(0)).not.toHaveClass(
-			/lzb-gutenberg-repeater-btn-active/
-		);
+		await expect(rows.nth(0)).toHaveAttribute('aria-expanded', 'false');
 		await expect(page.getByLabel('Text control nested in')).toHaveCount(0);
 
-		await page.getByRole('button', { name: 'Toggle all rows' }).click();
-		await expect(rows.nth(0)).toHaveClass(
-			/lzb-gutenberg-repeater-btn-active/
-		);
-		await expect(rows.nth(1)).toHaveClass(
-			/lzb-gutenberg-repeater-btn-active/
-		);
+		await page.getByRole('button', { name: 'Expand all' }).click();
+		await expect(rows.nth(0)).toHaveAttribute('aria-expanded', 'true');
+		await expect(rows.nth(1)).toHaveAttribute('aria-expanded', 'true');
 
 		await rows.nth(0).press('Enter');
-		await expect(rows.nth(0)).not.toHaveClass(
-			/lzb-gutenberg-repeater-btn-active/
-		);
-		await expect(rows.nth(1)).toHaveClass(
-			/lzb-gutenberg-repeater-btn-active/
-		);
+		await expect(rows.nth(0)).toHaveAttribute('aria-expanded', 'false');
+		await expect(rows.nth(1)).toHaveAttribute('aria-expanded', 'true');
 		await rows.nth(0).press('Space');
-		await expect(rows.nth(0)).toHaveClass(
-			/lzb-gutenberg-repeater-btn-active/
-		);
-		await expect(rows.nth(1)).toHaveClass(
-			/lzb-gutenberg-repeater-btn-active/
-		);
+		await expect(rows.nth(0)).toHaveAttribute('aria-expanded', 'true');
+		await expect(rows.nth(1)).toHaveAttribute('aria-expanded', 'true');
 
-		await page.getByRole('button', { name: '+ Add Row' }).click();
+		await page.getByRole('button', { name: 'Add row' }).click();
 		await rows.nth(2).press('Enter');
-		await expect(rows.nth(2)).not.toHaveClass(
-			/lzb-gutenberg-repeater-btn-active/
-		);
+		await expect(rows.nth(2)).toHaveAttribute('aria-expanded', 'false');
 		await page.getByRole('button', { name: 'Undo', exact: true }).click();
 		await expect(rows).toHaveCount(2);
-		await page.getByRole('button', { name: '+ Add Row' }).click();
-		await expect(rows.nth(2)).toHaveClass(
-			/lzb-gutenberg-repeater-btn-active/
-		);
+		await page.getByRole('button', { name: 'Add row' }).click();
+		await expect(rows.nth(2)).toHaveAttribute('aria-expanded', 'true');
 	});
 
 	test('moves a row from the keyboard and undoes it', async ({
@@ -241,6 +217,77 @@ test.describe('editor block with Repeater control', () => {
 		await expect(titles).toHaveText(['Row one', 'Row two', 'Row three']);
 	});
 
+	test('moves, duplicates and removes rows from the row menu', async ({
+		page,
+		editor,
+		admin,
+		requestUtils,
+	}) => {
+		await createBlock({
+			requestUtils,
+			title: 'Menu rows',
+			slug: 'menu-rows',
+			code: '<p>Menu rows</p>',
+			controls: {
+				rows: {
+					type: 'repeater',
+					name: 'rows',
+					placement: 'content',
+					rows_label: '{{title}}',
+					rows_collapsible: 'true',
+					rows_collapsed: 'true',
+					rows_max: '3',
+				},
+				title: {
+					type: 'text',
+					name: 'title',
+					placement: 'content',
+					child_of: 'rows',
+				},
+			},
+		});
+		await createNewPost({ admin, page });
+		await editor.insertBlock({
+			name: 'lazyblock/menu-rows',
+			attributes: {
+				rows: encodeURI(
+					JSON.stringify([{ title: 'one' }, { title: 'two' }])
+				),
+			},
+		});
+		const titles = editor.canvas.locator(
+			'.lzb-gutenberg-repeater-btn-title'
+		);
+		const menus = editor.canvas.getByRole('button', {
+			name: 'Row options',
+			exact: true,
+		});
+		const choose = (name) =>
+			page.getByRole('menuitem', { name, exact: true }).click();
+
+		await menus.first().click();
+		await expect(
+			page.getByRole('menuitem', { name: 'Move up' })
+		).toBeDisabled();
+		await choose('Move down');
+		await expect(titles).toHaveText(['two', 'one']);
+		await expect(menus.nth(1)).toBeFocused();
+
+		await menus.nth(1).click();
+		await choose('Duplicate');
+		await expect(titles).toHaveText(['two', 'one', 'one']);
+		await expect(
+			editor.canvas.getByRole('button', { name: 'Add row' })
+		).toBeDisabled();
+
+		await menus.nth(0).click();
+		await expect(
+			page.getByRole('menuitem', { name: 'Duplicate' })
+		).toHaveCount(0);
+		await choose('Remove');
+		await expect(titles).toHaveText(['one', 'one']);
+	});
+
 	test('should render Repeater block correctly', async ({
 		page,
 		editor,
@@ -258,21 +305,18 @@ test.describe('editor block with Repeater control', () => {
 			name: 'lazyblock/test-repeater-block',
 		});
 
-		await page.getByRole('button', { name: '+ Add Row' }).click();
+		await page.getByRole('button', { name: 'Add row' }).click();
 		await page.getByLabel('Text control nested in').click();
 		await page.getByLabel('Text control nested in').fill('Test Row 1');
-		await page.getByRole('button', { name: '+ Add Row' }).click();
+		await page.getByRole('button', { name: 'Add row' }).click();
 		await page.getByLabel('Text control nested in').click();
 		await page.getByLabel('Text control nested in').fill('Test Row 2');
-		await page.getByRole('button', { name: '+ Add Row' }).click();
+		await page.getByRole('button', { name: 'Add row' }).click();
 		await page.getByLabel('Text control nested in').click();
 		await page.getByLabel('Text control nested in').fill('Test Row 3');
 
 		await expect(
-			page.getByRole('button', { name: 'Duplicate row', exact: true })
-		).toHaveCount(3);
-		await expect(
-			page.getByRole('button', { name: 'Remove row', exact: true })
+			page.getByRole('button', { name: 'Row options', exact: true })
 		).toHaveCount(3);
 
 		// Editor render. The preview is rendered by PHP behind a REST request,

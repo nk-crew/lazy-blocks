@@ -1,0 +1,225 @@
+.lzb-media-field {
+	font-size: 13px;
+	line-height: 1.4;
+
+	.lzb-field-notice {
+		margin-top: 8px;
+	}
+}
+
+.lzb-media-field__box {
+	position: relative;
+	color: #1e1e1e;
+	background: #fff;
+	border: 1px solid #ccc;
+	border-radius: 2px;
+
+	.lzb-media-field.is-grid & {
+		border: 0;
+	}
+}
+
+// A row has room for one line.
+.lzb-media-field__box:not(:has(.lzb-media-field__large, .lzb-media-field__grid)) .components-drop-zone__content-icon {
+	display: none;
+}
+
+.lzb-media-field__row {
+	display: flex;
+	gap: 8px;
+	align-items: center;
+	min-height: 38px;
+	padding-inline: 12px;
+
+	.components-spinner {
+		margin: 0;
+	}
+
+	&:has(> .lzb-media-field__dropdown),
+	&:has(> .lzb-media-field__toggle) {
+		gap: 0;
+		padding: 0;
+	}
+
+	.is-grid & {
+		padding-inline: 0;
+	}
+
+	.is-wide:not(.is-grid) & {
+		gap: 12px;
+		min-height: 48px;
+		padding: 8px 8px 8px 12px;
+	}
+}
+
+.lzb-media-field__dropdown {
+	display: block;
+	flex: 1;
+	min-width: 0;
+
+	.is-wide:not(.is-grid) & {
+		flex: none;
+	}
+}
+
+.lzb-media-field__picture {
+	display: flex;
+	flex: none;
+	align-items: center;
+	justify-content: center;
+	width: 20px;
+	height: 20px;
+	overflow: hidden;
+	border-radius: 2px;
+
+	img {
+		display: block;
+		width: 100%;
+		height: 100%;
+		object-fit: cover;
+	}
+
+	svg {
+		display: block;
+		width: 24px;
+		height: 24px;
+	}
+
+	// The same sign WordPress draws for a picture that is not chosen.
+	&.is-empty {
+		background: linear-gradient(-45deg, transparent 48%, #ddd 0, #ddd 52%, transparent 0);
+		box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 20%);
+	}
+}
+
+.lzb-media-field__title {
+	display: block;
+	flex: 1;
+	min-width: 0;
+	font-weight: 600;
+	text-align: start;
+}
+
+.lzb-media-field__hint {
+	flex: 1;
+	min-width: 0;
+}
+
+.lzb-media-field__name,
+.lzb-media-field__file-name {
+	display: block;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.lzb-media-field__file-name {
+	font-size: 12px;
+	font-weight: 400;
+	color: #757575;
+}
+
+.lzb-media-field__toggle {
+	display: flex;
+	flex: 1;
+	gap: 8px;
+	align-items: center;
+	min-width: 0;
+	padding: 4px 12px;
+
+	&.components-button {
+		width: 100%;
+		height: auto;
+		min-height: 38px;
+		white-space: normal;
+		border-radius: 2px;
+	}
+
+	&.components-button:focus-visible {
+		z-index: 1;
+	}
+}
+
+.lzb-media-field__remove.components-button.has-icon {
+	flex: none;
+	width: 36px;
+	min-width: 36px;
+	height: 36px;
+	padding: 6px;
+}
+
+.lzb-media-field__buttons {
+	display: flex;
+	flex: none;
+	gap: 8px;
+}
+
+.lzb-media-field__menu {
+	min-width: 220px;
+
+	// WordPress 6.2 draws a frame around a destructive menu item.
+	.components-button.is-destructive:not(:focus) {
+		box-shadow: none;
+	}
+}
+
+.lzb-media-field__url {
+	display: flex;
+	gap: 8px;
+	align-items: flex-end;
+	width: 260px;
+	padding: 8px;
+
+	.components-base-control {
+		flex: 1;
+		min-width: 0;
+	}
+
+	.components-base-control,
+	.components-base-control__field {
+		margin: 0;
+	}
+
+	.components-button,
+	input.components-text-control__input {
+		height: 40px;
+	}
+}
+
+.lzb-media-field__large {
+	display: flex;
+	justify-content: center;
+	background: #f0f0f0;
+	border-bottom: 1px solid #ddd;
+
+	img {
+		display: block;
+		max-width: 100%;
+		max-height: 360px;
+		object-fit: contain;
+	}
+}
+
+// The pictures of a gallery are one button.
+.lzb-media-field__grid {
+	display: block;
+	width: 100%;
+	padding: 0;
+	font: inherit;
+	color: inherit;
+	cursor: pointer;
+	background: none;
+	border: 0;
+	border-radius: 6px;
+
+	&:hover,
+	&[aria-expanded="true"] {
+		background: rgba(var(--wp-admin-theme-color--rgb, 56, 88, 233), 0.12);
+		box-shadow: 0 0 0 4px rgba(var(--wp-admin-theme-color--rgb, 56, 88, 233), 0.12);
+	}
+
+	&:focus-visible {
+		outline: 2px solid var(--wp-admin-theme-color, #3858e9);
+		outline-offset: 2px;
+	}
+}

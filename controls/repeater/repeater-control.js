@@ -3,148 +3,144 @@
  */
 
 import { verticalListSortingStrategy } from '@dnd-kit/sortable';
-import { Button, Tooltip } from '@wordpress/components';
-import { withInstanceId } from '@wordpress/compose';
-import { useEffect, useReducer, useRef } from '@wordpress/element';
 /**
  * WordPress dependencies.
  */
+import {
+	Button,
+	DropdownMenu,
+	MenuGroup,
+	MenuItem,
+} from '@wordpress/components';
+import { useEffect, useReducer, useRef } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
 
 /**
  * Internal dependencies
  */
+import AddButton from '../../assets/components/add-button';
+import BaseControl from '../../assets/components/base-control';
 import DragHandle from '../../assets/components/drag-handle';
 import SortableList, {
 	SortableItem,
 } from '../../assets/components/sortable-list';
+import {
+	chevronDown,
+	moreVertical,
+} from '../../assets/components/wordpress-icons';
 import updateRowExpansion, { isRowExpanded } from './row-expansion';
 
-const RepeaterItem = (props) => {
-	const duplicateLabel = __('Duplicate row', 'lazy-blocks');
-	const removeLabel = __('Remove row', 'lazy-blocks');
+function RowMenu({ index, count, controlData, onDuplicate, onMove, onRemove }) {
+	const { rows_min: min, rows_max: max } = controlData;
+
+	return (
+		<DropdownMenu
+			className="lzb-gutenberg-repeater-btn-menu"
+			icon={moreVertical}
+			label={__('Row options', 'lazy-blocks')}
+			popoverProps={{
+				placement: 'bottom-end',
+				className: 'lzb-gutenberg-repeater-menu',
+			}}
+		>
+			{({ onClose }) => {
+				const run = (action) => () => {
+					onClose();
+					action();
+				};
+
+				return (
+					<>
+						<MenuGroup>
+							{!max || count < max ? (
+								<MenuItem onClick={run(onDuplicate)}>
+									{__('Duplicate', 'lazy-blocks')}
+								</MenuItem>
+							) : null}
+							<MenuItem
+								disabled={index === 0}
+								onClick={run(() => onMove(index - 1))}
+							>
+								{__('Move up', 'lazy-blocks')}
+							</MenuItem>
+							<MenuItem
+								disabled={index === count - 1}
+								onClick={run(() => onMove(index + 1))}
+							>
+								{__('Move down', 'lazy-blocks')}
+							</MenuItem>
+						</MenuGroup>
+						{!min || count > min ? (
+							<MenuGroup>
+								<MenuItem isDestructive onClick={run(onRemove)}>
+									{__('Remove', 'lazy-blocks')}
+								</MenuItem>
+							</MenuGroup>
+						) : null}
+					</>
+				);
+			}}
+		</DropdownMenu>
+	);
+}
+
+function RepeaterItem({ title, active, onToggle, renderContent, ...menu }) {
+	const text = (
+		<span
+			className="lzb-gutenberg-repeater-btn-title"
+			// eslint-disable-next-line react/no-danger
+			dangerouslySetInnerHTML={{ __html: title }}
+		/>
+	);
+
 	return (
 		<SortableItem
-			id={props.id}
+			id={menu.index + 1}
 			className="lzb-gutenberg-repeater-item"
 			draggingClassName="lzb-gutenberg-repeater-item-dragging"
 		>
 			{(sortable) => (
 				<>
-					<div
-						className={`lzb-gutenberg-repeater-btn${
-							props.active
-								? ' lzb-gutenberg-repeater-btn-active'
-								: ''
-						}`}
-						onClick={props.onToggle}
-						onKeyDown={(e) => {
-							// Keys pressed on the nested drag/duplicate/remove buttons are theirs.
-							if (
-								e.target === e.currentTarget &&
-								(e.key === 'Enter' || e.key === ' ')
-							) {
-								props.onToggle(e);
-							}
-						}}
-						role="button"
-						tabIndex={0}
-					>
+					<div className="lzb-gutenberg-repeater-item-header">
 						<DragHandle
 							className="lzb-gutenberg-repeater-btn-drag"
 							label={__('Reorder row', 'lazy-blocks')}
 							sortable={sortable}
 						/>
-						<div
-							className="lzb-gutenberg-repeater-btn-title"
-							// eslint-disable-next-line react/no-danger
-							dangerouslySetInnerHTML={{ __html: props.title }}
-						/>
-						{!props.controlData.rows_max ||
-						props.count < props.controlData.rows_max ? (
-							<button
-								type="button"
-								aria-label={duplicateLabel}
-								title={duplicateLabel}
-								className="lzb-gutenberg-repeater-btn-duplicate"
-								onClick={props.onDuplicate}
+						{onToggle ? (
+							<Button
+								className="lzb-gutenberg-repeater-btn"
+								aria-expanded={active}
+								onClick={onToggle}
 							>
-								<svg
-									xmlns="http://www.w3.org/2000/svg"
-									width="24"
-									height="24"
-									viewBox="0 0 24 24"
-									fill="none"
-									stroke="currentColor"
-									strokeWidth="2"
-									strokeLinecap="round"
-									strokeLinejoin="round"
-								>
-									<rect
-										width="14"
-										height="14"
-										x="8"
-										y="8"
-										rx="2"
-										ry="2"
-									/>
-									<path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" />
-								</svg>
-							</button>
-						) : null}
-						{!props.controlData.rows_min ||
-						props.count > props.controlData.rows_min ? (
-							<button
-								type="button"
-								aria-label={removeLabel}
-								title={removeLabel}
-								className="lzb-gutenberg-repeater-btn-remove"
-								onClick={props.onRemove}
-							>
-								<svg
-									xmlns="http://www.w3.org/2000/svg"
-									width="24"
-									height="24"
-									viewBox="0 0 24 24"
-									fill="none"
-									stroke="currentColor"
-									strokeWidth="2"
-									strokeLinecap="round"
-									strokeLinejoin="round"
-								>
-									<path d="M3 6h18" />
-									<path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6" />
-									<path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2" />
-									<line x1="10" x2="10" y1="11" y2="17" />
-									<line x1="14" x2="14" y1="11" y2="17" />
-								</svg>
-							</button>
-						) : null}
-						<div className="lzb-gutenberg-repeater-btn-arrow">
-							<svg
-								width="24"
-								height="24"
-								viewBox="0 0 24 24"
-								xmlns="http://www.w3.org/2000/svg"
-								role="img"
-								aria-hidden="true"
-								focusable="false"
-							>
-								<path d="M17.5 11.6L12 16l-5.5-4.4.9-1.2L12 14l4.5-3.6 1 1.2z" />
-							</svg>
-						</div>
+								{text}
+								<span className="lzb-gutenberg-repeater-btn-arrow">
+									{chevronDown}
+								</span>
+							</Button>
+						) : (
+							<div className="lzb-gutenberg-repeater-btn">
+								{text}
+							</div>
+						)}
+						<RowMenu {...menu} />
 					</div>
-					{props.active ? props.renderContent() : ''}
+					{active ? (
+						<div className="lzb-gutenberg-repeater-item-content">
+							{renderContent()}
+						</div>
+					) : null}
 				</>
 			)}
 		</SortableItem>
 	);
-};
+}
 
-function RepeaterControl(props) {
+export default function RepeaterControl(props) {
 	const {
 		count = 0,
 		controlData,
+		frameProps,
 		renderRow = () => {},
 		addRow = () => {},
 		duplicateRow = () => {},
@@ -168,6 +164,28 @@ function RepeaterControl(props) {
 		}
 	}, [count]);
 	const allExpanded = expansion instanceof Set && !expansion.size;
+	const isCollapsible = controlData.rows_collapsible === 'true';
+
+	// The keys of the rows are their positions, so the focus has to follow the row.
+	const root = useRef();
+	function focusRow(index) {
+		requestAnimationFrame(() => {
+			const buttons = [
+				...root.current.querySelectorAll(
+					'.lzb-gutenberg-repeater-btn-menu button, .lzb-gutenberg-repeater-options-add'
+				),
+			].filter(
+				(button) =>
+					button.closest('.lzb-gutenberg-repeater') === root.current
+			);
+			buttons[index]?.focus();
+		});
+	}
+
+	function moveRow(from, to) {
+		resortRow(from, to);
+		dispatchExpansion({ type: 'move', index: from, to });
+	}
 
 	function getRowTitle(i) {
 		const valObjectVariants = [
@@ -236,134 +254,86 @@ function RepeaterControl(props) {
 		}
 	});
 
-	const items = [];
-	for (let i = 0; i < count; i += 1) {
-		const active = isRowExpanded(expansion, i);
-
-		items.push({
-			id: i + 1,
-			title: getRowTitle(i),
-			active,
-			count,
-			controlData,
-			onToggle: (e) => {
-				e.preventDefault();
-				e.stopPropagation();
-
-				if (controlData.rows_collapsible === 'true') {
-					dispatchExpansion({ type: 'toggle-row', index: i });
+	const rows = [];
+	for (let index = 0; index < count; index += 1) {
+		rows.push(
+			<RepeaterItem
+				key={index}
+				index={index}
+				title={getRowTitle(index)}
+				active={isRowExpanded(expansion, index)}
+				count={count}
+				controlData={controlData}
+				onToggle={
+					isCollapsible
+						? () => dispatchExpansion({ type: 'toggle-row', index })
+						: null
 				}
-			},
-			onRemove: (e) => {
-				e.preventDefault();
-				e.stopPropagation();
-
-				expectedCount.current = count - 1;
-				removeRow(i);
-				dispatchExpansion({ type: 'remove', index: i });
-			},
-			onDuplicate: (e) => {
-				e.preventDefault();
-				e.stopPropagation();
-
-				expectedCount.current = count + 1;
-				duplicateRow(i);
-
-				dispatchExpansion({ type: 'duplicate', index: i });
-			},
-			renderContent: () => (
-				<div className="lzb-gutenberg-repeater-item-content">
-					{renderRow(i)}
-				</div>
-			),
-		});
+				onMove={(to) => {
+					moveRow(index, to);
+					focusRow(to);
+				}}
+				onRemove={() => {
+					expectedCount.current = count - 1;
+					removeRow(index);
+					dispatchExpansion({ type: 'remove', index });
+					focusRow(index);
+				}}
+				onDuplicate={() => {
+					expectedCount.current = count + 1;
+					duplicateRow(index);
+					dispatchExpansion({ type: 'duplicate', index });
+					focusRow(index + 1);
+				}}
+				renderContent={() => renderRow(index)}
+			/>
+		);
 	}
 
 	return (
-		<div className="lzb-gutenberg-repeater">
-			{items.length ? (
-				<SortableList
-					className="lzb-gutenberg-repeater-items"
-					ids={items.map(({ id }) => id)}
-					strategy={verticalListSortingStrategy}
-					onMove={(id, overId) => {
-						resortRow(id - 1, overId - 1);
-						dispatchExpansion({
-							type: 'move',
-							index: id - 1,
-							to: overId - 1,
-						});
-					}}
-				>
-					{items.map((value) => (
-						<RepeaterItem
-							key={`lzb-block-builder-controls-items-sortable-${value.id}`}
-							{...value}
-						/>
-					))}
-				</SortableList>
-			) : null}
-			<div
-				role="group"
-				aria-label={__('Repeater actions', 'lazy-blocks')}
-				className="components-button-group lzb-gutenberg-repeater-options"
-			>
-				<Button
-					variant="secondary"
-					size="compact"
+		<BaseControl
+			{...frameProps}
+			action={
+				isCollapsible && count > 1 ? (
+					<Button
+						variant="link"
+						onClick={() =>
+							dispatchExpansion({ type: 'toggle-all' })
+						}
+					>
+						{allExpanded
+							? __('Collapse all', 'lazy-blocks')
+							: __('Expand all', 'lazy-blocks')}
+					</Button>
+				) : null
+			}
+		>
+			<div ref={root} className="lzb-gutenberg-repeater">
+				{count ? (
+					<SortableList
+						className="lzb-gutenberg-repeater-items"
+						ids={rows.map((_row, index) => index + 1)}
+						strategy={verticalListSortingStrategy}
+						onMove={(id, overId) => moveRow(id - 1, overId - 1)}
+					>
+						{rows}
+					</SortableList>
+				) : null}
+				<AddButton
 					className="lzb-gutenberg-repeater-options-add"
 					disabled={
-						controlData.rows_max && count >= controlData.rows_max
+						!!controlData.rows_max && count >= controlData.rows_max
 					}
 					onClick={() => {
 						expectedCount.current = count + 1;
 						addRow();
-
-						dispatchExpansion({
-							type: 'append',
-							index: items.length,
-						});
+						dispatchExpansion({ type: 'append', index: count });
 					}}
 				>
 					{controlData.rows_add_button_label ||
-						__('+ Add row', 'lazy-blocks')}
-				</Button>
-				{controlData.rows_collapsible === 'true' &&
-				items.length &&
-				items.length > 1 ? (
-					<Tooltip text={__('Toggle all rows', 'lazy-blocks')}>
-						<Button
-							variant={allExpanded ? 'primary' : ''}
-							size="compact"
-							className="lzb-gutenberg-repeater-options-expand"
-							aria-label={__('Toggle all rows', 'lazy-blocks')}
-							aria-pressed={allExpanded}
-							onClick={() =>
-								dispatchExpansion({ type: 'toggle-all' })
-							}
-						>
-							<svg
-								xmlns="http://www.w3.org/2000/svg"
-								width="24"
-								height="24"
-								viewBox="0 0 24 24"
-								fill="none"
-								stroke="currentColor"
-								strokeWidth="2"
-								strokeLinecap="round"
-								strokeLinejoin="round"
-							>
-								<path d="m7 15 5 5 5-5" />
-								<path d="m7 9 5-5 5 5" />
-							</svg>
-						</Button>
-					</Tooltip>
-				) : (
-					''
-				)}
+						__('Add row', 'lazy-blocks')}
+				</AddButton>
 			</div>
-		</div>
+		</BaseControl>
 	);
 }
-
-export default withInstanceId(RepeaterControl);

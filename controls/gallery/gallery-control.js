@@ -2,17 +2,14 @@
  * WordPress dependencies.
  */
 
-import { isBlobURL } from '@wordpress/blob';
-import { MediaPlaceholder, MediaUpload } from '@wordpress/block-editor';
-import { Button, DropZone, Tooltip, withNotices } from '@wordpress/components';
 import { useSelect } from '@wordpress/data';
-import { useLayoutEffect, useState } from '@wordpress/element';
-import { __, _n, sprintf } from '@wordpress/i18n';
+import { _n, sprintf } from '@wordpress/i18n';
 
 /**
  * Internal dependencies.
  */
 import BaseControl from '../../assets/components/base-control';
+import MediaField from '../../assets/components/media-field';
 import useBlockControlProps from '../../assets/hooks/use-block-control-props';
 
 const ALLOWED_MEDIA_TYPES = ['image'];
@@ -61,16 +58,15 @@ function parseLimit(value, max) {
  *
  * @param {number} width - container width in pixels.
  *
- * @return {number} - columns count, 0 when the width is not measured yet.
+ * @return {number} - columns count.
  */
 function getAutoColumnsCount(width) {
-	if (!width) {
-		return 0;
-	}
-
 	return Math.min(
 		MAX_AUTO_COLUMNS,
-		Math.max(MIN_AUTO_COLUMNS, Math.floor(width / MIN_COLUMN_WIDTH))
+		Math.max(
+			MIN_AUTO_COLUMNS,
+			Math.floor((width + ITEM_GAP) / MIN_COLUMN_WIDTH)
+		)
 	);
 }
 
@@ -105,279 +101,123 @@ function getPreviewImageUrl(mediaImg, itemWidth) {
 	return picked.source_url;
 }
 
-function GalleryControl(props) {
-	const {
-		label,
-		value,
-		previewRows,
-		previewColumns,
-		noticeOperations,
-		noticeUI,
-		controlProps,
-		onChange = () => {},
-	} = props;
-
-	const [galleryNode, setGalleryNode] = useState(null);
-	const [containerWidth, setContainerWidth] = useState(0);
-
-	useLayoutEffect(() => {
-		if (!galleryNode) {
-			return;
-		}
-
-		const measure = () => {
-			setContainerWidth(galleryNode.offsetWidth);
-		};
-
-		measure();
-
-		const observer = new ResizeObserver(measure);
-		observer.observe(galleryNode);
-
-		return () => observer.disconnect();
-	}, [galleryNode]);
-
-	const rows =
-		parseLimit(previewRows, MAX_PREVIEW_ROWS) || DEFAULT_PREVIEW_ROWS;
-	const columns =
-		parseLimit(previewColumns, MAX_PREVIEW_COLUMNS) ||
-		getAutoColumnsCount(containerWidth);
-
-	const images = value && value.length ? value : [];
-
-	// Nothing is rendered until the control is measured, which happens in a
-	// layout effect, before the browser paints. Bailing out early also keeps
-	// the media library request below limited to the visible images.
-	const previewLimit = containerWidth ? columns * rows : 0;
-	const hasHiddenImages = previewLimit > 0 && images.length > previewLimit;
+function GalleryGrid({ images, rows, columns, width }) {
+	const limit = columns * rows;
+	const hasHidden = images.length > limit;
 
 	// The last item is replaced with the "+N" counter.
-	const previewImages = images.slice(
-		0,
-		hasHiddenImages ? previewLimit - 1 : previewLimit
-	);
-	const hiddenImagesCount = hasHiddenImages
-		? images.length - previewImages.length
-		: 0;
+	const visible = images.slice(0, hasHidden ? limit - 1 : limit);
+	const hiddenCount = images.length - visible.length;
+	const itemWidth = (width + ITEM_GAP) / columns - ITEM_GAP;
 
-	// Items are laid out by `assets/editor/index.scss` using the columns count
-	// and a fixed gap.
-	const itemWidth = columns ? containerWidth / columns - ITEM_GAP : 0;
+	// Images may be stored without an ID (added by URL),
+	// such images can't be requested from the media library.
+	const ids = [...new Set(visible.map((image) => image.id).filter(Boolean))];
 
-	const { mediaUpload, imagesPreviewData } = useSelect((select) => {
-		const { getEntityRecords } = select('core');
-
-		const preview = {};
-
-		if (previewImages.length) {
-			// Images may be stored without an ID (added by URL),
-			// such images can't be requested from the media library.
-			const ids = [
-				...new Set(previewImages.map((img) => img.id).filter(Boolean)),
-			];
+	const requests = useSelect(
+		(select) => {
+			const { getEntityRecords } = select('core');
+			const result = [];
 
 			for (let i = 0; i < ids.length; i += MAX_IMAGES_PER_REQUEST) {
-				const chunk = ids.slice(i, i + MAX_IMAGES_PER_REQUEST);
+				const include = ids.slice(i, i + MAX_IMAGES_PER_REQUEST);
 
-				const mediaItems = getEntityRecords('postType', 'attachment', {
-					include: chunk,
-					per_page: chunk.length,
-				});
-
-				(mediaItems || []).forEach((mediaImg) => {
-					preview[mediaImg.id] = {
-						alt: mediaImg.alt_text,
-						url: getPreviewImageUrl(mediaImg, itemWidth),
-					};
-				});
+				result.push(
+					getEntityRecords('postType', 'attachment', {
+						include,
+						per_page: include.length,
+					})
+				);
 			}
-		}
 
-		return {
-			mediaUpload: select('core/block-editor').getSettings().mediaUpload,
-			imagesPreviewData: preview,
-		};
-	});
-
-	function onUploadError(message) {
-		noticeOperations.removeAllNotices();
-		noticeOperations.createErrorNotice(message);
-	}
+			return result;
+		},
+		[ids.join()]
+	);
+	const records = new Map(
+		requests.flatMap((list) => list || []).map((item) => [item.id, item])
+	);
 
 	return (
-		<BaseControl {...useBlockControlProps(controlProps)}>
-			{!value || !Object.keys(value).length ? (
-				<MediaPlaceholder
-					icon="format-gallery"
-					labels={{
-						title: label,
-						name: __('images', 'lazy-blocks'),
-					}}
-					onSelect={(images) => {
-						// Uploads report temporary blob URLs first, keep the placeholder until the attachments arrive.
-						if (images.some((image) => isBlobURL(image?.url))) {
-							return;
-						}
+		<span
+			className="lzb-gallery-grid"
+			style={{ '--lzb-gallery-columns': columns }}
+		>
+			{visible.map((image) => {
+				const record = records.get(image.id);
+				const url = record
+					? getPreviewImageUrl(record, itemWidth)
+					: !image.id && image.url;
 
-						onChange(images);
-					}}
-					notices={noticeUI}
-					accept="image/*"
-					allowedTypes={ALLOWED_MEDIA_TYPES}
-					disableMaxUploadErrorMessages
-					multiple
-					onError={(message) => onUploadError(message)}
-				/>
-			) : null}
-			{value && Object.keys(value).length ? (
-				<MediaUpload
-					onSelect={(images) => {
-						onChange(images);
-					}}
-					allowedTypes={ALLOWED_MEDIA_TYPES}
-					multiple
-					gallery
-					value={value.map((img) => img.id)}
-					render={({ open }) => (
-						<div
-							className="lzb-gutenberg-gallery"
-							style={{ '--lzb-gallery-columns': columns || null }}
-							onClick={open}
-							role="presentation"
-							ref={setGalleryNode}
-						>
-							<DropZone
-								onFilesDrop={(files) => {
-									const currentImages = value || [];
-									mediaUpload({
-										allowedTypes: ALLOWED_MEDIA_TYPES,
-										filesList: files,
-										onFileChange: (images) => {
-											if (
-												images.some((image) =>
-													isBlobURL(image?.url)
-												)
-											) {
-												return;
-											}
-
-											onChange(
-												currentImages.concat(images)
-											);
-										},
-										onError: (message) => {
-											noticeOperations.createErrorNotice(
-												message
-											);
-										},
-									});
-								}}
-							/>
-							<div
-								role="group"
-								aria-label={__(
-									'Gallery actions',
-									'lazy-blocks'
-								)}
-								className="components-button-group lzb-gutenberg-gallery-button"
-							>
-								<Button
-									variant="secondary"
-									size="compact"
-									className="lzb-gutenberg-gallery-button-edit"
-								>
-									{__('Edit gallery', 'lazy-blocks')}
-								</Button>
-								<Tooltip
-									text={__(
-										'Clear the gallery',
-										'lazy-blocks'
-									)}
-								>
-									<Button
-										variant="secondary"
-										size="compact"
-										className="lzb-gutenberg-gallery-button-remove"
-										aria-label={__(
-											'Clear the gallery',
-											'lazy-blocks'
-										)}
-										onClick={(e) => {
-											e.preventDefault();
-											e.stopPropagation();
-
-											onChange([]);
-										}}
-									>
-										<svg
-											xmlns="http://www.w3.org/2000/svg"
-											width="24"
-											height="24"
-											viewBox="0 0 24 24"
-											fill="none"
-											stroke="currentColor"
-											strokeWidth="2"
-											strokeLinecap="round"
-											strokeLinejoin="round"
-										>
-											<path d="M3 6h18" />
-											<path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6" />
-											<path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2" />
-											<line
-												x1="10"
-												x2="10"
-												y1="11"
-												y2="17"
-											/>
-											<line
-												x1="14"
-												x2="14"
-												y1="11"
-												y2="17"
-											/>
-										</svg>
-									</Button>
-								</Tooltip>
-							</div>
-							{previewImages.map((img) => (
-								<div
-									className="lzb-gutenberg-gallery-item"
-									key={img.id || img.url}
-								>
-									{imagesPreviewData[img.id] &&
-									imagesPreviewData[img.id].url ? (
-										<img
-											src={imagesPreviewData[img.id].url}
-											alt={imagesPreviewData[img.id].alt}
-										/>
-									) : (
-										''
-									)}
-								</div>
-							))}
-							{hiddenImagesCount > 0 ? (
-								<div
-									className="lzb-gutenberg-gallery-item lzb-gutenberg-gallery-item-more"
-									title={sprintf(
-										/* translators: %d: number of images which are not displayed in the preview. */
-										_n(
-											'%d more image',
-											'%d more images',
-											hiddenImagesCount,
-											'lazy-blocks'
-										),
-										hiddenImagesCount
-									)}
-								>
-									<span>+{hiddenImagesCount}</span>
-								</div>
-							) : null}
-						</div>
+				return (
+					<span
+						className="lzb-gallery-grid__item"
+						key={image.id || image.url}
+					>
+						{url ? <img src={url} alt="" /> : null}
+					</span>
+				);
+			})}
+			{hiddenCount > 0 ? (
+				<span
+					className="lzb-gallery-grid__item"
+					dir="ltr"
+					title={sprintf(
+						/* translators: %d: number of images which are not displayed in the preview. */
+						_n(
+							'%d more image',
+							'%d more images',
+							hiddenCount,
+							'lazy-blocks'
+						),
+						hiddenCount
 					)}
-				/>
+				>
+					+{hiddenCount}
+				</span>
 			) : null}
-		</BaseControl>
+		</span>
 	);
 }
 
-export default withNotices(GalleryControl);
+export default function GalleryControl({
+	value,
+	previewRows,
+	previewColumns,
+	controlProps,
+	onChange,
+}) {
+	const images = value?.length ? value : [];
+	const rows =
+		parseLimit(previewRows, MAX_PREVIEW_ROWS) || DEFAULT_PREVIEW_ROWS;
+
+	return (
+		<BaseControl {...useBlockControlProps(controlProps)}>
+			<MediaField
+				type="gallery"
+				items={images}
+				// Nothing is drawn until the field is measured, which happens before the
+				// browser paints. It also keeps the request to the visible images.
+				renderPreview={(width) =>
+					width ? (
+						<GalleryGrid
+							images={images}
+							rows={rows}
+							columns={
+								parseLimit(
+									previewColumns,
+									MAX_PREVIEW_COLUMNS
+								) || getAutoColumnsCount(width)
+							}
+							width={width}
+						/>
+					) : null
+				}
+				allowedTypes={ALLOWED_MEDIA_TYPES}
+				accept="image/*"
+				onSelect={onChange}
+				onRemove={() => onChange([])}
+			/>
+		</BaseControl>
+	);
+}

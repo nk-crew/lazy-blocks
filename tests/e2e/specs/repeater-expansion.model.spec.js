@@ -55,7 +55,7 @@ test('models Repeater expansion through row edits and repeated toggles', async (
 					if (!expandedMode) selectRow(index);
 				},
 				'remove first row': () => {
-					if (!expandedMode || !rows.length) return;
+					if (!rows.length) return;
 					expansion = updateRowExpansion(expansion, {
 						type: 'remove',
 						index: 0,
@@ -63,16 +63,17 @@ test('models Repeater expansion through row edits and repeated toggles', async (
 					rows.shift();
 				},
 				'duplicate first row': () => {
-					if (!expandedMode || !rows.length || rows.length >= 5)
-						return;
+					if (!rows.length || rows.length >= 5) return;
 					expansion = updateRowExpansion(expansion, {
 						type: 'duplicate',
 						index: 0,
 					});
-					rows.splice(1, 0, true);
+					// One row is open at a time, so an open row passes that to its copy.
+					rows.splice(1, 0, expandedMode || rows[0]);
+					if (!expandedMode) rows[0] = false;
 				},
 				'move last row to the start': () => {
-					if (!expandedMode || rows.length < 2) return;
+					if (rows.length < 2) return;
 					expansion = updateRowExpansion(expansion, {
 						type: 'move',
 						index: rows.length - 1,
@@ -81,7 +82,7 @@ test('models Repeater expansion through row edits and repeated toggles', async (
 					rows.unshift(rows.pop());
 				},
 				'move first row to the end': () => {
-					if (!expandedMode || rows.length < 2) return;
+					if (rows.length < 2) return;
 					expansion = updateRowExpansion(expansion, {
 						type: 'move',
 						index: 0,

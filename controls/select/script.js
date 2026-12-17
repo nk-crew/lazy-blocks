@@ -11,6 +11,7 @@ import { __ } from '@wordpress/i18n';
  * Internal dependencies.
  */
 import BaseControl from '../../assets/components/base-control';
+import Select from '../../assets/components/select';
 import useBlockControlProps from '../../assets/hooks/use-block-control-props';
 import {
 	getRemovedChoices,
@@ -54,12 +55,44 @@ addFilter('lzb.editor.control.select.render', 'lzb.editor', (render, props) => {
 		];
 	}
 
+	if (multiple) {
+		const order = choices.map((choice) => choice.value);
+
+		return (
+			<BaseControl {...useBlockControlProps(props)}>
+				{(field) => (
+					<Select
+						{...field}
+						isMulti
+						isSortable={false}
+						closeMenuOnSelect={false}
+						placeholder={__('Type to search…', 'lazy-blocks')}
+						options={choices}
+						value={choices.filter((choice) =>
+							value.includes(choice.value)
+						)}
+						onChange={(selected) =>
+							// Values are saved in the order of the choices, whatever the order of picking.
+							props.onChange(
+								selected
+									.map((choice) => choice.value)
+									.sort(
+										(a, b) =>
+											order.indexOf(a) - order.indexOf(b)
+									)
+							)
+						}
+					/>
+				)}
+			</BaseControl>
+		);
+	}
+
 	return (
 		<BaseControl {...useBlockControlProps(props, { label: false })}>
 			<SelectControl
 				label={props.data.label}
 				options={choices}
-				multiple={multiple}
 				value={value}
 				onChange={(val) => {
 					props.onChange(val);

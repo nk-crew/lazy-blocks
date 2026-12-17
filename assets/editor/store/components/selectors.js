@@ -20,6 +20,7 @@ import DocumentTabs from '../../../components/document-tabs';
 import DragHandle from '../../../components/drag-handle';
 import IconPicker from '../../../components/icon-picker';
 import LinkField, { LinkFieldInContent } from '../../../components/link-field';
+import MediaField from '../../../components/media-field';
 import Modal from '../../../components/modal';
 import RemoveButton from '../../../components/remove-button';
 import Select from '../../../components/select';
@@ -43,6 +44,7 @@ export function get() {
 		IconSetting,
 		LinkField,
 		LinkFieldInContent,
+		MediaField,
 		Modal,
 		MultipleSetting,
 		OptionalSetting,

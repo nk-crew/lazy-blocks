@@ -19,11 +19,13 @@ import classnames from 'classnames/dedupe';
  * @param {Object}          props          Component props.
  * @param {Object}          props.label    Label.
  * @param {Object}          props.help     Help under the field.
+ * @param {Object}          props.action   Button at the end of the line with the label.
  * @param {string}          props.errorId  Id of the message that says why the value is not valid.
  * @param {Object|Function} props.children Field.
  */
 export default function BaseControl(props) {
-	const { label, help, errorId, className, children, ...allProps } = props;
+	const { label, help, action, errorId, className, children, ...allProps } =
+		props;
 	// Every control has a script of its own with a copy of this file. Only a component of WordPress
 	// is the same in all of them and counts the instances together.
 	const id = useInstanceId(WPBaseControl, 'lazyblocks-base-control');
@@ -90,16 +92,19 @@ export default function BaseControl(props) {
 				className
 			)}
 		>
-			{label ? (
+			{label || action ? (
 				<WPBaseControl
 					id={isSingleField ? id : undefined}
 					label={
-						<span
-							id={labelId}
-							className="lazyblocks-component-base-control__label"
-						>
-							{label}
-						</span>
+						<>
+							<span
+								id={labelId}
+								className="lazyblocks-component-base-control__label"
+							>
+								{label}
+							</span>
+							{action}
+						</>
 					}
 					__nextHasNoMarginBottom
 				>

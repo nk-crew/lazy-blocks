@@ -13,7 +13,7 @@ const FIELDS = {
 	code_editor: ['textbox', 'The code_editor'],
 	select: ['combobox', 'The select'],
 	toggle: ['checkbox', 'The toggle'],
-	color: ['button', 'The color No color'],
+	color: ['button', 'The color Select color'],
 	date_time: ['button', 'The date_time Select date and time'],
 };
 
