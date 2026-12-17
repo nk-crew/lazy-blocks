@@ -261,6 +261,44 @@ class BlockRenderTest extends WP_UnitTestCase {
 		}
 	}
 
+	public function test_theme_template_error_keeps_surrounding_content_visible() {
+		$file = wp_tempnam( 'lazy-blocks-broken-template.php' );
+		file_put_contents( $file, '<p>Incomplete output</p><?php ob_start(); throw new RuntimeException( "Fixture <template> error" ); ?>' );
+		$template = static fn () => $file;
+		add_filter( 'lzb/block_render/template_exists', $template );
+		add_filter( 'lzb/block_render/include_template', $template );
+		$level = ob_get_level();
+
+		try {
+			$this->add_test_block( array( 'code' => array( 'output_method' => 'template' ) ) );
+			$source = '<p>Before</p><!-- wp:lazyblock/test /--><p>After</p>';
+
+			wp_set_current_user( 0 );
+			$this->assertSame( '<p>Before</p><p>After</p>', do_blocks( $source ) );
+
+			$editor = self::factory()->user->create_and_get( array( 'role' => 'editor' ) );
+			wp_set_current_user( $editor->ID );
+			$request = new WP_REST_Request( 'POST', '/lazy-blocks/v1/block-render' );
+			$request->set_param( 'name', 'lazyblock/test' );
+			$request->set_param( 'attributes', array() );
+			$this->assertSame( 'Could not render the block PHP code.', rest_do_request( $request )->get_data()['message'] );
+
+			$editor->add_cap( 'edit_lazyblocks' );
+			wp_set_current_user( 0 );
+			wp_set_current_user( $editor->ID );
+			$this->assertSame( '<p>Before</p>Fixture &lt;template&gt; error<p>After</p>', do_blocks( $source ) );
+			$this->assertSame( 'Fixture <template> error', rest_do_request( $request )->get_data()['message'] );
+			$this->assertSame( $level, ob_get_level() );
+		} finally {
+			while ( ob_get_level() > $level ) {
+				ob_end_clean();
+			}
+			remove_filter( 'lzb/block_render/template_exists', $template );
+			remove_filter( 'lzb/block_render/include_template', $template );
+			wp_delete_file( $file );
+		}
+	}
+
 	public function test_truncate_adds_an_ellipsis_by_default() {
 		$engine = lazyblocks()->handlebars()->object;
 		$this->assertSame( 'First...', $engine->render( '{{truncate text 7}}', array( 'text' => 'First second' ) ) );

@@ -2072,11 +2072,25 @@ class LazyBlocks_Blocks {
 			}
 			eval( '?>' . $code );
 		};
+
+		return $this->capture_output( $evaluate );
+	}
+	// phpcs:enable
+
+	/**
+	 * Return what a callback prints. When it throws, its unfinished output is discarded.
+	 *
+	 * @param callable $callback Prints the output.
+	 *
+	 * @return string
+	 * @throws Throwable Error thrown by the callback.
+	 */
+	private function capture_output( $callback ) {
 		$buffer_level = ob_get_level();
 		ob_start();
 
 		try {
-			$evaluate();
+			$callback();
 			return ob_get_clean();
 		} catch ( Throwable $error ) {
 			while ( ob_get_level() > $buffer_level && ob_end_clean() ) {
@@ -2085,7 +2099,28 @@ class LazyBlocks_Blocks {
 			throw $error;
 		}
 	}
-	// phpcs:enable
+
+	/**
+	 * Output of a block whose code or template has thrown an error.
+	 *
+	 * @param Throwable     $error Thrown error.
+	 * @param array         $block Block data.
+	 * @param callable|null $error_handler Handles the error for previews.
+	 *
+	 * @return mixed Handler result, the message for users who can edit blocks, or null.
+	 */
+	private function get_render_error_output( $error, $block, $error_handler ) {
+		if ( null !== $error_handler ) {
+			return $error_handler( $error );
+		}
+
+		if ( WP_DEBUG ) {
+			// phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
+			error_log( sprintf( 'Lazy Blocks: Could not render %s: %s', $block['slug'], $error->getMessage() ) );
+		}
+
+		return current_user_can( 'edit_lazyblocks' ) ? esc_html( $error->getMessage() ) : null;
+	}
 
 	/**
 	 * Register block attributes, meta data, and custom frontend render callback if exists.
@@ -2344,10 +2379,10 @@ class LazyBlocks_Blocks {
 					}
 				}
 			} elseif ( isset( $code['output_method'] ) && 'template' === $code['output_method'] ) {
-				ob_start();
 				$template_slug        = str_replace( '/', '-', $block ? $block['slug'] : $attributes['lazyblock']['slug'] );
 				$template_path_editor = '/blocks/' . $template_slug . '/editor.php';
 				$template_path        = '/blocks/' . $template_slug . '/block.php';
+				$template_fallback    = '';
 				$template_args        = array(
 					'attributes'      => $attributes,
 					'block'           => $block,
@@ -2357,24 +2392,25 @@ class LazyBlocks_Blocks {
 
 				// Editor template.
 				if ( 'editor' === $render_location && $this->template_exists( $template_path_editor, $template_args ) ) {
-					$this->include_template( $template_path_editor, $template_args );
-
-					// Frontend template.
-				} elseif ( $this->template_exists( $template_path, $template_args ) ) {
-					$this->include_template( $template_path, $template_args );
+					$template_path = $template_path_editor;
 
 					// Template not found.
-				} else {
-					$notice_path                    = lazyblocks()->plugin_path() . 'templates/template-not-found.php';
+				} elseif ( ! $this->template_exists( $template_path, $template_args ) ) {
 					$template_args['template_path'] = $template_path;
-					$this->include_template(
-						$notice_path,
-						$template_args,
-						current_user_can( 'edit_lazyblocks' ) ? $notice_path : ''
-					);
+					$template_path                  = lazyblocks()->plugin_path() . 'templates/template-not-found.php';
+					$template_fallback              = current_user_can( 'edit_lazyblocks' ) ? $template_path : '';
 				}
 
-				$result = ob_get_clean();
+				try {
+					$result = $this->capture_output(
+						function () use ( $template_path, $template_args, $template_fallback ) {
+							$this->include_template( $template_path, $template_args, $template_fallback );
+						}
+					);
+				} catch ( Throwable $error ) {
+					return $this->get_render_error_output( $error, $block, $handlebars_error_handler );
+				}
+
 				// Callback function.
 			} elseif ( isset( $code[ $render_location . '_callback' ] ) && ! empty( $code[ $render_location . '_callback' ] ) && is_callable( $code[ $render_location . '_callback' ] ) ) {
 				ob_start();
@@ -2409,16 +2445,7 @@ class LazyBlocks_Blocks {
 						$result = lazyblocks()->handlebars()->object->render( $code[ $custom_render_name ], $data );
 					}
 				} catch ( Throwable $e ) {
-					if ( null !== $handlebars_error_handler ) {
-						return $handlebars_error_handler( $e );
-					}
-
-					if ( WP_DEBUG ) {
-						// phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
-						error_log( sprintf( 'Lazy Blocks: Could not render %s: %s', $block['slug'], $e->getMessage() ) );
-					}
-
-					return current_user_can( 'edit_lazyblocks' ) ? esc_html( $e->getMessage() ) : null;
+					return $this->get_render_error_output( $e, $block, $handlebars_error_handler );
 				}
 			}
 		}
