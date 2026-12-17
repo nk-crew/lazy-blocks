@@ -43,7 +43,10 @@ export default function BaseControl(props) {
 	// field with its own label gets them in the document.
 	const describedBy = description['aria-describedby'];
 	useLayoutEffect(() => {
-		const field = frame.current.querySelector('input, select, textarea');
+		const fields = [
+			...frame.current.querySelectorAll('input, select, textarea'),
+		];
+		const field = fields[0];
 		if (
 			isSingleField ||
 			isGroup ||
@@ -54,12 +57,20 @@ export default function BaseControl(props) {
 			return;
 		}
 
-		field.setAttribute('aria-describedby', describedBy);
-		if (errorId) field.setAttribute('aria-invalid', 'true');
+		const isRadio = field.type === 'radio';
+		const described = isRadio ? fields : [field];
+		const invalid = (isRadio && field.closest('fieldset')) || field;
+
+		for (const item of described) {
+			item.setAttribute('aria-describedby', describedBy);
+		}
+		if (errorId) invalid.setAttribute('aria-invalid', 'true');
 
 		return () => {
-			field.removeAttribute('aria-describedby');
-			field.removeAttribute('aria-invalid');
+			for (const item of described) {
+				item.removeAttribute('aria-describedby');
+			}
+			invalid.removeAttribute('aria-invalid');
 		};
 	}, [describedBy, errorId, isSingleField, isGroup]);
 

@@ -2,8 +2,7 @@
  * External dependencies.
  */
 
-import { useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable';
-import { CSS } from '@dnd-kit/utilities';
+import { verticalListSortingStrategy } from '@dnd-kit/sortable';
 import { Button, Tooltip } from '@wordpress/components';
 import { withInstanceId } from '@wordpress/compose';
 import { useEffect, useReducer, useRef } from '@wordpress/element';
@@ -11,139 +10,134 @@ import { useEffect, useReducer, useRef } from '@wordpress/element';
  * WordPress dependencies.
  */
 import { __ } from '@wordpress/i18n';
-import classnames from 'classnames/dedupe';
 
 /**
  * Internal dependencies
  */
 import DragHandle from '../../assets/components/drag-handle';
-import SortableList from '../../assets/components/sortable-list';
+import SortableList, {
+	SortableItem,
+} from '../../assets/components/sortable-list';
 import updateRowExpansion, { isRowExpanded } from './row-expansion';
 
 const RepeaterItem = (props) => {
-	const sortable = useSortable({ id: props.id });
-	const { setNodeRef, transform, transition, isDragging, isSorting } =
-		sortable;
-
 	const duplicateLabel = __('Duplicate row', 'lazy-blocks');
 	const removeLabel = __('Remove row', 'lazy-blocks');
-	const style = {
-		transform: CSS.Translate.toString(transform),
-		transition: isSorting ? transition : '',
-	};
-
 	return (
-		<div
-			className={classnames(
-				'lzb-gutenberg-repeater-item',
-				isDragging ? 'lzb-gutenberg-repeater-item-dragging' : ''
-			)}
-			ref={setNodeRef}
-			style={style}
+		<SortableItem
+			id={props.id}
+			className="lzb-gutenberg-repeater-item"
+			draggingClassName="lzb-gutenberg-repeater-item-dragging"
 		>
-			<div
-				className={`lzb-gutenberg-repeater-btn${
-					props.active ? ' lzb-gutenberg-repeater-btn-active' : ''
-				}`}
-				onClick={props.onToggle}
-				onKeyDown={(e) => {
-					// Keys pressed on the nested drag/duplicate/remove buttons are theirs.
-					if (
-						e.target === e.currentTarget &&
-						(e.key === 'Enter' || e.key === ' ')
-					) {
-						props.onToggle(e);
-					}
-				}}
-				role="button"
-				tabIndex={0}
-			>
-				<DragHandle
-					className="lzb-gutenberg-repeater-btn-drag"
-					label={__('Reorder row', 'lazy-blocks')}
-					sortable={sortable}
-				/>
-				<div
-					className="lzb-gutenberg-repeater-btn-title"
-					// eslint-disable-next-line react/no-danger
-					dangerouslySetInnerHTML={{ __html: props.title }}
-				/>
-				{!props.controlData.rows_max ||
-				props.count < props.controlData.rows_max ? (
-					<button
-						type="button"
-						aria-label={duplicateLabel}
-						title={duplicateLabel}
-						className="lzb-gutenberg-repeater-btn-duplicate"
-						onClick={props.onDuplicate}
+			{(sortable) => (
+				<>
+					<div
+						className={`lzb-gutenberg-repeater-btn${
+							props.active
+								? ' lzb-gutenberg-repeater-btn-active'
+								: ''
+						}`}
+						onClick={props.onToggle}
+						onKeyDown={(e) => {
+							// Keys pressed on the nested drag/duplicate/remove buttons are theirs.
+							if (
+								e.target === e.currentTarget &&
+								(e.key === 'Enter' || e.key === ' ')
+							) {
+								props.onToggle(e);
+							}
+						}}
+						role="button"
+						tabIndex={0}
 					>
-						<svg
-							xmlns="http://www.w3.org/2000/svg"
-							width="24"
-							height="24"
-							viewBox="0 0 24 24"
-							fill="none"
-							stroke="currentColor"
-							strokeWidth="2"
-							strokeLinecap="round"
-							strokeLinejoin="round"
-						>
-							<rect
-								width="14"
-								height="14"
-								x="8"
-								y="8"
-								rx="2"
-								ry="2"
-							/>
-							<path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" />
-						</svg>
-					</button>
-				) : null}
-				{!props.controlData.rows_min ||
-				props.count > props.controlData.rows_min ? (
-					<button
-						type="button"
-						aria-label={removeLabel}
-						title={removeLabel}
-						className="lzb-gutenberg-repeater-btn-remove"
-						onClick={props.onRemove}
-					>
-						<svg
-							xmlns="http://www.w3.org/2000/svg"
-							width="24"
-							height="24"
-							viewBox="0 0 24 24"
-							fill="none"
-							stroke="currentColor"
-							strokeWidth="2"
-							strokeLinecap="round"
-							strokeLinejoin="round"
-						>
-							<path d="M3 6h18" />
-							<path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6" />
-							<path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2" />
-							<line x1="10" x2="10" y1="11" y2="17" />
-							<line x1="14" x2="14" y1="11" y2="17" />
-						</svg>
-					</button>
-				) : null}
-				<div className="lzb-gutenberg-repeater-btn-arrow">
-					<svg
-						width="24"
-						height="24"
-						viewBox="0 0 24 24"
-						xmlns="http://www.w3.org/2000/svg"
-						role="img"
-						aria-hidden="true"
-						focusable="false"
-					>
-						<path d="M17.5 11.6L12 16l-5.5-4.4.9-1.2L12 14l4.5-3.6 1 1.2z" />
-					</svg>
-				</div>
-			</div>
-			{props.active ? props.renderContent() : ''}
-		</div>
+						<DragHandle
+							className="lzb-gutenberg-repeater-btn-drag"
+							label={__('Reorder row', 'lazy-blocks')}
+							sortable={sortable}
+						/>
+						<div
+							className="lzb-gutenberg-repeater-btn-title"
+							// eslint-disable-next-line react/no-danger
+							dangerouslySetInnerHTML={{ __html: props.title }}
+						/>
+						{!props.controlData.rows_max ||
+						props.count < props.controlData.rows_max ? (
+							<button
+								type="button"
+								aria-label={duplicateLabel}
+								title={duplicateLabel}
+								className="lzb-gutenberg-repeater-btn-duplicate"
+								onClick={props.onDuplicate}
+							>
+								<svg
+									xmlns="http://www.w3.org/2000/svg"
+									width="24"
+									height="24"
+									viewBox="0 0 24 24"
+									fill="none"
+									stroke="currentColor"
+									strokeWidth="2"
+									strokeLinecap="round"
+									strokeLinejoin="round"
+								>
+									<rect
+										width="14"
+										height="14"
+										x="8"
+										y="8"
+										rx="2"
+										ry="2"
+									/>
+									<path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" />
+								</svg>
+							</button>
+						) : null}
+						{!props.controlData.rows_min ||
+						props.count > props.controlData.rows_min ? (
+							<button
+								type="button"
+								aria-label={removeLabel}
+								title={removeLabel}
+								className="lzb-gutenberg-repeater-btn-remove"
+								onClick={props.onRemove}
+							>
+								<svg
+									xmlns="http://www.w3.org/2000/svg"
+									width="24"
+									height="24"
+									viewBox="0 0 24 24"
+									fill="none"
+									stroke="currentColor"
+									strokeWidth="2"
+									strokeLinecap="round"
+									strokeLinejoin="round"
+								>
+									<path d="M3 6h18" />
+									<path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6" />
+									<path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2" />
+									<line x1="10" x2="10" y1="11" y2="17" />
+									<line x1="14" x2="14" y1="11" y2="17" />
+								</svg>
+							</button>
+						) : null}
+						<div className="lzb-gutenberg-repeater-btn-arrow">
+							<svg
+								width="24"
+								height="24"
+								viewBox="0 0 24 24"
+								xmlns="http://www.w3.org/2000/svg"
+								role="img"
+								aria-hidden="true"
+								focusable="false"
+							>
+								<path d="M17.5 11.6L12 16l-5.5-4.4.9-1.2L12 14l4.5-3.6 1 1.2z" />
+							</svg>
+						</div>
+					</div>
+					{props.active ? props.renderContent() : ''}
+				</>
+			)}
+		</SortableItem>
 	);
 };
 

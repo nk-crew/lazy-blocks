@@ -1,8 +1,10 @@
 import { applyFilters } from '@wordpress/hooks';
 import { decodeEntities } from '@wordpress/html-entities';
 import { __ } from '@wordpress/i18n';
-import { create, getTextContent } from '@wordpress/rich-text';
+import FieldNotice from '../components/field-notice';
 import RenderControls from '../components/render-controls';
+import { requiredMessage } from '../utils/check-control-validity';
+import getControlTypeData from '../utils/get-control-type-data';
 
 export function renderableFields(fields) {
 	return Object.fromEntries(
@@ -66,11 +68,13 @@ function valueLabel(value, field) {
 	}
 	return (
 		field.choices?.find((choice) => choice.value === value)?.label ||
-		getTextContent(create({ html: String(value) }))
+		String(value)
 	);
 }
 
 export function FieldValue({ field, value }) {
+	const defaults = getControlTypeData(field.type)?.attributes;
+
 	return (
 		<dl className="lzb-field-group-value">
 			<dt>{decodeEntities(field.label || field.name)}</dt>
@@ -78,7 +82,7 @@ export function FieldValue({ field, value }) {
 				{applyFilters(
 					`lzb.editor.control.${field.type}.renderValue`,
 					valueLabel(value, field),
-					{ data: field, value }
+					{ data: { ...defaults, ...field }, value }
 				)}
 			</dd>
 		</dl>
@@ -102,7 +106,12 @@ export default function GroupFields({
 		return (
 			<div className="lzb-field-group-field" key={field.id}>
 				{readOnly || field.can_edit === false ? (
-					<FieldValue field={field} value={values[field.name]} />
+					<>
+						<FieldValue field={field} value={values[field.name]} />
+						{invalid && (
+							<FieldNotice>{requiredMessage}</FieldNotice>
+						)}
+					</>
 				) : (
 					<RenderControls
 						lazyBlockData={data}

@@ -6,10 +6,12 @@ import {
 	useSensor,
 	useSensors,
 } from '@dnd-kit/core';
-import { SortableContext } from '@dnd-kit/sortable';
+import { SortableContext, useSortable } from '@dnd-kit/sortable';
+import { CSS } from '@dnd-kit/utilities';
 import { useMergeRefs, useRefEffect } from '@wordpress/compose';
 import { useRef } from '@wordpress/element';
 import { __, isRTL, sprintf } from '@wordpress/i18n';
+import classnames from 'classnames/dedupe';
 import CustomPointerSensor from '../../utils/dnd-kit-custom-pointer-sensor';
 
 /**
@@ -162,5 +164,38 @@ export default function SortableList({
 				</SortableContext>
 			</div>
 		</DndContext>
+	);
+}
+
+/**
+ * Item of a `SortableList`.
+ *
+ * Lazy Blocks Pro has its own copy of dnd-kit, whose hooks do not see the list of this plugin.
+ *
+ * @param {Object}   props                   Component props.
+ * @param {string}   props.id                Id from the `ids` of the list.
+ * @param {string}   props.className         Class of the item.
+ * @param {string}   props.draggingClassName Class to add while the item moves.
+ * @param {Function} props.children          Gets the `sortable` prop of `DragHandle`.
+ */
+export function SortableItem({ id, className, draggingClassName, children }) {
+	const sortable = useSortable({ id });
+	const { setNodeRef, transform, transition, isDragging, isSorting } =
+		sortable;
+
+	return (
+		<div
+			className={classnames(
+				className,
+				isDragging ? draggingClassName : ''
+			)}
+			ref={setNodeRef}
+			style={{
+				transform: CSS.Translate.toString(transform),
+				transition: isSorting ? transition : '',
+			}}
+		>
+			{children(sortable)}
+		</div>
 	);
 }

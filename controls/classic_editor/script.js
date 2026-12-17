@@ -8,6 +8,7 @@ import { addFilter } from '@wordpress/hooks';
  */
 import BaseControl from '../../assets/components/base-control';
 import useBlockControlProps from '../../assets/hooks/use-block-control-props';
+import htmlToText from '../../assets/utils/html-to-text';
 
 import TMCE from './tmce';
 
@@ -37,4 +38,13 @@ addFilter(
 			</BaseControl>
 		);
 	}
+);
+
+/**
+ * Saved value for reading.
+ */
+addFilter(
+	'lzb.editor.control.classic_editor.renderValue',
+	'lzb.editor',
+	(render, { value }) => (value ? htmlToText(value) : render)
 );

@@ -14,7 +14,7 @@ import IconPicker from '../../../components/icon-picker';
 import LinkField, { LinkFieldInContent } from '../../../components/link-field';
 import Modal from '../../../components/modal';
 import Select from '../../../components/select';
-import SortableList from '../../../components/sortable-list';
+import SortableList, { SortableItem } from '../../../components/sortable-list';
 import Tabs from '../../../components/tabs';
 
 export function get() {
@@ -33,6 +33,7 @@ export function get() {
 		LinkFieldInContent,
 		Modal,
 		Select,
+		SortableItem,
 		SortableList,
 		Tabs,
 	};

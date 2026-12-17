@@ -4,7 +4,7 @@ import {
 	__experimentalLinkControl,
 	LinkControl as StableLinkControl,
 } from '@wordpress/block-editor';
-import { Button, TextControl } from '@wordpress/components';
+import { Button, TextControl, VisuallyHidden } from '@wordpress/components';
 import { useState } from '@wordpress/element';
 import classnames from 'classnames/dedupe';
 import Modal from '../modal';
@@ -59,7 +59,12 @@ export function LinkFieldInContent({
 	children,
 }) {
 	const [isOpen, setIsOpen] = useState(false);
-	const { id, 'aria-labelledby': labelId, ...description } = field;
+	const {
+		id,
+		'aria-labelledby': labelId,
+		'aria-describedby': descriptionId,
+		...fieldProps
+	} = field;
 
 	return (
 		<>
@@ -69,7 +74,10 @@ export function LinkFieldInContent({
 					className="lzb-link-field-in-content__button"
 					aria-label={title}
 					aria-labelledby={labelId ? `${labelId} ${id}` : undefined}
-					{...description}
+					aria-describedby={[`${id}-value`, descriptionId]
+						.filter(Boolean)
+						.join(' ')}
+					{...fieldProps}
 					onClick={(event) => {
 						// The click would open the modal again right after it closes.
 						event.stopPropagation();
@@ -78,6 +86,7 @@ export function LinkFieldInContent({
 					aria-expanded={isOpen}
 					aria-haspopup="dialog"
 				/>
+				<VisuallyHidden id={`${id}-value`}>{value}</VisuallyHidden>
 				<TextControl
 					value={value}
 					placeholder={placeholder}

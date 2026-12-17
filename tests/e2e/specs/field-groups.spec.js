@@ -1512,7 +1512,6 @@ test('blocks first publication without confirmation and shows saved post-publish
 				label: 'Release date',
 				location: 'post_publish',
 				type: 'date_time',
-				date_time_picker: 'date',
 			},
 			{
 				id: 'release-quote',
@@ -1641,7 +1640,7 @@ test('blocks first publication without confirmation and shows saved post-publish
 		await expect(
 			page
 				.locator('.lzb-field-group-value')
-				.getByText('December 17, 2026')
+				.getByText(/December 17, 2026 \d+:\d+/)
 		).toBeVisible();
 		await expect(
 			page

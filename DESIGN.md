@@ -32,7 +32,7 @@ Every control an author fills in stands in one frame, `assets/components/base-co
 
 A message about the value of a field is a `FieldNotice` right under its help, with the same words in a block and in a field group. The required star is `RequiredMark`.
 
-Lazy Blocks Pro takes shared parts from the `lazy-blocks/components` store: `LinkField` for every link, `Select` for a list with search, `CheckboxList`, `SortableList` with `DragHandle` for every list that can be sorted, with the mouse and with the keyboard. Add a missing part there instead of copying it. Each control has a script of its own with its own copy of these files, so a counter or a React context in them is not shared between controls. Pass such data as props.
+Lazy Blocks Pro takes shared parts from the `lazy-blocks/components` store: `LinkField` for every link, `Select` for a list with search, `CheckboxList`, `SortableList` with `SortableItem` and `DragHandle` for every list that can be sorted, with the mouse and with the keyboard. Add a missing part there instead of copying it. Each control has a script of its own with its own copy of these files, so a counter or a React context in them is not shared between controls. Pass such data as props.
 
 A type whose saved value is not readable by itself, such as a date or an id, gives its text through the `lzb.editor.control.{type}.renderValue` filter.
 

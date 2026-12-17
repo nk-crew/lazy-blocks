@@ -155,12 +155,16 @@ export default class RenderControls extends Component {
 			? !value.length
 			: !value && value !== 0;
 
-		// The server found the required field of a field group empty.
-		if (isInvalidField && isEmpty) return error || requiredMessage;
+		if (isInvalidField) {
+			// The server found the required field empty, also when it has only spaces or empty tags.
+			const isBlank =
+				isEmpty ||
+				(typeof value === 'string' &&
+					!value.replace(/<[^>]*>/g, '').trim());
+			return error || (isBlank ? requiredMessage : '');
+		}
 
-		return isInvalidField ||
-			allowErrorNotice ||
-			(this.state.showFieldError && !isEmpty)
+		return allowErrorNotice || (this.state.showFieldError && !isEmpty)
 			? error
 			: '';
 	}
