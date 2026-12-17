@@ -15,7 +15,7 @@ const useColorsAndGradients =
 	useMultipleOriginColorsAndGradients ||
 	__experimentalUseMultipleOriginColorsAndGradients;
 
-function useColors() {
+export function useColors() {
 	// New way to get colors and gradients.
 	if (useColorsAndGradients && useColorsAndGradients()) {
 		return useColorsAndGradients().colors;

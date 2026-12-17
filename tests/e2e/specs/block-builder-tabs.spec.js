@@ -434,12 +434,12 @@ test.describe('block builder tabs', () => {
 			.click();
 		const flag = inspector.getByRole('checkbox', { name: 'Enable flag' });
 		await expect(flag).toBeChecked();
-		await expect(
-			inspector.getByRole('listbox', { name: 'Palette', exact: true })
-		).toHaveValues(['red', 'blue']);
-		await expect(
-			inspector.getByRole('listbox', { name: 'Zero option', exact: true })
-		).toHaveValues([]);
+		const picked = (name) =>
+			inspector
+				.locator(`[data-lazyblocks-control-name="${name}"]`)
+				.getByRole('button', { name: /^Remove / });
+		await expect(picked('palette')).toHaveCount(2);
+		await expect(picked('zero')).toHaveCount(0);
 		await flag.uncheck();
 		await expect(
 			output.getByText('Disabled', { exact: true })
@@ -627,7 +627,7 @@ test.describe('block builder tabs', () => {
 				.getByRole('menuitem', { name: 'Test values', exact: true })
 				.click();
 		};
-		const addRow = inspector.getByRole('button', { name: '+ Add Row' });
+		const addRow = inspector.getByRole('button', { name: 'Add row' });
 		const back = inspector.getByRole('button', {
 			name: 'Block',
 			exact: true,

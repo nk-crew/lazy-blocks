@@ -20,7 +20,6 @@ import { cloneDeep } from 'lodash';
 /**
  * Internal dependencies.
  */
-import BaseControl from '../../assets/components/base-control';
 import useBlockControlProps from '../../assets/hooks/use-block-control-props';
 
 import RepeaterControl from './repeater-control';
@@ -41,91 +40,86 @@ function RepeaterControlWrapper(props) {
 	};
 
 	return (
-		<BaseControl {...useBlockControlProps(props)}>
-			<RepeaterControl
-				controlData={props.data}
-				count={val.length}
-				getInnerControls={(index) => {
-					const innerControls = props.getControls(props.uniqueId);
-					const innerResult = {};
+		<RepeaterControl
+			frameProps={useBlockControlProps(props)}
+			controlData={props.data}
+			count={val.length}
+			getInnerControls={(index) => {
+				const innerControls = props.getControls(props.uniqueId);
+				const innerResult = {};
 
-					Object.keys(innerControls).forEach((i) => {
-						const innerData = innerControls[i];
+				Object.keys(innerControls).forEach((i) => {
+					const innerData = innerControls[i];
 
-						innerResult[i] = {
-							data: innerData,
-							val: props.getValue(innerData, index),
-						};
-					});
+					innerResult[i] = {
+						data: innerData,
+						val: props.getValue(innerData, index),
+					};
+				});
 
-					return innerResult;
-				}}
-				renderRow={(index) => (
-					<>
-						{props.renderControls(
-							props.placement,
-							props.group,
-							props.uniqueId,
-							index
-						)}
-					</>
-				)}
-				removeRow={(i) => {
-					if (i > -1) {
-						val.splice(i, 1);
-						props.onChange(val);
-
-						if (__unstableMarkLastChangeAsPersistent) {
-							__unstableMarkLastChangeAsPersistent();
-						}
-					}
-				}}
-				addRow={() => {
-					const innerControls = props.getControls(props.uniqueId);
-					const newRow = {};
-
-					// Add defaults to the new row.
-					Object.keys(innerControls).forEach((i) => {
-						const innerControl = innerControls[i];
-
-						// Add default values of controls.
-						newRow[innerControl.name] =
-							innerControl.default ||
-							toBool(innerControl.checked) ||
-							'';
-					});
-
-					val.push(newRow);
+				return innerResult;
+			}}
+			renderRow={(index) => (
+				<>
+					{props.renderControls(
+						props.placement,
+						props.group,
+						props.uniqueId,
+						index
+					)}
+				</>
+			)}
+			removeRow={(i) => {
+				if (i > -1) {
+					val.splice(i, 1);
 					props.onChange(val);
 
 					if (__unstableMarkLastChangeAsPersistent) {
 						__unstableMarkLastChangeAsPersistent();
 					}
-				}}
-				duplicateRow={(i) => {
-					val.push(cloneDeep(val[i]));
+				}
+			}}
+			addRow={() => {
+				const innerControls = props.getControls(props.uniqueId);
+				const newRow = {};
 
-					const newVal = arrayMoveImmutable(
-						val,
-						val.length - 1,
-						i + 1
-					);
-					props.onChange(newVal);
+				// Add defaults to the new row.
+				Object.keys(innerControls).forEach((i) => {
+					const innerControl = innerControls[i];
 
-					if (__unstableMarkLastChangeAsPersistent) {
-						__unstableMarkLastChangeAsPersistent();
-					}
-				}}
-				resortRow={(oldIndex, newIndex) => {
-					const newVal = arrayMoveImmutable(val, oldIndex, newIndex);
-					props.onChange(newVal);
+					// Add default values of controls.
+					newRow[innerControl.name] =
+						innerControl.default ||
+						toBool(innerControl.checked) ||
+						'';
+				});
 
-					if (__unstableMarkLastChangeAsPersistent) {
-						__unstableMarkLastChangeAsPersistent();
-					}
-				}}
-			/>
-		</BaseControl>
+				val.push(newRow);
+				props.onChange(val);
+
+				if (__unstableMarkLastChangeAsPersistent) {
+					__unstableMarkLastChangeAsPersistent();
+				}
+			}}
+			duplicateRow={(i) => {
+				val.push(cloneDeep(val[i]));
+
+				const newVal = arrayMoveImmutable(val, val.length - 1, i + 1);
+				props.onChange(newVal);
+
+				if (__unstableMarkLastChangeAsPersistent) {
+					__unstableMarkLastChangeAsPersistent();
+				}
+			}}
+			resortRow={(oldIndex, newIndex) => {
+				const newVal = arrayMoveImmutable(val, oldIndex, newIndex);
+				props.onChange(newVal);
+
+				if (__unstableMarkLastChangeAsPersistent) {
+					__unstableMarkLastChangeAsPersistent();
+				}
+			}}
+		/>
 	);
 }
 
@@ -315,7 +309,7 @@ addFilter(
 					<PanelBody>
 						<TextControl
 							label={__('Add button label', 'lazy-blocks')}
-							placeholder={__('+ Add row', 'lazy-blocks')}
+							placeholder={__('Add row', 'lazy-blocks')}
 							value={data.rows_add_button_label}
 							onChange={(value) =>
 								updateData({ rows_add_button_label: value })

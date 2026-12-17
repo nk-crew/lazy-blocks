@@ -29,7 +29,6 @@ const formatTypeName = (name) => String(name).split('|').join(', ');
 addFilter('lzb.editor.control.file.render', 'lzb.editor', (render, props) => (
 	<BaseControl {...useBlockControlProps(props)}>
 		<FileControl
-			label={props.data.label}
 			allowedMimeTypes={props.data.allowed_mime_types}
 			value={props.getValue()}
 			onChange={(val) => {

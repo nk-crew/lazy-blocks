@@ -11,6 +11,24 @@
 		display: block;
 	}
 
+	// A button after the name of the field.
+	> .components-base-control > .components-base-control__field > .components-base-control__label:has(> .components-button) {
+		display: flex;
+		gap: 8px;
+		align-items: baseline;
+		justify-content: space-between;
+
+		> .components-button {
+			flex: none;
+			height: auto;
+			padding: 0;
+			font-size: 12px;
+			font-weight: 400;
+			text-decoration: none;
+			text-transform: none;
+		}
+	}
+
 	// WordPress adds margins to a field only in some sidebars, and each version adds other ones.
 	// The frame sets the same gaps everywhere.
 	.components-base-control__field {

@@ -36,6 +36,10 @@ A message about the value of a field is a `FieldNotice` right under its help, wi
 
 Lazy Blocks Pro takes shared parts from the `lazy-blocks/components` store: `LinkField` for every link, `Select` for a list with search, `CheckboxList`, `SortableList` with `SortableItem` and `DragHandle` for every list that can be sorted, with the mouse and with the keyboard. Add a missing part there instead of copying it. Each control has a script of its own with its own copy of these files, so a counter or a React context in them is not shared between controls. Pass such data as props.
 
+Image, Gallery and File are one `MediaField`: the same upload, drop zone, progress, message and menu, and only the look of a value differs. In a sidebar, a Repeater row or a field group it is one 40 px row, as WordPress shows a picture of a block: a click opens the menu and a cross removes the value. In a wide place, such as the content area, the preview is large and the actions are buttons with text. A gallery with images is the plain grid of thumbnails without a frame. The whole grid is a button that opens the same menu with Edit gallery, Upload more images and Remove. Nothing is available on hover only.
+
+A row of a Repeater shows its drag handle, its title and a menu with Duplicate, Move up, Move down and Remove at all times. Expand all stands at the end of the line with the label, in the `action` of the frame. A list of choices with Multiple is the `Select` with search, and it saves the values in the order of the choices. A color shows its name in the palette or its code, and its opacity when it is see-through.
+
 A type whose saved value is not readable by itself, such as a date or an id, gives its text through the `lzb.editor.control.{type}.renderValue` filter.
 
 Use logical properties or a `dir` attribute where a side must not change: the build mirrors `left`, `right` and `direction` in the right-to-left styles.

@@ -25,8 +25,6 @@ addFilter(
 	'lzb.editor',
 	(render, props) => (
 		<GalleryControl
-			label={props.data.label}
-			help={props.data.help}
 			previewRows={props.data.preview_rows}
 			previewColumns={props.data.preview_columns}
 			value={props.getValue()}

@@ -139,7 +139,7 @@ function Container(props) {
 const nothing = () => null;
 
 export default function Select(props) {
-	const { id, value, onChange, styles = {} } = props;
+	const { id, value, onChange, styles = {}, isSortable = true } = props;
 
 	let ThisSelect = ReactSelect;
 
@@ -181,13 +181,15 @@ export default function Select(props) {
 								Menu: nothing,
 							}
 						: {}),
-					...(isMulti ? { MultiValue: SortableMultiValue } : {}),
+					...(isMulti && isSortable
+						? { MultiValue: SortableMultiValue }
+						: {}),
 				}}
 			/>
 		</StyleProvider>
 	);
 
-	if (!isMulti) return select;
+	if (!isMulti || !isSortable) return select;
 
 	return (
 		<DndContext
