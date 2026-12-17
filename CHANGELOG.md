@@ -2,6 +2,56 @@
 
 All notable changes to this project will be documented in this file.
 
+= 5.1.0 - Dec 17, 2026 =
+
+* improved all controls: they share one look in blocks and in field groups, with the same labels, spacing, help and error messages
+* improved Image, Gallery and File controls: each is a compact field, and everything you can do with it is in one menu, which also works with the keyboard and on touch screens. The field shows that a file is uploading and says why a file was refused
+* improved Repeater control: each row has a menu with **Duplicate**, **Move up**, **Move down** and **Remove**, and you can sort rows with the keyboard
+* improved Select control with **Multiple**: it is a list with search, where one click adds a choice
+* improved Color Picker control: it shows the name or the code of the color, and its opacity
+* improved the settings of controls: the same setting looks and reads the same in every control type. You pick the default value of Color Picker and Date Time Picker controls instead of typing it
+* improved field groups after a post is published: dates and formatted text are easy to read
+* improved the **Blocks** list: when two blocks share a slug, it says which one is active
+* improved `editor.php` and `editor.html` in the block builder: a new editor file starts with the code of the block
+* improved the errors of ZIP export and import: they name the block or the file. Files that macOS adds to an archive are skipped
+* changed required controls: a post cannot be saved while a required Image, Gallery or File control is empty, or while a required control has only spaces. This includes posts published before: if a block has an empty required image, fill it in before you save the post. Your own controls that save a list or an object follow the same rule. [Required controls](https://www.lazyblocks.com/docs/control-settings-r9kd8)
+* changed blocks with more than one `<InnerBlocks />` in the output: only the first one prints the nested blocks. Before, the page showed them twice. The editor shows a message in place of the others. [Nested blocks](https://www.lazyblocks.com/docs/inner-blocks-7qjk6)
+* added the `lzb.editor.control.{type}.renderValue` filter, which changes how a field group shows a saved value that cannot be edited
+* fixed a block that was just added being saved with a wrong Email or an empty required control. Saving is off until you correct it, and a click on the save button shows the reason
+* fixed errors in a theme template file, a render callback or a filter of the block output stopping the whole page and the post editor. Users who can edit blocks see the error, and visitors see the rest of the page
+* fixed errors in the PHP files of a block stored in a theme or plugin not being shown to administrators
+* fixed the saved values of Select and Checkbox controls after **Multiple** is turned on or off, also when they are saved in post meta
+* fixed Select and Radio controls not showing a saved option that was removed from the choices
+* fixed an empty value in the list of Select control with **Multiple** and **Allow null**
+* fixed Gallery control keeping only one of several images uploaded at once on WordPress 7
+* fixed posts with a field group that could not be saved after you upload an image to its Image or Gallery field
+* fixed field groups deleting a mistyped Email when the post is saved, and not explaining a wrong Email or Number
+* fixed required Rich Text and Classic Editor fields of a field group refusing a value with only an image
+* fixed the formatting toolbar of Rich Text control: the settings sidebar covered it, and field groups did not have it
+* fixed URL control being cut off in field groups and in **Test values**, and not updating after you remove the link in a field group, or undo that in a block
+* fixed the area for nested blocks disappearing when you select a block whose **Preview in editor** is **Only when not selected**
+* fixed the `wp_get_attachment_image` Handlebars helper printing the attributes as the alt text of images inserted from a URL
+* fixed **Move to Theme…** for a block whose template is already in that theme. When other files are in the way, the message names them
+* fixed bulk actions in the **Blocks** list ending on an error page when a theme or plugin block is selected
+* fixed the block builder crashing on WordPress 6.3 to 6.9 when **Content controls** opens, and opening broken on WordPress 6.6
+* fixed the plugin header, which was hidden on phones and missing on the **Templates** screen
+* fixed the plugin screens and editors in right-to-left languages
+* fixed the plugin activating from an uploaded ZIP on WordPress older than 6.2 or PHP older than 8.3
+* **Pro:**
+* improved Pro controls: they share the look, the labels and the messages of the other controls, and Posts control groups its choices by the name of the post type
+* improved sorting: conditions, and the items picked in Posts, Taxonomy and Users controls, can be moved with the keyboard
+* improved field groups after a post is published: they show post titles, term names and user names instead of IDs
+* changed Panel control with conditional logic: when a condition hides the panel, its controls hide too. Their values stay saved, and a required control in a hidden panel does not stop a post from being saved. [Conditional logic](https://www.lazyblocks.com/docs/conditional-logic-5cuy4)
+* changed required Posts, Taxonomy and Users controls with **Multiple**, and required Units control: a post cannot be saved while nothing is selected, or while Units has no number. Posts published before need this too the next time you edit them
+* fixed the "Has any value" and "Has no value" conditions for Link control, and for Number and Date Time Picker controls that were cleared
+* fixed conditions that check the style or the CSS class of a block: they passed on a block without a chosen style or without a class. A block without a chosen style counts as having the default one
+* fixed the saved values of Posts, Taxonomy, Users and Token Field controls after **Multiple** is turned on or off, also when a child block reads them from its parent
+* fixed Taxonomy control losing terms with a number as the slug after the output format is changed from a slug to an object
+* fixed the code example of Link control, which printed only the address. It prints the whole link with its text and settings
+* fixed Link control not updating after you remove the link in a field group, or undo that in a block
+* fixed the block builder crashing on WordPress 6.2 to 6.4 when the settings of Posts control open
+* fixed the missing language setting and highlighting of Code Editor control on WordPress 6.2 to 6.5
+
 = 5.0.3 - Dec 11, 2026 =
 
 * fixed blocks made by an AI agent coming out without styles in the free version: the agent saved the CSS where only Lazy Blocks Pro loads it. Now it puts the CSS in the output code of the block. If you already have such a block, ask the agent to fix its styles. [Build blocks with an AI agent](https://www.lazyblocks.com/docs/ai-agent-build-vimjo)
