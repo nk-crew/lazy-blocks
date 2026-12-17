@@ -358,13 +358,12 @@
 		overflow-wrap: anywhere;
 	}
 
-	.lzb-inspector-controls & {
-		.block-editor-url-input {
-			min-width: 200px;
-		}
-		.components-menu-item__item {
-			min-width: 130px;
-		}
+	.block-editor-url-input {
+		min-width: 200px;
+	}
+
+	.components-menu-item__item {
+		min-width: 130px;
 	}
 }
 
