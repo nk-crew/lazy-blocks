@@ -18,6 +18,10 @@ import { __ } from '@wordpress/i18n';
 import BaseControl from '../../assets/components/base-control';
 import Choices from '../../assets/components/choices';
 import useBlockControlProps from '../../assets/hooks/use-block-control-props';
+import {
+	getRemovedChoices,
+	getSelectedValues,
+} from '../../assets/utils/saved-choices';
 
 /**
  * Control render in editor.
@@ -27,6 +31,14 @@ addFilter('lzb.editor.control.select.render', 'lzb.editor', (render, props) => {
 	const value = props.getValue();
 	const multiple = props.data.multiple === 'true';
 	const allowNull = props.data.allow_null === 'true';
+
+	choices = [
+		...choices,
+		...getRemovedChoices(
+			multiple ? getSelectedValues(value, choices) : [value],
+			choices
+		),
+	];
 
 	if (
 		(allowNull || (!multiple && value === '')) &&

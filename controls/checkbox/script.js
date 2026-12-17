@@ -10,7 +10,7 @@ import {
 	ToggleControl,
 } from '@wordpress/components';
 import { addFilter } from '@wordpress/hooks';
-import { __, sprintf } from '@wordpress/i18n';
+import { __ } from '@wordpress/i18n';
 
 /**
  * Internal dependencies.
@@ -21,6 +21,10 @@ import useBlockControlProps from '../../assets/hooks/use-block-control-props';
 import getCheckedDefault, {
 	getCheckedDefaultUpdate,
 } from '../../assets/utils/get-checked-default';
+import {
+	getRemovedChoices,
+	getSelectedValues,
+} from '../../assets/utils/saved-choices';
 
 /**
  * Control render in editor.
@@ -37,23 +41,8 @@ addFilter(
 				? props.data.choices
 				: [];
 			const indexMap = new Map(choices.map(({ value }, i) => [value, i]));
-			const selected = Array.isArray(val)
-				? val
-				: typeof val === 'string' && val
-					? indexMap.has(val)
-						? [val]
-						: val.split(',')
-					: [];
-			const removedChoices = [...new Set(selected)]
-				.filter((value) => !indexMap.has(value))
-				.map((value) => ({
-					value,
-					label: sprintf(
-						// translators: %s: saved value of a removed Checkbox option.
-						__('Removed option: %s', 'lazy-blocks'),
-						value
-					),
-				}));
+			const selected = getSelectedValues(val, choices);
+			const removedChoices = getRemovedChoices(selected, choices);
 			const visibleChoices = [...choices, ...removedChoices];
 			if (!visibleChoices.length) return null;
 
