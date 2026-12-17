@@ -1728,6 +1728,62 @@ test('formats a Rich Text field and hides the toolbar in the next field', async 
 	}
 });
 
+test('offers an empty field after a saved link is removed', async ({
+	admin,
+	page,
+	requestUtils,
+}) => {
+	const group = {
+		id: 'source-link',
+		version: 1,
+		title: 'Source link',
+		post_types: ['post'],
+		controls: [
+			{
+				id: 'source',
+				name: 'lzb_source_link',
+				label: 'Source',
+				location: 'document',
+				type: 'url',
+			},
+		],
+	};
+	const definition = await requestUtils.rest({
+		method: 'POST',
+		path: `/wp/v2/${postType}`,
+		data: {
+			title: group.title,
+			status: 'publish',
+			meta: { [key]: JSON.stringify(group) },
+		},
+	});
+	try {
+		await openAuthorPost(admin, page, 'Field guide');
+		await openDocumentSettings(page);
+		await openPanel(page.locator('.lzb-field-group-document'), group.title);
+
+		const field = page.locator(
+			'[data-lazyblocks-control-name="lzb_source_link"]'
+		);
+		const address = field.getByRole('combobox');
+		const remove = field.getByRole('button', { name: 'Remove link' });
+		await address.fill('https://example.com/source');
+		await address.press('Enter');
+		await remove.click();
+		await expect(address).toHaveValue('');
+
+		await page.getByRole('button', { name: 'Undo', exact: true }).click();
+		await expect(remove).toBeVisible();
+		await expect(address).toHaveCount(0);
+	} finally {
+		await requestUtils.rest({
+			method: 'DELETE',
+			path: `/wp/v2/${postType}/${definition.id}`,
+			data: { force: true },
+		});
+	}
+});
+
 test('keeps the control picker on screen and restores focus on a phone', async ({
 	admin,
 	page,
