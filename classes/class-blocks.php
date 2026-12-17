@@ -2358,24 +2358,21 @@ class LazyBlocks_Blocks {
 				}
 
 				if ( $source ) {
-					// phpcs:ignore VariableAnalysis.CodeAnalysis.VariableAnalysis.UnusedVariable -- The included PHP template can read $args.
 					$args = array(
 						'attributes'      => $attributes,
 						'block'           => $block,
 						'render_location' => $render_location,
 						'context'         => $context,
 					);
-					ob_start();
 					try {
-						include $source;
-						$result = ob_get_contents();
+						$result = $this->capture_output(
+							// phpcs:ignore VariableAnalysis.CodeAnalysis.VariableAnalysis.UnusedVariable -- The included PHP template can read these variables.
+							function () use ( $source, $args, $attributes, $block, $render_location, $context, $content ) {
+								include $source;
+							}
+						);
 					} catch ( Throwable $error ) {
-						if ( WP_DEBUG ) {
-							// phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
-							error_log( sprintf( 'Lazy Blocks: Could not render %s: %s', $block['slug'], $error->getMessage() ) );
-						}
-					} finally {
-						ob_end_clean();
+						return $this->get_render_error_output( $error, $block, $handlebars_error_handler );
 					}
 				}
 			} elseif ( isset( $code['output_method'] ) && 'template' === $code['output_method'] ) {

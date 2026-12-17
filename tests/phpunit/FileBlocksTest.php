@@ -275,6 +275,32 @@ class FileBlocksTest extends WP_UnitTestCase {
 		);
 	}
 
+	public function test_php_file_error_is_shown_to_administrators_only() {
+		file_put_contents(
+			$this->folder . '/lazy-block.json',
+			'{"version":1,"slug":"lazyblock/file-backed-testimonial","title":"From disk","code":{"output_method":"php"}}'
+		);
+		file_put_contents( $this->folder . '/block.php', '<p>Incomplete output</p><?php ob_start(); throw new RuntimeException( "Fixture file error" );' );
+		lazyblocks()->file_blocks()->invalidate_discovery();
+		lazyblocks()->blocks()->register_block_render();
+		$source = '<p>Before</p><!-- wp:' . $this->name . ' /--><p>After</p>';
+		$level  = ob_get_level();
+
+		try {
+			wp_set_current_user( 0 );
+			$this->assertSame( '<p>Before</p><p>After</p>', do_blocks( $source ) );
+
+			wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
+			lazyblocks()->blocks()->sync_role_caps();
+			$this->assertSame( '<p>Before</p>Fixture file error<p>After</p>', do_blocks( $source ) );
+			$this->assertSame( $level, ob_get_level() );
+		} finally {
+			while ( ob_get_level() > $level ) {
+				ob_end_clean();
+			}
+		}
+	}
+
 	public function test_builder_preview_uses_the_registered_file_block_name() {
 		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
 		lazyblocks()->blocks()->sync_role_caps();
