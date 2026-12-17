@@ -248,6 +248,7 @@ class LazyBlocks_Admin {
 		// phpcs:disable WordPress.Security.NonceVerification.Recommended -- Reads list filters or opens a confirmation screen.
 		$workflow = isset( $_GET['lzb_storage'] ) && is_string( $_GET['lzb_storage'] ) ? sanitize_key( wp_unslash( $_GET['lzb_storage'] ) ) : '';
 		$status   = isset( $_GET['post_status'] ) && is_string( $_GET['post_status'] ) ? sanitize_key( wp_unslash( $_GET['post_status'] ) ) : '';
+		$skipped  = isset( $_GET['skipped'] ) && is_string( $_GET['skipped'] ) ? absint( $_GET['skipped'] ) : 0;
 		// phpcs:enable WordPress.Security.NonceVerification.Recommended
 		if ( in_array( $workflow, array( 'move', 'restore', 'customize' ), true ) ) {
 			$this->storage_screen( $workflow );
@@ -255,6 +256,8 @@ class LazyBlocks_Admin {
 		}
 
 		$this->handle_list_action( $table );
+		// Keep the result of one bulk action out of the links on the screen.
+		$_SERVER['REQUEST_URI'] = remove_query_arg( 'skipped' );
 		add_screen_option(
 			'per_page',
 			array(
@@ -297,6 +300,14 @@ class LazyBlocks_Admin {
 			<?php foreach ( lazyblocks()->file_blocks()->get_issues() as $issue ) : ?>
 				<div class="notice notice-warning"><p><?php echo esc_html( $issue ); ?></p></div>
 			<?php endforeach; ?>
+			<?php if ( $skipped ) : ?>
+				<div class="notice notice-warning is-dismissible"><p>
+					<?php
+					/* translators: %s: block count. */
+					echo esc_html( sprintf( _n( '%s selected block was not changed, because its files are in a theme or plugin. This action applies only to Site blocks.', '%s selected blocks were not changed, because their files are in a theme or plugin. This action applies only to Site blocks.', $skipped, 'lazy-blocks' ), number_format_i18n( $skipped ) ) );
+					?>
+				</p></div>
+			<?php endif; ?>
 			<?php $table->views(); ?>
 			<form id="lzb-block-filters" method="get" action="<?php echo esc_url( admin_url( 'edit.php' ) ); ?>">
 				<input type="hidden" name="post_type" value="lazyblocks">
@@ -341,11 +352,8 @@ class LazyBlocks_Admin {
 		if ( 'export' === $action ) {
 			lazyblocks()->tools()->export_blocks_zip( $ids, $names );
 		}
-		if ( $names ) {
-			wp_die( esc_html__( 'This action applies to Site blocks. Select Site blocks and try again.', 'lazy-blocks' ), '', array( 'response' => 400 ) );
-		}
 		if ( 'activate' === $action || 'deactivate' === $action ) {
-			lazyblocks()->tools()->activate( $ids, $action );
+			lazyblocks()->tools()->activate( $ids, $action, count( $names ) );
 		}
 		foreach ( $ids as $id ) {
 			if ( ! current_user_can( 'delete_post', $id ) ) {
@@ -366,7 +374,7 @@ class LazyBlocks_Admin {
 			}
 		}
 
-		wp_safe_redirect( LazyBlocks_Blocks_List_Table::list_url() );
+		wp_safe_redirect( add_query_arg( $names ? array( 'skipped' => count( $names ) ) : array(), LazyBlocks_Blocks_List_Table::list_url() ) );
 		exit;
 	}
 

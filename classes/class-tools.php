@@ -476,8 +476,9 @@ class LazyBlocks_Tools {
 	 *
 	 * @param array  $post_ids post ids.
 	 * @param string $type action type.
+	 * @param int    $skipped number of selected blocks the action does not apply to.
 	 */
-	public function activate( $post_ids, $type = 'activate' ) {
+	public function activate( $post_ids, $type = 'activate', $skipped = 0 ) {
 		// Bulk actions pass any requested ids, so keep only blocks the user can edit.
 		$post_ids = array_values(
 			array_filter(
@@ -501,7 +502,7 @@ class LazyBlocks_Tools {
 		}
 
 		// Redirect.
-		wp_safe_redirect( admin_url( 'edit.php?post_type=lazyblocks&lazyblocks_activation_type=' . $type . '&lazyblocks_activate_complete=' . $count . ( 1 === $count ? '&lazyblocks_block_id=' . $post_ids[0] : '' ) ) );
+		wp_safe_redirect( admin_url( 'edit.php?post_type=lazyblocks&lazyblocks_activation_type=' . $type . '&lazyblocks_activate_complete=' . $count . ( 1 === $count ? '&lazyblocks_block_id=' . $post_ids[0] : '' ) . ( $skipped ? '&skipped=' . $skipped : '' ) ) );
 		exit;
 	}
 
