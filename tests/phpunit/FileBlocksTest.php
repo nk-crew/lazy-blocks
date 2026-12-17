@@ -581,6 +581,35 @@ class FileBlocksTest extends WP_UnitTestCase {
 		}
 	}
 
+	public function test_theme_import_refuses_two_blocks_that_share_a_folder() {
+		lazyblocks()->blocks()->sync_role_caps();
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
+		$theme_path = fn() => $this->root;
+		add_filter( 'stylesheet_directory', $theme_path );
+		$files = array();
+		foreach ( array( 'one' => 'acme/card-big', 'two' => 'acme-card/big' ) as $folder => $slug ) {
+			$files[ "blocks/$folder/lazy-block.json" ] = wp_json_encode( array( 'version' => 1, 'slug' => $slug, 'title' => $folder ) );
+			$files[ "blocks/$folder/block.html" ]      = $folder;
+		}
+
+		try {
+			$service = new LazyBlocks_Block_Packages();
+			$result  = $service->install( $service->group_files( $files ), 'theme:' . get_stylesheet() );
+			$this->assertWPError( $result );
+			$this->assertStringContainsString( 'blocks/acme-card-big', $result->get_error_message() );
+			$this->assertDirectoryDoesNotExist( $this->root . '/blocks/acme-card-big' );
+		} finally {
+			remove_filter( 'stylesheet_directory', $theme_path );
+			array_map( 'wp_delete_file', glob( $this->root . '/blocks/acme-card-big/*' ) );
+			foreach ( array( '/blocks/acme-card-big', '/blocks' ) as $folder ) {
+				if ( is_dir( $this->root . $folder ) ) {
+					rmdir( $this->root . $folder );
+				}
+			}
+			lazyblocks()->file_blocks()->invalidate_discovery();
+		}
+	}
+
 	public function test_moving_a_theme_template_block_uses_its_files_in_place() {
 		lazyblocks()->blocks()->sync_role_caps();
 		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
@@ -591,6 +620,7 @@ class FileBlocksTest extends WP_UnitTestCase {
 		$folder = $this->root . '/blocks/lazyblock-template-in-theme';
 		wp_mkdir_p( $folder );
 		file_put_contents( $folder . '/block.php', '<p>Theme template</p>' );
+		file_put_contents( $folder . '/view.js', '' );
 		$files       = lazyblocks()->file_blocks();
 		$blocks      = lazyblocks()->blocks();
 		$theme_path  = fn() => $this->root;
@@ -617,7 +647,7 @@ class FileBlocksTest extends WP_UnitTestCase {
 			add_filter( 'wp_insert_post_data', $stay_active );
 			$this->assertSame( 'lzb_move_site_failed', $service->install( $packages, $theme, $post->ID )->get_error_code() );
 			remove_filter( 'wp_insert_post_data', $stay_active );
-			$this->assertSame( array( $folder . '/block.php' ), glob( $folder . '/*' ) );
+			$this->assertSame( array( $folder . '/block.php', $folder . '/view.js' ), glob( $folder . '/*' ) );
 
 			$this->assertIsArray( $service->install( $packages, $theme, $post->ID ) );
 			$this->assertSame( 'draft', get_post_status( $post->ID ) );

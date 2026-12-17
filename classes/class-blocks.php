@@ -2114,9 +2114,10 @@ class LazyBlocks_Blocks {
 			return $error_handler( $error );
 		}
 
-		if ( WP_DEBUG ) {
+		// Visitors only miss the block when a theme template fails, so the log is where a live site shows it.
+		if ( WP_DEBUG || 'template' === ( $block['code']['output_method'] ?? '' ) ) {
 			// phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
-			error_log( sprintf( 'Lazy Blocks: Could not render %s: %s', $block['slug'], $error->getMessage() ) );
+			error_log( sprintf( 'Lazy Blocks: Could not render %s: %s in %s:%d', $block['slug'], $error->getMessage(), $error->getFile(), $error->getLine() ) );
 		}
 
 		return current_user_can( 'edit_lazyblocks' ) ? esc_html( $error->getMessage() ) : null;
@@ -2477,18 +2478,7 @@ class LazyBlocks_Blocks {
 				$inner_blocks_html[ $inner_blocks_output ] = $content;
 			}
 
-			// A block has one list of nested blocks, so only the first tag outside HTML comments prints it.
-			// The callback inserts $content verbatim, a preg_replace replacement would expand "$1" and "\1" in it.
-			$result = preg_replace_callback(
-				'/<!--[\S\s]*?-->(*SKIP)(*FAIL)|<InnerBlocks([\S\s]*?)\/>/',
-				function () use ( &$inner_blocks_output ) {
-					$output              = $inner_blocks_output;
-					$inner_blocks_output = '';
-
-					return $output;
-				},
-				$result
-			);
+			$result = $this->replace_inner_blocks_tag( $result, $inner_blocks_output );
 		}
 
 		// DEPRECATED filter to remove wrapper from block frontend code.
@@ -2545,6 +2535,42 @@ class LazyBlocks_Blocks {
 		$result = apply_filters( $block['slug'] . '/output', $result, $attributes, $render_location, $block, $context, $content );
 
 		return $result;
+	}
+
+	/**
+	 * Put the nested blocks in place of the first <InnerBlocks /> tag and remove the other ones.
+	 *
+	 * @param string $html - block output.
+	 * @param string $content - nested blocks.
+	 *
+	 * @return string
+	 */
+	private function replace_inner_blocks_tag( $html, $content ) {
+		if ( false === stripos( (string) $html, '<innerblocks' ) ) {
+			return $html;
+		}
+
+		// Mark the real tags, so the same text in a comment or an attribute does not take the content.
+		$marker    = 'lzb' . bin2hex( random_bytes( 6 ) );
+		$processor = new WP_HTML_Tag_Processor( $html );
+		while ( $processor->next_tag( 'INNERBLOCKS' ) ) {
+			$processor->set_attribute( $marker, true );
+		}
+		$marked = $processor->get_updated_html();
+
+		// The callback inserts $content verbatim, a preg_replace replacement would expand "$1" and "\1" in it.
+		$result = preg_replace_callback(
+			'/<InnerBlocks' . ( $marked === $html ? '' : '\s+' . $marker ) . '([\S\s]*?)\/>/i',
+			function () use ( &$content ) {
+				$output  = $content;
+				$content = '';
+
+				return $output;
+			},
+			$marked
+		);
+
+		return str_replace( ' ' . $marker, '', $result );
 	}
 
 	/**

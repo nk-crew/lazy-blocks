@@ -354,6 +354,7 @@ class BlockRenderTest extends WP_UnitTestCase {
 			'attributes'        => array( 'class=a&loading=eager', '<img src="https://example.com/image.jpg" alt="Saved" class="a" loading="eager">' ),
 			'alt in attributes' => array( 'class=a&alt=Own "text"', '<img src="https://example.com/image.jpg" alt="Own &quot;text&quot;" class="a">' ),
 			'plain alt text'    => array( 'Q&A: is 1 + 1 = 2?', '<img src="https://example.com/image.jpg" alt="Q&amp;A: is 1 + 1 = 2?">' ),
+			'alt like a list'   => array( 'e=mc2', '<img src="https://example.com/image.jpg" alt="e=mc2">' ),
 			'event handler'     => array( 'class=a&onerror=alert(1)&x/onload=alert(1)', '<img src="https://example.com/image.jpg" alt="Saved" class="a">' ),
 			'unsafe address'    => array( 'src=javascript:alert(1)', '<img src="" alt="Saved">' ),
 		);
@@ -736,11 +737,11 @@ class BlockRenderTest extends WP_UnitTestCase {
 	 */
 	public function test_only_the_first_inner_blocks_tag_prints_the_nested_blocks( $inner ) {
 		$this->add_test_block(
-			array( 'code' => array( 'frontend_html' => '<!-- Was <InnerBlocks /> --><div><InnerBlocks className="first" /></div><aside><InnerBlocks /></aside>' ) )
+			array( 'code' => array( 'frontend_html' => '<!-- Was <InnerBlocks /> --><div title="<InnerBlocks />"><InnerBlocks className="first" /></div><aside><InnerBlocks /></aside>' ) )
 		);
 
 		$this->assertSame(
-			'<div class="wp-block-lazyblock-test"><!-- Was <InnerBlocks /> --><div><div class="first">' . $inner . '</div></div><aside></aside></div>',
+			'<div class="wp-block-lazyblock-test"><!-- Was <InnerBlocks /> --><div title="<InnerBlocks />"><div class="first">' . $inner . '</div></div><aside></aside></div>',
 			do_blocks( '<!-- wp:lazyblock/test --><!-- wp:html -->' . $inner . '<!-- /wp:html --><!-- /wp:lazyblock/test -->' )
 		);
 	}

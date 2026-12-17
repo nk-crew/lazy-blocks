@@ -269,7 +269,8 @@ class LazyBlocks_Handlebars {
 							'src' => $attachment_id['url'],
 							'alt' => is_string( $saved_alt ) ? $saved_alt : '',
 						);
-						if ( is_array( $attr ) || ( is_string( $attr ) && preg_match( '/^[a-z][a-z0-9-]*=/', $attr ) ) ) {
+						$names      = 'alt|class|crossorigin|decoding|fetchpriority|height|id|itemprop|loading|referrerpolicy|role|sizes|src|srcset|style|title|width|(?:aria|data)-[a-z0-9-]+';
+						if ( is_array( $attr ) || ( is_string( $attr ) && preg_match( '/^(?:' . $names . ')=/', $attr ) ) ) {
 							$attributes = wp_parse_args( $attr, $attributes );
 						} elseif ( isset( $attr ) ) {
 							// A value that is not a list of attributes is the alt text.
