@@ -297,7 +297,7 @@ addFilter(
 				>
 					<PanelBody>
 						<TextControl
-							label={__('Row Label', 'lazy-blocks')}
+							label={__('Row label', 'lazy-blocks')}
 							placeholder={__('Row {{#}}', 'lazy-blocks')}
 							help={__(
 								'Example: "My row number {{#}} with inner control {{control_name}}"',
@@ -319,7 +319,7 @@ addFilter(
 				>
 					<PanelBody>
 						<TextControl
-							label={__('Add Button Label', 'lazy-blocks')}
+							label={__('Add button label', 'lazy-blocks')}
 							placeholder={__('+ Add Row', 'lazy-blocks')}
 							value={data.rows_add_button_label}
 							onChange={(value) =>
@@ -338,7 +338,7 @@ addFilter(
 					<PanelBody>
 						<TextControl
 							type="number"
-							label={__('Minimum Rows', 'lazy-blocks')}
+							label={__('Minimum rows', 'lazy-blocks')}
 							placeholder={0}
 							min={0}
 							value={data.rows_min}
@@ -358,7 +358,7 @@ addFilter(
 					<PanelBody>
 						<TextControl
 							type="number"
-							label={__('Maximum Rows', 'lazy-blocks')}
+							label={__('Maximum rows', 'lazy-blocks')}
 							placeholder={0}
 							min={0}
 							value={data.rows_max}
