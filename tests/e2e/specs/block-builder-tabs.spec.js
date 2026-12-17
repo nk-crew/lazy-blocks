@@ -151,9 +151,26 @@ test.describe('block builder tabs', () => {
 		).toHaveAttribute('aria-selected', 'true');
 		const code = editor.canvas.locator('.ace_editor');
 		await expect(code).toBeVisible();
-		expect(
-			await code.evaluate((element) => element.env.editor.getValue())
-		).toBe('');
+		const editorCode = () =>
+			code.evaluate((element) => element.env.editor.getValue());
+		expect(await editorCode()).toBe('<p>Workspace sample</p>');
+
+		await code.evaluate((element) =>
+			element.env.editor.setValue('<p>Editor sample</p>')
+		);
+		await editor.canvas
+			.getByRole('button', { name: 'File actions', exact: true })
+			.click();
+		await page
+			.getByRole('menuitem', { name: 'Use block code in the editor' })
+			.click();
+		await expect(
+			workspace.getByRole('tab', { name: 'editor.html' })
+		).toHaveCount(0);
+		await add.click();
+		await addEditor.click();
+		await expect.poll(editorCode).toBe('<p>Editor sample</p>');
+
 		const visibility = editor.canvas.getByRole('button', {
 			name: /Preview in editor/,
 		});

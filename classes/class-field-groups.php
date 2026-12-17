@@ -1030,6 +1030,8 @@ class LazyBlocks_Field_Groups {
 		$publishing = in_array( $post->post_status ?? '', array( 'publish', 'future' ), true ) &&
 			! in_array( get_post_status( $id ), array( 'publish', 'future' ), true );
 		$invalid    = array();
+		// WordPress stores an empty autosave when this filter returns an error, so it only leaves out the invalid value.
+		$autosave = ! $publishing && preg_match( '~/\d+/autosaves$~iD', $request->get_route() );
 
 		$writes      = $submitted;
 		$rest_values = $id && $submitted ? ( new WP_REST_Post_Meta_Fields( $type ) )->get_value( $id, $request ) : array();
@@ -1065,12 +1067,15 @@ class LazyBlocks_Field_Groups {
 						} else {
 							$schema = $field['value_schema'];
 							$valid  = LazyBlocks_Field_Group_Controls::validate_value( $incoming, $schema, $field, 'meta.' . $key );
-							if ( is_wp_error( $valid ) ) {
+							if ( ! is_wp_error( $valid ) ) {
+								$value = $field['existing_meta']
+									? sanitize_meta( $key, $incoming, 'post', $type )
+									: LazyBlocks_Field_Group_Controls::sanitize( $incoming, $schema, $field );
+							} elseif ( $autosave ) {
+								unset( $writes[ $key ] );
+							} else {
 								return $valid;
 							}
-							$value = $field['existing_meta']
-								? sanitize_meta( $key, $incoming, 'post', $type )
-								: LazyBlocks_Field_Group_Controls::sanitize( $incoming, $schema, $field );
 						}
 					}
 				}
@@ -1091,7 +1096,7 @@ class LazyBlocks_Field_Groups {
 					$invalid[] = array(
 						'group' => $group['id'],
 						'id'    => $field['id'],
-						'label' => html_entity_decode( wp_strip_all_tags( '' !== $field['label'] ? $field['label'] : $field['name'] ), ENT_QUOTES, 'UTF-8' ),
+						'label' => LazyBlocks_Field_Group_Controls::plain_label( $field ),
 					);
 				}
 			}

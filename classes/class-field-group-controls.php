@@ -178,7 +178,30 @@ class LazyBlocks_Field_Group_Controls {
 		if ( ! self::in_bounds( $value, $field ) ) {
 			return new WP_Error( 'lzb_field_group_value', __( 'A custom field value is outside its allowed range.', 'lazy-blocks' ), array( 'status' => 400 ) );
 		}
+		// sanitize_email() turns such a value into an empty one, and the save would delete what the author typed.
+		if ( 'email' === $field['type'] && is_string( $value ) && '' !== trim( $value ) && ! is_email( trim( $value ) ) ) {
+			return new WP_Error(
+				'lzb_field_group_value',
+				sprintf(
+					/* translators: %s: field label. */
+					__( 'Please enter a valid email address in the field “%s”.', 'lazy-blocks' ),
+					self::plain_label( $field )
+				),
+				array( 'status' => 400 )
+			);
+		}
 		return true;
+	}
+
+	/**
+	 * Field label for messages, or the field name when the label is empty.
+	 *
+	 * @param array $field Control settings.
+	 * @return string
+	 */
+	public static function plain_label( $field ) {
+		$label = $field['label'] ?? '';
+		return html_entity_decode( wp_strip_all_tags( '' !== $label ? $label : $field['name'] ), ENT_QUOTES, 'UTF-8' );
 	}
 
 	/**

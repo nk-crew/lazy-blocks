@@ -44,7 +44,7 @@ class BlockRegistrationTest extends WP_UnitTestCase {
 		$row   = array(
 			'post'     => $post,
 			'status'   => 'publish',
-			'conflict' => false,
+			'conflict' => '',
 			'block'    => array( 'title' => 'Fixture block', 'slug' => 'lazyblock/fixture', 'category' => 'design' ),
 		);
 
@@ -65,6 +65,15 @@ class BlockRegistrationTest extends WP_UnitTestCase {
 			wp_delete_post( $post->ID, true );
 			lazyblocks()->blocks()->clear_blocks_cache();
 		}
+	}
+
+	public function test_plugin_header_declares_the_requirements_of_the_readme() {
+		$names  = array( 'wp' => 'Requires at least', 'php' => 'Requires PHP' );
+		$root   = lazyblocks()->plugin_path();
+		$readme = get_file_data( $root . 'readme.txt', $names );
+
+		$this->assertNotEmpty( $readme['php'] );
+		$this->assertSame( $readme, get_file_data( $root . 'lazy-blocks.php', $names ) );
 	}
 
 	// Test if the latest registered block is test block.

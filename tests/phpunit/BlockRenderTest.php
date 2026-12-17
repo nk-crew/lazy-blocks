@@ -261,6 +261,44 @@ class BlockRenderTest extends WP_UnitTestCase {
 		}
 	}
 
+	public function test_theme_template_error_keeps_surrounding_content_visible() {
+		$file = wp_tempnam( 'lazy-blocks-broken-template.php' );
+		file_put_contents( $file, '<p>Incomplete output</p><?php ob_start(); throw new RuntimeException( "Fixture <template> error" ); ?>' );
+		$template = static fn () => $file;
+		add_filter( 'lzb/block_render/template_exists', $template );
+		add_filter( 'lzb/block_render/include_template', $template );
+		$level = ob_get_level();
+
+		try {
+			$this->add_test_block( array( 'code' => array( 'output_method' => 'template' ) ) );
+			$source = '<p>Before</p><!-- wp:lazyblock/test /--><p>After</p>';
+
+			wp_set_current_user( 0 );
+			$this->assertSame( '<p>Before</p><p>After</p>', do_blocks( $source ) );
+
+			$editor = self::factory()->user->create_and_get( array( 'role' => 'editor' ) );
+			wp_set_current_user( $editor->ID );
+			$request = new WP_REST_Request( 'POST', '/lazy-blocks/v1/block-render' );
+			$request->set_param( 'name', 'lazyblock/test' );
+			$request->set_param( 'attributes', array() );
+			$this->assertSame( 'Could not render the block PHP code.', rest_do_request( $request )->get_data()['message'] );
+
+			$editor->add_cap( 'edit_lazyblocks' );
+			wp_set_current_user( 0 );
+			wp_set_current_user( $editor->ID );
+			$this->assertSame( '<p>Before</p>Fixture &lt;template&gt; error<p>After</p>', do_blocks( $source ) );
+			$this->assertSame( 'Fixture <template> error', rest_do_request( $request )->get_data()['message'] );
+			$this->assertSame( $level, ob_get_level() );
+		} finally {
+			while ( ob_get_level() > $level ) {
+				ob_end_clean();
+			}
+			remove_filter( 'lzb/block_render/template_exists', $template );
+			remove_filter( 'lzb/block_render/include_template', $template );
+			wp_delete_file( $file );
+		}
+	}
+
 	public function test_truncate_adds_an_ellipsis_by_default() {
 		$engine = lazyblocks()->handlebars()->object;
 		$this->assertSame( 'First...', $engine->render( '{{truncate text 7}}', array( 'text' => 'First second' ) ) );
@@ -292,6 +330,34 @@ class BlockRenderTest extends WP_UnitTestCase {
 				"{{{wp_get_attachment_image image 'thumbnail' 'false' ''}}}",
 				array( 'image' => array( 'id' => 0, 'url' => 'https://example.com/image.jpg', 'alt' => 'Decorative' ) )
 			)
+		);
+	}
+
+	/**
+	 * @dataProvider url_image_attributes
+	 */
+	public function test_handlebars_image_helper_applies_attributes_to_a_url_image( $attributes, $expected ) {
+		$this->assertSame(
+			$expected,
+			lazyblocks()->handlebars()->object->render(
+				"{{{wp_get_attachment_image image 'medium' false attributes}}}",
+				array(
+					'image'      => array( 'url' => 'https://example.com/image.jpg', 'alt' => 'Saved' ),
+					'attributes' => $attributes,
+				)
+			)
+		);
+	}
+
+	public static function url_image_attributes() {
+		return array(
+			'attributes'        => array( 'class=a&loading=eager', '<img src="https://example.com/image.jpg" alt="Saved" class="a" loading="eager">' ),
+			'alt in attributes' => array( 'class=a&alt=Own "text"', '<img src="https://example.com/image.jpg" alt="Own &quot;text&quot;" class="a">' ),
+			'plain alt text'    => array( 'Q&A: is 1 + 1 = 2?', '<img src="https://example.com/image.jpg" alt="Q&amp;A: is 1 + 1 = 2?">' ),
+			'known name later'  => array( 'custom=1&class=a', '<img src="https://example.com/image.jpg" alt="Saved" custom="1" class="a">' ),
+			'alt like a list'   => array( 'e=mc2', '<img src="https://example.com/image.jpg" alt="e=mc2">' ),
+			'event handler'     => array( 'class=a&onerror=alert(1)&x/onload=alert(1)', '<img src="https://example.com/image.jpg" alt="Saved" class="a">' ),
+			'unsafe address'    => array( 'src=javascript:alert(1)', '<img src="" alt="Saved">' ),
 		);
 	}
 
@@ -665,6 +731,36 @@ class BlockRenderTest extends WP_UnitTestCase {
 		);
 
 		remove_filter( 'lzb/block_render/allow_inner_blocks_wrapper', '__return_false' );
+	}
+
+	/**
+	 * @dataProvider repeated_inner_blocks_content
+	 */
+	public function test_only_the_first_inner_blocks_tag_prints_the_nested_blocks( $inner ) {
+		$this->add_test_block(
+			array( 'code' => array( 'frontend_html' => '<!-- Was <InnerBlocks /> --><div title="<InnerBlocks />"><InnerBlocks className="first" /></div><aside><InnerBlocks /></aside>' ) )
+		);
+
+		$this->assertSame(
+			'<div class="wp-block-lazyblock-test"><!-- Was <InnerBlocks /> --><div title="<InnerBlocks />"><div class="first">' . $inner . '</div></div><aside></aside></div>',
+			do_blocks( '<!-- wp:lazyblock/test --><!-- wp:html -->' . $inner . '<!-- /wp:html --><!-- /wp:lazyblock/test -->' )
+		);
+	}
+
+	public function test_inner_blocks_in_a_comment_do_not_print_the_nested_blocks() {
+		$this->add_test_block( array( 'code' => array( 'frontend_html' => '<!-- <InnerBlocks /> --><p>Text</p>' ) ) );
+
+		$this->assertSame(
+			'<div class="wp-block-lazyblock-test"><!-- <InnerBlocks /> --><p>Text</p></div>',
+			do_blocks( '<!-- wp:lazyblock/test --><!-- wp:html --><p>Inner</p><!-- /wp:html --><!-- /wp:lazyblock/test -->' )
+		);
+	}
+
+	public static function repeated_inner_blocks_content() {
+		return array(
+			'plain text'       => array( '<p>Inner</p>' ),
+			'mentions a marker' => array( '<p>useBlockProps</p>' ),
+		);
 	}
 
 	public function test_block_render_deprecated_inner_blocks_control() {

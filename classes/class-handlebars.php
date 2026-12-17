@@ -264,9 +264,27 @@ class LazyBlocks_Handlebars {
 					if ( ! empty( $attachment_id['id'] ) ) {
 						return wp_get_attachment_image( $attachment_id['id'], $size, $icon, $attr ?? '' );
 					} elseif ( is_string( $attachment_id['url'] ?? null ) ) {
-						$saved_alt = $attachment_id['alt'] ?? '';
-						$alt       = $attr ?? ( is_string( $saved_alt ) ? $saved_alt : '' );
-						return '<img src="' . esc_url( $attachment_id['url'] ) . '" alt="' . esc_attr( is_scalar( $alt ) ? (string) $alt : '' ) . '">';
+						$saved_alt  = $attachment_id['alt'] ?? '';
+						$attributes = array(
+							'src' => $attachment_id['url'],
+							'alt' => is_string( $saved_alt ) ? $saved_alt : '',
+						);
+						$names      = 'align|alt|border|class|crossorigin|decoding|dir|draggable|fetchpriority|height|id|ismap|itemprop|lang|loading|referrerpolicy|role|sizes|src|srcset|style|tabindex|title|usemap|width|(?:aria|data)-[a-z0-9-]+';
+						if ( is_array( $attr ) || ( is_string( $attr ) && preg_match( '/^(?:[a-z][a-z0-9-]*=[^&]*&)*(?:' . $names . ')=/', $attr ) ) ) {
+							$attributes = wp_parse_args( $attr, $attributes );
+						} elseif ( isset( $attr ) ) {
+							// A value that is not a list of attributes is the alt text.
+							$attributes['alt'] = is_scalar( $attr ) ? $attr : '';
+						}
+
+						$html = '<img';
+						foreach ( $attributes as $name => $value ) {
+							// The list can come from a field of the block, so it cannot add scripts.
+							if ( is_scalar( $value ) && preg_match( '/^(?!on)[a-z][a-z0-9_-]*$/i', $name ) ) {
+								$html .= ' ' . $name . '="' . ( 'src' === $name ? esc_url( $value ) : esc_attr( $value ) ) . '"';
+							}
+						}
+						return $html . '>';
 					}
 				} elseif ( is_numeric( $attachment_id ) || is_string( $attachment_id ) && ! empty( $attachment_id ) ) {
 					return wp_get_attachment_image( $attachment_id, $size, $icon, $attr ?? '' );

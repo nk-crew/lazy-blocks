@@ -510,6 +510,56 @@ class FieldGroupsTest extends WP_UnitTestCase {
 		$this->assertNotEmpty( $this->groups->registration_error( $id ) );
 	}
 
+	public function test_mistyped_email_is_refused_instead_of_emptied() {
+		$group                = $this->definition();
+		$group['controls'][0] = array( 'type' => 'email', 'label' => 'Contact', 'default' => '' ) + $group['controls'][0];
+		$group['controls'][0]['required'] = 'false';
+		$group['controls'][2]['required'] = 'false';
+		$this->groups->add( $group );
+		$this->groups->register_values();
+		$id  = self::factory()->post->create( array( 'post_status' => 'publish', 'post_content' => 'Content' ) );
+		$key = $group['controls'][0]['name'];
+
+		$this->assertSame( 200, $this->save_post( $id, array( 'meta' => array( $key => ' reader@example.com ' ) ) )->get_status() );
+		$this->assertSame( 'reader@example.com', get_post_meta( $id, $key, true ) );
+
+		$refused = $this->save_post( $id, array( 'title' => 'New title', 'meta' => array( $key => 'reader@example' ) ) );
+		$this->assertSame( 400, $refused->get_status() );
+		$this->assertSame( 'Please enter a valid email address in the field “Contact”.', $refused->get_data()['message'] );
+		$this->assertSame( 'reader@example.com', get_post_meta( $id, $key, true ) );
+		$this->assertNotSame( 'New title', get_post( $id )->post_title );
+
+		$autosave = new WP_REST_Request( 'POST', '/wp/v2/posts/' . $id . '/autosaves' );
+		$autosave->set_body_params( array( 'content' => 'Longer content', 'meta' => array( $key => 'reader@' ) ) );
+		$saved = rest_do_request( $autosave );
+		$this->assertSame( 200, $saved->get_status() );
+		$this->assertSame( 'Longer content', get_post( $saved->get_data()['id'] )->post_content );
+
+		$draft    = self::factory()->post->create( array( 'post_status' => 'draft', 'post_author' => get_current_user_id() ) );
+		$autosave = new WP_REST_Request( 'POST', '/wp/v2/posts/' . $draft . '/autosaves' );
+		$autosave->set_body_params( array( 'status' => 'publish', 'meta' => array( $key => 'reader@' ) ) );
+		rest_do_request( $autosave );
+		$this->assertSame( 'draft', get_post_status( $draft ) );
+
+		$this->assertSame( 200, $this->save_post( $id, array( 'meta' => array( $key => '' ) ) )->get_status() );
+		$this->assertSame( '', get_post_meta( $id, $key, true ) );
+	}
+
+	public function test_unchanged_invalid_email_does_not_block_another_edit() {
+		$group                = $this->definition();
+		$group['controls'][0] = array( 'type' => 'email' ) + $group['controls'][0];
+		$this->groups->add( $group );
+		$this->groups->register_values();
+		$id  = self::factory()->post->create( array( 'post_status' => 'draft' ) );
+		$key = $group['controls'][0]['name'];
+		global $wpdb;
+		$wpdb->insert( $wpdb->postmeta, array( 'post_id' => $id, 'meta_key' => $key, 'meta_value' => 'old value' ) );
+		wp_cache_delete( $id, 'post_meta' );
+
+		$this->assertSame( 200, $this->save_post( $id, array( 'title' => 'New title', 'meta' => array( $key => 'old value' ) ) )->get_status() );
+		$this->assertSame( 'old value', get_post_meta( $id, $key, true ) );
+	}
+
 	public function test_existing_number_below_a_new_minimum_does_not_block_another_edit() {
 		$group = $this->definition();
 		$group['controls'][2]['min'] = '4';

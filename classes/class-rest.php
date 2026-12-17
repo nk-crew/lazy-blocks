@@ -415,7 +415,7 @@ class LazyBlocks_Rest extends WP_REST_Controller {
 				$block,
 				static function ( Throwable $e ) use ( $block ) {
 					$message = $e->getMessage();
-					if ( 'php' === ( $block['code']['output_method'] ?? '' ) && ! current_user_can( 'edit_lazyblocks' ) ) {
+					if ( in_array( $block['code']['output_method'] ?? '', array( 'php', 'template' ), true ) && ! current_user_can( 'edit_lazyblocks' ) ) {
 						$message = __( 'Could not render the block PHP code.', 'lazy-blocks' );
 					}
 					return new WP_Error( 'lazy_block_render_failed', $message, array( 'status' => 500 ) );

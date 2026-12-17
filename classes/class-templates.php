@@ -273,7 +273,7 @@ class LazyBlocks_Templates {
 		<div class="notice notice-warning">
 			<p>
 				<?php esc_html_e( 'Lazy Blocks post templates are deprecated. You can still edit and export your saved templates.', 'lazy-blocks' ); ?>
-				<a href="https://developer.wordpress.org/block-editor/reference-guides/block-api/block-templates/"><?php esc_html_e( 'Learn about WordPress post type templates', 'lazy-blocks' ); ?></a>
+				<a href="<?php echo esc_url( 'https://www.lazyblocks.com/docs/legacy-templates-1bgaa?utm_source=plugin&utm_medium=templates_list&utm_campaign=legacy_templates&utm_content=' . LAZY_BLOCKS_VERSION ); ?>" target="_blank" rel="noopener noreferrer"><?php esc_html_e( 'Learn how to move to WordPress templates', 'lazy-blocks' ); ?></a>
 			</p>
 		</div>
 		<?php

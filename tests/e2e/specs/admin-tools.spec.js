@@ -14,6 +14,15 @@ import schema from '../../../schemas/lazy-block/v1.json';
 import { createBlock } from '../utils/create-block';
 import { removeAllBlocks } from '../utils/remove-all-blocks';
 
+async function writeThemeBlock(directory, slug, title) {
+	await mkdir(directory, { recursive: true });
+	await writeFile(
+		join(directory, 'lazy-block.json'),
+		JSON.stringify({ version: 1, slug: `lazyblock/${slug}`, title })
+	);
+	await writeFile(join(directory, 'block.html'), `<p>${title}</p>`);
+}
+
 test('chooses an import file with the keyboard and reports an unsupported file', async ({
 	admin,
 	page,
@@ -289,6 +298,85 @@ test('exports mixed blocks in name order and round-trips a file definition throu
 		expect(imported.map((block) => block.title.rendered)).toContain(
 			themeTitle
 		);
+	} finally {
+		await rm(directory, { recursive: true, force: true });
+		await removeAllBlocks({ requestUtils });
+	}
+});
+
+test('names the active block when a site block and a theme block share a slug', async ({
+	admin,
+	page,
+	requestUtils,
+}) => {
+	const directory = resolve(
+		'tests/themes/empty-theme/blocks/lazyblock-shared-slug'
+	);
+	try {
+		await createBlock({
+			requestUtils,
+			title: 'Shared site block',
+			slug: 'shared-slug',
+			code: '<p>Site</p>',
+		});
+		await writeThemeBlock(directory, 'shared-slug', 'Shared theme block');
+		await admin.visitAdminPage('edit.php', 'post_type=lazyblocks');
+		await expect(
+			page
+				.getByRole('row', { name: 'Shared site block' })
+				.getByText(
+					'Active instead of the block with the same slug in Empty theme for tests.'
+				)
+				.first()
+		).toBeVisible();
+	} finally {
+		await rm(directory, { recursive: true, force: true });
+		await removeAllBlocks({ requestUtils });
+	}
+});
+
+test('applies a bulk action to site blocks when a theme block is also selected', async ({
+	admin,
+	page,
+	requestUtils,
+}) => {
+	const directory = resolve(
+		'tests/themes/empty-theme/blocks/lazyblock-bulk-theme'
+	);
+	const row = (name) => page.getByRole('row', { name });
+	const apply = async (action) => {
+		await row('Bulk site block').getByRole('checkbox').check();
+		await row('Bulk theme block').getByRole('checkbox').check();
+		await page
+			.locator('#bulk-action-selector-top')
+			.selectOption({ label: action });
+		await page.locator('#doaction').click();
+	};
+	const skipped = page.getByText(
+		'1 selected block was not changed, because its files are in a theme or plugin.'
+	);
+	try {
+		await createBlock({
+			requestUtils,
+			title: 'Bulk site block',
+			slug: 'bulk-site',
+			code: '<p>Site</p>',
+		});
+		await writeThemeBlock(directory, 'bulk-theme', 'Bulk theme block');
+		await admin.visitAdminPage('edit.php', 'post_type=lazyblocks');
+
+		await apply('Deactivate');
+		await expect(skipped).toBeVisible();
+		await expect(row('Bulk site block')).toContainText('Inactive');
+		await expect(row('Bulk theme block')).not.toContainText('Inactive');
+
+		await apply('Move to Trash');
+		await expect(skipped).toBeVisible();
+		await expect(row('Bulk site block')).toHaveCount(0);
+
+		await page.getByRole('link', { name: /^Active/ }).click();
+		await expect(row('Bulk theme block')).toBeVisible();
+		await expect(skipped).toHaveCount(0);
 	} finally {
 		await rm(directory, { recursive: true, force: true });
 		await removeAllBlocks({ requestUtils });

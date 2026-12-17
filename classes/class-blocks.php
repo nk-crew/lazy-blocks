@@ -2072,11 +2072,25 @@ class LazyBlocks_Blocks {
 			}
 			eval( '?>' . $code );
 		};
+
+		return $this->capture_output( $evaluate );
+	}
+	// phpcs:enable
+
+	/**
+	 * Return what a callback prints. When it throws, its unfinished output is discarded.
+	 *
+	 * @param callable $callback Prints the output.
+	 *
+	 * @return string
+	 * @throws Throwable Error thrown by the callback.
+	 */
+	private function capture_output( $callback ) {
 		$buffer_level = ob_get_level();
 		ob_start();
 
 		try {
-			$evaluate();
+			$callback();
 			return ob_get_clean();
 		} catch ( Throwable $error ) {
 			while ( ob_get_level() > $buffer_level && ob_end_clean() ) {
@@ -2085,7 +2099,29 @@ class LazyBlocks_Blocks {
 			throw $error;
 		}
 	}
-	// phpcs:enable
+
+	/**
+	 * Output of a block whose code or template has thrown an error.
+	 *
+	 * @param Throwable     $error Thrown error.
+	 * @param array         $block Block data.
+	 * @param callable|null $error_handler Handles the error for previews.
+	 *
+	 * @return mixed Handler result, the message for users who can edit blocks, or null.
+	 */
+	private function get_render_error_output( $error, $block, $error_handler ) {
+		if ( null !== $error_handler ) {
+			return $error_handler( $error );
+		}
+
+		// Visitors only miss the block when a template file fails, so the log is where a live site shows it.
+		if ( WP_DEBUG || ! empty( $block['file_backed'] ) || 'template' === ( $block['code']['output_method'] ?? '' ) ) {
+			// phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
+			error_log( sprintf( 'Lazy Blocks: Could not render %s: %s in %s:%d', $block['slug'], $error->getMessage(), $error->getFile(), $error->getLine() ) );
+		}
+
+		return current_user_can( 'edit_lazyblocks' ) ? esc_html( $error->getMessage() ) : null;
+	}
 
 	/**
 	 * Register block attributes, meta data, and custom frontend render callback if exists.
@@ -2323,31 +2359,28 @@ class LazyBlocks_Blocks {
 				}
 
 				if ( $source ) {
-					// phpcs:ignore VariableAnalysis.CodeAnalysis.VariableAnalysis.UnusedVariable -- The included PHP template can read $args.
 					$args = array(
 						'attributes'      => $attributes,
 						'block'           => $block,
 						'render_location' => $render_location,
 						'context'         => $context,
 					);
-					ob_start();
 					try {
-						include $source;
-						$result = ob_get_contents();
+						$result = $this->capture_output(
+							// phpcs:ignore VariableAnalysis.CodeAnalysis.VariableAnalysis.UnusedVariable -- The included PHP template can read these variables.
+							function () use ( $source, $args, $attributes, $block, $render_location, $context, $content ) {
+								include $source;
+							}
+						);
 					} catch ( Throwable $error ) {
-						if ( WP_DEBUG ) {
-							// phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
-							error_log( sprintf( 'Lazy Blocks: Could not render %s: %s', $block['slug'], $error->getMessage() ) );
-						}
-					} finally {
-						ob_end_clean();
+						return $this->get_render_error_output( $error, $block, $handlebars_error_handler );
 					}
 				}
 			} elseif ( isset( $code['output_method'] ) && 'template' === $code['output_method'] ) {
-				ob_start();
 				$template_slug        = str_replace( '/', '-', $block ? $block['slug'] : $attributes['lazyblock']['slug'] );
 				$template_path_editor = '/blocks/' . $template_slug . '/editor.php';
 				$template_path        = '/blocks/' . $template_slug . '/block.php';
+				$template_fallback    = '';
 				$template_args        = array(
 					'attributes'      => $attributes,
 					'block'           => $block,
@@ -2357,24 +2390,25 @@ class LazyBlocks_Blocks {
 
 				// Editor template.
 				if ( 'editor' === $render_location && $this->template_exists( $template_path_editor, $template_args ) ) {
-					$this->include_template( $template_path_editor, $template_args );
-
-					// Frontend template.
-				} elseif ( $this->template_exists( $template_path, $template_args ) ) {
-					$this->include_template( $template_path, $template_args );
+					$template_path = $template_path_editor;
 
 					// Template not found.
-				} else {
-					$notice_path                    = lazyblocks()->plugin_path() . 'templates/template-not-found.php';
+				} elseif ( ! $this->template_exists( $template_path, $template_args ) ) {
 					$template_args['template_path'] = $template_path;
-					$this->include_template(
-						$notice_path,
-						$template_args,
-						current_user_can( 'edit_lazyblocks' ) ? $notice_path : ''
-					);
+					$template_path                  = lazyblocks()->plugin_path() . 'templates/template-not-found.php';
+					$template_fallback              = current_user_can( 'edit_lazyblocks' ) ? $template_path : '';
 				}
 
-				$result = ob_get_clean();
+				try {
+					$result = $this->capture_output(
+						function () use ( $template_path, $template_args, $template_fallback ) {
+							$this->include_template( $template_path, $template_args, $template_fallback );
+						}
+					);
+				} catch ( Throwable $error ) {
+					return $this->get_render_error_output( $error, $block, $handlebars_error_handler );
+				}
+
 				// Callback function.
 			} elseif ( isset( $code[ $render_location . '_callback' ] ) && ! empty( $code[ $render_location . '_callback' ] ) && is_callable( $code[ $render_location . '_callback' ] ) ) {
 				ob_start();
@@ -2409,16 +2443,7 @@ class LazyBlocks_Blocks {
 						$result = lazyblocks()->handlebars()->object->render( $code[ $custom_render_name ], $data );
 					}
 				} catch ( Throwable $e ) {
-					if ( null !== $handlebars_error_handler ) {
-						return $handlebars_error_handler( $e );
-					}
-
-					if ( WP_DEBUG ) {
-						// phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
-						error_log( sprintf( 'Lazy Blocks: Could not render %s: %s', $block['slug'], $e->getMessage() ) );
-					}
-
-					return current_user_can( 'edit_lazyblocks' ) ? esc_html( $e->getMessage() ) : null;
+					return $this->get_render_error_output( $e, $block, $handlebars_error_handler );
 				}
 			}
 		}
@@ -2447,29 +2472,13 @@ class LazyBlocks_Blocks {
 			// and the wrapper above is disabled by a filter (null is deprecated since PHP 8.1).
 			$content = (string) $content;
 
-			// Callbacks insert $content verbatim, a preg_replace replacement would expand "$1" and "\1" in it.
+			$inner_blocks_output = $content;
 			if ( false === stripos( $content, 'useblockprops' ) ) {
-				$inner_blocks_placeholder = 'lzb-inner-blocks-' . bin2hex( random_bytes( 6 ) ) . '-';
-				$result                   = preg_replace_callback(
-					'/<InnerBlocks([\S\s]*?)\/>/',
-					function () use ( $content, $inner_blocks_placeholder, &$inner_blocks_html ) {
-						$key = $inner_blocks_placeholder . count( $inner_blocks_html );
-
-						$inner_blocks_html[ $key ] = $content;
-
-						return $key;
-					},
-					$result
-				);
-			} else {
-				$result = preg_replace_callback(
-					'/<InnerBlocks([\S\s]*?)\/>/',
-					function () use ( $content ) {
-						return $content;
-					},
-					$result
-				);
+				$inner_blocks_output                       = 'lzb-inner-blocks-' . bin2hex( random_bytes( 6 ) );
+				$inner_blocks_html[ $inner_blocks_output ] = $content;
 			}
+
+			$result = $this->replace_inner_blocks_tag( $result, $inner_blocks_output );
 		}
 
 		// DEPRECATED filter to remove wrapper from block frontend code.
@@ -2526,6 +2535,42 @@ class LazyBlocks_Blocks {
 		$result = apply_filters( $block['slug'] . '/output', $result, $attributes, $render_location, $block, $context, $content );
 
 		return $result;
+	}
+
+	/**
+	 * Put the nested blocks in place of the first <InnerBlocks /> tag and remove the other ones.
+	 *
+	 * @param string $html - block output.
+	 * @param string $content - nested blocks.
+	 *
+	 * @return string
+	 */
+	private function replace_inner_blocks_tag( $html, $content ) {
+		if ( false === stripos( (string) $html, '<innerblocks' ) ) {
+			return $html;
+		}
+
+		// Mark the real tags, so the same text in a comment or an attribute does not take the content.
+		$marker    = 'lzb' . bin2hex( random_bytes( 6 ) );
+		$processor = new WP_HTML_Tag_Processor( $html );
+		while ( $processor->next_tag( 'INNERBLOCKS' ) ) {
+			$processor->set_attribute( $marker, true );
+		}
+		$marked = $processor->get_updated_html();
+
+		// The callback inserts $content verbatim, a preg_replace replacement would expand "$1" and "\1" in it.
+		$result = preg_replace_callback(
+			'/<!--[\S\s]*?-->(*SKIP)(*FAIL)|<InnerBlocks' . ( $marked === $html ? '' : '\s+' . $marker ) . '([\S\s]*?)\/>/i',
+			function () use ( &$content ) {
+				$output  = $content;
+				$content = '';
+
+				return $output;
+			},
+			$marked
+		);
+
+		return str_replace( ' ' . $marker, '', $result );
 	}
 
 	/**

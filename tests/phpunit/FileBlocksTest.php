@@ -275,6 +275,32 @@ class FileBlocksTest extends WP_UnitTestCase {
 		);
 	}
 
+	public function test_php_file_error_is_shown_to_administrators_only() {
+		file_put_contents(
+			$this->folder . '/lazy-block.json',
+			'{"version":1,"slug":"lazyblock/file-backed-testimonial","title":"From disk","code":{"output_method":"php"}}'
+		);
+		file_put_contents( $this->folder . '/block.php', '<p>Incomplete output</p><?php ob_start(); throw new RuntimeException( "Fixture file error" );' );
+		lazyblocks()->file_blocks()->invalidate_discovery();
+		lazyblocks()->blocks()->register_block_render();
+		$source = '<p>Before</p><!-- wp:' . $this->name . ' /--><p>After</p>';
+		$level  = ob_get_level();
+
+		try {
+			wp_set_current_user( 0 );
+			$this->assertSame( '<p>Before</p><p>After</p>', do_blocks( $source ) );
+
+			wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
+			lazyblocks()->blocks()->sync_role_caps();
+			$this->assertSame( '<p>Before</p>Fixture file error<p>After</p>', do_blocks( $source ) );
+			$this->assertSame( $level, ob_get_level() );
+		} finally {
+			while ( ob_get_level() > $level ) {
+				ob_end_clean();
+			}
+		}
+	}
+
 	public function test_builder_preview_uses_the_registered_file_block_name() {
 		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
 		lazyblocks()->blocks()->sync_role_caps();
@@ -445,6 +471,63 @@ class FileBlocksTest extends WP_UnitTestCase {
 		}
 	}
 
+	/**
+	 * @dataProvider zip_members
+	 */
+	public function test_zip_import_names_a_refused_file_and_skips_macos_files( $members, $expected ) {
+		$manifest = '{"version":1,"slug":"lazyblock/zipped","title":"Zipped"}';
+		$path     = wp_tempnam( 'lazy-blocks-members.zip' );
+		$zip      = new ZipArchive();
+		$zip->open( $path, ZipArchive::OVERWRITE );
+		foreach ( array( 'lazy-block.json' => $manifest, 'block.html' => '<p>Zipped</p>' ) as $name => $content ) {
+			$zip->addFromString( 'blocks/lazyblock-zipped/' . $name, $content );
+		}
+		foreach ( $members as $name ) {
+			$zip->addFromString( $name, 'Extra' );
+		}
+		$zip->close();
+		$limit = static fn() => strlen( $manifest ) + 20;
+		add_filter( 'upload_size_limit', $limit );
+
+		try {
+			$result = ( new LazyBlocks_Block_Packages() )->read_zip( $path );
+			if ( $expected ) {
+				$this->assertWPError( $result );
+				$this->assertSame( $expected, $result->get_error_message() );
+			} else {
+				$this->assertSame( array( 'lazy-block.json', 'block.html' ), array_keys( $result['lazyblock/zipped']['files'] ) );
+			}
+		} finally {
+			remove_filter( 'upload_size_limit', $limit );
+			wp_delete_file( $path );
+		}
+	}
+
+	public static function zip_members() {
+		return array(
+			'macOS files'      => array( array( '.DS_Store', 'blocks/.DS_Store', '__MACOSX/blocks/lazyblock-zipped/._block.html' ), '' ),
+			'unsupported file' => array( array( 'blocks/lazyblock-zipped/notes.md' ), 'The archive contains a file that does not belong to a block: blocks/lazyblock-zipped/notes.md' ),
+			'too large'        => array( array( 'blocks/lazyblock-zipped/block.css', 'blocks/lazyblock-zipped/view.js' ), 'The unpacked files are larger than the 76 B upload limit of this site. Reading stopped at: blocks/lazyblock-zipped/view.js' ),
+		);
+	}
+
+	public function test_refused_export_names_the_block() {
+		lazyblocks()->blocks()->sync_role_caps();
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
+		$ids = array();
+		foreach ( array( 'Portable' => '<p>Portable</p>', 'Reads its folder' => '<?php echo __DIR__; ?>' ) as $title => $code ) {
+			$id = self::factory()->post->create( array( 'post_type' => 'lazyblocks', 'post_title' => $title ) );
+			update_post_meta( $id, 'lazyblocks_slug', sanitize_title( $title ) );
+			update_post_meta( $id, 'lazyblocks_code_output_method', 'php' );
+			update_post_meta( $id, 'lazyblocks_code_frontend_html', $code );
+			$ids[] = $id;
+		}
+
+		$this->expectException( WPDieException::class );
+		$this->expectExceptionMessage( 'Could not export the block &quot;Reads its folder&quot; (lazyblock/reads-its-folder). This PHP template uses its file location' );
+		lazyblocks()->tools()->export_blocks_zip( $ids );
+	}
+
 	public function test_moving_a_site_block_preserves_the_existing_post_and_rendering() {
 		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
 		lazyblocks()->blocks()->sync_role_caps();
@@ -491,6 +574,95 @@ class FileBlocksTest extends WP_UnitTestCase {
 				rmdir( $folder );
 				rmdir( dirname( $folder ) );
 			}
+			if ( WP_Block_Type_Registry::get_instance()->is_registered( $slug ) ) {
+				unregister_block_type( $slug );
+			}
+			$files->invalidate_discovery();
+		}
+	}
+
+	public function test_theme_import_refuses_two_blocks_that_share_a_folder() {
+		lazyblocks()->blocks()->sync_role_caps();
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
+		$theme_path = fn() => $this->root;
+		add_filter( 'stylesheet_directory', $theme_path );
+		$files = array();
+		foreach ( array( 'one' => 'acme/card-big', 'two' => 'acme-card/big' ) as $folder => $slug ) {
+			$files[ "blocks/$folder/lazy-block.json" ] = wp_json_encode( array( 'version' => 1, 'slug' => $slug, 'title' => $folder ) );
+			$files[ "blocks/$folder/block.html" ]      = $folder;
+		}
+
+		try {
+			$service = new LazyBlocks_Block_Packages();
+			$result  = $service->install( $service->group_files( $files ), 'theme:' . get_stylesheet() );
+			$this->assertWPError( $result );
+			$this->assertStringContainsString( 'blocks/acme-card-big', $result->get_error_message() );
+			$this->assertDirectoryDoesNotExist( $this->root . '/blocks/acme-card-big' );
+		} finally {
+			remove_filter( 'stylesheet_directory', $theme_path );
+			array_map( 'wp_delete_file', glob( $this->root . '/blocks/acme-card-big/*' ) );
+			foreach ( array( '/blocks/acme-card-big', '/blocks' ) as $folder ) {
+				if ( is_dir( $this->root . $folder ) ) {
+					rmdir( $this->root . $folder );
+				}
+			}
+			lazyblocks()->file_blocks()->invalidate_discovery();
+		}
+	}
+
+	public function test_moving_a_theme_template_block_uses_its_files_in_place() {
+		lazyblocks()->blocks()->sync_role_caps();
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
+		$slug = 'lazyblock/template-in-theme';
+		$post = self::factory()->post->create_and_get( array( 'post_type' => 'lazyblocks', 'post_title' => 'Template in theme' ) );
+		update_post_meta( $post->ID, 'lazyblocks_slug', 'template-in-theme' );
+		update_post_meta( $post->ID, 'lazyblocks_code_output_method', 'template' );
+		$folder = $this->root . '/blocks/lazyblock-template-in-theme';
+		wp_mkdir_p( $folder );
+		file_put_contents( $folder . '/block.php', '<p>Theme template</p>' );
+		file_put_contents( $folder . '/view.js', '' );
+		$files       = lazyblocks()->file_blocks();
+		$blocks      = lazyblocks()->blocks();
+		$theme_path  = fn() => $this->root;
+		$template    = static fn( $path, $name ) => $folder . '/' . basename( $name );
+		$include     = static fn() => $folder . '/block.php';
+		$stay_active = static fn( $data ) => array( 'post_status' => 'publish' ) + $data;
+		add_filter( 'stylesheet_directory', $theme_path );
+		add_filter( 'lzb/block_render/template_exists', $template, 10, 2 );
+		add_filter( 'lzb/block_render/include_template', $include );
+
+		try {
+			$blocks->clear_blocks_cache();
+			$service  = new LazyBlocks_Block_Packages();
+			$packages = $service->group_files( $files->get_export_files( $post, $slug ) );
+			$this->assertIsArray( $packages );
+			$theme = 'theme:' . get_stylesheet();
+
+			file_put_contents( $folder . '/notes.md', 'Notes' );
+			$refused = $service->install( $packages, $theme, $post->ID );
+			$this->assertWPError( $refused );
+			$this->assertSame( 'The folder blocks/lazyblock-template-in-theme in the theme already has other files: notes.md. Move them out of the folder, then try again.', $refused->get_error_message() );
+			wp_delete_file( $folder . '/notes.md' );
+
+			add_filter( 'wp_insert_post_data', $stay_active );
+			$this->assertSame( 'lzb_move_site_failed', $service->install( $packages, $theme, $post->ID )->get_error_code() );
+			remove_filter( 'wp_insert_post_data', $stay_active );
+			$this->assertSame( array( $folder . '/block.php', $folder . '/view.js' ), glob( $folder . '/*' ) );
+
+			$this->assertIsArray( $service->install( $packages, $theme, $post->ID ) );
+			$this->assertSame( 'draft', get_post_status( $post->ID ) );
+			$this->assertSame( '<p>Theme template</p>', file_get_contents( $folder . '/block.php' ) );
+			$blocks->register_block_render();
+			$this->assertTrue( $blocks->get_block( $slug )['file_backed'] );
+			$this->assertStringContainsString( '<p>Theme template</p>', do_blocks( '<!-- wp:' . $slug . ' /-->' ) );
+		} finally {
+			remove_filter( 'wp_insert_post_data', $stay_active );
+			remove_filter( 'stylesheet_directory', $theme_path );
+			remove_filter( 'lzb/block_render/template_exists', $template );
+			remove_filter( 'lzb/block_render/include_template', $include );
+			array_map( 'wp_delete_file', glob( $folder . '/*' ) );
+			rmdir( $folder );
+			rmdir( dirname( $folder ) );
 			if ( WP_Block_Type_Registry::get_instance()->is_registered( $slug ) ) {
 				unregister_block_type( $slug );
 			}
