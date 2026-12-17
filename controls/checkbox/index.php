@@ -102,7 +102,7 @@ class LazyBlocks_Control_Checkbox extends LazyBlocks_Control {
 
 		if ( isset( $control['choices'] ) && is_array( $control['choices'] ) ) {
 			foreach ( $control['choices'] as $choice ) {
-				if ( $value === $choice['value'] ) {
+				if ( (string) $value === (string) $choice['value'] ) {
 					$choice_data = $choice;
 				}
 			}

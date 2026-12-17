@@ -97,9 +97,8 @@ class LazyBlocks_Control_Select extends LazyBlocks_Control {
 				empty( $control['child_of'] ) &&
 				isset( $data['attributes'][ $control['name'] ] )
 			) {
-				$data['attributes'][ $control['name'] ]['type'] = 'true' === ( $control['multiple'] ?? '' )
-					? array( 'array', 'string' )
-					: array( 'string', 'array' );
+				// With the list first, REST would split text with a comma before the filter sees it.
+				$data['attributes'][ $control['name'] ]['type'] = array( 'string', 'array' );
 			}
 		}
 
@@ -122,7 +121,7 @@ class LazyBlocks_Control_Select extends LazyBlocks_Control {
 
 		if ( isset( $control['choices'] ) && is_array( $control['choices'] ) ) {
 			foreach ( $control['choices'] as $choice ) {
-				if ( $value === $choice['value'] ) {
+				if ( (string) $value === (string) $choice['value'] ) {
 					$choice_data = $choice;
 				}
 			}

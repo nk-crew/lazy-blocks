@@ -82,6 +82,19 @@ class MultipleSettingChangeTest extends WP_UnitTestCase {
 			'select: a removed value stays whole'          => array( $select_list, 'red,white', array( 'red,white' ) ),
 			'select: labels'                              => array( $select_list + array( 'output_format' => 'label' ), 'one', array( 'One' ) ),
 			'select: both'                                => array( $select_list + array( 'output_format' => 'array' ), 'one', array( self::CHOICES[0] ) ),
+			'checkbox: the label of a number'             => array(
+				array(
+					'output_format' => 'label',
+					'choices'       => array(
+						array(
+							'label' => 'Small',
+							'value' => 1,
+						),
+					),
+				) + $boxes,
+				array( '1' ),
+				array( 'Small' ),
+			),
 			'select: a list stays a list'                 => array( $select_list, array( 'one', 'two,also' ), array( 'one', 'two,also' ) ),
 			'select: a list becomes its first value'      => array( $select, array( 'two,also', 'one' ), 'two,also' ),
 			'select: the first label'                     => array( $select + array( 'output_format' => 'label' ), array( 'one' ), 'One' ),
