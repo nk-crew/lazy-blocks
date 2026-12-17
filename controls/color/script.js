@@ -25,13 +25,16 @@ import ColorControl from './color-control';
  */
 addFilter('lzb.editor.control.color.render', 'lzb.editor', (render, props) => (
 	<BaseControl {...useBlockControlProps(props)}>
-		<ColorControl
-			label={props.data.alongside_text}
-			alpha={props.data.alpha === 'true'}
-			palette={props.data.palette === 'true'}
-			value={props.getValue()}
-			onChange={(value) => props.onChange(value ?? '')}
-		/>
+		{(field) => (
+			<ColorControl
+				field={field}
+				label={props.data.alongside_text}
+				alpha={props.data.alpha === 'true'}
+				palette={props.data.palette === 'true'}
+				value={props.getValue()}
+				onChange={(value) => props.onChange(value ?? '')}
+			/>
+		)}
 	</BaseControl>
 ));
 

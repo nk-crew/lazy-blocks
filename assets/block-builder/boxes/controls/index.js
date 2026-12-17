@@ -11,10 +11,10 @@ import { __ } from '@wordpress/i18n';
 /**
  * Internal dependencies.
  */
+import SortableList from '../../../components/sortable-list';
 import AddControl, { ControlsEmptyState } from './add-control';
 import Control from './control';
 import DeselectActiveControlOnClickOutside from './deselect-active-on-click-outside';
-import SortableControls from './sortable-controls';
 
 export function isControlInPlacement(control, placement) {
 	const current = control.placement || 'content';
@@ -109,7 +109,8 @@ export default function ControlsSettings({
 
 		return (
 			<>
-				<SortableControls
+				<SortableList
+					className="lzb-block-builder-controls-items"
 					ids={items.map(({ id }) => id)}
 					onMove={resortControl}
 				>
@@ -141,7 +142,7 @@ export default function ControlsSettings({
 							</div>
 						);
 					})}
-				</SortableControls>
+				</SortableList>
 				<AddControl
 					placement={placement || 'content'}
 					group={group}

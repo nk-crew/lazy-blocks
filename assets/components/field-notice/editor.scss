@@ -1,0 +1,14 @@
+.lzb-field-notice {
+	.components-notice {
+		margin: 0;
+	}
+
+	.block-editor-block-inspector &:not(:last-child) {
+		margin-bottom: 16px;
+	}
+}
+
+// Wins over the gap between fields, which the sidebar, the content area and a panel set on their own.
+.lazyblocks-component-base-control:has(+ .lzb-field-notice) {
+	margin-bottom: 8px !important;
+}

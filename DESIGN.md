@@ -26,6 +26,18 @@ Field group settings fill the canvas: the title, the post types and a list of th
 
 Icon settings open the shared icon picker with the WordPress and Lazy Blocks sets. Store the chosen icon's sanitized SVG so it travels with exports.
 
+## Control fields
+
+Every control an author fills in stands in one frame, `assets/components/base-control`, built on the WordPress `BaseControl`: the label looks as WordPress draws it in that version, the help is 12 px and #757575, with 8 px above and below the field and 16 px between fields, in the block sidebar, the content area and field groups alike. The frame owns these gaps, so a control adds no outer margins. It also gives the field its accessible name and ties the help and the error to it. A single field takes those props from the frame, several fields together become a named group, and a WordPress control that draws its own label gets `label: false`.
+
+A message about the value of a field is a `FieldNotice` right under its help, with the same words in a block and in a field group. The required star is `RequiredMark`.
+
+Lazy Blocks Pro takes shared parts from the `lazy-blocks/components` store: `LinkField` for every link, `Select` for a list with search, `CheckboxList`, `SortableList` with `SortableItem` and `DragHandle` for every list that can be sorted, with the mouse and with the keyboard. Add a missing part there instead of copying it. Each control has a script of its own with its own copy of these files, so a counter or a React context in them is not shared between controls. Pass such data as props.
+
+A type whose saved value is not readable by itself, such as a date or an id, gives its text through the `lzb.editor.control.{type}.renderValue` filter.
+
+Use logical properties or a `dir` attribute where a side must not change: the build mirrors `left`, `right` and `direction` in the right-to-left styles.
+
 ## WordPress admin
 
 Every Lazy Blocks admin screen outside the editor shows the plugin header with its navigation and notices. The header stays on narrow screens too: its tabs keep one line and scroll sideways, as in the Block Builder, and the WordPress toolbar never covers them.

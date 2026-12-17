@@ -1,0 +1,134 @@
+@import "../../variables";
+@import "../../../node_modules/@wordpress/base-styles/mixins";
+
+// WordPress draws this field for a popover: with a fixed width and 16 px around every part. Here
+// it stands in a column with other fields and is as wide as they are.
+.lzb-link-field {
+	.block-editor-link-control {
+		width: 100%;
+		min-width: 0;
+		max-width: 100%;
+	}
+
+	.block-editor-link-control__search-input-wrapper,
+	.block-editor-link-control__search-item,
+	.components-input-control {
+		margin-bottom: 0;
+	}
+
+	.block-editor-link-control__field,
+	.block-editor-link-control__search-input {
+		min-width: 0;
+		padding: 0;
+		margin: 0;
+
+		> .components-base-control__field {
+			display: block;
+		}
+
+		.components-base-control__label {
+			margin: 0 0 8px;
+		}
+	}
+
+	.block-editor-link-control__text-content {
+		margin-bottom: 16px;
+	}
+
+	&.lzb-link-field .block-editor-link-control__field input[type="text"] {
+		width: 100%;
+		height: 40px;
+		padding: 0 12px;
+		margin: 0;
+	}
+
+	// The button that submits the link in WordPress 6.2.
+	&.lzb-link-field .block-editor-link-control__field input.block-editor-url-input__input {
+		padding-inline-end: 40px;
+	}
+
+	.block-editor-link-control__search-results-wrapper {
+		margin-top: 0;
+	}
+
+	.block-editor-link-control__search-results {
+		padding: 8px 0 0;
+		margin: 0;
+	}
+
+	.block-editor-link-control__search-item {
+		.block-editor-link-control__search-item-header,
+		.components-menu-item__item {
+			min-width: 0;
+		}
+
+		.components-menu-item__shortcut {
+			flex-shrink: 0;
+			padding-inline-start: 8px;
+		}
+	}
+
+	.block-editor-link-control__search-results .block-editor-link-control__search-item {
+		padding-inline: 8px;
+	}
+
+	.block-editor-link-control__search-actions {
+		padding: 8px 0 0;
+	}
+
+	.block-editor-link-control__tools {
+		padding: 8px 0 0;
+		margin: 0;
+	}
+
+	.block-editor-link-control__setting {
+		padding: 8px 0;
+		margin: 0;
+	}
+
+	// A picked link. Newer WordPress versions gave it another class.
+	.block-editor-link-control__preview,
+	.block-editor-link-control__search-item.is-current {
+		padding: 0;
+	}
+
+	// WordPress 6.2 does not truncate a long URL, which pushes the buttons out of the sidebar.
+	.block-editor-link-control__search-item-title {
+		overflow-wrap: anywhere;
+	}
+}
+
+// WordPress 6.2 puts the only button of the form over the end of the field.
+.lzb-link-field .block-editor-link-control__search-input-container > .block-editor-link-control__search-actions {
+	inset-block-start: 2px;
+	inset-inline: auto 2px;
+	padding: 0;
+}
+
+// The field has a label only beside the field for the text of the link.
+.lzb-link-field .has-text-control > .block-editor-link-control__search-input-container > .block-editor-link-control__search-actions {
+	inset-block-start: 25px;
+}
+
+// A button over the read-only field opens the link editor.
+.lzb-link-field-in-content {
+	position: relative;
+
+	// The field is not disabled, a click on it opens the editor.
+	input[type="text"] {
+		background: #fff;
+	}
+
+	.lzb-link-field-in-content__button {
+		position: absolute;
+		inset: 0;
+		z-index: 2;
+		width: 100%;
+		height: auto;
+		opacity: 0;
+	}
+
+	.lzb-link-field-in-content__button:is(:hover, :focus, [aria-expanded="true"]) ~ .components-base-control input[type="text"] {
+		@include input-style__focus();
+	}
+}

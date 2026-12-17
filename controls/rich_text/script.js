@@ -18,6 +18,7 @@ import { __ } from '@wordpress/i18n';
  */
 import BaseControl from '../../assets/components/base-control';
 import useBlockControlProps from '../../assets/hooks/use-block-control-props';
+import htmlToText from '../../assets/utils/html-to-text';
 
 const FIELD_BLOCK = 'lazyblocks/rich-text-field';
 
@@ -101,15 +102,27 @@ addFilter(
 
 		return (
 			<BaseControl key={props.data.name} {...useBlockControlProps(props)}>
-				<Control
-					inlineToolbar
-					format="string"
-					value={props.getValue()}
-					onChange={(val) => {
-						props.onChange(val);
-					}}
-				/>
+				{(field) => (
+					<Control
+						{...field}
+						inlineToolbar
+						format="string"
+						value={props.getValue()}
+						onChange={(val) => {
+							props.onChange(val);
+						}}
+					/>
+				)}
 			</BaseControl>
 		);
 	}
+);
+
+/**
+ * Saved value for reading.
+ */
+addFilter(
+	'lzb.editor.control.rich_text.renderValue',
+	'lzb.editor',
+	(render, { value }) => (value ? htmlToText(value) : render)
 );

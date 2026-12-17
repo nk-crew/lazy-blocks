@@ -3,18 +3,22 @@
  */
 // eslint-disable-next-line import/no-extraneous-dependencies
 
-import { ExternalLink, Notice, PanelBody } from '@wordpress/components';
+import { ExternalLink, PanelBody } from '@wordpress/components';
 import { select } from '@wordpress/data';
 import { Component, Fragment, RawHTML } from '@wordpress/element';
 import { applyFilters } from '@wordpress/hooks';
 import { __ } from '@wordpress/i18n';
 import { cloneDeep } from 'lodash';
-import checkControlValidity from '../../utils/check-control-validity';
+import checkControlValidity, {
+	requiredMessage,
+} from '../../utils/check-control-validity';
 /**
  * Internal dependencies.
  */
 import getControlTypeData from '../../utils/get-control-type-data';
 import getControlValue from '../../utils/get-control-value';
+import FieldNotice from '../field-notice';
+import RequiredMark from '../required-mark';
 
 let options = window.lazyblocksGutenberg;
 if (!options || !options.blocks || !options.blocks.length) {
@@ -24,6 +28,8 @@ if (!options || !options.blocks || !options.blocks.length) {
 		controls: {},
 	};
 }
+
+let instances = 0;
 
 function normalizeControlGroup(group = 'default') {
 	if (group === 'settings') {
@@ -50,6 +56,8 @@ export default class RenderControls extends Component {
 		this.renderControl = this.renderControl.bind(this);
 		this.renderControls = this.renderControls.bind(this);
 
+		instances += 1;
+		this.instanceId = instances;
 		this.state = { showFieldError: false };
 	}
 
@@ -132,6 +140,35 @@ export default class RenderControls extends Component {
 		return result;
 	}
 
+	/**
+	 * Get the message under a field.
+	 *
+	 * @param {Object} control Control data.
+	 * @param {any}    value   Value of the control.
+	 *
+	 * @return {string} Message, empty while there is nothing to show.
+	 */
+	getFieldError(control, value) {
+		const { allowErrorNotice, isInvalidField } = this.props;
+		const error = checkControlValidity(value, control) || '';
+		const isEmpty = Array.isArray(value)
+			? !value.length
+			: !value && value !== 0;
+
+		if (isInvalidField) {
+			// The server found the required field empty, also when it has only spaces or empty tags.
+			const isBlank =
+				isEmpty ||
+				(typeof value === 'string' &&
+					!value.replace(/<[^>]*>/g, '').trim());
+			return error || (isBlank ? requiredMessage : '');
+		}
+
+		return allowErrorNotice || (this.state.showFieldError && !isEmpty)
+			? error
+			: '';
+	}
+
 	normalizeControl(control) {
 		const defaults = getControlTypeData(control.type)?.attributes;
 		return defaults ? { ...cloneDeep(defaults), ...control } : control;
@@ -211,13 +248,8 @@ export default class RenderControls extends Component {
 		childIndex = false,
 		group = 'default'
 	) {
-		const {
-			lazyBlockData,
-			isLazyBlockSelected,
-			allowErrorNotice,
-			attributes,
-			meta,
-		} = this.props;
+		const { lazyBlockData, isLazyBlockSelected, attributes, meta } =
+			this.props;
 		let result = false;
 		const controlGroup = normalizeControlGroup(controlData.group);
 
@@ -227,7 +259,8 @@ export default class RenderControls extends Component {
 			(controlData.placement === 'both' ||
 				controlData.placement === placement);
 
-		let { label } = controlData;
+		const { label } = controlData;
+		let isRequired = false;
 		const controlTypeData = getControlTypeData(controlData.type);
 
 		// Group check.
@@ -270,16 +303,19 @@ export default class RenderControls extends Component {
 				controlData.required &&
 				controlData.required === 'true'
 			) {
-				label = `${label || ''} <span class="required">*</span>`;
+				isRequired = true;
 			}
 		}
 
-		const formattedLabel = label ? (
-			// eslint-disable-next-line react/no-danger
-			<span dangerouslySetInnerHTML={{ __html: label }} />
-		) : (
-			false
-		);
+		const formattedLabel =
+			label || isRequired ? (
+				<>
+					<span dangerouslySetInnerHTML={{ __html: label || '' }} />
+					{isRequired ? <RequiredMark /> : null}
+				</>
+			) : (
+				false
+			);
 
 		// prepare control output
 		if (controlData.child_of || placementCheck) {
@@ -315,6 +351,14 @@ export default class RenderControls extends Component {
 				renderControls: this.renderControls,
 			};
 
+			const error = this.getFieldError(
+				controlData,
+				controlRenderData.getValue()
+			);
+			controlRenderData.errorId = error
+				? `lzb-field-error-${this.instanceId}-${uniqueId}-${childIndex}`
+				: '';
+
 			// get control data from filter.
 			let controlResult = applyFilters(
 				`lzb.editor.control.${controlData.type}.render`,
@@ -347,7 +391,6 @@ export default class RenderControls extends Component {
 			}
 
 			if (controlResult) {
-				const val = controlRenderData.getValue();
 				const controlNotice = [];
 
 				// Display an error for meta controls when the post type doesn't support custom fields and the control is configured to save_in_meta fields.
@@ -363,11 +406,9 @@ export default class RenderControls extends Component {
 						postTypeObject?.supports?.['custom-fields'] || false;
 					if (!postTypeSupportMeta) {
 						controlNotice.push(
-							<Notice
+							<FieldNotice
 								key={`notice-meta-${controlData.name}`}
 								status="warning"
-								isDismissible={false}
-								className="lzb-block-builder-notice"
 							>
 								{__(
 									'Custom fields are not enabled for this post type. Enable "custom-fields" support to use this control.',
@@ -376,28 +417,19 @@ export default class RenderControls extends Component {
 								<ExternalLink href="https://developer.wordpress.org/reference/functions/add_post_type_support/">
 									{__('Learn how', 'lazy-blocks')}
 								</ExternalLink>
-							</Notice>
+							</FieldNotice>
 						);
 					}
 				}
 
-				// show error for required fields
-				const requiredError = checkControlValidity(val, controlData);
-				// The field group says itself which required fields are empty.
-				const isEmpty = Array.isArray(val)
-					? !val.length
-					: !val && val !== 0;
-				const showFieldError = this.state.showFieldError && !isEmpty;
-				if ((allowErrorNotice || showFieldError) && requiredError) {
+				if (error) {
 					controlNotice.push(
-						<Notice
+						<FieldNotice
 							key={`notice-required-${controlData.name}`}
-							status="error"
-							isDismissible={false}
-							className="lzb-block-builder-notice"
+							id={controlRenderData.errorId}
 						>
-							{requiredError}
-						</Notice>
+							{error}
+						</FieldNotice>
 					);
 				}
 

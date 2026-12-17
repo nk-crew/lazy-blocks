@@ -23,7 +23,7 @@ test('hides link settings the URL control cannot store', async ({
 		attributes: { url: 'https://example.com/fixture' },
 	});
 	await editor.canvas.getByRole('button', { name: 'Edit URL' }).click();
-	const dialog = page.getByRole('dialog', { name: 'URL Editor' });
+	const dialog = page.getByRole('dialog', { name: 'Edit URL' });
 	await expect(dialog).toBeVisible();
 	await dialog.getByRole('button', { name: /edit/i }).click();
 	await expect(dialog.getByText('Advanced', { exact: true })).toHaveCount(0);

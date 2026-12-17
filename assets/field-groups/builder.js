@@ -35,8 +35,8 @@ import {
 	getNewControlData,
 	markNewControl,
 } from '../block-builder/boxes/controls/control-types';
-import SortableControls from '../block-builder/boxes/controls/sortable-controls';
 import { ControlSettingsInspector } from '../block-builder/boxes/selected-control-settings';
+import SortableList from '../components/sortable-list';
 import {
 	check,
 	drawerRight,
@@ -312,7 +312,8 @@ function ControlList({
 			data-panel-id={panelId || undefined}
 		>
 			{controls.length > 0 && (
-				<SortableControls
+				<SortableList
+					className="lzb-block-builder-controls-items"
 					ids={controls.map(({ id }) => id)}
 					onMove={onMove}
 				>
@@ -381,7 +382,7 @@ function ControlList({
 							/>
 						</div>
 					))}
-				</SortableControls>
+				</SortableList>
 			)}
 			<ControlAppender
 				fieldGroup

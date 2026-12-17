@@ -99,3 +99,12 @@ addFilter(
 		);
 	}
 );
+
+/**
+ * Saved value for reading.
+ */
+addFilter(
+	'lzb.editor.control.password.renderValue',
+	'lzb.editor',
+	(render, { value }) => (value ? '••••••••' : render)
+);

@@ -28,7 +28,9 @@ import { merge } from 'lodash';
  * Internal dependencies.
  */
 import BaseControl from '../../../components/base-control';
+import DragHandle from '../../../components/drag-handle';
 import RenderControls from '../../../components/render-controls';
+import RequiredMark from '../../../components/required-mark';
 import { moreVertical } from '../../../components/wordpress-icons';
 import copyText from '../../../utils/copy-text';
 import getControlTypeData from '../../../utils/get-control-type-data';
@@ -179,18 +181,9 @@ export function ControlItem(props) {
 		showName,
 	} = props;
 
-	const {
-		attributes,
-		listeners,
-		setActivatorNodeRef,
-		setNodeRef,
-		transform,
-		transition,
-		isDragging,
-		isSorting,
-	} = useSortable({
-		id,
-	});
+	const sortable = useSortable({ id });
+	const { setNodeRef, transform, transition, isDragging, isSorting } =
+		sortable;
 
 	const style = {
 		transform: CSS.Translate.toString(transform),
@@ -334,57 +327,15 @@ export function ControlItem(props) {
 						}}
 					/>
 				) : null}
-				<button
-					type="button"
+				<DragHandle
 					className="lzb-block-builder-controls-item-handler"
-					ref={setActivatorNodeRef}
-					aria-label={sprintf(
+					label={sprintf(
 						// translators: %s: control label or key.
 						__('Reorder %s', 'lazy-blocks'),
 						showName && controlName ? controlName : controlLabel
 					)}
-					{...attributes}
-					{...listeners}
-					onKeyDown={(event) => {
-						if (isDragging && event.key === 'Escape') {
-							event.preventDefault();
-						}
-						listeners?.onKeyDown?.(event);
-					}}
-				>
-					<svg
-						width="24"
-						height="24"
-						viewBox="0 0 24 24"
-						fill="none"
-						xmlns="http://www.w3.org/2000/svg"
-					>
-						<path
-							d="M10 4.99976H8V6.99976H10V4.99976Z"
-							fill="currentColor"
-						/>
-						<path
-							d="M10 10.9998H8V12.9998H10V10.9998Z"
-							fill="currentColor"
-						/>
-						<path
-							d="M10 16.9998H8V18.9998H10V16.9998Z"
-							fill="currentColor"
-						/>
-						<path
-							d="M16 4.99976H14V6.99976H16V4.99976Z"
-							fill="currentColor"
-						/>
-						<path
-							d="M16 10.9998H14V12.9998H16V10.9998Z"
-							fill="currentColor"
-						/>
-						<path
-							d="M16 16.9998H14V18.9998H16V16.9998Z"
-							fill="currentColor"
-						/>
-					</svg>
-				</button>
+					sortable={sortable}
+				/>
 			</div>
 			{preview ? (
 				<div className="lzb-block-builder-inspector-field">
@@ -485,11 +436,7 @@ export function ControlItem(props) {
 									{__('(no label)', 'lazy-blocks')}
 								</span>
 							)}
-							{required === 'true' ? (
-								<span className="required">*</span>
-							) : (
-								''
-							)}
+							{required === 'true' ? <RequiredMark /> : ''}
 						</>
 					) : (
 						<>&nbsp;</>

@@ -8,6 +8,7 @@ import {
 	RadioControl,
 	TextControl,
 	ToggleControl,
+	VisuallyHidden,
 } from '@wordpress/components';
 import { addFilter } from '@wordpress/hooks';
 import { __ } from '@wordpress/i18n';
@@ -16,6 +17,7 @@ import { __ } from '@wordpress/i18n';
  * Internal dependencies.
  */
 import BaseControl from '../../assets/components/base-control';
+import CheckboxList from '../../assets/components/checkbox-list';
 import Choices from '../../assets/components/choices';
 import useBlockControlProps from '../../assets/hooks/use-block-control-props';
 import getCheckedDefault, {
@@ -51,28 +53,19 @@ addFilter(
 
 			return (
 				<BaseControl {...useBlockControlProps(props)}>
-					{visibleChoices.map((choice) => (
-						<CheckboxControl
-							key={choice.value}
-							label={choice.label}
-							checked={selected.includes(choice.value)}
-							onChange={(checked) => {
-								const newVal = checked
-									? [...new Set([...selected, choice.value])]
-									: selected.filter(
-											(value) => value !== choice.value
-										);
-
-								newVal.sort((a, b) => {
-									const indexA = indexMap.get(a) ?? 0;
-									const indexB = indexMap.get(b) ?? 0;
-									return indexA - indexB;
-								});
-
-								props.onChange(newVal);
-							}}
-						/>
-					))}
+					<CheckboxList
+						options={visibleChoices}
+						selected={selected}
+						onChange={(values) =>
+							props.onChange(
+								values.sort(
+									(a, b) =>
+										(indexMap.get(a) ?? 0) -
+										(indexMap.get(b) ?? 0)
+								)
+							)
+						}
+					/>
 				</BaseControl>
 			);
 		}
@@ -80,7 +73,11 @@ addFilter(
 		return (
 			<BaseControl {...useBlockControlProps(props)}>
 				<CheckboxControl
-					label={props.data.alongside_text}
+					label={
+						props.data.alongside_text || (
+							<VisuallyHidden>{props.data.label}</VisuallyHidden>
+						)
+					}
 					checked={!!val}
 					onChange={props.onChange}
 				/>

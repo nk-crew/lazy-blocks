@@ -6,6 +6,8 @@ import { __ } from '@wordpress/i18n';
 
 import getControlTypeData from '../get-control-type-data';
 
+export const requiredMessage = __('This field is required.', 'lazy-blocks');
+
 export default function checkControlValidity(val, control) {
 	const controlTypeData = getControlTypeData(control.type);
 	const required =
@@ -33,7 +35,5 @@ export default function checkControlValidity(val, control) {
 		control
 	);
 
-	return (
-		!valid && (message || __('This control is required.', 'lazy-blocks'))
-	);
+	return !valid && (message || requiredMessage);
 }

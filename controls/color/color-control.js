@@ -5,16 +5,19 @@
 /**
  * WordPress dependencies.
  */
-import { Button, Dropdown } from '@wordpress/components';
+import { Button, Dropdown, VisuallyHidden } from '@wordpress/components';
+import { __ } from '@wordpress/i18n';
 import classnames from 'classnames/dedupe';
 
 /**
  * Internal dependencies.
  */
+import { besideSidebar } from '../../assets/components/popover-props';
 import ColorPalette from './color-palette';
 
 function ColorControl(props) {
 	const {
+		field = {},
 		value,
 		label = '',
 		alpha = false,
@@ -26,13 +29,15 @@ function ColorControl(props) {
 		<Dropdown
 			className="lazyblocks-control-color-picker__dropdown"
 			contentClassName="lazyblocks-control-color-picker__dropdown-content"
-			popoverProps={{
-				placement: 'left-start',
-				offset: 36,
-				shift: true,
-			}}
+			popoverProps={besideSidebar}
 			renderToggle={({ isOpen, onToggle }) => (
 				<Button
+					{...field}
+					aria-labelledby={
+						field['aria-labelledby'] &&
+						`${field['aria-labelledby']} ${field.id}-value`
+					}
+					aria-expanded={isOpen}
 					className={classnames(
 						'lazyblocks-control-color-toggle',
 						isOpen ? 'lazyblocks-control-color-toggle-active' : ''
@@ -43,8 +48,14 @@ function ColorControl(props) {
 						className="lazyblocks-control-color-toggle-indicator"
 						style={{ background: value || '' }}
 					/>
-					<span className="lazyblocks-control-color-toggle-label">
+					<span
+						id={field.id && `${field.id}-value`}
+						className="lazyblocks-control-color-toggle-label"
+					>
 						{label}
+						<VisuallyHidden as="span">
+							{value || __('No color', 'lazy-blocks')}
+						</VisuallyHidden>
 					</span>
 				</Button>
 			)}

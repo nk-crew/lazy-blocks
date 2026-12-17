@@ -286,7 +286,7 @@ function GalleryControl(props) {
 									size="compact"
 									className="lzb-gutenberg-gallery-button-edit"
 								>
-									{__('Edit Gallery', 'lazy-blocks')}
+									{__('Edit gallery', 'lazy-blocks')}
 								</Button>
 								<Tooltip
 									text={__(

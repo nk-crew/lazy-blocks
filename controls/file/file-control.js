@@ -119,7 +119,7 @@ function FileControl(props) {
 								onChange('');
 							}}
 						>
-							{__('Remove File', 'lazy-blocks')}
+							{__('Remove file', 'lazy-blocks')}
 						</Button>
 					</div>
 				</div>
