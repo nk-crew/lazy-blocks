@@ -32,11 +32,15 @@ export default function BuilderTabs({
 		function positionIndicator() {
 			const selected = list.querySelector('[aria-selected="true"]');
 			if (!selected) return;
-			const left =
-				selected.getBoundingClientRect().left -
-				list.getBoundingClientRect().left +
+			const side =
+				window.getComputedStyle(list).direction === 'rtl'
+					? 'right'
+					: 'left';
+			const offset =
+				selected.getBoundingClientRect()[side] -
+				list.getBoundingClientRect()[side] +
 				list.scrollLeft;
-			list.style.setProperty('--lzb-tab-left', `${left}px`);
+			list.style.setProperty('--lzb-tab-offset', `${offset}px`);
 			list.style.setProperty(
 				'--lzb-tab-width',
 				`${selected.offsetWidth}px`

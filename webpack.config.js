@@ -7,7 +7,6 @@ const { resolve } = require('node:path');
 const glob = require('glob');
 const defaultConfig = require('@wordpress/scripts/config/webpack.config');
 const RemoveEmptyScriptsPlugin = require('webpack-remove-empty-scripts');
-const RtlCssPlugin = require('rtlcss-webpack-plugin');
 
 const isProduction = process.env.NODE_ENV === 'production';
 
@@ -107,12 +106,6 @@ const newConfig = {
 			},
 		},
 	},
-	plugins: [
-		...defaultConfig.plugins,
-		new RtlCssPlugin({
-			filename: `[name]-rtl.css`,
-		}),
-	],
 };
 
 // Production only.

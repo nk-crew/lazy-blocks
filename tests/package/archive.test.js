@@ -49,6 +49,11 @@ test('the release includes runtime assets and translations', () => {
 	}
 });
 
+test('right-to-left styles are mirrored', () => {
+	const styles = (name) => readFileSync(`${stage}/build/${name}.css`, 'utf8');
+	assert.notEqual(styles('editor-rtl'), styles('editor'));
+});
+
 test('local startup reuses only the active webpack server', async (t) => {
 	const cwd = mkdtempSync(join(tmpdir(), 'webpack-restart-'));
 	t.after(() => rmSync(cwd, { recursive: true, force: true }));
