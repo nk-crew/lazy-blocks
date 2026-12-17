@@ -67,6 +67,15 @@ class BlockRegistrationTest extends WP_UnitTestCase {
 		}
 	}
 
+	public function test_plugin_header_declares_the_requirements_of_the_readme() {
+		$names  = array( 'wp' => 'Requires at least', 'php' => 'Requires PHP' );
+		$root   = lazyblocks()->plugin_path();
+		$readme = get_file_data( $root . 'readme.txt', $names );
+
+		$this->assertNotEmpty( $readme['php'] );
+		$this->assertSame( $readme, get_file_data( $root . 'lazy-blocks.php', $names ) );
+	}
+
 	// Test if the latest registered block is test block.
 	public function test_block_registered() {
 		$block_slug = 'lazyblock/test';
