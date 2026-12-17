@@ -86,7 +86,10 @@ function ComponentInContentRender(props) {
 				<BaseControl {...baseControlProps}>
 					<TextControl
 						value={value}
-						placeholder={__('Add URL', 'lazy-blocks')}
+						placeholder={
+							props.data.placeholder ||
+							__('Add URL', 'lazy-blocks')
+						}
 						readOnly
 						// Prevent focusing the input directly — overlay button handles interactions
 						tabIndex={-1}
