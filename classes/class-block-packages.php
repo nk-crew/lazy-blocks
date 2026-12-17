@@ -259,8 +259,9 @@ class LazyBlocks_Block_Packages {
 			return new WP_Error( 'lzb_package_lock', __( 'Block storage is busy. Try again.', 'lazy-blocks' ) );
 		}
 
-		$created = array();
-		$keep    = false;
+		$created  = array();
+		$in_place = array();
+		$keep     = false;
 		try {
 			lazyblocks()->file_blocks()->invalidate_discovery();
 			$bundles = lazyblocks()->file_blocks()->get_bundles();
@@ -292,8 +293,15 @@ class LazyBlocks_Block_Packages {
 				}
 			}
 
+			foreach ( $site ? array() : $packages as $slug => $package ) {
+				$in_place[ $slug ] = $this->get_files_in_place( $this->get_theme_folder( $theme, $slug ), $package['files'] );
+				if ( is_wp_error( $in_place[ $slug ] ) ) {
+					return $in_place[ $slug ];
+				}
+			}
+
 			foreach ( $packages as $slug => $package ) {
-				$result = $site ? $this->write_site( $package ) : $this->write_theme( $theme, $slug, $package['files'] );
+				$result = $site ? $this->write_site( $package ) : $this->write_theme( $theme, $slug, array_diff_key( $package['files'], $in_place[ $slug ] ) );
 				if ( is_wp_error( $result ) ) {
 					return $result;
 				}
@@ -337,7 +345,7 @@ class LazyBlocks_Block_Packages {
 					if ( $site ) {
 						wp_delete_post( $result, true );
 					} else {
-						$this->discard_folder( $result, $packages[ $slug ]['files'] );
+						$this->discard_folder( $result, array_diff_key( $packages[ $slug ]['files'], $in_place[ $slug ] ) );
 					}
 				}
 			}
@@ -496,22 +504,68 @@ class LazyBlocks_Block_Packages {
 	}
 
 	/**
-	 * Reserve a new block folder and publish its manifest last.
+	 * Folder of a block in a theme.
 	 *
 	 * @param array  $theme Destination theme.
 	 * @param string $slug Full block name.
-	 * @param array  $files File contents.
+	 * @return string
+	 */
+	private function get_theme_folder( $theme, $slug ) {
+		return $theme['directory'] . '/' . str_replace( '/', '-', $slug );
+	}
+
+	/**
+	 * Find the files of a package that its folder already has, as a Theme Template block does.
+	 *
+	 * @param string $folder Destination folder.
+	 * @param array  $files File contents keyed by name.
+	 * @return array|WP_Error Contents already in place, or an error that names the other files.
+	 */
+	private function get_files_in_place( $folder, $files ) {
+		$in_place = array();
+		$others   = array();
+		if ( is_link( $folder ) || ! is_dir( $folder ) ) {
+			return $in_place;
+		}
+
+		foreach ( array_diff( scandir( $folder ), array( '.', '..', '.DS_Store' ) ) as $name ) {
+			$path = $folder . '/' . $name;
+			// phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents
+			if ( isset( $files[ $name ] ) && ! is_link( $path ) && is_file( $path ) && file_get_contents( $path ) === $files[ $name ] ) {
+				$in_place[ $name ] = $files[ $name ];
+			} else {
+				$others[] = $name;
+			}
+		}
+
+		return $others ? new WP_Error(
+			'lzb_package_folder',
+			sprintf(
+				/* translators: 1: folder name, 2: comma-separated file names. */
+				__( 'The folder blocks/%1$s in the theme already has other files: %2$s. Move them out of the folder, then try again.', 'lazy-blocks' ),
+				basename( $folder ),
+				implode( ', ', $others )
+			)
+		) : $in_place;
+	}
+
+	/**
+	 * Write the missing files of a block folder and publish its manifest last.
+	 *
+	 * @param array  $theme Destination theme.
+	 * @param string $slug Full block name.
+	 * @param array  $files Contents of the files to write.
 	 * @return string|WP_Error
 	 */
 	private function write_theme( $theme, $slug, $files ) {
 		$directory = $theme['directory'];
-		$folder    = $directory . '/' . str_replace( '/', '-', $slug );
+		$folder    = $this->get_theme_folder( $theme, $slug );
 		$manifest  = $files[ LazyBlocks_File_Blocks::MANIFEST ];
 		unset( $files[ LazyBlocks_File_Blocks::MANIFEST ] );
-		$error = new WP_Error( 'lzb_package_folder', __( 'Could not create the block folder. Check the theme’s permissions and existing folders.', 'lazy-blocks' ) );
+		$error = new WP_Error( 'lzb_package_folder', __( 'Could not write the block folder. Check the theme’s permissions and existing folders.', 'lazy-blocks' ) );
 
 		// phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_mkdir
-		if ( is_link( $directory ) || ! wp_mkdir_p( $directory ) || file_exists( $folder ) || is_link( $folder ) || ! mkdir( $folder, 0755 ) ) {
+		if ( is_link( $directory ) || ! wp_mkdir_p( $directory ) || is_link( $folder ) || ( ! is_dir( $folder ) && ! mkdir( $folder, 0755 ) ) || ! is_writable( $folder ) ) {
 			return $error;
 		}
 
@@ -540,7 +594,7 @@ class LazyBlocks_Block_Packages {
 	 * Roll back files created by the current operation.
 	 *
 	 * @param string $folder Created folder.
-	 * @param array  $files Package files.
+	 * @param array  $files Written files.
 	 */
 	private function discard_folder( $folder, $files ) {
 		foreach ( array_unique( array_merge( array( LazyBlocks_File_Blocks::MANIFEST ), array_keys( $files ) ) ) as $name ) {
@@ -549,7 +603,9 @@ class LazyBlocks_Block_Packages {
 				wp_delete_file( $path );
 			}
 		}
-		// phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_rmdir
-		rmdir( $folder );
+		if ( ! array_diff( scandir( $folder ), array( '.', '..' ) ) ) {
+			// phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_rmdir
+			rmdir( $folder );
+		}
 	}
 }

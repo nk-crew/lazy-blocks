@@ -581,6 +581,65 @@ class FileBlocksTest extends WP_UnitTestCase {
 		}
 	}
 
+	public function test_moving_a_theme_template_block_uses_its_files_in_place() {
+		lazyblocks()->blocks()->sync_role_caps();
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
+		$slug = 'lazyblock/template-in-theme';
+		$post = self::factory()->post->create_and_get( array( 'post_type' => 'lazyblocks', 'post_title' => 'Template in theme' ) );
+		update_post_meta( $post->ID, 'lazyblocks_slug', 'template-in-theme' );
+		update_post_meta( $post->ID, 'lazyblocks_code_output_method', 'template' );
+		$folder = $this->root . '/blocks/lazyblock-template-in-theme';
+		wp_mkdir_p( $folder );
+		file_put_contents( $folder . '/block.php', '<p>Theme template</p>' );
+		$files       = lazyblocks()->file_blocks();
+		$blocks      = lazyblocks()->blocks();
+		$theme_path  = fn() => $this->root;
+		$template    = static fn( $path, $name ) => $folder . '/' . basename( $name );
+		$include     = static fn() => $folder . '/block.php';
+		$stay_active = static fn( $data ) => array( 'post_status' => 'publish' ) + $data;
+		add_filter( 'stylesheet_directory', $theme_path );
+		add_filter( 'lzb/block_render/template_exists', $template, 10, 2 );
+		add_filter( 'lzb/block_render/include_template', $include );
+
+		try {
+			$blocks->clear_blocks_cache();
+			$service  = new LazyBlocks_Block_Packages();
+			$packages = $service->group_files( $files->get_export_files( $post, $slug ) );
+			$this->assertIsArray( $packages );
+			$theme = 'theme:' . get_stylesheet();
+
+			file_put_contents( $folder . '/notes.md', 'Notes' );
+			$refused = $service->install( $packages, $theme, $post->ID );
+			$this->assertWPError( $refused );
+			$this->assertSame( 'The folder blocks/lazyblock-template-in-theme in the theme already has other files: notes.md. Move them out of the folder, then try again.', $refused->get_error_message() );
+			wp_delete_file( $folder . '/notes.md' );
+
+			add_filter( 'wp_insert_post_data', $stay_active );
+			$this->assertSame( 'lzb_move_site_failed', $service->install( $packages, $theme, $post->ID )->get_error_code() );
+			remove_filter( 'wp_insert_post_data', $stay_active );
+			$this->assertSame( array( $folder . '/block.php' ), glob( $folder . '/*' ) );
+
+			$this->assertIsArray( $service->install( $packages, $theme, $post->ID ) );
+			$this->assertSame( 'draft', get_post_status( $post->ID ) );
+			$this->assertSame( '<p>Theme template</p>', file_get_contents( $folder . '/block.php' ) );
+			$blocks->register_block_render();
+			$this->assertTrue( $blocks->get_block( $slug )['file_backed'] );
+			$this->assertStringContainsString( '<p>Theme template</p>', do_blocks( '<!-- wp:' . $slug . ' /-->' ) );
+		} finally {
+			remove_filter( 'wp_insert_post_data', $stay_active );
+			remove_filter( 'stylesheet_directory', $theme_path );
+			remove_filter( 'lzb/block_render/template_exists', $template );
+			remove_filter( 'lzb/block_render/include_template', $include );
+			array_map( 'wp_delete_file', glob( $folder . '/*' ) );
+			rmdir( $folder );
+			rmdir( dirname( $folder ) );
+			if ( WP_Block_Type_Registry::get_instance()->is_registered( $slug ) ) {
+				unregister_block_type( $slug );
+			}
+			$files->invalidate_discovery();
+		}
+	}
+
 	public function test_child_theme_bundle_overrides_parent_without_inheriting_its_files() {
 		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
 		lazyblocks()->blocks()->sync_role_caps();
