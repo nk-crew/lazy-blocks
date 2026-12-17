@@ -272,7 +272,11 @@ export default function CustomCodeSettings(props) {
 			name: 'editor',
 			label: addIconToFilename(editorFile),
 			add: () => {
-				updateData({ code_single_output: false });
+				updateData({
+					code_single_output: false,
+					code_editor_html:
+						data.code_editor_html || data.code_frontend_html,
+				});
 				setTab('editor');
 			},
 		});
