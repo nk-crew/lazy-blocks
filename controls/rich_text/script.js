@@ -86,11 +86,15 @@ function useFocusWithin() {
 			if (field.contains(target)) {
 				// Before WordPress 6.6 RichText learns the place of the caret from this event alone,
 				// and the browser sends none when the caret stays where it was.
-				queueMicrotask(() =>
-					field.ownerDocument.dispatchEvent(
-						new Event('selectionchange')
-					)
-				);
+				queueMicrotask(() => {
+					const { ownerDocument } = field;
+					const { anchorNode } = ownerDocument.getSelection();
+					if (field.contains(anchorNode)) {
+						ownerDocument.dispatchEvent(
+							new Event('selectionchange')
+						);
+					}
+				});
 				setIsFocused(true);
 			} else if (
 				// The guards around the editor canvas send the focus on at once.
