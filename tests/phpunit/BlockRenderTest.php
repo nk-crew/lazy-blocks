@@ -299,6 +299,55 @@ class BlockRenderTest extends WP_UnitTestCase {
 		}
 	}
 
+	/**
+	 * @dataProvider render_hooks
+	 */
+	public function test_error_in_a_render_hook_keeps_surrounding_content_visible( $hook ) {
+		$fail  = static function () {
+			ob_start();
+			throw new RuntimeException( 'Fixture hook error' );
+		};
+		$level = ob_get_level();
+		$code  = array( 'frontend_html' => '<p>Output</p>' );
+		if ( 'frontend_callback' === $hook ) {
+			$code = array( $hook => $fail );
+		} else {
+			add_filter( $hook, $fail );
+		}
+
+		try {
+			$this->add_test_block( array( 'code' => $code ) );
+			$source = '<p>Before</p><!-- wp:lazyblock/test /--><p>After</p>';
+
+			wp_set_current_user( 0 );
+			$this->assertSame( '<p>Before</p><p>After</p>', do_blocks( $source ) );
+
+			wp_set_current_user( self::factory()->user->create( array( 'role' => 'author' ) ) );
+			$request = new WP_REST_Request( 'POST', '/lazy-blocks/v1/block-render' );
+			$request->set_param( 'name', 'lazyblock/test' );
+			$request->set_param( 'attributes', array() );
+			$this->assertSame( 'Could not render the block.', rest_do_request( $request )->get_data()['message'] );
+
+			wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
+			$this->assertSame( '<p>Before</p>Fixture hook error<p>After</p>', do_blocks( $source ) );
+			$this->assertSame( $level, ob_get_level() );
+		} finally {
+			while ( ob_get_level() > $level ) {
+				ob_end_clean();
+			}
+			remove_filter( $hook, $fail );
+		}
+	}
+
+	public function render_hooks() {
+		return array(
+			'callback of the block' => array( 'frontend_callback' ),
+			'attributes'            => array( 'lzb/block_render/attributes' ),
+			'callback filter'       => array( 'lazyblock/test/callback' ),
+			'output'                => array( 'lzb/block_render/output' ),
+		);
+	}
+
 	public function test_truncate_adds_an_ellipsis_by_default() {
 		$engine = lazyblocks()->handlebars()->object;
 		$this->assertSame( 'First...', $engine->render( '{{truncate text 7}}', array( 'text' => 'First second' ) ) );

@@ -2106,16 +2106,17 @@ class LazyBlocks_Blocks {
 	 * @param Throwable     $error Thrown error.
 	 * @param array         $block Block data.
 	 * @param callable|null $error_handler Handles the error for previews.
+	 * @param bool          $is_block_code Whether the code of the block failed, not a template file, callback or filter.
 	 *
 	 * @return mixed Handler result, the message for users who can edit blocks, or null.
 	 */
-	private function get_render_error_output( $error, $block, $error_handler ) {
+	private function get_render_error_output( $error, $block, $error_handler, $is_block_code = false ) {
 		if ( null !== $error_handler ) {
-			return $error_handler( $error );
+			return $error_handler( $error, ! $is_block_code || 'php' === ( $block['code']['output_method'] ?? '' ) );
 		}
 
-		// Visitors only miss the block when a template file fails, so the log is where a live site shows it.
-		if ( WP_DEBUG || ! empty( $block['file_backed'] ) || 'template' === ( $block['code']['output_method'] ?? '' ) ) {
+		// Visitors only miss the block when a file fails, so the log is where a live site shows it.
+		if ( WP_DEBUG || ! $is_block_code || ! empty( $block['file_backed'] ) ) {
 			// phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
 			error_log( sprintf( 'Lazy Blocks: Could not render %s: %s in %s:%d', $block['slug'], $error->getMessage(), $error->getFile(), $error->getLine() ) );
 		}
@@ -2280,7 +2281,34 @@ class LazyBlocks_Blocks {
 		}
 
 		$render_location = 'editor' === $render_location ? 'editor' : 'frontend';
-		$result          = null;
+		$buffer_level    = ob_get_level();
+
+		// Callbacks, filters and template files of the site can throw, not only the code of the block.
+		try {
+			return $this->render_block_output( $attributes, $context, $content, $render_location, $block, $handlebars_error_handler, $is_builder_preview );
+		} catch ( Throwable $error ) {
+			while ( ob_get_level() > $buffer_level && ob_end_clean() ) {
+				continue;
+			}
+			return $this->get_render_error_output( $error, $block, $handlebars_error_handler );
+		}
+	}
+
+	/**
+	 * Render the output of a block. Takes the arguments of `render_callback()`.
+	 *
+	 * @param array         $attributes - The block attributes.
+	 * @param array         $context - Data containing the block's context.
+	 * @param string        $content - The block content.
+	 * @param string        $render_location - block context [frontend, editor].
+	 * @param array         $block - Data containing the block's specifications.
+	 * @param callable|null $handlebars_error_handler - Handles template exceptions for previews.
+	 * @param bool          $is_builder_preview - Resolve the wrapper in the builder's standalone preview.
+	 *
+	 * @return string|null|WP_Error Rendered block content or an error.
+	 */
+	private function render_block_output( $attributes, $context, $content, $render_location, $block, $handlebars_error_handler, $is_builder_preview ) {
+		$result = null;
 
 		if ( isset( $block['controls'] ) && ! empty( $block['controls'] ) ) {
 			$all_controls = lazyblocks()->controls()->get_controls();
@@ -2359,22 +2387,18 @@ class LazyBlocks_Blocks {
 				}
 
 				if ( $source ) {
-					$args = array(
+					$args   = array(
 						'attributes'      => $attributes,
 						'block'           => $block,
 						'render_location' => $render_location,
 						'context'         => $context,
 					);
-					try {
-						$result = $this->capture_output(
-							// phpcs:ignore VariableAnalysis.CodeAnalysis.VariableAnalysis.UnusedVariable -- The included PHP template can read these variables.
-							function () use ( $source, $args, $attributes, $block, $render_location, $context, $content ) {
-								include $source;
-							}
-						);
-					} catch ( Throwable $error ) {
-						return $this->get_render_error_output( $error, $block, $handlebars_error_handler );
-					}
+					$result = $this->capture_output(
+						// phpcs:ignore VariableAnalysis.CodeAnalysis.VariableAnalysis.UnusedVariable -- The included PHP template can read these variables.
+						function () use ( $source, $args, $attributes, $block, $render_location, $context, $content ) {
+							include $source;
+						}
+					);
 				}
 			} elseif ( isset( $code['output_method'] ) && 'template' === $code['output_method'] ) {
 				$template_slug        = str_replace( '/', '-', $block ? $block['slug'] : $attributes['lazyblock']['slug'] );
@@ -2399,15 +2423,11 @@ class LazyBlocks_Blocks {
 					$template_fallback              = current_user_can( 'edit_lazyblocks' ) ? $template_path : '';
 				}
 
-				try {
-					$result = $this->capture_output(
-						function () use ( $template_path, $template_args, $template_fallback ) {
-							$this->include_template( $template_path, $template_args, $template_fallback );
-						}
-					);
-				} catch ( Throwable $error ) {
-					return $this->get_render_error_output( $error, $block, $handlebars_error_handler );
-				}
+				$result = $this->capture_output(
+					function () use ( $template_path, $template_args, $template_fallback ) {
+						$this->include_template( $template_path, $template_args, $template_fallback );
+					}
+				);
 
 				// Callback function.
 			} elseif ( isset( $code[ $render_location . '_callback' ] ) && ! empty( $code[ $render_location . '_callback' ] ) && is_callable( $code[ $render_location . '_callback' ] ) ) {
@@ -2443,7 +2463,7 @@ class LazyBlocks_Blocks {
 						$result = lazyblocks()->handlebars()->object->render( $code[ $custom_render_name ], $data );
 					}
 				} catch ( Throwable $e ) {
-					return $this->get_render_error_output( $e, $block, $handlebars_error_handler );
+					return $this->get_render_error_output( $e, $block, $handlebars_error_handler, true );
 				}
 			}
 		}
