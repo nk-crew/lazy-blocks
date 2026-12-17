@@ -360,7 +360,7 @@ html {
 			left: 0;
 			width: var(--lzb-tab-width, 0);
 			height: 2px;
-			transform: translateX(var(--lzb-tab-left, 0));
+			transform: translateX(var(--lzb-tab-offset, 0));
 			background: var(--wpds-color-foreground-interactive-neutral, #1e1e1e);
 			content: "";
 			pointer-events: none;

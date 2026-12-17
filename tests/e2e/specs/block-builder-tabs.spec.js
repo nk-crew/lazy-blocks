@@ -109,6 +109,53 @@ test.describe('block builder tabs', () => {
 		}
 	});
 
+	test('keeps the underline under the active tab in a right-to-left language', async ({
+		page,
+		editor,
+		admin,
+		requestUtils,
+	}) => {
+		const blockID = await createBlock({
+			requestUtils,
+			title: 'Test Right To Left Tabs',
+			slug: 'test-right-to-left-tabs',
+			code: '<p>Tabs</p>',
+		});
+		await openBlockBuilder({ page, editor, admin, blockID });
+
+		await page.evaluate(async () => {
+			document.documentElement.dir = 'rtl';
+			const link = document.querySelector(
+				'link[href*="/block-builder.css"]'
+			);
+			await new Promise((resolve) => {
+				link.addEventListener('load', resolve);
+				link.href = link.href.replace('.css', '-rtl.css');
+			});
+		});
+		const workspace = page.getByRole('tablist', { name: 'Workspace' });
+		const tab = workspace.getByRole('tab', { name: 'block.css' });
+		await tab.click();
+		await expect(tab).toHaveAttribute('aria-selected', 'true');
+
+		await expect
+			.poll(() =>
+				workspace.evaluate((list) => {
+					const line = window.getComputedStyle(list, '::after');
+					const selected = list.querySelector(
+						'[aria-selected="true"]'
+					);
+					return Math.abs(
+						list.getBoundingClientRect().left +
+							parseFloat(line.left) +
+							new DOMMatrix(line.transform).m41 -
+							selected.getBoundingClientRect().left
+					);
+				})
+			)
+			.toBeLessThan(1);
+	});
+
 	test('opens Preview first and adds editor files and content controls on demand', async ({
 		page,
 		editor,
