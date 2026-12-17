@@ -2131,6 +2131,8 @@ class LazyBlocks_Blocks {
 		$blocks             = $this->get_blocks();
 		$meta_registrations = array();
 		$password_keys      = array();
+		$multiple_keys      = array();
+		$control_types      = lazyblocks()->controls()->get_controls();
 
 		foreach ( $blocks as $block ) {
 			if ( ! empty( $block['file_backed'] ) && WP_Block_Type_Registry::get_instance()->is_registered( $block['slug'] ) ) {
@@ -2184,7 +2186,14 @@ class LazyBlocks_Blocks {
 
 			// Register meta.
 			$meta_attributes = $this->prepare_block_meta_attributes( $block['controls'], '', $block, $password_keys );
-			foreach ( $meta_attributes as $attribute ) {
+			$meta_controls   = array();
+			foreach ( $block['controls'] as $control ) {
+				if ( empty( $control['child_of'] ) && isset( $control_types[ $control['type'] ?? '' ]['attributes']['multiple'] ) ) {
+					$meta_controls[ $control['name'] ] = $control;
+				}
+			}
+
+			foreach ( $meta_attributes as $name => $attribute ) {
 				if ( isset( $attribute['meta'] ) && $attribute['meta'] ) {
 					$meta_args = array(
 						'single'  => true,
@@ -2204,6 +2213,18 @@ class LazyBlocks_Blocks {
 						$meta_args['show_in_rest'] = true;
 					}
 
+					if ( isset( $meta_controls[ $name ] ) ) {
+						$convert = static fn( $value ) => lazyblocks()->controls()->get_value_for_multiple_setting( $value, $meta_controls[ $name ], $attribute['default'] );
+						$rest    = is_array( $meta_args['show_in_rest'] ) ? $meta_args['show_in_rest'] : array();
+
+						// WordPress gives null for a value saved before the Multiple setting was changed,
+						// and then refuses to save the post.
+						$rest['prepare_callback']  = static fn( $value, $request, $args ) => WP_REST_Post_Meta_Fields::prepare_value( $convert( $value ), $request, $args );
+						$meta_args['show_in_rest'] = $rest;
+
+						$multiple_keys[ $attribute['meta'] ] = $convert;
+					}
+
 					$meta_registrations[] = array( $attribute['meta'], $meta_args );
 				}
 			}
@@ -2218,6 +2239,38 @@ class LazyBlocks_Blocks {
 				$meta_args['show_in_rest'] = $rest;
 			}
 			register_meta( 'post', $key, $meta_args );
+		}
+
+		if ( $multiple_keys ) {
+			add_action(
+				'rest_api_init',
+				static function () use ( $multiple_keys ) {
+					foreach ( get_post_types( array( 'show_in_rest' => true ) ) as $post_type ) {
+						add_filter(
+							'rest_pre_insert_' . $post_type,
+							static function ( $post, $request ) use ( $multiple_keys ) {
+								$id   = (int) $request['id'];
+								$meta = $request['meta'];
+								if ( ! $id || ! is_array( $meta ) ) {
+									return $post;
+								}
+
+								// The editor sends back every field. Writing an untouched one would cut a list to its first value.
+								foreach ( array_intersect_key( $multiple_keys, $meta ) as $key => $convert ) {
+									if ( metadata_exists( 'post', $id, $key ) && $convert( get_post_meta( $id, $key, true ) ) === $meta[ $key ] ) {
+										unset( $meta[ $key ] );
+									}
+								}
+								$request->set_param( 'meta', $meta );
+
+								return $post;
+							},
+							10,
+							2
+						);
+					}
+				}
+			);
 		}
 
 		if ( $password_keys ) {
