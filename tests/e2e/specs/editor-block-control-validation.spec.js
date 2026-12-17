@@ -313,7 +313,7 @@ test.describe('optional choices', () => {
 	});
 });
 
-test('formats the text of a Rich Text control in the sidebar', async ({
+test('keeps the Rich Text toolbar open only while it is used', async ({
 	admin,
 	editor,
 	page,
@@ -321,8 +321,8 @@ test('formats the text of a Rich Text control in the sidebar', async ({
 }) => {
 	await createBlock({
 		requestUtils,
-		title: 'Sidebar rich text',
-		slug: 'sidebar-rich-text',
+		title: 'Rich text toolbar',
+		slug: 'rich-text-toolbar',
 		controls: {
 			text: {
 				type: 'rich_text',
@@ -330,24 +330,83 @@ test('formats the text of a Rich Text control in the sidebar', async ({
 				label: 'Text',
 				placement: 'inspector',
 			},
+			note: {
+				type: 'text',
+				name: 'note',
+				label: 'Note',
+				placement: 'inspector',
+			},
+			intro: {
+				type: 'rich_text',
+				name: 'intro',
+				label: 'Intro',
+				placement: 'content',
+			},
+			caption: {
+				type: 'text',
+				name: 'caption',
+				label: 'Caption',
+				placement: 'content',
+			},
 		},
 	});
 	await createNewPost({ admin, page });
-	await editor.insertBlock({ name: 'lazyblock/sidebar-rich-text' });
+	await editor.insertBlock({ name: 'lazyblock/rich-text-toolbar' });
 	await editor.openDocumentSettingsSidebar();
-	const text = page.locator(
-		'.lazyblocks-control-rich_text [contenteditable="true"]'
-	);
+	const text = page.getByRole('textbox', { name: 'Text', exact: true });
+	const note = page.getByRole('textbox', { name: 'Note' });
+	const intro = editor.canvas.getByRole('textbox', { name: 'Intro' });
+	const caption = editor.canvas.getByRole('textbox', { name: 'Caption' });
+	const toolbar = page.getByRole('toolbar', { name: 'Format tools' });
+	const more = toolbar.getByRole('button', { name: 'More' });
+
 	await text.click();
 	await page.keyboard.type('Hello');
 	await page.keyboard.press('ControlOrMeta+a');
-	const toolbar = page.getByRole('toolbar', { name: 'Format tools' });
 	await expect(toolbar).toBeVisible();
 	await clickOnScreen(
 		page,
 		toolbar.getByRole('button', { name: 'Bold', exact: true })
 	);
 	await expect(text.locator('strong')).toHaveText('Hello');
+
+	await toolbar.getByRole('button', { name: /^Link/ }).click();
+	await page
+		.getByPlaceholder('Search or type URL')
+		.fill('https://example.com');
+	await page.keyboard.press('Enter');
+	await expect(text.locator('a')).toHaveAttribute(
+		'href',
+		'https://example.com'
+	);
+	await expect(toolbar).toBeVisible();
+
+	await note.focus();
+	await expect(toolbar).toHaveCount(0);
+
+	// The text that was selected before must not be selected again.
+	await text.click();
+	await expect(toolbar).toBeVisible();
+	await page.keyboard.type('!');
+	await expect(text).toHaveText('Hello!');
+
+	await page.keyboard.press('ControlOrMeta+a');
+	await page.keyboard.press('Alt+F10');
+	await page.keyboard.press('ArrowRight');
+	await page.keyboard.press('Enter');
+	await expect(text.locator('em')).toHaveText('Hello!');
+
+	await more.click();
+	await page.keyboard.press('Escape');
+	await expect(more).toBeFocused();
+
+	await caption.click();
+	await expect(toolbar).toHaveCount(0);
+
+	await intro.click();
+	await expect(toolbar).toBeVisible();
+	await note.click();
+	await expect(toolbar).toHaveCount(0);
 });
 
 test('locks saving of a new block and says why once the user tries to save', async ({

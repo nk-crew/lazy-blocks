@@ -1664,8 +1664,9 @@ test('blocks first publication without confirmation and shows saved post-publish
 	}
 });
 
-test('formats a Rich Text field and hides the toolbar in the next field', async ({
+test('formats a Rich Text field and hides the toolbar outside the field', async ({
 	admin,
+	editor,
 	page,
 	requestUtils,
 }) => {
@@ -1718,6 +1719,11 @@ test('formats a Rich Text field and hides the toolbar in the next field', async 
 		await page
 			.locator('[data-lazyblocks-control-name="lzb_reviewer"] input')
 			.click();
+		await expect(toolbar).toHaveCount(0);
+
+		await text.click();
+		await expect(toolbar).toBeVisible();
+		await editor.canvas.getByRole('textbox', { name: 'Add title' }).click();
 		await expect(toolbar).toHaveCount(0);
 	} finally {
 		await requestUtils.rest({
