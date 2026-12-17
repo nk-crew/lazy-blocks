@@ -237,7 +237,11 @@ export default function PreviewServerCallback(props) {
 
 	useEffect(() => {
 		if (typeof response === 'string') {
-			onInnerBlocksAreaChange?.(/<innerblocks[\s/>]/i.test(response));
+			const output = new window.DOMParser().parseFromString(
+				response,
+				'text/html'
+			);
+			onInnerBlocksAreaChange?.(!!output.querySelector('innerblocks'));
 		}
 	}, [onInnerBlocksAreaChange, response]);
 

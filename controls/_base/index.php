@@ -262,7 +262,8 @@ class LazyBlocks_Control {
 		// A new Repeater row saves the default as comma-separated text.
 		$choices = array_map( 'strval', array_column( (array) ( $control_data['choices'] ?? array() ), 'value' ) );
 		$values  = explode( ',', $value );
-		return ! in_array( $value, $choices, true ) && array_intersect( $values, $choices ) ? $values : array( $value );
+		$is_list = ! empty( $control_data['child_of'] ) || array_intersect( $values, $choices );
+		return $is_list && ! in_array( $value, $choices, true ) ? $values : array( $value );
 	}
 
 	/**

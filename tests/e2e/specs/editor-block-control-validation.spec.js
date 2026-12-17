@@ -355,6 +355,14 @@ test('shows a saved Select or Radio value that is no longer a choice', async ({
 				label: 'Size',
 				choices: [{ value: 1, label: 'Small' }],
 			},
+			boxes: {
+				...control,
+				type: 'checkbox',
+				name: 'boxes',
+				label: 'Boxes',
+				multiple: 'true',
+				choices: [{ value: 1, label: 'Small box' }],
+			},
 		},
 	});
 	await createNewPost({ admin, page });
@@ -365,6 +373,7 @@ test('shows a saved Select or Radio value that is no longer a choice', async ({
 			many: ['blue', 'red'],
 			shade: 'red',
 			size: '1',
+			boxes: ['1'],
 		},
 	});
 
@@ -394,6 +403,9 @@ test('shows a saved Select or Radio value that is no longer a choice', async ({
 	await expect(
 		editor.canvas.getByRole('combobox', { name: 'Size' }).locator('option')
 	).toHaveText(['Small']);
+	await expect(
+		editor.canvas.getByRole('checkbox', { name: 'Small box' })
+	).toBeChecked();
 });
 
 test('keeps a Select value saved before Multiple was turned on', async ({

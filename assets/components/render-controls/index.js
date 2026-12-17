@@ -382,14 +382,12 @@ export default class RenderControls extends Component {
 				}
 
 				// show error for required fields
-				const { showFieldError } = this.state;
-				const requiredError = checkControlValidity(
-					val,
-					// The field group says itself which required fields are empty.
-					showFieldError
-						? { ...controlData, required: 'false' }
-						: controlData
-				);
+				const requiredError = checkControlValidity(val, controlData);
+				// The field group says itself which required fields are empty.
+				const isEmpty = Array.isArray(val)
+					? !val.length
+					: !val && val !== 0;
+				const showFieldError = this.state.showFieldError && !isEmpty;
 				if ((allowErrorNotice || showFieldError) && requiredError) {
 					controlNotice.push(
 						<Notice

@@ -97,7 +97,9 @@ class LazyBlocks_Control_Select extends LazyBlocks_Control {
 				empty( $control['child_of'] ) &&
 				isset( $data['attributes'][ $control['name'] ] )
 			) {
-				$data['attributes'][ $control['name'] ]['type'] = array( 'string', 'array' );
+				$data['attributes'][ $control['name'] ]['type'] = 'true' === ( $control['multiple'] ?? '' )
+					? array( 'array', 'string' )
+					: array( 'string', 'array' );
 			}
 		}
 

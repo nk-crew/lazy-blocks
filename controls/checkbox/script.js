@@ -24,6 +24,7 @@ import getCheckedDefault, {
 import {
 	getRemovedChoices,
 	getSelectedValues,
+	getTextChoices,
 } from '../../assets/utils/saved-choices';
 
 /**
@@ -37,11 +38,13 @@ addFilter(
 
 		// Multiple checkbox.
 		if (props.data.multiple === 'true') {
-			const choices = Array.isArray(props.data.choices)
-				? props.data.choices
-				: [];
+			const choices = getTextChoices(props.data.choices);
 			const indexMap = new Map(choices.map(({ value }, i) => [value, i]));
-			const selected = getSelectedValues(val, choices);
+			const selected = getSelectedValues(
+				val,
+				choices,
+				!!props.data.child_of
+			);
 			const removedChoices = getRemovedChoices(selected, choices);
 			const visibleChoices = [...choices, ...removedChoices];
 			if (!visibleChoices.length) return null;

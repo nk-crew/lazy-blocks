@@ -140,7 +140,7 @@ class MultipleSettingChangeTest extends WP_UnitTestCase {
 		$rows = array(
 			array(
 				'list'  => 'one',
-				'boxes' => 'one,three',
+				'boxes' => 'two,three',
 			),
 		);
 		do_blocks( '<!-- wp:lazyblock/multiple-change ' . wp_json_encode( array( 'rows' => rawurlencode( wp_json_encode( $rows ) ) ) ) . ' /-->' );
@@ -149,7 +149,7 @@ class MultipleSettingChangeTest extends WP_UnitTestCase {
 			array(
 				array(
 					'list'  => array( 'one' ),
-					'boxes' => array( 'one', 'three' ),
+					'boxes' => array( 'two', 'three' ),
 				),
 			),
 			$received

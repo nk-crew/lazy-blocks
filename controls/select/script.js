@@ -21,22 +21,23 @@ import useBlockControlProps from '../../assets/hooks/use-block-control-props';
 import {
 	getRemovedChoices,
 	getSelectedValues,
+	getTextChoices,
 } from '../../assets/utils/saved-choices';
 
 /**
  * Control render in editor.
  */
 addFilter('lzb.editor.control.select.render', 'lzb.editor', (render, props) => {
-	let { choices } = props.data;
+	let choices = getTextChoices(props.data.choices);
 	let value = props.getValue();
 	const multiple = props.data.multiple === 'true';
 	const allowNull = props.data.allow_null === 'true';
 
 	if (multiple) {
-		value = getSelectedValues(value, choices);
-	} else if (Array.isArray(value)) {
-		// Saved before Multiple was turned off. The template gets the first value too.
-		value = value[0] ?? '';
+		value = getSelectedValues(value, choices, !!props.data.child_of);
+	} else {
+		// A list was saved before Multiple was turned off. The template gets its first value too.
+		value = String((Array.isArray(value) ? value[0] : value) ?? '');
 	}
 
 	choices = [

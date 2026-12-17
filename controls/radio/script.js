@@ -13,14 +13,17 @@ import { __ } from '@wordpress/i18n';
 import BaseControl from '../../assets/components/base-control';
 import Choices from '../../assets/components/choices';
 import useBlockControlProps from '../../assets/hooks/use-block-control-props';
-import { getRemovedChoices } from '../../assets/utils/saved-choices';
+import {
+	getRemovedChoices,
+	getTextChoices,
+} from '../../assets/utils/saved-choices';
 
 /**
  * Control render in editor.
  */
 addFilter('lzb.editor.control.radio.render', 'lzb.editor', (render, props) => {
-	const { choices } = props.data;
-	const value = props.getValue();
+	const choices = getTextChoices(props.data.choices);
+	const value = String(props.getValue() ?? '');
 	const options = [...choices, ...getRemovedChoices([value], choices)];
 
 	if (

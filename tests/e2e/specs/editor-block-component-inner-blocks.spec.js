@@ -209,7 +209,7 @@ test.describe('InnerBlocks area and the preview settings', () => {
 			requestUtils,
 			title: 'Plain preview',
 			slug: 'plain-preview',
-			code: '<p>Plain output</p>',
+			code: '<p>Plain output</p><!-- <InnerBlocks /> -->',
 			codeSingleOutput: true,
 			showPreview: 'unselected',
 		});

@@ -4,8 +4,21 @@
 import { __, sprintf } from '@wordpress/i18n';
 
 function isChoice(value, choices) {
-	// A block registered in code can have numbers here, while saved values are text.
-	return choices.some((choice) => String(choice.value) === String(value));
+	return choices.some((choice) => choice.value === value);
+}
+
+/**
+ * Get choices with text values, as they are saved. A block registered in code can have numbers.
+ *
+ * @param {Array} choices Choices of the control.
+ *
+ * @return {Array} Choices.
+ */
+export function getTextChoices(choices) {
+	return (Array.isArray(choices) ? choices : []).map((choice) => ({
+		...choice,
+		value: String(choice.value ?? ''),
+	}));
 }
 
 /**
@@ -35,16 +48,15 @@ export function getRemovedChoices(values, choices) {
  * @param {Array|string} value   Saved value. Text is a value saved before Multiple was turned on,
  *                               or the comma-separated default of a new Repeater row.
  * @param {Array}        choices Choices of the control.
+ * @param {boolean}      isRow   Whether the control is in a Repeater row.
  *
  * @return {Array} Selected values.
  */
-export function getSelectedValues(value, choices) {
-	if (Array.isArray(value)) return value;
+export function getSelectedValues(value, choices, isRow) {
+	if (Array.isArray(value)) return value.map(String);
 	if (typeof value !== 'string' || !value) return [];
 
 	const values = value.split(',');
-	return !isChoice(value, choices) &&
-		values.some((item) => isChoice(item, choices))
-		? values
-		: [value];
+	const isList = isRow || values.some((item) => isChoice(item, choices));
+	return isList && !isChoice(value, choices) ? values : [value];
 }
