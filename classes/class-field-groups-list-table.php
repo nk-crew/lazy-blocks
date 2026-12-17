@@ -174,7 +174,7 @@ class LazyBlocks_Field_Groups_List_Table extends LazyBlocks_Definitions_List_Tab
 		}
 		?>
 		<div class="alignleft actions">
-			<a class="button" href="<?php echo esc_url( admin_url( LazyBlocks_Tools::FIELD_GROUP_IMPORT_PATH ) ); ?>"><?php esc_html_e( 'Import Field Group', 'lazy-blocks' ); ?></a>
+			<a class="button" href="<?php echo esc_url( admin_url( LazyBlocks_Tools::FIELD_GROUP_IMPORT_PATH ) ); ?>"><?php esc_html_e( 'Import field group', 'lazy-blocks' ); ?></a>
 		</div>
 		<?php
 	}

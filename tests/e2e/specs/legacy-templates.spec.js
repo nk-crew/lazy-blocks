@@ -38,6 +38,9 @@ test('keeps existing templates editable and hides admin creation', async ({
 			page.getByRole('link', { name: title, exact: true })
 		).toBeVisible();
 		await expect(
+			page.locator('.lzb-admin-toolbar-tab.is-active')
+		).toHaveText('Templates');
+		await expect(
 			page.getByRole('link', { name: 'Add New Template' })
 		).toHaveCount(0);
 		await expect(

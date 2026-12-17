@@ -16,6 +16,7 @@
 		margin: 0;
 
 		.components-base-control__field {
+			display: flex;
 			margin: 0;
 		}
 
@@ -163,6 +164,12 @@
 			height: auto;
 			min-height: 40px;
 			text-align: start;
+
+			svg {
+				flex: none;
+				width: 24px;
+				height: 24px;
+			}
 		}
 
 		.lzb-import-destination-label {
