@@ -2,30 +2,21 @@
  * External dependencies
  */
 
-import {
-	// eslint-disable-next-line @wordpress/no-unsafe-wp-apis
-	__experimentalToggleGroupControl,
-	// eslint-disable-next-line @wordpress/no-unsafe-wp-apis
-	__experimentalToggleGroupControlOption,
-	PanelBody,
-	ToggleGroupControl as StableToggleGroupControl,
-	ToggleGroupControlOption as StableToggleGroupControlOption,
-} from '@wordpress/components';
+import { PanelBody } from '@wordpress/components';
 import { addFilter } from '@wordpress/hooks';
 /**
  * WordPress dependencies.
  */
 import { __ } from '@wordpress/i18n';
 
-const ToggleGroupControl =
-	StableToggleGroupControl || __experimentalToggleGroupControl;
-const ToggleGroupControlOption =
-	StableToggleGroupControlOption || __experimentalToggleGroupControlOption;
-
 /**
  * Internal dependencies.
  */
 import BaseControl from '../../assets/components/base-control';
+import {
+	ToggleGroupControl,
+	ToggleGroupControlOption,
+} from '../../assets/components/toggle-group-control';
 import useBlockControlProps from '../../assets/hooks/use-block-control-props';
 import DateTimeControl, { formatDateTime } from './date-time-control';
 
@@ -106,6 +97,7 @@ addFilter(
 		return (
 			<PanelBody>
 				<ToggleGroupControl
+					label={__('Format', 'lazy-blocks')}
 					value={dateTimePicker}
 					onChange={(value) => {
 						updateData({
@@ -114,6 +106,7 @@ addFilter(
 					}}
 					className="lzb-date-time-picker-mode-control"
 					isBlock
+					__nextHasNoMarginBottom
 				>
 					<ToggleGroupControlOption
 						value="date"
@@ -121,7 +114,7 @@ addFilter(
 					/>
 					<ToggleGroupControlOption
 						value="date_time"
-						label={__('Date & Time', 'lazy-blocks')}
+						label={__('Date & time', 'lazy-blocks')}
 					/>
 					<ToggleGroupControlOption
 						value="time"

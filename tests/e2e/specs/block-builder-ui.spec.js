@@ -168,7 +168,7 @@ test.describe('block builder interface', () => {
 		await openBlockBuilder({ page, editor, admin, blockID });
 
 		await page
-			.getByRole('tab', { name: 'Content Controls', exact: true })
+			.getByRole('tab', { name: 'Content controls', exact: true })
 			.click();
 		await editor.canvas
 			.locator('.lzb-block-builder-controls-item-label', {
@@ -439,6 +439,87 @@ test.describe('block builder interface', () => {
 		);
 	});
 
+	test('picks the default value of a color with the control itself', async ({
+		page,
+		editor,
+		admin,
+		requestUtils,
+	}) => {
+		const blockID = await createBlock({
+			requestUtils,
+			title: 'Test Color Default',
+			slug: 'test-color-default',
+			code: '<p>Color</p>',
+			controls: {
+				control_color: {
+					type: 'color',
+					name: 'color',
+					label: 'Color',
+					placement: 'inspector',
+					child_of: '',
+					default: '#123456',
+				},
+			},
+		});
+		await openBlockBuilder({ page, editor, admin, blockID });
+		await page
+			.getByRole('button', { name: 'Edit Color', exact: true })
+			.click();
+		const value = page.getByRole('button', { name: /^Default value/ });
+		await expect(value).toHaveAccessibleName('Default value #123456');
+		await value.click();
+		await page.getByRole('button', { name: 'Clear', exact: true }).click();
+		await expect
+			.poll(async () => (await getSelectedControl(page)).default)
+			.toBe('');
+	});
+
+	test('keeps a default value that its picker cannot read as text', async ({
+		page,
+		editor,
+		admin,
+		requestUtils,
+	}) => {
+		const shared = { placement: 'inspector', child_of: '' };
+		const blockID = await createBlock({
+			requestUtils,
+			title: 'Test Text Defaults',
+			slug: 'test-text-defaults',
+			code: '<p>Defaults</p>',
+			controls: {
+				control_color: {
+					...shared,
+					type: 'color',
+					name: 'color',
+					label: 'Color',
+					default: 'var(--accent)',
+				},
+				control_time: {
+					...shared,
+					type: 'date_time',
+					name: 'time',
+					label: 'Time',
+					date_time_picker: 'time',
+					default: '10:30',
+				},
+			},
+		});
+		await openBlockBuilder({ page, editor, admin, blockID });
+		const value = page.getByRole('textbox', { name: 'Default value' });
+		await page
+			.getByRole('button', { name: 'Edit Color', exact: true })
+			.click();
+		await expect(value).toHaveValue('var(--accent)');
+		await page
+			.locator('.lzb-block-builder-inspector-header')
+			.getByRole('button', { name: 'Block' })
+			.click();
+		await page
+			.getByRole('button', { name: 'Edit Time', exact: true })
+			.click();
+		await expect(value).toHaveValue('10:30');
+	});
+
 	test('keeps range limits visible before configuring step size', async ({
 		page,
 		editor,
@@ -548,7 +629,7 @@ test.describe('block builder interface', () => {
 			inspector.getByText('Terms & <conditions>', { exact: true })
 		).toBeVisible();
 		await page
-			.getByRole('tab', { name: 'Content Controls', exact: true })
+			.getByRole('tab', { name: 'Content controls', exact: true })
 			.click();
 		const savedLabel = (await getBlockData(page)).controls.control_plans
 			.label;
@@ -912,7 +993,7 @@ test.describe('block builder interface', () => {
 			.getByRole('button', { name: 'Add Advanced', exact: true })
 			.click();
 		const anchor = page.getByRole('menuitemcheckbox', {
-			name: 'HTML Anchor',
+			name: 'HTML anchor',
 			exact: true,
 		});
 		await anchor.click();
@@ -923,7 +1004,7 @@ test.describe('block builder interface', () => {
 			advanced.locator('.lzb-support-rendered input')
 		).toHaveCount(2);
 		await expect(
-			advanced.getByRole('button', { name: 'Configure HTML Anchor' })
+			advanced.getByRole('button', { name: 'Configure HTML anchor' })
 		).toHaveCount(0);
 		await page.evaluate(() => {
 			window.wp.hooks.addFilter(
@@ -1138,7 +1219,7 @@ test.describe('block builder interface', () => {
 	}) => {
 		const blockID = await createBlock({
 			requestUtils,
-			title: 'Test Style Variations Block',
+			title: 'Test Style variations Block',
 			slug: 'test-style-variations-block',
 			code: '<p useBlockProps>Styles</p>',
 			editorCode: '<p useBlockProps>Editor styles</p>',
@@ -1177,18 +1258,14 @@ test.describe('block builder interface', () => {
 		const firstLabel = rows.nth(0).getByPlaceholder('Label');
 		await expect(firstName).toBeVisible();
 		await expect(firstLabel).toBeVisible();
-		const handle = rows
-			.first()
-			.locator(
-				'.lzb-block-builder-controls-item-settings-choices-item-handler'
-			);
+		const handle = rows.first().locator('.lzb-drag-handle');
 		const handleBox = await handle.boundingBox();
 		const labelBox = await firstLabel.boundingBox();
 		const nameBox = await firstName.boundingBox();
-		expect(labelBox.x).toBe(handleBox.x + handleBox.width);
-		expect(nameBox.x).toBe(labelBox.x + labelBox.width);
+		expect(labelBox.x).toBeGreaterThan(handleBox.x + handleBox.width);
+		// Both fields share one border.
+		expect(nameBox.x).toBe(labelBox.x + labelBox.width - 1);
 		expect(nameBox.y).toBe(labelBox.y);
-		await expect(firstLabel).toHaveCSS('border-left-width', '0px');
 		await expect(firstName).toHaveCSS('border-top-width', '1px');
 		await firstLabel.focus();
 		await expect(firstLabel).toHaveCSS('outline-style', 'none');
@@ -1261,9 +1338,7 @@ test.describe('block builder interface', () => {
 
 		await rows
 			.last()
-			.locator(
-				'.lzb-block-builder-controls-item-settings-choices-item-remove'
-			)
+			.getByRole('button', { name: 'Remove choice' })
 			.click();
 
 		await expect(addButton).toBeFocused();
@@ -1349,7 +1424,7 @@ test.describe('block builder interface', () => {
 		const longLabel = 'ExtraordinarilyLongControlLabelWithoutSpaces';
 		const blockID = await createBlock({
 			requestUtils,
-			title: 'Test Narrow Content Controls',
+			title: 'Test Narrow Content controls',
 			slug: 'test-narrow-content-controls',
 			code: '<p>Narrow controls</p>',
 			controls: {
@@ -1378,7 +1453,7 @@ test.describe('block builder interface', () => {
 			.click();
 		await page.setViewportSize({ width: 320, height: 900 });
 		await page
-			.getByRole('tab', { name: 'Content Controls', exact: true })
+			.getByRole('tab', { name: 'Content controls', exact: true })
 			.click();
 
 		const label = editor.canvas.getByRole('button', {
@@ -1435,7 +1510,7 @@ test.describe('block builder interface', () => {
 		});
 		await openBlockBuilder({ page, editor, admin, blockID });
 		await page
-			.getByRole('tab', { name: 'Content Controls', exact: true })
+			.getByRole('tab', { name: 'Content controls', exact: true })
 			.click();
 		const control = editor.canvas.getByRole('button', {
 			name: 'Content title',

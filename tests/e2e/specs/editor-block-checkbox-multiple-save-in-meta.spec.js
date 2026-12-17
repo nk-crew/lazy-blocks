@@ -47,7 +47,7 @@ test.describe('editor block with Checkbox (allow multiple) + save in meta', () =
 
 		// Create Checkbox control with "Allow Multiple" and choices.
 		// Note: We cannot pass options to createControl here because the
-		// "+ Add Choice" UI only appears after enabling the "Multiple" toggle.
+		// "Add choice" UI only appears after enabling the "Multiple" toggle.
 		await createControl({
 			page,
 			editor,
@@ -63,15 +63,15 @@ test.describe('editor block with Checkbox (allow multiple) + save in meta', () =
 		const choices = await openSetting(page, 'Choices');
 
 		// Add choices for the multiple checkbox.
-		await choices.getByRole('button', { name: '+ Add Choice' }).click();
+		await choices.getByRole('button', { name: 'Add choice' }).click();
 		await choices.getByPlaceholder('Label').nth(0).fill('Option A');
 		await choices.getByPlaceholder('Value').nth(0).fill('option_a');
 
-		await choices.getByRole('button', { name: '+ Add Choice' }).click();
+		await choices.getByRole('button', { name: 'Add choice' }).click();
 		await choices.getByPlaceholder('Label').nth(1).fill('Option B');
 		await choices.getByPlaceholder('Value').nth(1).fill('option_b');
 
-		await choices.getByRole('button', { name: '+ Add Choice' }).click();
+		await choices.getByRole('button', { name: 'Add choice' }).click();
 		await choices.getByPlaceholder('Label').nth(2).fill('Option C');
 		await choices.getByPlaceholder('Value').nth(2).fill('option_c');
 

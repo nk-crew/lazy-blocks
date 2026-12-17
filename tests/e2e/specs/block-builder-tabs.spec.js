@@ -173,7 +173,7 @@ test.describe('block builder tabs', () => {
 		const workspace = page.getByRole('tablist', { name: 'Workspace' });
 		const preview = workspace.getByRole('tab', { name: 'Preview' });
 		const content = workspace.getByRole('tab', {
-			name: 'Content Controls',
+			name: 'Content controls',
 		});
 		const add = page.getByRole('button', { name: 'Add to workspace' });
 		await expect(preview).toHaveAttribute('aria-selected', 'true');
@@ -641,7 +641,7 @@ test.describe('block builder tabs', () => {
 		).toBeVisible();
 		await back.click();
 		await inspector
-			.getByRole('button', { name: 'Show 1 Child Control', exact: true })
+			.getByRole('button', { name: 'Show 1 child control', exact: true })
 			.click();
 		await inspector
 			.getByRole('button', { name: 'Nested flag', exact: true })
@@ -784,7 +784,7 @@ test.describe('block builder tabs', () => {
 		await openBlockBuilder({ page, editor, admin, blockID });
 		const inspector = page.locator('.lzb-block-builder-inspector');
 		await inspector
-			.getByRole('button', { name: 'Show 1 Child Control', exact: true })
+			.getByRole('button', { name: 'Show 1 child control', exact: true })
 			.click();
 		const child = inspector.getByRole('button', {
 			name: 'Nested field',

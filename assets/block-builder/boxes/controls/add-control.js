@@ -1,21 +1,17 @@
 /**
  * WordPress dependencies.
  */
-import { Button, Dropdown, Path, SVG } from '@wordpress/components';
+import { Button, Dropdown } from '@wordpress/components';
 import { useDispatch, useSelect } from '@wordpress/data';
 import { __ } from '@wordpress/i18n';
-import InspectorPopover from '../../block/inspector-popover';
+import '../../../components/add-button/editor.scss';
 /**
  * Internal dependencies.
  */
+import { plus } from '../../../components/wordpress-icons';
+import InspectorPopover from '../../block/inspector-popover';
 import { getNewControlData, markNewControl } from './control-types';
 import ControlTypePicker from './type-picker';
-
-export const plusIcon = (
-	<SVG xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
-		<Path d="M11 12.5V17.5H12.5V12.5H17.5V11H12.5V6H11V11H6V12.5H11Z" />
-	</SVG>
-);
 
 /**
  * Returns a function that adds a control of a type, selects it and moves the
@@ -77,9 +73,11 @@ export function ControlAppender({
 	types,
 	extraTypes,
 	childOf = '',
-	label = group === 'advanced'
-		? __('Add advanced control', 'lazy-blocks')
-		: __('Add control', 'lazy-blocks'),
+	label = fieldGroup
+		? __('Add field', 'lazy-blocks')
+		: group === 'advanced'
+			? __('Add advanced control', 'lazy-blocks')
+			: __('Add control', 'lazy-blocks'),
 }) {
 	const inInspector = fieldGroup || placement === 'inspector';
 
@@ -111,7 +109,7 @@ export function ControlAppender({
 			<InspectorPopover
 				className="lzb-block-builder-controls-add lzb-inspector-controls-add"
 				contentClassName={pickerClass}
-				toggleClassName="lzb-block-builder-inspector-appender"
+				toggleClassName="lzb-add-button lzb-block-builder-inspector-appender"
 				buttonText={label}
 				label={label}
 			>
@@ -128,7 +126,7 @@ export function ControlAppender({
 			renderToggle={({ isOpen, onToggle }) => (
 				<Button
 					className="lzb-block-builder-controls-item-appender"
-					icon={plusIcon}
+					icon={plus}
 					label={label}
 					showTooltip
 					onClick={onToggle}

@@ -88,6 +88,10 @@
 	display: grid;
 	gap: 0;
 	min-width: 0;
+
+	&:empty {
+		display: none;
+	}
 }
 
 .lzb-hybrid-row > .components-dropdown {
@@ -175,11 +179,6 @@
 	overflow-wrap: anywhere;
 }
 
-.lzb-hybrid-meta-description {
-	margin: 0 0 12px;
-	color: #757575;
-}
-
 .lzb-hybrid-definition {
 	border-bottom: 1px solid #ddd;
 
@@ -196,7 +195,8 @@
 	min-width: 0;
 }
 
-.lzb-hybrid-option-fields:empty {
+.lzb-hybrid-option-fields:empty,
+.lzb-hybrid-options-panel:has(> .lzb-hybrid-option-fields:empty):not(:has(.components-dropdown-menu)) {
 	display: none;
 }
 

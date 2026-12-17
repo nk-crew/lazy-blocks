@@ -9,8 +9,9 @@ import {
 } from '@wordpress/components';
 import { createPortal, useLayoutEffect, useState } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
+import { plus } from '../../../components/wordpress-icons';
 import BuilderTabs from '../../block/tabs';
-import { plusIcon, useAddControl } from '../controls/add-control';
+import { useAddControl } from '../controls/add-control';
 import ControlTypePicker from '../controls/type-picker';
 
 export const contentIcon = (
@@ -49,7 +50,7 @@ function WorkspaceAppender({ additions, onAddContent }) {
 			renderToggle={({ isOpen, onToggle }) => (
 				<Button
 					className="lzb-workspace-appender"
-					icon={plusIcon}
+					icon={plus}
 					label={__('Add to workspace', 'lazy-blocks')}
 					showTooltip
 					aria-haspopup={choosingType ? 'dialog' : 'menu'}

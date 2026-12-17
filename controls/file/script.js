@@ -20,6 +20,9 @@ import FileControl from './file-control';
 const { allowed_mime_types: wpAllowedMimeTypes } =
 	window.lazyblocksBlockBuilderData || window.lazyblocksGutenberg;
 
+// WordPress names a type by all its extensions, like `jpg|jpeg|jpe`.
+const formatTypeName = (name) => String(name).split('|').join(', ');
+
 /**
  * Control render in editor.
  */
@@ -91,7 +94,7 @@ addFilter(
 		const { updateData, data } = props;
 
 		const options = Object.keys(wpAllowedMimeTypes).map((typeName) => ({
-			label: typeName,
+			label: formatTypeName(typeName),
 			value: typeName,
 		}));
 
@@ -123,7 +126,7 @@ addFilter(
 									const result = data.allowed_mime_types.map(
 										(val) => ({
 											value: val,
-											label: val,
+											label: formatTypeName(val),
 										})
 									);
 									return result;

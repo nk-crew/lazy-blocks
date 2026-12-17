@@ -149,7 +149,7 @@ export default function BlockBuilder({ clientId }) {
 	const defaultPanels = [
 		{
 			name: 'style-variations',
-			title: __('Style Variations', 'lazy-blocks'),
+			title: __('Style variations', 'lazy-blocks'),
 			component: StyleVariationsSettings,
 			initialOpen: false,
 			hasPanelBody: false,
@@ -164,7 +164,7 @@ export default function BlockBuilder({ clientId }) {
 		},
 		{
 			name: 'supports-ghost-kit',
-			title: __('Supports Ghost Kit', 'lazy-blocks'),
+			title: __('Ghost Kit supports', 'lazy-blocks'),
 			component: SupportsGhostKitSettings,
 			initialOpen: false,
 			// SupportsGhostKitSettings renders its own ToolsPanel.

@@ -9,6 +9,17 @@ html {
 		background: #fff;
 	}
 
+	// WordPress buttons that insert and list blocks have nothing to offer here.
+	.post-type-lazyblocks,
+	.post-type-lzb_field_group {
+		.editor-header .editor-document-tools__inserter-toggle,
+		.editor-header .editor-document-tools__document-overview-toggle,
+		.edit-post-header .edit-post-header-toolbar__inserter-toggle,
+		.edit-post-header .edit-post-header-toolbar__list-view-toggle {
+			display: none;
+		}
+	}
+
 	// hide post title.
 	.edit-post-visual-editor__post-title-wrapper,
 	.editor-post-title {
@@ -446,6 +457,7 @@ html {
 	}
 
 	.lzb-block-builder-inspector-strip {
+		margin: 0;
 		border-bottom: 1px solid #ddd;
 	}
 
@@ -541,6 +553,18 @@ html {
 		}
 	}
 
+	// The panel of the test values has its own body with the gutter.
+	.lzb-block-builder-test-content > .components-panel__body {
+		margin-inline: -16px;
+		margin-bottom: -16px;
+		border: 0;
+	}
+
+	// A field of the content area stands in a box with its width.
+	.lzb-block-builder-test-content div:has(> .lazyblocks-component-base-control):not(:last-child) {
+		margin-bottom: 16px;
+	}
+
 	.lzb-inspector-panel {
 		position: relative;
 	}
@@ -552,6 +576,11 @@ html {
 	}
 
 	.lzb-style-native {
+		// WordPress 6.2 does not wrap the styles in a panel.
+		.block-editor-block-styles:not(.components-tools-panel *) {
+			padding-inline: 16px;
+		}
+
 		.components-tools-panel .components-dropdown-menu,
 		&:has(.block-editor-block-styles) .lzb-style-heading-fallback:has(~ .components-tools-panel) {
 			display: none;
@@ -685,20 +714,6 @@ html {
 .lzb-block-builder-controls-inspector {
 	.lzb-inspector-controls-add {
 		margin: 8px 16px 16px;
-	}
-
-	.components-button.lzb-block-builder-inspector-appender {
-		justify-content: center;
-		width: 100%;
-		min-height: 40px;
-		font-weight: 400;
-		color: var(--wp-admin-theme-color);
-		background: transparent;
-		border: 1px dashed currentColor;
-
-		&:hover {
-			background: rgba(var(--wp-admin-theme-color--rgb), 0.05);
-		}
 	}
 
 	.lzb-block-builder-controls-items {

@@ -8,11 +8,11 @@ Use Gutenberg’s tab component for editor navigation. Keep its typography, colo
 
 Reuse the block inspector’s panel headers and style controls. Inspector options open beside the sidebar on desktop and remain visible in the viewport on narrow screens. Keep field gutters and vertical rhythm consistent inside and outside Advanced. Use a background change for row hover and reserve the focus ring for keyboard focus. Inspector setting rows have one full-width target. Hover and open popovers use the editor accent for both text columns on a transparent background.
 
-Block and control cards share one header component. Edit their titles and descriptions directly in the card. Keep draggable choice rows in one shared layout with handles beside the fields and a visible focus indicator inside the active field.
+Block and control cards share one header component. Edit their titles and descriptions directly in the card. Rows that can be sorted, such as controls, choices and conditions, share one layout: the light dotted `DragHandle` before the fields, joined fields with a visible focus indicator inside the active one, and the `RemoveButton` after them.
 
 Every editor that configures Lazy Blocks controls uses the Block Builder's appender, type picker, rendered control rows, and settings inspector. Share their styles and keyboard interactions. Pass each editor's allowed types, placements, and actions to those components.
 
-Use the shared inspector header for return navigation and the shared control row menu for removal. The header is one row: a back button named after the place it returns to, and the WordPress small close icon. Every add action in a sidebar or settings list is the same dashed appender. Panels stacked in one place share a single border, as in WordPress. Keep sections on the WordPress 16 px sidebar gutter. Give related fields a consistent gap and remove their inherited bottom margin so consecutive sections do not double that space. Check the same settings in both builders with the narrow sidebar open.
+Use the shared inspector header for return navigation and the shared control row menu for removal. The header is one row: a back button named after the place it returns to, and the WordPress small close icon. Every add action in a sidebar or settings list is the same dashed `AddButton`. Panels stacked in one place share a single border, as in WordPress. Keep sections on the WordPress 16 px sidebar gutter. Give related fields a consistent gap and remove their inherited bottom margin so consecutive sections do not double that space. Check the same settings in both builders with the narrow sidebar open.
 
 A panel is a control. Add it from the Add control picker and edit its title, icon and placement in the control settings inspector. Every stored panel stays editable. Every builder shows a panel with the WordPress panel header, the same component in the Block Builder and in field groups. Put panel actions in the panel header beside the collapse toggle, or in the sidebar header for a sidebar, without a row of their own. Give each plugin sidebar its own toolbar button and Options menu entry. Preview publication stages with tabs and the real panels only; leave WordPress's own publish controls out of the builder.
 
@@ -20,7 +20,9 @@ Every place that holds panels ends with a dashed Add panel button, so adding a p
 
 A notice about the settings of a control or of the block is one full-width strip, the first line of the inspector above the card: 16 px padding and a bottom border, the same in both builders. Do not repeat it inside a panel or a popover, and never put it between two settings. A message about the value of one field stays with that field.
 
-A group of control settings that is longer than one row gets its own collapsible panel after Options & values. A setting with one value, like a code example, is a summary row under Placement.
+A group of control settings that is longer than one row gets its own collapsible panel after Options & values. A setting with one value, like a code example, is a summary row under Placement. A setting that several control types have, such as Choices, Output format, Multiple or Placeholder, comes from `assets/components/control-settings` with one label and one help text, and Pro takes it from the components store. A setting that is off by default waits in the panel menu. The default value of a control whose value is not text, such as a color or a date, is picked with the control itself.
+
+The field group builder calls a control a field, in its buttons and its texts.
 
 Field group settings fill the canvas: the title, the post types and a list of the places where fields appear, each opening its sidebar. Keep the sidebars for controls and panels. Lay the list out like a WordPress data view table: light row dividers, no outer frame, a muted hover, and the row whose sidebar is open marked as current. Icons keep their own fill.
 

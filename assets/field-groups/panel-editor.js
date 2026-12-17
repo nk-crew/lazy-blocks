@@ -22,8 +22,9 @@ import IconSetting from '../block-builder/block/icon-setting';
 import InspectorCard, {
 	InspectorCardTitle,
 } from '../block-builder/block/inspector-card';
-import SettingRow from '../block-builder/block/inspector-setting-row';
 import { focusControlLabel } from '../block-builder/boxes/controls/add-control';
+import AddButton from '../components/add-button';
+import SettingRow from '../components/setting-row';
 import {
 	category,
 	check,
@@ -262,12 +263,12 @@ export function AddPanel({ label = __('Add panel', 'lazy-blocks'), onAdd }) {
 	return (
 		<div className="lzb-block-builder-controls-inspector lzb-field-group-add-panel">
 			<div className="lzb-inspector-controls-add">
-				<Button
+				<AddButton
 					className="lzb-block-builder-inspector-appender"
 					onClick={onAdd}
 				>
 					{label}
-				</Button>
+				</AddButton>
 			</div>
 		</div>
 	);

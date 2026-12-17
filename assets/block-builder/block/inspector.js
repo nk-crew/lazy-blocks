@@ -13,6 +13,7 @@ import { decodeEntities } from '@wordpress/html-entities';
 import { __ } from '@wordpress/i18n';
 import ProNotice from '../../components/pro-notice';
 import RenderControls from '../../components/render-controls';
+import { closeSmall, moreVertical } from '../../components/wordpress-icons';
 import ControlsSettings, {
 	getInspectorGroup,
 	isControlInPlacement,
@@ -20,8 +21,9 @@ import ControlsSettings, {
 import { RenderedControlPreview } from '../boxes/controls/control';
 import GeneralSettings, { BlockCard } from '../boxes/general';
 import SelectedControlSettings from '../boxes/selected-control-settings';
+import { getSupportsHint } from '../boxes/supports';
+import { getGhostKitHint } from '../boxes/supports-ghost-kit';
 import { fileEditor } from '../file-editor';
-import { moreVertical } from './icons';
 import InspectorBack from './inspector-back';
 import BuilderTabs from './tabs';
 
@@ -50,11 +52,6 @@ function PanelPreview({ control }) {
 	);
 }
 
-const closeIcon = (
-	<SVG viewBox="0 0 24 24">
-		<Path d="M12 13.06l3.712 3.713 1.061-1.06L13.061 12l3.712-3.712-1.06-1.06L12 10.939 8.288 7.227l-1.061 1.06L10.939 12l-3.712 3.712 1.06 1.061L12 13.061z" />
-	</SVG>
-);
 const settingsIcon = (
 	<SVG viewBox="0 0 24 24">
 		<Path
@@ -292,7 +289,7 @@ export default function BuilderInspector({
 					</BuilderTabs>
 				)}
 				<Button
-					icon={closeIcon}
+					icon={closeSmall}
 					size="compact"
 					label={__('Close settings', 'lazy-blocks')}
 					onClick={closeEditorSidebar || closeGeneralSidebar}
@@ -319,6 +316,23 @@ export default function BuilderInspector({
 											hasPanelBody: false,
 										})}
 									</div>
+								))
+						: null}
+					{!testing && !editing
+						? [
+								group === 'styles' &&
+									supportsPanel &&
+									getSupportsHint(data),
+								ghostKitPanel && getGhostKitHint(data),
+							]
+								.filter(Boolean)
+								.map((hint) => (
+									<p
+										key={hint}
+										className="lzb-block-builder-inspector-strip"
+									>
+										{hint}
+									</p>
 								))
 						: null}
 					{testing ? (
@@ -455,8 +469,9 @@ export default function BuilderInspector({
 									isControlInPlacement(control, 'content')
 							) ? (
 								<PanelBody
+									className="lzb-block-builder-test-content"
 									title={__(
-										'Content Controls',
+										'Content controls',
 										'lazy-blocks'
 									)}
 									initialOpen={false}
@@ -490,7 +505,7 @@ export default function BuilderInspector({
 										],
 										[
 											'list',
-											__('List View', 'lazy-blocks'),
+											__('List view', 'lazy-blocks'),
 										],
 									]
 										.filter(([section]) =>

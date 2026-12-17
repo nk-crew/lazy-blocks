@@ -439,7 +439,9 @@ export function ControlItem(props) {
 							{required === 'true' ? <RequiredMark /> : ''}
 						</>
 					) : (
-						<>&nbsp;</>
+						<span className="lzb-block-builder-controls-item-label-type">
+							{controlTypeData.label}
+						</span>
 					)}
 				</div>
 			)}

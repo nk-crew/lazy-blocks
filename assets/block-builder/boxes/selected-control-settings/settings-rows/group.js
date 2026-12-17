@@ -18,7 +18,7 @@ export default function GroupRow(props) {
 			options={[
 				{ label: __('Settings', 'lazy-blocks'), value: 'settings' },
 				{ label: __('Content', 'lazy-blocks'), value: 'content' },
-				{ label: __('List View', 'lazy-blocks'), value: 'list' },
+				{ label: __('List view', 'lazy-blocks'), value: 'list' },
 				{ label: __('Styles', 'lazy-blocks'), value: 'styles' },
 				{ label: __('Advanced', 'lazy-blocks'), value: 'advanced' },
 			]}

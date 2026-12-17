@@ -52,7 +52,7 @@ addFilter(
 					<TextControl
 						label={__('Alongside text', 'lazy-blocks')}
 						help={__(
-							'Displays text alongside the toggle',
+							'Displays text alongside the toggle.',
 							'lazy-blocks'
 						)}
 						value={data.alongside_text}

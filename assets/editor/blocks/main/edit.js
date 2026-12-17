@@ -384,7 +384,7 @@ export default function BlockEdit(props) {
 						/>
 					</svg>
 				}
-				label={__('Edit Block', 'lazy-blocks')}
+				label={__('Edit block', 'lazy-blocks')}
 				href={lazyBlockData.edit_url.replace('&amp;', '&')}
 				target="_blank"
 				rel="noopener noreferrer"

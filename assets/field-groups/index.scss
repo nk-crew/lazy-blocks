@@ -1,10 +1,6 @@
 .post-type-lzb_field_group {
 	.editor-visual-editor > :not(.lzb-field-group-canvas),
-	.edit-post-visual-editor > :not(.lzb-field-group-canvas),
-	.editor-header .editor-document-tools__inserter-toggle,
-	.editor-header .editor-document-tools__document-overview-toggle,
-	.edit-post-header .edit-post-header-toolbar__inserter-toggle,
-	.edit-post-header .edit-post-header-toolbar__list-view-toggle {
+	.edit-post-visual-editor > :not(.lzb-field-group-canvas) {
 		display: none;
 	}
 

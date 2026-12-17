@@ -3,12 +3,7 @@
  * WordPress dependencies.
  */
 
-import {
-	PanelBody,
-	RadioControl,
-	SelectControl,
-	ToggleControl,
-} from '@wordpress/components';
+import { SelectControl } from '@wordpress/components';
 import { addFilter } from '@wordpress/hooks';
 import { __ } from '@wordpress/i18n';
 
@@ -16,7 +11,6 @@ import { __ } from '@wordpress/i18n';
  * Internal dependencies.
  */
 import BaseControl from '../../assets/components/base-control';
-import Choices from '../../assets/components/choices';
 import useBlockControlProps from '../../assets/hooks/use-block-control-props';
 import {
 	getRemovedChoices,
@@ -99,90 +93,3 @@ function validate(validationData, value, data) {
 	return validationData;
 }
 addFilter('lzb.editor.control.select.validate', 'lzb.editor', validate);
-
-/**
- * Control settings render in block builder.
- */
-addFilter(
-	'lzb.constructor.control.select.settings',
-	'lzb.constructor',
-	(render, props) => {
-		if (props.optionsPanel) return render;
-		const { updateData, data } = props;
-		const { choices } = data;
-
-		return (
-			<>
-				<PanelBody>
-					<Choices
-						value={choices}
-						onChange={(val) => updateData({ choices: val })}
-					/>
-				</PanelBody>
-				<PanelBody>
-					<ToggleControl
-						label={__('Allow Null', 'lazy-blocks')}
-						help={__(
-							'Allows you to reset selected option value to null',
-							'lazy-blocks'
-						)}
-						checked={data.allow_null === 'true'}
-						onChange={(value) =>
-							updateData({
-								allow_null: value ? 'true' : 'false',
-							})
-						}
-						__nextHasNoMarginBottom
-					/>
-				</PanelBody>
-				<PanelBody>
-					<ToggleControl
-						label={__('Multiple', 'lazy-blocks')}
-						help={__(
-							'Allows you to select multiple values',
-							'lazy-blocks'
-						)}
-						checked={data.multiple === 'true'}
-						onChange={(value) =>
-							updateData({
-								multiple: value ? 'true' : 'false',
-							})
-						}
-						__nextHasNoMarginBottom
-					/>
-				</PanelBody>
-				<PanelBody>
-					<BaseControl
-						id="lzb-control-select-output-format"
-						label={__('Output format', 'lazy-blocks')}
-						help={__(
-							'Choose what the control returns to your block template.',
-							'lazy-blocks'
-						)}
-					>
-						<RadioControl
-							options={[
-								{
-									label: __('Value', 'lazy-blocks'),
-									value: '',
-								},
-								{
-									label: __('Label', 'lazy-blocks'),
-									value: 'label',
-								},
-								{
-									label: __('Both (array)', 'lazy-blocks'),
-									value: 'array',
-								},
-							]}
-							selected={data.output_format || ''}
-							onChange={(value) =>
-								updateData({ output_format: value })
-							}
-						/>
-					</BaseControl>
-				</PanelBody>
-			</>
-		);
-	}
-);
