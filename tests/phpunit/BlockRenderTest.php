@@ -333,6 +333,32 @@ class BlockRenderTest extends WP_UnitTestCase {
 		);
 	}
 
+	/**
+	 * @dataProvider url_image_attributes
+	 */
+	public function test_handlebars_image_helper_applies_attributes_to_a_url_image( $attributes, $expected ) {
+		$this->assertSame(
+			$expected,
+			lazyblocks()->handlebars()->object->render(
+				"{{{wp_get_attachment_image image 'medium' false attributes}}}",
+				array(
+					'image'      => array( 'url' => 'https://example.com/image.jpg', 'alt' => 'Saved' ),
+					'attributes' => $attributes,
+				)
+			)
+		);
+	}
+
+	public static function url_image_attributes() {
+		return array(
+			'attributes'        => array( 'class=a&loading=eager', '<img src="https://example.com/image.jpg" alt="Saved" class="a" loading="eager">' ),
+			'alt in attributes' => array( 'class=a&alt=Own "text"', '<img src="https://example.com/image.jpg" alt="Own &quot;text&quot;" class="a">' ),
+			'plain alt text'    => array( 'Q&A: is 1 + 1 = 2?', '<img src="https://example.com/image.jpg" alt="Q&amp;A: is 1 + 1 = 2?">' ),
+			'event handler'     => array( 'class=a&onerror=alert(1)&x/onload=alert(1)', '<img src="https://example.com/image.jpg" alt="Saved" class="a">' ),
+			'unsafe address'    => array( 'src=javascript:alert(1)', '<img src="" alt="Saved">' ),
+		);
+	}
+
 	public function test_handlebars_image_helper_accepts_a_numeric_alt_override() {
 		$this->assertSame(
 			'<img src="https://example.com/image.jpg" alt="42">',
