@@ -273,3 +273,51 @@ test('formats the text of a Rich Text control in the sidebar', async ({
 	);
 	await expect(text.locator('strong')).toHaveText('Hello');
 });
+
+test('locks saving of a new block and says why once the user tries to save', async ({
+	admin,
+	editor,
+	page,
+	requestUtils,
+}) => {
+	await createBlock({
+		requestUtils,
+		title: 'New block validation',
+		slug: 'new-block-validation',
+		controls: {
+			mail: {
+				type: 'email',
+				name: 'mail',
+				label: 'Contact',
+				placement: 'inspector',
+			},
+		},
+	});
+	await createNewPost({ admin, page, title: 'Contacts' });
+	await editor.insertBlock({ name: 'lazyblock/new-block-validation' });
+	await editor.openDocumentSettingsSidebar();
+	const mail = page.getByRole('textbox', { name: 'Contact' });
+	const save = page.getByRole('button', { name: 'Save draft', exact: true });
+	const error = page.getByText('Please enter a valid email address.').first();
+
+	await mail.fill('shop@example');
+	await expect(save).toBeDisabled();
+	await expect(error).toHaveCount(0);
+
+	await clickOnScreen(page, save);
+	await expect(error).toBeVisible();
+	await expect(
+		page
+			.getByRole('region', { name: 'Editor content' })
+			.getByText(
+				'Some blocks on this page require attention before you can save.'
+			)
+	).toBeVisible();
+
+	await mail.fill('shop@example.com');
+	await expect(error).toHaveCount(0);
+	await save.click();
+	await expect(
+		page.getByRole('button', { name: 'Saved', exact: true })
+	).toBeVisible();
+});
