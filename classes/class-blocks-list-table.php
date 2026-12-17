@@ -58,6 +58,7 @@ class LazyBlocks_Blocks_List_Table extends LazyBlocks_Definitions_List_Table {
 		$backups       = array();
 		$blocks        = lazyblocks()->blocks();
 		$active_blocks = array_column( $blocks->get_blocks(), null, 'slug' );
+		$unused        = __( 'Another block with this slug is active instead.', 'lazy-blocks' );
 		foreach ( $posts as $post ) {
 			if ( ! current_user_can( 'edit_post', $post->ID ) ) {
 				continue;
@@ -82,7 +83,7 @@ class LazyBlocks_Blocks_List_Table extends LazyBlocks_Definitions_List_Table {
 				'block'       => $block,
 				'post'        => $post,
 				'backup'      => $restore,
-				'conflict'    => $conflict && 'trash' !== $post->post_status,
+				'conflict'    => $conflict && 'trash' !== $post->post_status ? $unused : '',
 			);
 		}
 
@@ -91,12 +92,21 @@ class LazyBlocks_Blocks_List_Table extends LazyBlocks_Definitions_List_Table {
 			$site_key = 'site:' . ( $active['id'] ?? 0 );
 			$site_row = $rows[ $site_key ] ?? null;
 			if ( $site_row && 'publish' === $site_row['status'] && $slug === $site_row['block']['slug'] ) {
-				$rows[ $site_key ]['conflict'] = true;
+				$rows[ $site_key ]['conflict'] = sprintf(
+					/* translators: %s: theme or plugin name. */
+					__( 'Active instead of the block with the same slug in %s.', 'lazy-blocks' ),
+					$bundle['label']
+				);
 				continue;
 			}
 			$backup = $backups[ $slug ] ?? 0;
 			if ( $backup && ! empty( $active['file_backed'] ) ) {
 				unset( $rows[ 'site:' . $backup ] );
+			}
+
+			$conflict = $bundle['duplicate'] ? __( 'Active, but another folder has a block with the same slug.', 'lazy-blocks' ) : '';
+			if ( empty( $active['file_backed'] ) ) {
+				$conflict = $unused;
 			}
 
 			$block                   = $active && ! empty( $active['file_backed'] ) ? $active : $bundle['definition'];
@@ -109,7 +119,7 @@ class LazyBlocks_Blocks_List_Table extends LazyBlocks_Definitions_List_Table {
 				'block'    => $block,
 				'bundle'   => $bundle,
 				'backup'   => $backup,
-				'conflict' => $bundle['duplicate'] || empty( $active['file_backed'] ),
+				'conflict' => $conflict,
 			);
 		}
 
@@ -292,7 +302,7 @@ class LazyBlocks_Blocks_List_Table extends LazyBlocks_Definitions_List_Table {
 		if ( $this->has_file_sources ) {
 			$html .= '<div class="lzb-mobile-source">' . $this->source_label( $item ) . '</div>';
 		} elseif ( $item['conflict'] ) {
-			$html .= $this->source_conflict();
+			$html .= $this->source_conflict( $item );
 		}
 		return $html;
 	}
@@ -363,7 +373,7 @@ class LazyBlocks_Blocks_List_Table extends LazyBlocks_Definitions_List_Table {
 		if ( 'source' === $column ) {
 			$text = $this->source_label( $item );
 			if ( $item['conflict'] ) {
-				$text .= $this->source_conflict();
+				$text .= $this->source_conflict( $item );
 			}
 			return $text;
 		}
@@ -382,12 +392,13 @@ class LazyBlocks_Blocks_List_Table extends LazyBlocks_Definitions_List_Table {
 	}
 
 	/**
-	 * Explain why another definition is active.
+	 * Explain which of the blocks with the same slug is active.
 	 *
+	 * @param array $item Block row.
 	 * @return string
 	 */
-	private function source_conflict() {
-		return '<p class="description">' . esc_html__( 'Another definition uses this name.', 'lazy-blocks' ) . '</p>';
+	private function source_conflict( $item ) {
+		return '<p class="description">' . esc_html( $item['conflict'] ) . '</p>';
 	}
 
 	/**

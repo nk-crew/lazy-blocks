@@ -44,7 +44,7 @@ class BlockRegistrationTest extends WP_UnitTestCase {
 		$row   = array(
 			'post'     => $post,
 			'status'   => 'publish',
-			'conflict' => false,
+			'conflict' => '',
 			'block'    => array( 'title' => 'Fixture block', 'slug' => 'lazyblock/fixture', 'category' => 'design' ),
 		);
 
