@@ -5,7 +5,7 @@ import {
 	LinkControl as StableLinkControl,
 } from '@wordpress/block-editor';
 import { Button, TextControl, VisuallyHidden } from '@wordpress/components';
-import { useState } from '@wordpress/element';
+import { useEffect, useRef, useState } from '@wordpress/element';
 import classnames from 'classnames/dedupe';
 import Modal from '../modal';
 
@@ -17,11 +17,24 @@ const LinkControl = StableLinkControl || __experimentalLinkControl;
  *
  * @param {Object}   props           Props of `LinkControl`.
  * @param {string}   props.className Class of the field.
- * @param {Function} props.onRemove  Called when the link is removed.
+ * @param {Function} props.onChange  Called with the new link.
  */
-export default function LinkField({ className, onRemove, ...props }) {
-	// LinkControl stays in its preview state when the link is removed, a new one starts empty.
+export default function LinkField({ className, onChange, ...props }) {
+	const hasLink = !!props.value?.url;
+	const hadLink = useRef(hasLink);
+	const isSubmitted = useRef(false);
 	const [key, setKey] = useState(0);
+
+	// LinkControl picks its field or its preview when it mounts, and later only for a link that is
+	// submitted in it. A removed link, or one that undo brings back, needs a new LinkControl.
+	useEffect(() => {
+		if (hadLink.current === hasLink) return;
+		if (!hasLink || !isSubmitted.current) {
+			setKey((current) => current + 1);
+		}
+		hadLink.current = hasLink;
+		isSubmitted.current = false;
+	}, [hasLink]);
 
 	return (
 		<div className={classnames('lzb-link-field', className)}>
@@ -29,9 +42,9 @@ export default function LinkField({ className, onRemove, ...props }) {
 				key={key}
 				className="wp-block-navigation-link__inline-link-input"
 				settings={[]}
-				onRemove={() => {
-					onRemove();
-					setKey(key + 1);
+				onChange={(link) => {
+					isSubmitted.current = true;
+					onChange(link);
 				}}
 				{...props}
 			/>

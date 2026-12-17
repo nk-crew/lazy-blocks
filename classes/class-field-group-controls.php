@@ -220,7 +220,8 @@ class LazyBlocks_Field_Group_Controls {
 	}
 
 	/**
-	 * Whether a value fulfills a required field.
+	 * Whether a value fulfills a required field. Blocks have the same rule in
+	 * assets/utils/check-control-validity.
 	 *
 	 * @param mixed $value Value.
 	 * @param array $field Control settings.
@@ -228,7 +229,13 @@ class LazyBlocks_Field_Group_Controls {
 	 */
 	public static function has_value( $value, $field ) {
 		if ( is_string( $value ) ) {
-			return '' !== trim( 'code_editor' === $field['type'] ? $value : wp_strip_all_tags( $value ) );
+			$text = match ( $field['type'] ) {
+				'code_editor' => $value,
+				// A tag with attributes, such as an image, is content.
+				'rich_text', 'classic_editor' => preg_replace( '~</?[a-z][a-z\d]*\s*/?>~i', '', $value ),
+				default => wp_strip_all_tags( $value ),
+			};
+			return '' !== trim( $text );
 		}
 		if ( in_array( $field['type'], array( 'image', 'file', 'link' ), true ) ) {
 			return ! empty( $value['url'] ) || ! empty( $value['id'] );
