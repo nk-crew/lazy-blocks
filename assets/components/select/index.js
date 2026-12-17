@@ -20,7 +20,11 @@ import CreatableSelect from 'react-select/creatable';
 /**
  * Internal dependencies
  */
-import { useDragKeys, useSortableSensors } from '../sortable-list';
+import {
+	getSortableAnnouncements,
+	useDragKeys,
+	useSortableSensors,
+} from '../sortable-list';
 import StyleProvider from './style-provider';
 
 // The package sets the sides by hand, which a right-to-left language does not mirror.
@@ -190,6 +194,7 @@ export default function Select(props) {
 			modifiers={[restrictToParentElement]}
 			collisionDetection={closestCenter}
 			sensors={sensors}
+			accessibility={{ announcements: getSortableAnnouncements(ids) }}
 			onDragEnd={({ active, over }) => {
 				if (over && active.id !== over.id) {
 					onChange(

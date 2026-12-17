@@ -73,6 +73,40 @@ export function useDragKeys(setRef) {
 }
 
 /**
+ * What a screen reader says while an item moves.
+ *
+ * @param {Array} ids Ids of the items, in their order.
+ */
+export function getSortableAnnouncements(ids) {
+	const position = (id) => ids.indexOf(id) + 1;
+
+	return {
+		onDragStart: ({ active }) =>
+			sprintf(
+				// translators: %d: item position in the list.
+				__('Picked up item at position %d.', 'lazy-blocks'),
+				position(active.id)
+			),
+		onDragOver: ({ over }) =>
+			over
+				? sprintf(
+						// translators: %1$d: item position, %2$d: total items.
+						__('Position %1$d of %2$d.', 'lazy-blocks'),
+						position(over.id),
+						ids.length
+					)
+				: __('Outside the list.', 'lazy-blocks'),
+		onDragEnd: ({ active, over }) =>
+			sprintf(
+				// translators: %d: item position in the list.
+				__('Dropped at position %d.', 'lazy-blocks'),
+				position(over?.id ?? active.id)
+			),
+		onDragCancel: () => __('Move canceled.', 'lazy-blocks'),
+	};
+}
+
+/**
  * List whose items are sorted by a `DragHandle` with the mouse, touch or the keyboard.
  *
  * @param {Object}   props           Component props.
@@ -91,7 +125,6 @@ export default function SortableList({
 }) {
 	const list = useRef();
 	const sensors = useSortableSensors(ids);
-	const position = (id) => ids.indexOf(id) + 1;
 
 	return (
 		<DndContext
@@ -100,30 +133,7 @@ export default function SortableList({
 			accessibility={{
 				// Some lists name an item by its position, so the id stays at the old place.
 				restoreFocus: false,
-				announcements: {
-					onDragStart: ({ active }) =>
-						sprintf(
-							// translators: %d: item position in the list.
-							__('Picked up item at position %d.', 'lazy-blocks'),
-							position(active.id)
-						),
-					onDragOver: ({ over }) =>
-						over
-							? sprintf(
-									// translators: %1$d: item position, %2$d: total items.
-									__('Position %1$d of %2$d.', 'lazy-blocks'),
-									position(over.id),
-									ids.length
-								)
-							: __('Outside the list.', 'lazy-blocks'),
-					onDragEnd: ({ active, over }) =>
-						sprintf(
-							// translators: %d: item position in the list.
-							__('Dropped at position %d.', 'lazy-blocks'),
-							position(over?.id ?? active.id)
-						),
-					onDragCancel: () => __('Move canceled.', 'lazy-blocks'),
-				},
+				announcements: getSortableAnnouncements(ids),
 			}}
 			onDragEnd={({ active, over, activatorEvent }) => {
 				if (!over || active.id === over.id) return;
