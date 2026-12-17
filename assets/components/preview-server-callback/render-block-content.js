@@ -8,10 +8,11 @@ import {
 	useBlockProps,
 	useInnerBlocksProps,
 } from '@wordpress/block-editor';
+import { Notice } from '@wordpress/components';
 import { useSelect } from '@wordpress/data';
 import { useEffect, useState } from '@wordpress/element';
 import { applyFilters } from '@wordpress/hooks';
-import { __, sprintf } from '@wordpress/i18n';
+import { __ } from '@wordpress/i18n';
 /**
  * External dependencies.
  */
@@ -184,18 +185,17 @@ export default function RenderBlockContent({
 					domNode.name === 'innerblocks'
 				) {
 					if (thereIsInnerBlocks) {
-						// eslint-disable-next-line no-console
-						console.warn(
-							sprintf(
-								// Translators: %s - block slug.
-								__(
-									'Only a single <InnerBlocks /> component can be used per block. Multiple <InnerBlocks /> found inside block "%s".',
-									'lazy-blocks'
-								),
-								props.block
-							)
+						return (
+							<>
+								<Notice status="warning" isDismissible={false}>
+									{__(
+										'Nested blocks work only in the first <InnerBlocks /> of a block. Remove this one from the block code.',
+										'lazy-blocks'
+									)}
+								</Notice>
+								{domToReact(domNode.children, options)}
+							</>
 						);
-						return <div />;
 					}
 
 					thereIsInnerBlocks = true;

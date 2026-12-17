@@ -223,4 +223,29 @@ test.describe('InnerBlocks area and the preview settings', () => {
 			.click();
 		await expect(output).toHaveCount(0);
 	});
+
+	test('says why a second area stays empty', async ({
+		admin,
+		editor,
+		page,
+		requestUtils,
+	}) => {
+		await createBlock({
+			requestUtils,
+			title: 'Two areas',
+			slug: 'two-areas',
+			code: '<div><InnerBlocks /><p>Between</p><InnerBlocks /><p>After</p></div>',
+			codeSingleOutput: true,
+		});
+		await createNewPost({ admin, page });
+		await editor.insertBlock({ name: 'lazyblock/two-areas' });
+		const block = editor.canvas.locator(
+			'[data-type="lazyblock/two-areas"]'
+		);
+		await expect(
+			block.getByText('Nested blocks work only in the first')
+		).toBeVisible();
+		await expect(block.locator('.lazyblock-inner-blocks')).toHaveCount(1);
+		await expect(block.getByText('After', { exact: true })).toBeVisible();
+	});
 });
