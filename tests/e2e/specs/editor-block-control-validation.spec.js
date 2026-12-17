@@ -3,6 +3,13 @@ import { createBlock } from '../utils/create-block';
 import { createNewPost } from '../utils/create-new-post';
 import { removeAllBlocks } from '../utils/remove-all-blocks';
 
+// `locator.click()` refuses a disabled button and scrolls a covered one into
+// view. A person clicks what is on the screen.
+async function clickOnScreen(page, locator) {
+	const { x, y, width, height } = await locator.boundingBox();
+	await page.mouse.click(x + width / 2, y + height / 2);
+}
+
 test.afterEach(async ({ requestUtils }) => {
 	await removeAllBlocks({ requestUtils });
 });
@@ -228,4 +235,41 @@ test.describe('optional choices', () => {
 		await empty.check();
 		await expect(empty).toBeChecked();
 	});
+});
+
+test('formats the text of a Rich Text control in the sidebar', async ({
+	admin,
+	editor,
+	page,
+	requestUtils,
+}) => {
+	await createBlock({
+		requestUtils,
+		title: 'Sidebar rich text',
+		slug: 'sidebar-rich-text',
+		controls: {
+			text: {
+				type: 'rich_text',
+				name: 'text',
+				label: 'Text',
+				placement: 'inspector',
+			},
+		},
+	});
+	await createNewPost({ admin, page });
+	await editor.insertBlock({ name: 'lazyblock/sidebar-rich-text' });
+	await editor.openDocumentSettingsSidebar();
+	const text = page.locator(
+		'.lazyblocks-control-rich_text [contenteditable="true"]'
+	);
+	await text.click();
+	await page.keyboard.type('Hello');
+	await page.keyboard.press('ControlOrMeta+a');
+	const toolbar = page.getByRole('toolbar', { name: 'Format tools' });
+	await expect(toolbar).toBeVisible();
+	await clickOnScreen(
+		page,
+		toolbar.getByRole('button', { name: 'Bold', exact: true })
+	);
+	await expect(text.locator('strong')).toHaveText('Hello');
 });
