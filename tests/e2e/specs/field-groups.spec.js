@@ -1626,6 +1626,67 @@ test('blocks first publication without confirmation and shows saved post-publish
 	}
 });
 
+test('formats a Rich Text field and hides the toolbar in the next field', async ({
+	admin,
+	page,
+	requestUtils,
+}) => {
+	const group = {
+		id: 'review-notes',
+		version: 1,
+		title: 'Review notes',
+		post_types: ['post'],
+		controls: [
+			{
+				id: 'summary',
+				name: 'lzb_review_summary',
+				label: 'Summary',
+				location: 'document',
+				type: 'rich_text',
+			},
+			{
+				id: 'reviewer',
+				name: 'lzb_reviewer',
+				label: 'Reviewer',
+				location: 'document',
+				type: 'text',
+			},
+		],
+	};
+	const definition = await requestUtils.rest({
+		method: 'POST',
+		path: `/wp/v2/${postType}`,
+		data: {
+			title: group.title,
+			status: 'publish',
+			meta: { [key]: JSON.stringify(group) },
+		},
+	});
+	try {
+		await openAuthorPost(admin, page, 'Field guide');
+		await openDocumentSettings(page);
+		const panel = page.locator('.lzb-field-group-document');
+		await openPanel(panel, group.title);
+
+		const text = panel.locator('[contenteditable="true"]');
+		await text.click();
+		await page.keyboard.type('Clear');
+		await page.keyboard.press('ControlOrMeta+a');
+		const toolbar = page.getByRole('toolbar', { name: 'Format tools' });
+		await toolbar.getByRole('button', { name: 'Bold' }).click();
+		await expect(text.locator('strong')).toHaveText('Clear');
+
+		await panel.getByRole('textbox', { name: 'Reviewer' }).click();
+		await expect(toolbar).toHaveCount(0);
+	} finally {
+		await requestUtils.rest({
+			method: 'DELETE',
+			path: `/wp/v2/${postType}/${definition.id}`,
+			data: { force: true },
+		});
+	}
+});
+
 test('keeps the control picker on screen and restores focus on a phone', async ({
 	admin,
 	page,
