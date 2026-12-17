@@ -1031,7 +1031,7 @@ class LazyBlocks_Field_Groups {
 			! in_array( get_post_status( $id ), array( 'publish', 'future' ), true );
 		$invalid    = array();
 		// WordPress stores an empty autosave when this filter returns an error, so it only leaves out the invalid value.
-		$autosave = str_ends_with( $request->get_route(), '/autosaves' );
+		$autosave = ! $publishing && preg_match( '~/\d+/autosaves$~iD', $request->get_route() );
 
 		$writes      = $submitted;
 		$rest_values = $id && $submitted ? ( new WP_REST_Post_Meta_Fields( $type ) )->get_value( $id, $request ) : array();

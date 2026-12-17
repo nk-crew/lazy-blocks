@@ -514,6 +514,7 @@ class FieldGroupsTest extends WP_UnitTestCase {
 		$group                = $this->definition();
 		$group['controls'][0] = array( 'type' => 'email', 'label' => 'Contact', 'default' => '' ) + $group['controls'][0];
 		$group['controls'][0]['required'] = 'false';
+		$group['controls'][2]['required'] = 'false';
 		$this->groups->add( $group );
 		$this->groups->register_values();
 		$id  = self::factory()->post->create( array( 'post_status' => 'publish', 'post_content' => 'Content' ) );
@@ -533,6 +534,12 @@ class FieldGroupsTest extends WP_UnitTestCase {
 		$saved = rest_do_request( $autosave );
 		$this->assertSame( 200, $saved->get_status() );
 		$this->assertSame( 'Longer content', get_post( $saved->get_data()['id'] )->post_content );
+
+		$draft    = self::factory()->post->create( array( 'post_status' => 'draft', 'post_author' => get_current_user_id() ) );
+		$autosave = new WP_REST_Request( 'POST', '/wp/v2/posts/' . $draft . '/autosaves' );
+		$autosave->set_body_params( array( 'status' => 'publish', 'meta' => array( $key => 'reader@' ) ) );
+		rest_do_request( $autosave );
+		$this->assertSame( 'draft', get_post_status( $draft ) );
 
 		$this->assertSame( 200, $this->save_post( $id, array( 'meta' => array( $key => '' ) ) )->get_status() );
 		$this->assertSame( '', get_post_meta( $id, $key, true ) );
