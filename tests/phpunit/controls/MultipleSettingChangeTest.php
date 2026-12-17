@@ -208,6 +208,17 @@ class MultipleSettingChangeTest extends WP_UnitTestCase {
 		$this->assertSame( 'two,also', get_post_meta( $post_id, 'multiple_change', true ) );
 	}
 
+	public function test_post_meta_of_the_other_type_can_be_removed() {
+		$post_id = $this->create_post_with_meta( array( 'type' => 'select' ), array( 'one', 'two,also' ) );
+		$request = new WP_REST_Request( 'POST', '/wp/v2/posts/' . $post_id );
+		$request->set_body_params( array( 'meta' => array( 'multiple_change' => null ) ) );
+		$response = rest_do_request( $request );
+
+		$this->assertSame( 200, $response->get_status() );
+		$this->assertSame( '', $response->get_data()['meta']['multiple_change'] );
+		$this->assertFalse( metadata_exists( 'post', $post_id, 'multiple_change' ) );
+	}
+
 	/**
 	 * Create a post with a value saved before the setting was changed.
 	 *

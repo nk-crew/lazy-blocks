@@ -304,6 +304,7 @@ class BlockRenderTest extends WP_UnitTestCase {
 	 */
 	public function test_error_in_a_render_hook_keeps_surrounding_content_visible( $hook ) {
 		$fail  = static function () {
+			echo 'Unfinished output';
 			ob_start();
 			throw new RuntimeException( 'Fixture hook error' );
 		};
@@ -331,6 +332,8 @@ class BlockRenderTest extends WP_UnitTestCase {
 			wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
 			$this->assertSame( '<p>Before</p>Fixture hook error<p>After</p>', do_blocks( $source ) );
 			$this->assertSame( $level, ob_get_level() );
+			$this->assertFalse( doing_filter( $hook ) );
+			$this->expectOutputString( '' );
 		} finally {
 			while ( ob_get_level() > $level ) {
 				ob_end_clean();

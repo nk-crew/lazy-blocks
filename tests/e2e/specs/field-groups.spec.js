@@ -1665,10 +1665,11 @@ test('formats a Rich Text field and hides the toolbar in the next field', async 
 	try {
 		await openAuthorPost(admin, page, 'Field guide');
 		await openDocumentSettings(page);
-		const panel = page.locator('.lzb-field-group-document');
-		await openPanel(panel, group.title);
+		await openPanel(page.locator('.lzb-field-group-document'), group.title);
 
-		const text = panel.locator('[contenteditable="true"]');
+		const text = page.locator(
+			'[data-lazyblocks-control-name="lzb_review_summary"] [contenteditable="true"]'
+		);
 		await text.click();
 		await page.keyboard.type('Clear');
 		await page.keyboard.press('ControlOrMeta+a');
@@ -1676,7 +1677,9 @@ test('formats a Rich Text field and hides the toolbar in the next field', async 
 		await toolbar.getByRole('button', { name: 'Bold' }).click();
 		await expect(text.locator('strong')).toHaveText('Clear');
 
-		await panel.getByRole('textbox', { name: 'Reviewer' }).click();
+		await page
+			.locator('[data-lazyblocks-control-name="lzb_reviewer"] input')
+			.click();
 		await expect(toolbar).toHaveCount(0);
 	} finally {
 		await requestUtils.rest({

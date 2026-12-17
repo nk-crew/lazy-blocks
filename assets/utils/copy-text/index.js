@@ -11,16 +11,14 @@
  */
 export default async function copyText(text, trigger) {
 	const { ownerDocument } = trigger;
-	const { clipboard } = ownerDocument.defaultView.navigator;
 
-	if (clipboard) {
-		return clipboard.writeText(text).then(
-			() => true,
-			() => false
-		);
+	try {
+		await ownerDocument.defaultView.navigator.clipboard.writeText(text);
+		return true;
+	} catch {
+		// Browsers have no Clipboard API on a site without HTTPS, and can refuse the write.
 	}
 
-	// Browsers have no Clipboard API on a site without HTTPS.
 	const textarea = ownerDocument.createElement('textarea');
 	textarea.value = text;
 	textarea.style.position = 'fixed';

@@ -2248,20 +2248,42 @@ class LazyBlocks_Blocks {
 					foreach ( get_post_types( array( 'show_in_rest' => true ) ) as $post_type ) {
 						add_filter(
 							'rest_pre_insert_' . $post_type,
-							static function ( $post, $request ) use ( $multiple_keys ) {
+							static function ( $post, $request ) use ( $multiple_keys, $post_type ) {
 								$id   = (int) $request['id'];
 								$meta = $request['meta'];
 								if ( ! $id || ! is_array( $meta ) ) {
 									return $post;
 								}
 
-								// The editor sends back every field. Writing an untouched one would cut a list to its first value.
+								$removed = array();
 								foreach ( array_intersect_key( $multiple_keys, $meta ) as $key => $convert ) {
-									if ( metadata_exists( 'post', $id, $key ) && $convert( get_post_meta( $id, $key, true ) ) === $meta[ $key ] ) {
+									if ( ! metadata_exists( 'post', $id, $key ) ) {
+										continue;
+									}
+
+									$stored    = get_post_meta( $id, $key, true );
+									$converted = $convert( $stored );
+									if ( $converted === $meta[ $key ] ) {
+										// The editor sends back every field. Writing an untouched one would cut a list to its first value.
 										unset( $meta[ $key ] );
+									} elseif ( null === $meta[ $key ] && $converted !== $stored && current_user_can( 'delete_post_meta', $id, $key ) ) {
+										// WordPress refuses to delete a value of another type than the registered one.
+										unset( $meta[ $key ] );
+										$removed[] = $key;
 									}
 								}
 								$request->set_param( 'meta', $meta );
+
+								if ( $removed ) {
+									add_action(
+										'rest_after_insert_' . $post_type,
+										static function ( $saved ) use ( $id, $removed ) {
+											foreach ( $id === $saved->ID ? $removed : array() as $key ) {
+												delete_post_meta( $id, $key );
+											}
+										}
+									);
+								}
 
 								return $post;
 							},
@@ -2334,15 +2356,23 @@ class LazyBlocks_Blocks {
 		}
 
 		$render_location = 'editor' === $render_location ? 'editor' : 'frontend';
+		$running_filters = count( $GLOBALS['wp_current_filter'] ?? array() );
 		$buffer_level    = ob_get_level();
+		ob_start();
 
 		// Callbacks, filters and template files of the site can throw, not only the code of the block.
 		try {
-			return $this->render_block_output( $attributes, $context, $content, $render_location, $block, $handlebars_error_handler, $is_builder_preview );
+			$output = $this->render_block_output( $attributes, $context, $content, $render_location, $block, $handlebars_error_handler, $is_builder_preview );
+			if ( ob_get_level() > $buffer_level ) {
+				ob_end_flush();
+			}
+			return $output;
 		} catch ( Throwable $error ) {
 			while ( ob_get_level() > $buffer_level && ob_end_clean() ) {
 				continue;
 			}
+			// WordPress removes a filter from this list only when it returns.
+			array_splice( $GLOBALS['wp_current_filter'], $running_filters );
 			return $this->get_render_error_output( $error, $block, $handlebars_error_handler );
 		}
 	}
