@@ -159,3 +159,68 @@ test('keeps saved children of a legacy Inner Blocks control editable and visible
 		});
 	}
 });
+
+test.describe('InnerBlocks area and the preview settings', () => {
+	test.afterEach(async ({ requestUtils }) => {
+		await removeAllBlocks({ requestUtils });
+	});
+
+	test('keeps the area of a selected block when the preview shows only when not selected', async ({
+		admin,
+		editor,
+		page,
+		requestUtils,
+	}) => {
+		await createBlock({
+			requestUtils,
+			title: 'Unselected preview',
+			slug: 'unselected-preview',
+			code: '<div><InnerBlocks /></div>',
+			codeSingleOutput: true,
+			showPreview: 'unselected',
+		});
+		await createNewPost({ admin, page });
+		await editor.insertBlock({ name: 'lazyblock/unselected-preview' });
+		const block = editor.canvas.locator(
+			'[data-type="lazyblock/unselected-preview"]'
+		);
+		await block.getByRole('button', { name: 'Add block' }).click();
+		await page
+			.getByRole('listbox', { name: 'Blocks' })
+			.getByRole('option', { name: 'Paragraph', exact: true })
+			.click();
+		await page.keyboard.type('Nested text');
+		await expect(block.getByText('Nested text')).toBeVisible();
+
+		await block
+			.getByRole('heading', { name: 'Unselected preview' })
+			.click();
+		await expect(block).toHaveClass(/is-selected/);
+		await expect(block.getByText('Nested text')).toBeVisible();
+	});
+
+	test('hides the preview of a selected block without the area', async ({
+		admin,
+		editor,
+		page,
+		requestUtils,
+	}) => {
+		await createBlock({
+			requestUtils,
+			title: 'Plain preview',
+			slug: 'plain-preview',
+			code: '<p>Plain output</p>',
+			codeSingleOutput: true,
+			showPreview: 'unselected',
+		});
+		await createNewPost({ admin, page });
+		await editor.insertBlock({ name: 'lazyblock/plain-preview' });
+		const output = editor.canvas.getByText('Plain output');
+		await editor.canvas.getByRole('textbox', { name: 'Add title' }).click();
+		await expect(output).toBeVisible();
+		await editor.canvas
+			.getByRole('heading', { name: 'Plain preview' })
+			.click();
+		await expect(output).toHaveCount(0);
+	});
+});

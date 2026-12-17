@@ -77,6 +77,9 @@ export default function BlockEdit(props) {
 	const [allowErrorNotice, setAllowErrorNotice] = useState(!isSelected);
 	const [invalidControlsCount, setInvalidControlsCount] = useState(0);
 
+	// Unknown until the preview is rendered once.
+	const [hasInnerBlocksArea, setHasInnerBlocksArea] = useState(null);
+
 	const { innerBlockSelected, postType, isPreviewMode } = useSelect(
 		(select) => {
 			const { hasSelectedInnerBlock, getSettings } =
@@ -347,13 +350,20 @@ export default function BlockEdit(props) {
 			showPreview = isLazyBlockSelected;
 			break;
 		case 'unselected':
-			showPreview = !isLazyBlockSelected;
+			// Nested blocks are added and edited inside the preview.
+			showPreview = !isLazyBlockSelected || hasInnerBlocksArea === true;
 			break;
 		case 'never':
 			showPreview = false;
 			break;
 		// no default
 	}
+
+	// A new block is selected, so nobody has seen its preview yet. Render it out of sight
+	// to learn whether it has an area for nested blocks.
+	const checkPreview =
+		lazyBlockData.code.show_preview === 'unselected' &&
+		hasInnerBlocksArea === null;
 
 	const blockControlsRender = lazyBlockData.edit_url ? (
 		<BlockControls group="other">
@@ -491,13 +501,14 @@ export default function BlockEdit(props) {
 						{...props}
 					/>
 				</div>
-				{showPreview ? (
-					<div className="lzb-preview-server">
+				{showPreview || checkPreview ? (
+					<div className="lzb-preview-server" hidden={!showPreview}>
 						<PreviewServerCallback
 							block={lazyBlockData.slug}
 							clientId={clientId}
 							attributes={filteredAttsForRender}
 							context={context}
+							onInnerBlocksAreaChange={setHasInnerBlocksArea}
 						/>
 					</div>
 				) : null}

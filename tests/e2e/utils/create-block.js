@@ -6,6 +6,7 @@ export async function createBlock({
 	code,
 	editorCode,
 	codeSingleOutput,
+	showPreview,
 	controls,
 }) {
 	const block = await requestUtils.rest({
@@ -35,6 +36,7 @@ export async function createBlock({
 				...(editorCode !== undefined
 					? { code_editor_html: editorCode }
 					: {}),
+				...(showPreview ? { code_show_preview: showPreview } : {}),
 				...(controls ? { controls } : {}),
 			},
 		},
