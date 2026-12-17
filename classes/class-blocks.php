@@ -2471,29 +2471,24 @@ class LazyBlocks_Blocks {
 			// and the wrapper above is disabled by a filter (null is deprecated since PHP 8.1).
 			$content = (string) $content;
 
-			// Callbacks insert $content verbatim, a preg_replace replacement would expand "$1" and "\1" in it.
+			$inner_blocks_output = $content;
 			if ( false === stripos( $content, 'useblockprops' ) ) {
-				$inner_blocks_placeholder = 'lzb-inner-blocks-' . bin2hex( random_bytes( 6 ) ) . '-';
-				$result                   = preg_replace_callback(
-					'/<InnerBlocks([\S\s]*?)\/>/',
-					function () use ( $content, $inner_blocks_placeholder, &$inner_blocks_html ) {
-						$key = $inner_blocks_placeholder . count( $inner_blocks_html );
-
-						$inner_blocks_html[ $key ] = $content;
-
-						return $key;
-					},
-					$result
-				);
-			} else {
-				$result = preg_replace_callback(
-					'/<InnerBlocks([\S\s]*?)\/>/',
-					function () use ( $content ) {
-						return $content;
-					},
-					$result
-				);
+				$inner_blocks_output                       = 'lzb-inner-blocks-' . bin2hex( random_bytes( 6 ) );
+				$inner_blocks_html[ $inner_blocks_output ] = $content;
 			}
+
+			// A block has one list of nested blocks, so only the first tag outside HTML comments prints it.
+			// The callback inserts $content verbatim, a preg_replace replacement would expand "$1" and "\1" in it.
+			$result = preg_replace_callback(
+				'/<!--[\S\s]*?-->(*SKIP)(*FAIL)|<InnerBlocks([\S\s]*?)\/>/',
+				function () use ( &$inner_blocks_output ) {
+					$output              = $inner_blocks_output;
+					$inner_blocks_output = '';
+
+					return $output;
+				},
+				$result
+			);
 		}
 
 		// DEPRECATED filter to remove wrapper from block frontend code.

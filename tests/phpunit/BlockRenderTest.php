@@ -705,6 +705,27 @@ class BlockRenderTest extends WP_UnitTestCase {
 		remove_filter( 'lzb/block_render/allow_inner_blocks_wrapper', '__return_false' );
 	}
 
+	/**
+	 * @dataProvider repeated_inner_blocks_content
+	 */
+	public function test_only_the_first_inner_blocks_tag_prints_the_nested_blocks( $inner ) {
+		$this->add_test_block(
+			array( 'code' => array( 'frontend_html' => '<!-- Was <InnerBlocks /> --><div><InnerBlocks className="first" /></div><aside><InnerBlocks /></aside>' ) )
+		);
+
+		$this->assertSame(
+			'<div class="wp-block-lazyblock-test"><!-- Was <InnerBlocks /> --><div><div class="first">' . $inner . '</div></div><aside></aside></div>',
+			do_blocks( '<!-- wp:lazyblock/test --><!-- wp:html -->' . $inner . '<!-- /wp:html --><!-- /wp:lazyblock/test -->' )
+		);
+	}
+
+	public static function repeated_inner_blocks_content() {
+		return array(
+			'plain text'       => array( '<p>Inner</p>' ),
+			'mentions a marker' => array( '<p>useBlockProps</p>' ),
+		);
+	}
+
 	public function test_block_render_deprecated_inner_blocks_control() {
 		$this->add_test_block( array(
 			'controls' => array(
