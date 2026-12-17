@@ -234,22 +234,35 @@
 	}
 }
 
+// WordPress makes room for its own toolbar inside #wpbody, which comes after the plugin header.
+@media screen and (max-width: 600px) {
+	#wpcontent:has(> .lzb-admin-toolbar) {
+		padding-block-start: 46px;
+
+		> #wpbody {
+			padding-block-start: 0;
+		}
+	}
+}
+
 // Admin toolbar.
 .lzb-admin-toolbar {
+	display: flex;
 	background-color: #fff;
 	border-bottom: 1px solid #d7dbde;
 
-	@media screen and (max-width: 600px) {
-		display: none;
-	}
-
 	#wpcontent & {
-		padding-left: 20px;
-		margin-left: -20px;
+		padding-inline-start: 20px;
+		margin-inline-start: -20px;
+
+		@media screen and (max-width: 782px) {
+			padding-inline-start: 10px;
+			margin-inline-start: -10px;
+		}
 	}
 
 	h2 {
-		display: inline-block;
+		flex: none;
 		padding: 5px 0;
 		margin: 0 10px 0 0;
 		font-size: 14px;
@@ -261,6 +274,13 @@
 			vertical-align: middle;
 			opacity: 0.75;
 		}
+	}
+
+	.lzb-admin-toolbar-tabs {
+		min-width: 0;
+		overflow-x: auto;
+		scrollbar-width: none;
+		white-space: nowrap;
 	}
 
 	.lzb-admin-toolbar-tab {
@@ -275,11 +295,17 @@
 		&.is-active {
 			padding-bottom: 2px;
 			border-bottom: var(--wp-components-color-accent, var(--wp-admin-theme-color, #3858e9)) solid 3px;
+			scroll-initial-target: nearest;
 		}
 
 		&:hover,
 		&:focus {
 			color: var(--wp-components-color-accent, var(--wp-admin-theme-color, #3858e9));
+		}
+
+		// The scrolling row would cut the outer ring of WordPress.
+		&:focus {
+			box-shadow: inset 0 0 0 2px var(--wp-components-color-accent, var(--wp-admin-theme-color, #3858e9));
 		}
 
 		.dashicons {

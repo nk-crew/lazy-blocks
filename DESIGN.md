@@ -28,7 +28,7 @@ Icon settings open the shared icon picker with the WordPress and Lazy Blocks set
 
 ## WordPress admin
 
-Every Lazy Blocks admin screen outside the editor shows the plugin header with its navigation and notices.
+Every Lazy Blocks admin screen outside the editor shows the plugin header with its navigation and notices. The header stays on narrow screens too: its tabs keep one line and scroll sideways, as in the Block Builder, and the WordPress toolbar never covers them.
 
 WordPress admin lists follow the core list table layout. Use its heading actions, views, search placement, table navigation, and row actions. Place source filters in the same top toolbar as the bulk actions. Lists of definitions that can be switched off share one list table: All, Active and Inactive views, an Inactive label after the title, and Activate and Deactivate bulk actions.
 

@@ -23,6 +23,23 @@ async function writeThemeBlock(directory, slug, title) {
 	await writeFile(join(directory, 'block.html'), `<p>${title}</p>`);
 }
 
+test('opens another screen from the plugin header on a phone', async ({
+	admin,
+	page,
+}) => {
+	await page.setViewportSize({ width: 480, height: 800 });
+	await admin.visitAdminPage(
+		'edit.php',
+		'post_type=lazyblocks&page=lazyblocks_tools'
+	);
+	await page
+		.locator('.lzb-admin-toolbar-tab', { hasText: 'Field Groups' })
+		.click();
+	await expect(
+		page.getByRole('heading', { name: 'Field Groups', exact: true })
+	).toBeVisible();
+});
+
 test('chooses an import file with the keyboard and reports an unsupported file', async ({
 	admin,
 	page,
