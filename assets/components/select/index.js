@@ -10,6 +10,7 @@ import { closestCenter, DndContext } from '@dnd-kit/core';
 import { restrictToParentElement } from '@dnd-kit/modifiers';
 import { SortableContext, useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
+import { useRefEffect } from '@wordpress/compose';
 import { isRTL } from '@wordpress/i18n';
 import { arrayMoveImmutable } from 'array-move';
 import selectStyles from 'gutenberg-react-select-styles';
@@ -95,14 +96,40 @@ function SortableMultiValue(props) {
 	);
 }
 
-// The arrows and the space bar move an item and would also open the list of options.
-function ignoreItemKeys(event) {
-	if (
-		event.key !== 'Tab' &&
-		event.target.closest('[aria-roledescription="sortable"]')
-	) {
-		event.preventDefault();
-	}
+function Container(props) {
+	const { innerProps } = props;
+
+	// The canvas moves the focus to the next field on these keys, before React gets the event.
+	const ref = useRefEffect((node) => {
+		function preventDefault(event) {
+			if (['ArrowDown', 'ArrowUp'].includes(event.key)) {
+				event.preventDefault();
+			}
+		}
+
+		node.addEventListener('keydown', preventDefault);
+		return () => node.removeEventListener('keydown', preventDefault);
+	}, []);
+
+	return (
+		<components.SelectContainer
+			{...props}
+			innerProps={{
+				...innerProps,
+				ref,
+				onKeyDown: (event) => {
+					// The keys that move a picked item would also open the list of options.
+					if (
+						!event.target.closest(
+							'[aria-roledescription="sortable"]'
+						)
+					) {
+						innerProps.onKeyDown(event);
+					}
+				},
+			}}
+		/>
+	);
 }
 
 const nothing = () => null;
@@ -132,7 +159,6 @@ export default function Select(props) {
 				menuPlacement="auto"
 				className="lazyblocks-component-select"
 				isRtl={isRTL()}
-				onKeyDown={ignoreItemKeys}
 				{...props}
 				id={undefined}
 				// A label points to the field, not to the box around it.
@@ -141,6 +167,7 @@ export default function Select(props) {
 				styles={{ ...defaultStyles, ...styles }}
 				components={{
 					Input,
+					SelectContainer: Container,
 					...props.components,
 					...(props.isTags
 						? {
