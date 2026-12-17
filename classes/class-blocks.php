@@ -2246,11 +2246,6 @@ class LazyBlocks_Blocks {
 				'rest_api_init',
 				static function () use ( $multiple_keys ) {
 					foreach ( get_post_types( array( 'show_in_rest' => true ) ) as $post_type ) {
-						// WordPress ignores meta in requests for other post types.
-						if ( ! post_type_supports( $post_type, 'custom-fields' ) ) {
-							continue;
-						}
-
 						add_filter(
 							'rest_pre_insert_' . $post_type,
 							static function ( $post, $request ) use ( $multiple_keys, $post_type ) {
@@ -2271,7 +2266,10 @@ class LazyBlocks_Blocks {
 									if ( $converted === $meta[ $key ] ) {
 										// The editor sends back every field. Writing an untouched one would cut a list to its first value.
 										unset( $meta[ $key ] );
-									} elseif ( null === $meta[ $key ] && $converted !== $stored && current_user_can( 'delete_post_meta', $id, $key ) ) {
+									} elseif (
+										null === $meta[ $key ] && $converted !== $stored &&
+										isset( $request->get_attributes()['args']['meta'] ) && current_user_can( 'delete_post_meta', $id, $key )
+									) {
 										// WordPress refuses to delete a value of another type than the registered one.
 										unset( $meta[ $key ] );
 										$removed[] = $key;

@@ -330,7 +330,10 @@ class BlockRenderTest extends WP_UnitTestCase {
 			$request = new WP_REST_Request( 'POST', '/lazy-blocks/v1/block-render' );
 			$request->set_param( 'name', 'lazyblock/test' );
 			$request->set_param( 'attributes', array() );
-			$this->assertStringStartsWith( 'Could not render the block', rest_do_request( $request )->get_data()['message'] );
+			$this->assertSame(
+				'lzb_fixture_code_hook' === $hook ? 'Could not render the block PHP code.' : 'Could not render the block.',
+				rest_do_request( $request )->get_data()['message']
+			);
 
 			$administrator = self::factory()->user->create_and_get( array( 'role' => 'administrator' ) );
 			$administrator->add_cap( 'edit_lazyblocks' );
