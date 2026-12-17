@@ -60,7 +60,7 @@ export default function ModalEdit(props) {
 		<>
 			<div />
 			<Button onClick={() => setIsOpen(!isOpen)} variant="secondary">
-				{__('Open Editor', 'lazy-blocks')}
+				{__('Open editor', 'lazy-blocks')}
 			</Button>
 			{isOpen ? (
 				<Modal

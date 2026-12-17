@@ -1,3 +1,6 @@
+@import "../variables";
+@import "../../node_modules/@wordpress/base-styles/mixins";
+
 .lazyblock-align-left {
 	text-align: left;
 }
@@ -16,7 +19,7 @@
 }
 
 .lazyblock {
-	--lzb-controls-columns-gap: 15px;
+	--lzb-controls-columns-gap: 16px;
 
 	display: block;
 	padding: 20px;
@@ -82,7 +85,7 @@
 	// Columns
 	.lzb-content-controls {
 		display: flex;
-		color: #000;
+		color: #1e1e1e;
 		flex-wrap: wrap;
 		margin-bottom: calc(-1 * var(--lzb-controls-columns-gap));
 		margin-left: calc(-1 * var(--lzb-controls-columns-gap));
@@ -102,16 +105,6 @@
 		> div {
 			padding-left: var(--lzb-controls-columns-gap);
 		}
-	}
-
-	.components-base-control__help {
-		margin-bottom: 8px;
-		font-size: 1em;
-		opacity: 0.6;
-	}
-
-	.components-base-control__label .required {
-		margin-left: 5px;
 	}
 
 	.lzb-preview-server {
@@ -166,6 +159,12 @@
 .lzb-inspector-controls .components-base-control__label,
 .lzb-inspector-controls .components-base-control__help {
 	word-break: break-word;
+}
+
+// WordPress 6.2 draws this button too high in the content area.
+.lzb-content-controls .components-button.components-form-token-field__remove-token {
+	height: 24px;
+	padding: 0 2px;
 }
 
 // Select control
@@ -255,6 +254,7 @@
 	.lazyblocks-control-color-toggle-indicator {
 		position: relative;
 		display: block;
+		flex-shrink: 0;
 		width: 20px;
 		height: 20px;
 		padding: 0;
@@ -291,107 +291,6 @@
 	}
 }
 
-
-// URL picker
-.lazyblocks-control-url {
-	position: relative;
-
-	.block-editor-link-control {
-		width: 100%;
-		max-width: 100%;
-		min-width: 0;
-	}
-
-	.components-input-control {
-		margin-bottom: 0;
-	}
-
-	.block-editor-link-control__settings,
-	.block-editor-link-control__tools {
-		display: none;
-	}
-
-	.block-editor-link-control__search-input {
-		margin: 0;
-	}
-
-	.block-editor-link-control__search-input.block-editor-link-control__search-input input[type="text"] {
-		width: 100%;
-		padding: 6px 4px;
-		margin: 0;
-		border-color: #757575;
-
-		&:focus {
-			color: #191e23;
-			border-color: var(--wp-components-color-accent, var(--wp-admin-theme-color, #3858e9));
-			outline: 2px solid transparent;
-			box-shadow: 0 0 0 1px var(--wp-components-color-accent, var(--wp-admin-theme-color, #3858e9));
-		}
-	}
-
-	.block-editor-link-control__search-actions {
-		top: 2px;
-		right: 2px;
-
-		.components-button {
-			height: 30px;
-		}
-	}
-
-	.block-editor-link-control__search-results-wrapper {
-		margin-top: 0;
-	}
-
-	.block-editor-link-control__search-results {
-		padding-bottom: 0;
-		margin-top: 0;
-		margin-right: -16px;
-		margin-left: -16px;
-	}
-
-	.block-editor-link-control__search-item.is-current {
-		padding: 5px 0;
-	}
-
-	// WordPress 6.2 does not truncate a long URL, which pushes the buttons out of the sidebar.
-	.block-editor-link-control__search-item-title {
-		overflow-wrap: anywhere;
-	}
-
-	.block-editor-url-input {
-		min-width: 200px;
-	}
-
-	.components-menu-item__item {
-		min-width: 130px;
-	}
-}
-
-// URL control in content placement.
-.lazyblocks-control-url-in-content {
-	position: relative;
-
-	.lazyblocks-control-url-in-content-button {
-		position: absolute;
-		inset: -5px;
-		opacity: 0;
-		transition: opacity 140ms ease;
-		height: auto;
-		z-index: 2;
-	}
-
-	.lazyblocks-control-url-in-content-button:hover,
-	.lazyblocks-control-url-in-content-button:focus,
-	.lazyblocks-control-url-in-content-button[aria-expanded="true"] {
-		~ .lazyblocks-control-url input[type="text"] {
-			color: #191e23;
-			border-color: var(--wp-components-color-accent, var(--wp-admin-theme-color, #3858e9));
-			outline: 2px solid transparent;
-			box-shadow: 0 0 0 1px var(--wp-components-color-accent, var(--wp-admin-theme-color, #3858e9));
-		}
-	}
-}
-
 // Gallery and Image controls
 .lzb-gutenberg-image-wrap {
 	position: relative;
@@ -404,7 +303,7 @@
 	flex-wrap: wrap;
 	align-content: flex-start;
 	padding: 0;
-	margin: 0 -5px !important;
+	margin: -5px !important;
 	list-style-type: none;
 	cursor: pointer;
 
@@ -586,6 +485,10 @@
 		p:last-of-type {
 			margin-bottom: 0;
 		}
+
+		&:focus {
+			@include input-style__focus();
+		}
 	}
 }
 
@@ -638,13 +541,13 @@
 	font-size: 13px;
 	border: 1px solid #757575;
 	border-radius: 2px;
+
+	&:focus {
+		@include input-style__focus();
+	}
 }
 
 // repeater
-.components-base-control__label + .lzb-gutenberg-repeater {
-	margin-top: 8px;
-}
-
 .lzb-gutenberg-repeater-item {
 	position: relative;
 	background-color: #fff;
@@ -746,46 +649,14 @@
 		color: #ea2c22;
 	}
 
-	// Button Drag.
 	.lzb-gutenberg-repeater-btn-drag {
-		left: 0;
-		display: block;
-		height: auto;
-		padding: 0;
-		margin: 0;
-		margin-right: 5px;
-		font-size: 1.3em;
-		cursor: move;
-		opacity: 0.3;
-
-		svg {
-			display: block;
-			width: 1em;
-			height: 1em;
-			margin-left: -3px;
-		}
-	}
-
-	&:hover .lzb-gutenberg-repeater-btn-drag {
-		opacity: 0.7;
-	}
-
-	.lzb-gutenberg-repeater-btn-drag:hover,
-	.lzb-gutenberg-repeater-btn-drag:focus,
-	.lzb-gutenberg-repeater-btn-active .lzb-gutenberg-repeater-btn-drag {
-		color: inherit;
-		opacity: 1;
+		margin-inline: -4px 4px;
 	}
 
 	// Repeater item content with columns support
 	.lzb-gutenberg-repeater-item-content {
 		padding-bottom: 13px;
 		margin: 0;
-
-		.components-notice {
-			margin: 0;
-			margin-top: 15px;
-		}
 
 		> .components-panel__body {
 			width: 100%;
@@ -852,12 +723,6 @@
 
 	.lzb-gutenberg-repeater-item-content > .components-panel__body:first-child {
 		margin-top: -15px;
-	}
-
-	.components-notice {
-		margin: 0;
-		margin-top: -10px;
-		margin-bottom: 24px;
 	}
 }
 .lzb-inspector-controls-advanced > .components-panel__body {

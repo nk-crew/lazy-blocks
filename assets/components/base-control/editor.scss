@@ -1,5 +1,3 @@
-@import "../../variables";
-
 .lazyblocks-component-base-control {
 	font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen-Sans, Ubuntu, Cantarell, "Helvetica Neue", sans-serif;
 	font-size: 13px;
@@ -9,33 +7,53 @@
 		box-sizing: border-box;
 	}
 
-	.block-editor-block-inspector & {
-		margin-bottom: 24px;
-
-		&:last-child {
-			margin-bottom: 8px;
-		}
+	> .components-base-control > .components-base-control__field > .components-base-control__label {
+		display: block;
 	}
 
-	.lazyblocks-component-base-control__label {
-		display: inline-block;
-		padding: 0;
-		margin-bottom: calc(8px);
-		font-size: 11px;
-		font-weight: 500;
-		line-height: 1.4;
-		text-transform: uppercase;
+	// WordPress adds margins to a field only in some sidebars, and each version adds other ones.
+	// The frame sets the same gaps everywhere.
+	.components-base-control__field {
+		margin-bottom: 0;
+	}
+
+	&.lazyblocks-component-base-control.lazyblocks-component-base-control > .components-base-control,
+	&.lazyblocks-component-base-control.lazyblocks-component-base-control > .components-radio-control,
+	&.lazyblocks-component-base-control.lazyblocks-component-base-control .components-base-control:last-child {
+		margin-bottom: 0;
+	}
+
+	// The admin styles of older WordPress versions add a margin that pushes the field sideways.
+	.components-text-control__input {
+		margin: 0;
+	}
+
+	// A label wraps, also inside one long word. A fieldset does not shrink below its longest word.
+	label,
+	legend {
+		overflow-wrap: anywhere;
+		// Some WordPress versions keep the label of a select and of a unit field on one line.
+		white-space: normal !important;
+	}
+
+	.components-radio-control {
+		min-width: 0;
+	}
+
+	.block-editor-block-inspector &:not(:last-child) {
+		margin-bottom: 16px;
 	}
 
 	.lazyblocks-component-base-control__help {
-		margin-top: calc(8px);
-		margin-bottom: revert;
+		margin-top: 8px;
 		font-size: 12px;
 		font-style: normal;
-		color: rgb(117, 117, 117);
-	}
+		line-height: 1.4;
+		color: #757575;
+		overflow-wrap: anywhere;
 
-	.components-base-control:has(+ .lazyblocks-component-base-control__help) {
-		margin-bottom: 0;
+		:last-child {
+			margin-bottom: 0;
+		}
 	}
 }

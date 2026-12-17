@@ -101,14 +101,17 @@ addFilter(
 
 		return (
 			<BaseControl key={props.data.name} {...useBlockControlProps(props)}>
-				<Control
-					inlineToolbar
-					format="string"
-					value={props.getValue()}
-					onChange={(val) => {
-						props.onChange(val);
-					}}
-				/>
+				{(field) => (
+					<Control
+						{...field}
+						inlineToolbar
+						format="string"
+						value={props.getValue()}
+						onChange={(val) => {
+							props.onChange(val);
+						}}
+					/>
+				)}
 			</BaseControl>
 		);
 	}

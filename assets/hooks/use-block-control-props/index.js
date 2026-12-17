@@ -18,6 +18,7 @@ export default function useBlockControlProps(
 			`lazyblocks-control lazyblocks-control-${controlProps.data.type}`,
 			className
 		),
+		errorId: controlProps.errorId,
 		'data-lazyblocks-control-name': controlProps.data.name,
 		...data,
 	};

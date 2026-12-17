@@ -315,7 +315,7 @@ addFilter(
 					<PanelBody>
 						<TextControl
 							label={__('Add button label', 'lazy-blocks')}
-							placeholder={__('+ Add Row', 'lazy-blocks')}
+							placeholder={__('+ Add row', 'lazy-blocks')}
 							value={data.rows_add_button_label}
 							onChange={(value) =>
 								updateData({ rows_add_button_label: value })

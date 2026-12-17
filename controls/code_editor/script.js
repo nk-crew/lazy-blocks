@@ -19,12 +19,25 @@ addFilter(
 	'lzb.editor',
 	(render, props) => (
 		<BaseControl {...useBlockControlProps(props)}>
-			<PlainText
-				value={props.getValue()}
-				onChange={(val) => {
-					props.onChange(val);
-				}}
-			/>
+			{(field) => (
+				<PlainText
+					{...field}
+					dir="ltr"
+					value={props.getValue()}
+					onChange={(val) => {
+						props.onChange(val);
+					}}
+				/>
+			)}
 		</BaseControl>
 	)
+);
+
+/**
+ * Saved value for reading. The tags are the value here.
+ */
+addFilter(
+	'lzb.editor.control.code_editor.renderValue',
+	'lzb.editor',
+	(render, { value }) => (value ? <code dir="ltr">{value}</code> : render)
 );

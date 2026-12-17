@@ -92,7 +92,9 @@ test.describe('editor block with Checkbox (allow multiple) + save in meta', () =
 			.getByRole('tab', { name: /^(block|frontend)\.html$/ })
 			.click();
 		await editor.canvas
-			.locator('#lazyblocks-boxes-code-output-method')
+			.locator(
+				'.lazyblocks-component-select:has(#lazyblocks-boxes-code-output-method)'
+			)
 			.click();
 		await editor.canvas.getByRole('option', { name: 'PHP' }).click();
 

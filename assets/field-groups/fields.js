@@ -1,7 +1,7 @@
-import { Notice } from '@wordpress/components';
 import { applyFilters } from '@wordpress/hooks';
 import { decodeEntities } from '@wordpress/html-entities';
 import { __ } from '@wordpress/i18n';
+import { create, getTextContent } from '@wordpress/rich-text';
 import RenderControls from '../components/render-controls';
 
 export function renderableFields(fields) {
@@ -66,7 +66,7 @@ function valueLabel(value, field) {
 	}
 	return (
 		field.choices?.find((choice) => choice.value === value)?.label ||
-		String(value)
+		getTextContent(create({ html: String(value) }))
 	);
 }
 
@@ -74,7 +74,13 @@ export function FieldValue({ field, value }) {
 	return (
 		<dl className="lzb-field-group-value">
 			<dt>{decodeEntities(field.label || field.name)}</dt>
-			<dd>{valueLabel(value, field)}</dd>
+			<dd>
+				{applyFilters(
+					`lzb.editor.control.${field.type}.renderValue`,
+					valueLabel(value, field),
+					{ data: field, value }
+				)}
+			</dd>
 		</dl>
 	);
 }
@@ -108,6 +114,7 @@ export default function GroupFields({
 								: values
 						}
 						isFieldGroup
+						isInvalidField={invalid}
 						onFieldValueChange={(key, value) =>
 							update(
 								key,
@@ -117,14 +124,6 @@ export default function GroupFields({
 							)
 						}
 					/>
-				)}
-				{invalid && (
-					<Notice status="error" isDismissible={false}>
-						{__(
-							'Complete this field before publishing.',
-							'lazy-blocks'
-						)}
-					</Notice>
 				)}
 			</div>
 		);

@@ -1507,6 +1507,21 @@ test('blocks first publication without confirmation and shows saved post-publish
 				type: 'text',
 			},
 			{
+				id: 'release-date',
+				name: 'lzb_release_date',
+				label: 'Release date',
+				location: 'post_publish',
+				type: 'date_time',
+				date_time_picker: 'date',
+			},
+			{
+				id: 'release-quote',
+				name: 'lzb_release_quote',
+				label: 'Release quote',
+				location: 'post_publish',
+				type: 'rich_text',
+			},
+			{
 				id: 'reading-time',
 				name: 'lzb_reading_time',
 				label: 'Reading time',
@@ -1566,6 +1581,14 @@ test('blocks first publication without confirmation and shows saved post-publish
 		await page
 			.locator('[data-lazyblocks-control-name="lzb_release_note"] input')
 			.fill('Ready for the library');
+		await page.evaluate(() =>
+			wp.data.dispatch('core/editor').editPost({
+				meta: {
+					lzb_release_date: '2026-12-17T10:30:00',
+					lzb_release_quote: 'A <strong>quiet</strong> walk',
+				},
+			})
+		);
 		const failed = await save(page, 'Publish', 'wp/v2/posts/');
 		expect(failed.status()).toBe(400);
 		expect((await failed.json()).code).toBe('lzb_field_group_required');
@@ -1573,8 +1596,13 @@ test('blocks first publication without confirmation and shows saved post-publish
 			'[data-lazyblocks-control-name="lzb_reading_time"] input'
 		);
 		await expect(
-			page.getByText('Complete this field before publishing.')
+			page
+				.locator('.lzb-field-notice')
+				.getByText('This field is required.')
 		).toBeVisible();
+		await expect(time).toHaveAccessibleDescription(
+			/This field is required\./
+		);
 		await time.fill('0');
 
 		await page.evaluate(() => {
@@ -1609,6 +1637,16 @@ test('blocks first publication without confirmation and shows saved post-publish
 			page
 				.locator('.lzb-field-group-value')
 				.getByText('Ready for the library')
+		).toBeVisible();
+		await expect(
+			page
+				.locator('.lzb-field-group-value')
+				.getByText('December 17, 2026')
+		).toBeVisible();
+		await expect(
+			page
+				.locator('.lzb-field-group-value')
+				.getByText('A quiet walk', { exact: true })
 		).toBeVisible();
 	} finally {
 		if (postId) {

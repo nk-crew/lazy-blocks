@@ -64,7 +64,9 @@ test.describe('editor block with Repeater control', () => {
 			.getByRole('tab', { name: /^(block|frontend)\.html$/ })
 			.click();
 		await editor.canvas
-			.locator('#lazyblocks-boxes-code-output-method')
+			.locator(
+				'.lazyblocks-component-select:has(#lazyblocks-boxes-code-output-method)'
+			)
 			.click();
 		await editor.canvas.getByRole('option', { name: 'PHP' }).click();
 
@@ -170,6 +172,72 @@ test.describe('editor block with Repeater control', () => {
 		await expect(rows.nth(2)).toHaveClass(
 			/lzb-gutenberg-repeater-btn-active/
 		);
+	});
+
+	test('moves a row from the keyboard and undoes it', async ({
+		page,
+		editor,
+		admin,
+		requestUtils,
+	}) => {
+		await createBlock({
+			requestUtils,
+			title: 'Sorted rows',
+			slug: 'sorted-rows',
+			code: '<p>Sorted rows</p>',
+			controls: {
+				rows: {
+					type: 'repeater',
+					name: 'rows',
+					placement: 'content',
+					rows_label: 'Row {{title}}',
+					rows_collapsible: 'true',
+					rows_collapsed: 'true',
+				},
+				title: {
+					type: 'text',
+					name: 'title',
+					placement: 'content',
+					child_of: 'rows',
+				},
+			},
+		});
+		await createNewPost({ admin, page });
+		await editor.insertBlock({
+			name: 'lazyblock/sorted-rows',
+			attributes: {
+				rows: encodeURI(
+					JSON.stringify([
+						{ title: 'one' },
+						{ title: 'two' },
+						{ title: 'three' },
+					])
+				),
+			},
+		});
+		const titles = editor.canvas.locator(
+			'.lzb-gutenberg-repeater-btn-title'
+		);
+		const handles = editor.canvas.getByRole('button', {
+			name: 'Reorder row',
+		});
+		await expect(titles).toHaveText(['Row one', 'Row two', 'Row three']);
+
+		await handles.first().focus();
+		await page.keyboard.press('Space');
+		await expect(
+			editor.canvas.getByText('Position 1 of 3.')
+		).toBeAttached();
+		await page.keyboard.press('ArrowDown');
+		await expect(
+			editor.canvas.getByText('Position 2 of 3.')
+		).toBeAttached();
+		await page.keyboard.press('Space');
+		await expect(titles).toHaveText(['Row two', 'Row one', 'Row three']);
+		await expect(handles.nth(1)).toBeFocused();
+
+		await page.getByRole('button', { name: 'Undo', exact: true }).click();
+		await expect(titles).toHaveText(['Row one', 'Row two', 'Row three']);
 	});
 
 	test('should render Repeater block correctly', async ({

@@ -2,17 +2,7 @@
  * External dependencies.
  */
 
-import {
-	closestCenter,
-	DndContext,
-	useSensor,
-	useSensors,
-} from '@dnd-kit/core';
-import {
-	SortableContext,
-	useSortable,
-	verticalListSortingStrategy,
-} from '@dnd-kit/sortable';
+import { useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import { Button, Tooltip } from '@wordpress/components';
 import { withInstanceId } from '@wordpress/compose';
@@ -26,21 +16,14 @@ import classnames from 'classnames/dedupe';
 /**
  * Internal dependencies
  */
-import CustomPointerSensor from '../../assets/utils/dnd-kit-custom-pointer-sensor';
+import DragHandle from '../../assets/components/drag-handle';
+import SortableList from '../../assets/components/sortable-list';
 import updateRowExpansion, { isRowExpanded } from './row-expansion';
 
 const RepeaterItem = (props) => {
-	const {
-		attributes,
-		listeners,
-		setNodeRef,
-		transform,
-		transition,
-		isDragging,
-		isSorting,
-	} = useSortable({
-		id: props.id,
-	});
+	const sortable = useSortable({ id: props.id });
+	const { setNodeRef, transform, transition, isDragging, isSorting } =
+		sortable;
 
 	const duplicateLabel = __('Duplicate row', 'lazy-blocks');
 	const removeLabel = __('Remove row', 'lazy-blocks');
@@ -75,25 +58,11 @@ const RepeaterItem = (props) => {
 				role="button"
 				tabIndex={0}
 			>
-				<Button
+				<DragHandle
 					className="lzb-gutenberg-repeater-btn-drag"
-					role="button"
-					{...attributes}
-					{...listeners}
-					aria-label={__('Reorder row', 'lazy-blocks')}
-				>
-					<svg
-						width="18"
-						height="18"
-						xmlns="http://www.w3.org/2000/svg"
-						viewBox="0 0 18 18"
-						role="img"
-						aria-hidden="true"
-						focusable="false"
-					>
-						<path d="M5 4h2V2H5v2zm6-2v2h2V2h-2zm-6 8h2V8H5v2zm6 0h2V8h-2v2zm-6 6h2v-2H5v2zm6 0h2v-2h-2v2z" />
-					</svg>
-				</Button>
+					label={__('Reorder row', 'lazy-blocks')}
+					sortable={sortable}
+				/>
 				<div
 					className="lzb-gutenberg-repeater-btn-title"
 					// eslint-disable-next-line react/no-danger
@@ -189,8 +158,6 @@ function RepeaterControl(props) {
 		resortRow = () => {},
 		getInnerControls = () => {},
 	} = props;
-
-	const sensors = useSensors(useSensor(CustomPointerSensor));
 
 	const [expansion, dispatchExpansion] = useReducer(
 		updateRowExpansion,
@@ -320,38 +287,28 @@ function RepeaterControl(props) {
 
 	return (
 		<div className="lzb-gutenberg-repeater">
-			<DndContext
-				sensors={sensors}
-				collisionDetection={closestCenter}
-				onDragEnd={(event) => {
-					const { active, over } = event;
-
-					if (over && active.id !== over.id) {
-						resortRow(active.id - 1, over.id - 1);
+			{items.length ? (
+				<SortableList
+					className="lzb-gutenberg-repeater-items"
+					ids={items.map(({ id }) => id)}
+					strategy={verticalListSortingStrategy}
+					onMove={(id, overId) => {
+						resortRow(id - 1, overId - 1);
 						dispatchExpansion({
 							type: 'move',
-							index: active.id - 1,
-							to: over.id - 1,
+							index: id - 1,
+							to: overId - 1,
 						});
-					}
-				}}
-			>
-				{items.length ? (
-					<div className="lzb-gutenberg-repeater-items">
-						<SortableContext
-							items={items}
-							strategy={verticalListSortingStrategy}
-						>
-							{items.map((value) => (
-								<RepeaterItem
-									key={`lzb-block-builder-controls-items-sortable-${value.id}`}
-									{...value}
-								/>
-							))}
-						</SortableContext>
-					</div>
-				) : null}
-			</DndContext>
+					}}
+				>
+					{items.map((value) => (
+						<RepeaterItem
+							key={`lzb-block-builder-controls-items-sortable-${value.id}`}
+							{...value}
+						/>
+					))}
+				</SortableList>
+			) : null}
 			<div
 				role="group"
 				aria-label={__('Repeater actions', 'lazy-blocks')}
@@ -375,7 +332,7 @@ function RepeaterControl(props) {
 					}}
 				>
 					{controlData.rows_add_button_label ||
-						__('+ Add Row', 'lazy-blocks')}
+						__('+ Add row', 'lazy-blocks')}
 				</Button>
 				{controlData.rows_collapsible === 'true' &&
 				items.length &&
