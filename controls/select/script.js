@@ -18,18 +18,36 @@ import { __ } from '@wordpress/i18n';
 import BaseControl from '../../assets/components/base-control';
 import Choices from '../../assets/components/choices';
 import useBlockControlProps from '../../assets/hooks/use-block-control-props';
+import {
+	getRemovedChoices,
+	getSelectedValues,
+	getTextChoices,
+} from '../../assets/utils/saved-choices';
 
 /**
  * Control render in editor.
  */
 addFilter('lzb.editor.control.select.render', 'lzb.editor', (render, props) => {
-	let { choices } = props.data;
-	const value = props.getValue();
+	let choices = getTextChoices(props.data.choices);
+	let value = props.getValue();
 	const multiple = props.data.multiple === 'true';
 	const allowNull = props.data.allow_null === 'true';
 
+	if (multiple) {
+		value = getSelectedValues(value, choices, !!props.data.child_of);
+	} else {
+		// A list was saved before Multiple was turned off. The template gets its first value too.
+		value = String((Array.isArray(value) ? value[0] : value) ?? '');
+	}
+
+	choices = [
+		...choices,
+		...getRemovedChoices(multiple ? value : [value], choices),
+	];
+
 	if (
-		(allowNull || (!multiple && value === '')) &&
+		!multiple &&
+		(allowNull || value === '') &&
 		!choices.some((choice) => choice.value === '')
 	) {
 		choices = [
@@ -71,7 +89,7 @@ function validate(validationData, value, data) {
 		return { valid: true };
 	}
 
-	if (!value || (data.multiple === 'true' && !value.length)) {
+	if (Array.isArray(value) ? !value.length : !value) {
 		return {
 			valid: false,
 			message: __('Please select an item in the list.', 'lazy-blocks'),

@@ -102,7 +102,7 @@ class LazyBlocks_Control_Checkbox extends LazyBlocks_Control {
 
 		if ( isset( $control['choices'] ) && is_array( $control['choices'] ) ) {
 			foreach ( $control['choices'] as $choice ) {
-				if ( $value === $choice['value'] ) {
+				if ( (string) $value === (string) $choice['value'] ) {
 					$choice_data = $choice;
 				}
 			}
@@ -147,6 +147,13 @@ class LazyBlocks_Control_Checkbox extends LazyBlocks_Control {
 	 */
 	// phpcs:ignore
 	public function filter_control_value( $value, $control_data, $block_data, $context ) {
+		// A checked box does not name an option, and a list of options is not a state.
+		if ( 'true' === ( $control_data['multiple'] ?? '' ) ? is_bool( $value ) : is_array( $value ) ) {
+			$value = $this->filter_lzb_prepare_block_attribute( array( 'default' => $control_data['default'] ?? '' ), $control_data )['default'];
+		}
+
+		$value = $this->get_value_for_multiple_setting( $value, $control_data );
+
 		if (
 			! isset( $control_data['multiple'] ) ||
 			'true' !== $control_data['multiple'] ||

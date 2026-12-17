@@ -18,6 +18,7 @@ import { applyFilters } from '@wordpress/hooks';
  * WordPress dependencies.
  */
 import { __, _n, sprintf } from '@wordpress/i18n';
+import { useShortcut } from '@wordpress/keyboard-shortcuts';
 import classnames from 'classnames/dedupe';
 
 /**
@@ -56,6 +57,10 @@ function normalizeControlGroup(group = LEGACY_DEFAULT_GROUP) {
 	return group;
 }
 
+// WordPress greys these buttons out while saving is locked, but does not say why.
+const SAVE_BUTTONS =
+	'.editor-post-save-draft, .editor-post-publish-button__button';
+
 const blocksWithErrors = {};
 
 export default function BlockEdit(props) {
@@ -63,12 +68,17 @@ export default function BlockEdit(props) {
 
 	const isFirstLoad = useRef(true);
 	const isMounted = useRef(true);
+	const isSavingLocked = useRef(false);
 
-	// Skip locking if the component mounts with a selected state,
-	// as this indicates we've just inserted the block and don't want
-	// to alarm the user with error messages.
+	// Saving is locked from the start, but the messages wait if the component
+	// mounts with a selected state, as this indicates we've just inserted the
+	// block and don't want to alarm the user. They appear once the block loses
+	// the selection or the user tries to save.
 	const [allowErrorNotice, setAllowErrorNotice] = useState(!isSelected);
 	const [invalidControlsCount, setInvalidControlsCount] = useState(0);
+
+	// Unknown until the preview is rendered once.
+	const [hasInnerBlocksArea, setHasInnerBlocksArea] = useState(null);
 
 	const { innerBlockSelected, postType, isPreviewMode } = useSelect(
 		(select) => {
@@ -97,6 +107,27 @@ export default function BlockEdit(props) {
 		}
 	}, [allowErrorNotice, isSelected]);
 
+	const hasHiddenErrors = !allowErrorNotice && invalidControlsCount > 0;
+
+	useEffect(() => {
+		if (!hasHiddenErrors) return;
+
+		function onClick({ target }) {
+			if (target.closest?.(SAVE_BUTTONS)) {
+				setAllowErrorNotice(true);
+			}
+		}
+
+		// The buttons stop the event themselves while they are disabled.
+		document.addEventListener('click', onClick, true);
+
+		return () => document.removeEventListener('click', onClick, true);
+	}, [hasHiddenErrors]);
+
+	useShortcut('core/editor/save', () => setAllowErrorNotice(true), {
+		isDisabled: !hasHiddenErrors,
+	});
+
 	const {
 		lockPostSaving: lockPostSavingDispatch,
 		unlockPostSaving: unlockPostSavingDispatch,
@@ -111,12 +142,8 @@ export default function BlockEdit(props) {
 
 		if (errorsCount) {
 			blocksWithErrors[clientId] = errorsCount;
-
-			setInvalidControlsCount(errorsCount);
-		} else if (typeof blocksWithErrors[clientId] !== 'undefined') {
+		} else {
 			delete blocksWithErrors[clientId];
-
-			setInvalidControlsCount(0);
 		}
 
 		if (Object.keys(blocksWithErrors).length) {
@@ -139,7 +166,12 @@ export default function BlockEdit(props) {
 		// https://github.com/WordPress/gutenberg/issues/33756
 		if (lockPostSavingDispatch) {
 			lockPostSavingDispatch(`lazyblock-${clientId}`);
-			updateEditorErrorNotice(errorsCount);
+			isSavingLocked.current = true;
+			setInvalidControlsCount(errorsCount);
+
+			if (allowErrorNotice) {
+				updateEditorErrorNotice(errorsCount);
+			}
 		}
 	}
 	function unlockPostSaving() {
@@ -147,6 +179,8 @@ export default function BlockEdit(props) {
 		// https://github.com/WordPress/gutenberg/issues/33756
 		if (unlockPostSavingDispatch) {
 			unlockPostSavingDispatch(`lazyblock-${clientId}`);
+			isSavingLocked.current = false;
+			setInvalidControlsCount(0);
 			updateEditorErrorNotice(0);
 		}
 	}
@@ -167,7 +201,7 @@ export default function BlockEdit(props) {
 	 * Lock post saving if some visible controls are not valid.
 	 */
 	function maybeLockPostSaving() {
-		if (!allowErrorNotice || !isMounted.current || isPreviewMode) {
+		if (!isMounted.current || isPreviewMode) {
 			return;
 		}
 
@@ -215,7 +249,7 @@ export default function BlockEdit(props) {
 
 		if (shouldLock > 0) {
 			lockPostSaving(shouldLock);
-		} else if (Object.hasOwn(blocksWithErrors, clientId)) {
+		} else if (isSavingLocked.current) {
 			unlockPostSaving();
 		}
 	}
@@ -316,13 +350,20 @@ export default function BlockEdit(props) {
 			showPreview = isLazyBlockSelected;
 			break;
 		case 'unselected':
-			showPreview = !isLazyBlockSelected;
+			// Nested blocks are added and edited inside the preview.
+			showPreview = !isLazyBlockSelected || hasInnerBlocksArea === true;
 			break;
 		case 'never':
 			showPreview = false;
 			break;
 		// no default
 	}
+
+	// A new block is selected, so its preview was never loaded. Load it to learn whether
+	// it has an area for nested blocks.
+	const checkPreview =
+		lazyBlockData.code.show_preview === 'unselected' &&
+		hasInnerBlocksArea === null;
 
 	const blockControlsRender = lazyBlockData.edit_url ? (
 		<BlockControls group="other">
@@ -460,13 +501,15 @@ export default function BlockEdit(props) {
 						{...props}
 					/>
 				</div>
-				{showPreview ? (
-					<div className="lzb-preview-server">
+				{showPreview || checkPreview ? (
+					<div className="lzb-preview-server" hidden={!showPreview}>
 						<PreviewServerCallback
 							block={lazyBlockData.slug}
 							clientId={clientId}
 							attributes={filteredAttsForRender}
 							context={context}
+							isHidden={!showPreview}
+							onInnerBlocksAreaChange={setHasInnerBlocksArea}
 						/>
 					</div>
 				) : null}

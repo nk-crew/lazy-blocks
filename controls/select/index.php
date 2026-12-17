@@ -31,6 +31,7 @@ class LazyBlocks_Control_Select extends LazyBlocks_Control {
 
 		// Filters.
 		add_filter( 'lzb/prepare_block_attribute', array( $this, 'filter_lzb_prepare_block_attribute' ), 10, 2 );
+		add_filter( 'lzb/register_block_type_data', array( $this, 'filter_lzb_register_block_type_data' ), 10, 2 );
 
 		parent::__construct();
 	}
@@ -79,6 +80,32 @@ class LazyBlocks_Control_Select extends LazyBlocks_Control {
 	}
 
 	/**
+	 * Accept values saved before the Multiple setting of a control was changed.
+	 *
+	 * The type of such a value is the other one. WordPress would replace it with the default,
+	 * and the editor would delete it. `filter_control_value()` converts it for the template.
+	 *
+	 * @param array $data - block registration data.
+	 * @param array $block - block data.
+	 *
+	 * @return array
+	 */
+	public function filter_lzb_register_block_type_data( $data, $block ) {
+		foreach ( $block['controls'] as $control ) {
+			if (
+				$this->name === $control['type'] &&
+				empty( $control['child_of'] ) &&
+				isset( $data['attributes'][ $control['name'] ] )
+			) {
+				// With the list first, REST would split text with a comma before the filter sees it.
+				$data['attributes'][ $control['name'] ]['type'] = array( 'string', 'array' );
+			}
+		}
+
+		return $data;
+	}
+
+	/**
 	 * Get choice data by control value.
 	 *
 	 * @param string $value - attribute value.
@@ -94,7 +121,7 @@ class LazyBlocks_Control_Select extends LazyBlocks_Control {
 
 		if ( isset( $control['choices'] ) && is_array( $control['choices'] ) ) {
 			foreach ( $control['choices'] as $choice ) {
-				if ( $value === $choice['value'] ) {
+				if ( (string) $value === (string) $choice['value'] ) {
 					$choice_data = $choice;
 				}
 			}
@@ -149,6 +176,8 @@ class LazyBlocks_Control_Select extends LazyBlocks_Control {
 	 */
 	// phpcs:ignore
 	public function filter_control_value( $value, $control_data, $block_data, $context ) {
+		$value = $this->get_value_for_multiple_setting( $value, $control_data );
+
 		if ( ! isset( $control_data['output_format'] ) || ! $control_data['output_format'] ) {
 			return $value;
 		}

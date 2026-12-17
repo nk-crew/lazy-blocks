@@ -5,12 +5,7 @@ import OptionalSetting from '../../assets/components/control-option';
  */
 // eslint-disable-next-line import/no-extraneous-dependencies
 
-import {
-	PanelBody,
-	SelectControl,
-	TextControl,
-	ToggleControl,
-} from '@wordpress/components';
+import { PanelBody, SelectControl, TextControl } from '@wordpress/components';
 import { useDispatch } from '@wordpress/data';
 import { useState } from '@wordpress/element';
 import { addFilter } from '@wordpress/hooks';
@@ -297,7 +292,7 @@ addFilter(
 				>
 					<PanelBody>
 						<TextControl
-							label={__('Row Label', 'lazy-blocks')}
+							label={__('Row label', 'lazy-blocks')}
 							placeholder={__('Row {{#}}', 'lazy-blocks')}
 							help={__(
 								'Example: "My row number {{#}} with inner control {{control_name}}"',
@@ -319,7 +314,7 @@ addFilter(
 				>
 					<PanelBody>
 						<TextControl
-							label={__('Add Button Label', 'lazy-blocks')}
+							label={__('Add button label', 'lazy-blocks')}
 							placeholder={__('+ Add Row', 'lazy-blocks')}
 							value={data.rows_add_button_label}
 							onChange={(value) =>
@@ -338,7 +333,7 @@ addFilter(
 					<PanelBody>
 						<TextControl
 							type="number"
-							label={__('Minimum Rows', 'lazy-blocks')}
+							label={__('Minimum rows', 'lazy-blocks')}
 							placeholder={0}
 							min={0}
 							value={data.rows_min}
@@ -358,7 +353,7 @@ addFilter(
 					<PanelBody>
 						<TextControl
 							type="number"
-							label={__('Maximum Rows', 'lazy-blocks')}
+							label={__('Maximum rows', 'lazy-blocks')}
 							placeholder={0}
 							min={0}
 							value={data.rows_max}
@@ -369,87 +364,49 @@ addFilter(
 					</PanelBody>
 				</OptionalSetting>
 				<PanelBody>
-					{props.optionsPanel ? (
-						<SelectControl
-							label={__('Row display', 'lazy-blocks')}
-							value={
-								data.rows_collapsible !== 'true'
-									? 'fixed'
-									: data.rows_collapsed === 'true'
-										? 'collapsed'
-										: 'expanded'
-							}
-							options={[
-								{
-									label: __('Always expanded', 'lazy-blocks'),
-									value: 'fixed',
-								},
-								{
-									label: __(
-										'Expanded by default',
-										'lazy-blocks'
-									),
-									value: 'expanded',
-								},
-								{
-									label: __(
-										'Collapsed by default',
-										'lazy-blocks'
-									),
-									value: 'collapsed',
-								},
-							]}
-							onChange={(value) =>
-								updateData({
-									rows_collapsible:
-										value === 'fixed' ? 'false' : 'true',
-									...(value === 'fixed'
-										? {}
-										: {
-												rows_collapsed:
-													value === 'collapsed'
-														? 'true'
-														: 'false',
-											}),
-								})
-							}
-							__next40pxDefaultSize
-							__nextHasNoMarginBottom
-						/>
-					) : (
-						<>
-							<ToggleControl
-								label={__('Collapsible Rows', 'lazy-blocks')}
-								__nextHasNoMarginBottom
-								checked={data.rows_collapsible === 'true'}
-								onChange={(value) =>
-									updateData({
-										rows_collapsible: value
-											? 'true'
-											: 'false',
-									})
-								}
-							/>
-							{data.rows_collapsible === 'true' ? (
-								<ToggleControl
-									label={__(
-										'Collapsed by Default',
-										'lazy-blocks'
-									)}
-									checked={data.rows_collapsed === 'true'}
-									onChange={(value) =>
-										updateData({
-											rows_collapsed: value
-												? 'true'
-												: 'false',
-										})
-									}
-								/>
-							) : (
-								''
-							)}
-						</>
-					)}
+					<SelectControl
+						label={__('Row display', 'lazy-blocks')}
+						value={
+							data.rows_collapsible !== 'true'
+								? 'fixed'
+								: data.rows_collapsed === 'true'
+									? 'collapsed'
+									: 'expanded'
+						}
+						options={[
+							{
+								label: __('Always expanded', 'lazy-blocks'),
+								value: 'fixed',
+							},
+							{
+								label: __('Expanded by default', 'lazy-blocks'),
+								value: 'expanded',
+							},
+							{
+								label: __(
+									'Collapsed by default',
+									'lazy-blocks'
+								),
+								value: 'collapsed',
+							},
+						]}
+						onChange={(value) =>
+							updateData({
+								rows_collapsible:
+									value === 'fixed' ? 'false' : 'true',
+								...(value === 'fixed'
+									? {}
+									: {
+											rows_collapsed:
+												value === 'collapsed'
+													? 'true'
+													: 'false',
+										}),
+							})
+						}
+						__next40pxDefaultSize
+						__nextHasNoMarginBottom
+					/>
 				</PanelBody>
 			</>
 		);

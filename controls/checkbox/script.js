@@ -10,7 +10,7 @@ import {
 	ToggleControl,
 } from '@wordpress/components';
 import { addFilter } from '@wordpress/hooks';
-import { __, sprintf } from '@wordpress/i18n';
+import { __ } from '@wordpress/i18n';
 
 /**
  * Internal dependencies.
@@ -21,6 +21,11 @@ import useBlockControlProps from '../../assets/hooks/use-block-control-props';
 import getCheckedDefault, {
 	getCheckedDefaultUpdate,
 } from '../../assets/utils/get-checked-default';
+import {
+	getRemovedChoices,
+	getSelectedValues,
+	getTextChoices,
+} from '../../assets/utils/saved-choices';
 
 /**
  * Control render in editor.
@@ -33,27 +38,14 @@ addFilter(
 
 		// Multiple checkbox.
 		if (props.data.multiple === 'true') {
-			const choices = Array.isArray(props.data.choices)
-				? props.data.choices
-				: [];
+			const choices = getTextChoices(props.data.choices);
 			const indexMap = new Map(choices.map(({ value }, i) => [value, i]));
-			const selected = Array.isArray(val)
-				? val
-				: typeof val === 'string' && val
-					? indexMap.has(val)
-						? [val]
-						: val.split(',')
-					: [];
-			const removedChoices = [...new Set(selected)]
-				.filter((value) => !indexMap.has(value))
-				.map((value) => ({
-					value,
-					label: sprintf(
-						// translators: %s: saved value of a removed Checkbox option.
-						__('Removed option: %s', 'lazy-blocks'),
-						value
-					),
-				}));
+			const selected = getSelectedValues(
+				val,
+				choices,
+				!!props.data.child_of
+			);
+			const removedChoices = getRemovedChoices(selected, choices);
 			const visibleChoices = [...choices, ...removedChoices];
 			if (!visibleChoices.length) return null;
 
@@ -94,6 +86,23 @@ addFilter(
 				/>
 			</BaseControl>
 		);
+	}
+);
+
+/**
+ * getValue filter in editor.
+ * A checked box does not name an option, and a list of options is not a state, so a value saved
+ * before the Multiple setting was changed gives the default, as in the template.
+ */
+addFilter(
+	'lzb.editor.control.checkbox.getValue',
+	'lzb.editor',
+	(value, control) => {
+		if (control.multiple === 'true') {
+			return typeof value === 'boolean' ? control.default : value;
+		}
+
+		return Array.isArray(value) ? getCheckedDefault(control) : value;
 	}
 );
 

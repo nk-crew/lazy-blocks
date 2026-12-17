@@ -3,6 +3,13 @@ import { createBlock } from '../utils/create-block';
 import { createNewPost } from '../utils/create-new-post';
 import { removeAllBlocks } from '../utils/remove-all-blocks';
 
+// `locator.click()` refuses a disabled button and scrolls a covered one into
+// view. A person clicks what is on the screen.
+async function clickOnScreen(page, locator) {
+	const { x, y, width, height } = await locator.boundingBox();
+	await page.mouse.click(x + width / 2, y + height / 2);
+}
+
 test.afterEach(async ({ requestUtils }) => {
 	await removeAllBlocks({ requestUtils });
 });
@@ -228,4 +235,270 @@ test.describe('optional choices', () => {
 		await empty.check();
 		await expect(empty).toBeChecked();
 	});
+});
+
+test('formats the text of a Rich Text control in the sidebar', async ({
+	admin,
+	editor,
+	page,
+	requestUtils,
+}) => {
+	await createBlock({
+		requestUtils,
+		title: 'Sidebar rich text',
+		slug: 'sidebar-rich-text',
+		controls: {
+			text: {
+				type: 'rich_text',
+				name: 'text',
+				label: 'Text',
+				placement: 'inspector',
+			},
+		},
+	});
+	await createNewPost({ admin, page });
+	await editor.insertBlock({ name: 'lazyblock/sidebar-rich-text' });
+	await editor.openDocumentSettingsSidebar();
+	const text = page.locator(
+		'.lazyblocks-control-rich_text [contenteditable="true"]'
+	);
+	await text.click();
+	await page.keyboard.type('Hello');
+	await page.keyboard.press('ControlOrMeta+a');
+	const toolbar = page.getByRole('toolbar', { name: 'Format tools' });
+	await expect(toolbar).toBeVisible();
+	await clickOnScreen(
+		page,
+		toolbar.getByRole('button', { name: 'Bold', exact: true })
+	);
+	await expect(text.locator('strong')).toHaveText('Hello');
+});
+
+test('locks saving of a new block and says why once the user tries to save', async ({
+	admin,
+	editor,
+	page,
+	requestUtils,
+}) => {
+	await createBlock({
+		requestUtils,
+		title: 'New block validation',
+		slug: 'new-block-validation',
+		controls: {
+			mail: {
+				type: 'email',
+				name: 'mail',
+				label: 'Contact',
+				placement: 'inspector',
+			},
+		},
+	});
+	await createNewPost({ admin, page, title: 'Contacts' });
+	await editor.insertBlock({ name: 'lazyblock/new-block-validation' });
+	await editor.openDocumentSettingsSidebar();
+	const mail = page.getByRole('textbox', { name: 'Contact' });
+	const save = page.getByRole('button', { name: 'Save draft', exact: true });
+	const error = page.getByText('Please enter a valid email address.').first();
+
+	await mail.fill('shop@example');
+	await expect(save).toBeDisabled();
+	await expect(error).toHaveCount(0);
+
+	await clickOnScreen(page, save);
+	await expect(error).toBeVisible();
+	await expect(
+		page
+			.getByRole('region', { name: 'Editor content' })
+			.getByText(
+				'Some blocks on this page require attention before you can save.'
+			)
+	).toBeVisible();
+
+	await mail.fill('shop@example.com');
+	await expect(error).toHaveCount(0);
+	await save.click();
+	await expect(
+		page.getByRole('button', { name: 'Saved', exact: true })
+	).toBeVisible();
+});
+
+test('shows a saved Select or Radio value that is no longer a choice', async ({
+	admin,
+	editor,
+	page,
+	requestUtils,
+}) => {
+	const choices = [
+		{ value: 'blue', label: 'Blue' },
+		{ value: 'green', label: 'Green' },
+	];
+	const control = { placement: 'content', choices };
+	await createBlock({
+		requestUtils,
+		title: 'Removed choices',
+		slug: 'removed-choices',
+		controls: {
+			one: { ...control, type: 'select', name: 'one', label: 'One' },
+			many: {
+				...control,
+				type: 'select',
+				name: 'many',
+				label: 'Many',
+				multiple: 'true',
+				allow_null: 'true',
+			},
+			shade: { ...control, type: 'radio', name: 'shade', label: 'Shade' },
+			size: {
+				...control,
+				type: 'select',
+				name: 'size',
+				label: 'Size',
+				choices: [{ value: 1, label: 'Small' }],
+			},
+			boxes: {
+				...control,
+				type: 'checkbox',
+				name: 'boxes',
+				label: 'Boxes',
+				multiple: 'true',
+				choices: [{ value: 1, label: 'Small box' }],
+			},
+		},
+	});
+	await createNewPost({ admin, page });
+	await editor.insertBlock({
+		name: 'lazyblock/removed-choices',
+		attributes: {
+			one: 'red',
+			many: ['blue', 'red'],
+			shade: 'red',
+			size: '1',
+			boxes: ['1'],
+		},
+	});
+
+	const one = editor.canvas.getByRole('combobox', { name: 'One' });
+	await expect(one).toHaveValue('red');
+	await expect(one.locator('option')).toHaveText([
+		'Blue',
+		'Green',
+		'Removed option: red',
+	]);
+	await one.selectOption('green');
+	await expect(one.locator('option')).toHaveText(['Blue', 'Green']);
+
+	const many = editor.canvas.getByRole('listbox', { name: 'Many' });
+	await expect(many).toHaveValues(['blue', 'red']);
+	await expect(many.locator('option')).toHaveText([
+		'Blue',
+		'Green',
+		'Removed option: red',
+	]);
+
+	await expect(
+		editor.canvas.getByRole('radio', { name: 'Removed option: red' })
+	).toBeChecked();
+
+	// A block registered in code can have numbers as choices.
+	await expect(
+		editor.canvas.getByRole('combobox', { name: 'Size' }).locator('option')
+	).toHaveText(['Small']);
+	await expect(
+		editor.canvas.getByRole('checkbox', { name: 'Small box' })
+	).toBeChecked();
+});
+
+test('keeps a Select value saved before Multiple was turned on', async ({
+	admin,
+	editor,
+	page,
+	requestUtils,
+}) => {
+	await createBlock({
+		requestUtils,
+		title: 'Now multiple',
+		slug: 'now-multiple',
+		code: '<p>Picked:{{#each colours}} {{this}}{{/each}}</p>',
+		codeSingleOutput: true,
+		controls: {
+			colours: {
+				type: 'select',
+				name: 'colours',
+				label: 'Colours',
+				placement: 'inspector',
+				multiple: 'true',
+				choices: [
+					{ value: 'blue', label: 'Blue' },
+					{ value: 'green', label: 'Green' },
+				],
+			},
+		},
+	});
+	await createNewPost({ admin, page });
+	await editor.setContent(
+		'<!-- wp:lazyblock/now-multiple {"colours":"green"} /-->'
+	);
+	await editor.canvas.getByText('Picked: green').click();
+	await editor.openDocumentSettingsSidebar();
+	await expect(page.getByRole('listbox', { name: 'Colours' })).toHaveValues([
+		'green',
+	]);
+	expect(await editor.getEditedPostContent()).toContain('"colours":"green"');
+});
+
+test('says what is wrong with a field group value before it is saved', async ({
+	admin,
+	page,
+	requestUtils,
+}) => {
+	const path = '/wp/v2/lzb_field_group';
+	const group = await requestUtils.rest({
+		method: 'POST',
+		path,
+		data: {
+			title: 'Contact details',
+			status: 'publish',
+			meta: {
+				_lzb_field_group: JSON.stringify({
+					id: 'contact-details',
+					title: 'Contact details',
+					version: 1,
+					post_types: ['post'],
+					controls: [
+						{
+							id: 'mail',
+							name: 'lzb_contact_mail',
+							label: 'Contact',
+							type: 'email',
+							location: 'document',
+						},
+					],
+				}),
+			},
+		},
+	});
+	try {
+		await createNewPost({ admin, page });
+		const panel = page.getByRole('button', { name: 'Contact details' });
+		if ((await panel.getAttribute('aria-expanded')) === 'false') {
+			await panel.click();
+		}
+		const mail = page.getByRole('textbox', { name: 'Contact' });
+		const error = page
+			.locator('.lzb-field-group-field')
+			.getByText('Please enter a valid email address.')
+			.first();
+		await mail.fill('shop@example');
+		await expect(error).toHaveCount(0);
+		await mail.press('Tab');
+		await expect(error).toBeVisible();
+		await mail.fill('shop@example.com');
+		await expect(error).toHaveCount(0);
+	} finally {
+		await requestUtils.rest({
+			method: 'DELETE',
+			path: `${path}/${group.id}`,
+			data: { force: true },
+		});
+	}
 });

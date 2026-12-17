@@ -104,7 +104,7 @@ function AdditionalAttributes(props) {
 			<PanelBody>
 				<BaseControl
 					id="lazyblocks-control-gallery-preview-grid"
-					label={__('Preview Grid', 'lazy-blocks')}
+					label={__('Preview grid', 'lazy-blocks')}
 					help={__(
 						'Images which do not fit the grid are replaced with a counter. Leave the columns empty to fit the control width.',
 						'lazy-blocks'
