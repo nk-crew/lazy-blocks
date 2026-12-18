@@ -36,6 +36,15 @@ step "Docker"
 if ! docker info >/dev/null 2>&1; then
 	sudo systemctl enable --now docker
 fi
+# wp-env calls docker as the orb user, and Amp runs the agent through systemd-run without
+# supplementary groups, so membership in the docker group does not help; open the socket instead.
+if ! docker info >/dev/null 2>&1 && sudo docker info >/dev/null 2>&1; then
+	sudo mkdir -p /etc/systemd/system/docker.socket.d
+	printf '[Socket]\nSocketMode=0666\n' | sudo tee /etc/systemd/system/docker.socket.d/amp-orb-socket.conf >/dev/null
+	sudo systemctl daemon-reload
+	sudo systemctl restart docker.socket
+	sudo systemctl start docker
+fi
 if ! docker compose version >/dev/null 2>&1; then
 	sudo apt-get update -qq
 	sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq docker-compose-plugin
