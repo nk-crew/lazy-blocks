@@ -72,17 +72,34 @@ for profile in "$HOME/.bash_profile" "$HOME/.profile"; do
 done
 export PATH="$node_dir/bin:$PATH"
 
-step "Dependencies"
-# npm ci always deletes node_modules; skip it while the installed tree is newer than the lockfile.
-# Its postinstall runs `composer install`.
-if [ node_modules/.package-lock.json -nt package-lock.json ]; then
-	echo "npm: up to date"
-	composer install --no-interaction --no-progress
-else
-	npm ci --no-audit --no-fund
-fi
+step "Dependencies and Playwright browsers, in parallel"
+# On a slow network a cold `npm ci` and the Chromium download each take minutes, so the
+# download runs from the lockfile's Playwright version while npm installs.
+deps_log="$(mktemp)"
+(
+	# npm ci always deletes node_modules; skip it while the installed tree is newer than the lockfile.
+	# Its postinstall runs `composer install`.
+	if [ node_modules/.package-lock.json -nt package-lock.json ]; then
+		echo "npm: up to date"
+		composer install --no-interaction --no-progress
+	else
+		npm ci --no-audit --no-fund --loglevel=error
+	fi
+) >"$deps_log" 2>&1 &
+deps_pid=$!
+playwright_version="$(node -p "require('./package-lock.json').packages['node_modules/playwright-core'].version")"
+# Outside the repository, so npx does not resolve the node_modules npm ci is rewriting.
+(cd /tmp && npx -y "playwright@$playwright_version" install --with-deps chromium)
+step "Playwright browsers ready; waiting for dependencies"
+deps_status=0
+wait "$deps_pid" || deps_status=$?
+cat "$deps_log"
+rm -f "$deps_log"
+[ "$deps_status" -eq 0 ] || exit "$deps_status"
 
-step "Playwright browsers"
-npx playwright install --with-deps chromium
+step "Editor assets"
+# Checks and `npm run play` build first when build/ is missing or stale; doing it here keeps
+# that out of the first test run.
+npm run build:if-needed
 
 step "Done"
