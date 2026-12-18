@@ -55,7 +55,7 @@ node_modules
 .DS_Store
 Thumbs.db
 
-# Per-checkout worktrees and dev launch config (see .claude/worktree.json)
+# Per-checkout worktrees and dev launch config
 .claude/worktrees/
 .claude/launch.json
 
