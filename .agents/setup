@@ -12,13 +12,16 @@ step() { echo "==> $1 ($(date +%T))"; }
 # so it comes from sury.
 php_version="$(grep -o '"php": *"[^"]*"' composer.json | grep -o '[0-9]\+\.[0-9]\+' | head -1)"
 
-step "System packages: PHP $php_version, unzip"
+step "System packages: PHP $php_version, unzip, Docker plugins"
 sury_list=/etc/apt/sources.list.d/php-sury.list
 if [ ! -f "$sury_list" ]; then
 	curl -fsSL --compressed https://packages.sury.org/php/apt.gpg | sudo tee /usr/share/keyrings/php-sury.gpg >/dev/null
 	echo "deb [signed-by=/usr/share/keyrings/php-sury.gpg] https://packages.sury.org/php/ $(. /etc/os-release && echo "$VERSION_CODENAME") main" | sudo tee "$sury_list" >/dev/null
 fi
 packages=(unzip)
+# Without Buildx, Compose builds wp-env's WordPress and CLI images serially.
+docker buildx version >/dev/null 2>&1 || packages+=(docker-buildx-plugin)
+docker compose version >/dev/null 2>&1 || packages+=(docker-compose-plugin)
 for ext in cli xml mbstring curl zip intl; do packages+=("php$php_version-$ext"); done
 missing=()
 for p in "${packages[@]}"; do
@@ -31,7 +34,6 @@ fi
 sudo update-alternatives --set php "/usr/bin/php$php_version" >/dev/null
 
 step "Docker"
-# Amp orbs ship Docker Engine with the daemon stopped and without Compose, which wp-env needs.
 # Systemd owns the daemon, so it keeps running after setup and in orbs restored from the snapshot.
 if ! docker info >/dev/null 2>&1; then
 	sudo systemctl enable --now docker
@@ -44,10 +46,6 @@ if ! docker info >/dev/null 2>&1 && sudo docker info >/dev/null 2>&1; then
 	sudo systemctl daemon-reload
 	sudo systemctl restart docker.socket
 	sudo systemctl start docker
-fi
-if ! docker compose version >/dev/null 2>&1; then
-	sudo apt-get update -qq
-	sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq docker-compose-plugin
 fi
 
 step "Composer"
