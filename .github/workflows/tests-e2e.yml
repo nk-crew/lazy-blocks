@@ -41,9 +41,9 @@ jobs:
         uses: actions/cache@v4
         with:
           path: ~/.cache/ms-playwright
-          key: playwright-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+          key: playwright-shell-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
           restore-keys: |
-            playwright-${{ runner.os }}-
+            playwright-shell-${{ runner.os }}-
 
       - name: Npm build
         run: npm run build
@@ -53,8 +53,7 @@ jobs:
       # other two browsers were downloaded on every run and never launched. Tag a
       # spec and add the browser back here if that changes.
       - name: Install Playwright dependencies
-        run: |
-          npx playwright install --with-deps chromium
+        run: npx playwright install --with-deps --only-shell chromium
 
       - name: Install WordPress and start the server
         run: |

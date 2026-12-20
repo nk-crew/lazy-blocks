@@ -36,7 +36,9 @@ WordPress plugin: visual block builder for Gutenberg; blocks stored as CPT; PHP 
 ## Commands
 
 - Use Node.js 22, PHP 8.3 or later, Composer, and Docker for local development.
+- Orb setup installs npm and Composer dependencies, builds assets and installs Chromium Headless Shell. For headed tests only, run `npx playwright install chromium`.
 - Run `npm run build:if-needed` before the first focused test and after changing asset sources.
+- To check a Playwright filter without starting WordPress, add `--list` after `--` in the focused command.
 - Run `npm run check:phpunit -- --filter RestPermissionTest` or
   `npm run check:playwright -- --project=chromium initial-loading.spec.js` while iterating.
 - Run `npm run check:phpcs` for PHP coding standards. It uses compatible host PHP
