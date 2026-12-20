@@ -74,20 +74,34 @@ step "Dependencies and Playwright browsers, in parallel"
 # On a slow network a cold `npm ci` and the Chromium download each take minutes, so the
 # download runs from the lockfile's Playwright version while npm installs.
 deps_log="$(mktemp)"
+# A snapshot refresh can touch the lockfile without changing the dependency tree.
+stamp=node_modules/.amp-install
+inputs="$(sha256sum package.json package-lock.json .nvmrc)"
+installed=false
+if [ -f node_modules/.package-lock.json ] && [ "$stamp" -nt node_modules/.package-lock.json ] &&
+	[ "$(<"$stamp")" = "$inputs" ] && [ -x node_modules/.bin/playwright ]; then
+	installed=true
+else
+	playwright_version="$(node -p "require('./package-lock.json').packages['node_modules/playwright-core'].version")"
+fi
 (
-	# npm ci always deletes node_modules; skip it while the installed tree is newer than the lockfile.
-	# Its postinstall runs `composer install`.
-	if [ node_modules/.package-lock.json -nt package-lock.json ]; then
+	if "$installed"; then
 		echo "npm: up to date"
 		composer install --no-interaction --no-progress
 	else
 		npm ci --no-audit --no-fund --loglevel=error
+		printf '%s\n' "$inputs" >"$stamp"
 	fi
 ) >"$deps_log" 2>&1 &
 deps_pid=$!
-playwright_version="$(node -p "require('./package-lock.json').packages['node_modules/playwright-core'].version")"
-# Outside the repository, so npx does not resolve the node_modules npm ci is rewriting.
-(cd /tmp && npx -y "playwright@$playwright_version" install --with-deps --only-shell chromium)
+if "$installed" && node_modules/.bin/playwright install-deps chromium --dry-run; then
+	node_modules/.bin/playwright install --only-shell chromium
+elif "$installed"; then
+	node_modules/.bin/playwright install --with-deps --only-shell chromium
+else
+	# Outside the repository, so npx does not resolve the node_modules npm ci is rewriting.
+	(cd /tmp && npx -y "playwright@$playwright_version" install --with-deps --only-shell chromium)
+fi
 step "Playwright browsers ready; waiting for dependencies"
 deps_status=0
 wait "$deps_pid" || deps_status=$?
