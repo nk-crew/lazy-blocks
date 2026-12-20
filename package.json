@@ -22,7 +22,7 @@
 		"env:destroy": "nk-wp-env destroy",
 		"env:ports": "nk-env-ports",
 		"test": "nk-check run -- node node_modules/npm-run-all/bin/npm-run-all/index.js lint build:if-needed && nk-check test -- node node_modules/npm-run-all/bin/npm-run-all/index.js check:phpunit check:playwright",
-		"ci:local": "nk-check run -- node node_modules/npm-run-all/bin/npm-run-all/index.js build:prod lint && nk-check test -- node node_modules/npm-run-all/bin/npm-run-all/index.js check:phpcs check:playwright check:phpunit",
+		"ci:local": "nk-check run -- node node_modules/npm-run-all/bin/npm-run-all/index.js build:prod lint && nk-check playwright --shards=2 --php --",
 		"preplay": "npm run build:if-needed",
 		"play": "nk-check play",
 		"check:phpcs": "nk-check phpcs --host --",
