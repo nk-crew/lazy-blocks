@@ -28,8 +28,8 @@ async function globalSetup(config) {
 	// Reset the test environment before running the tests.
 	await requestUtils.activatePlugin('lazy-blocks');
 
+	await requestUtils.activateTheme('empty-theme');
 	await Promise.all([
-		requestUtils.activateTheme('empty-theme'),
 		// Disable this test plugin as it's conflicting with some of the tests.
 		// We already have reduced motion enabled and Playwright will wait for most of the animations anyway.
 		requestUtils.deactivatePlugin(

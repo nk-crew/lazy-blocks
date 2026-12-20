@@ -2,7 +2,7 @@
  * WordPress dependencies.
  */
 
-import { PlainText } from '@wordpress/blockEditor';
+import { PlainText } from '@wordpress/block-editor';
 import { addFilter } from '@wordpress/hooks';
 
 /**

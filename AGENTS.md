@@ -52,7 +52,7 @@ WordPress plugin: visual block builder for Gutenberg; blocks stored as CPT; PHP 
 
 `npm run ci:local` is the gate before a pull request. It runs the build, the
 linters, PHP coding standards, PHPUnit, and the complete Playwright suite.
-PHPUnit and Playwright run sequentially on one disposable MariaDB site. GitHub runs
+PHPUnit runs on the first of two disposable sites. The toolkit restores its database before both Playwright shards start. GitHub runs
 the focused Changelog check on pull requests that change the readme or its check.
 
 A `v*` tag runs the same checks on GitHub, with the previous WordPress version and
