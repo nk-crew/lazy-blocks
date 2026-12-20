@@ -110,6 +110,21 @@ const newConfig = {
 
 // Production only.
 if (isProduction) {
+	// CI builds once per checkout and caches node_modules between jobs.
+	if (!process.env.CI) {
+		newConfig.cache = {
+			type: 'filesystem',
+			buildDependencies: {
+				config: [
+					__filename,
+					require.resolve('./babel.config.js'),
+					require.resolve('./package.json'),
+					require.resolve('./package-lock.json'),
+				],
+			},
+		};
+	}
+
 	// Remove JS files created for styles
 	// to prevent enqueue it on production.
 	newConfig.plugins = [new RemoveEmptyScriptsPlugin(), ...newConfig.plugins];
