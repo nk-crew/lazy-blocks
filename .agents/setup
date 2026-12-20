@@ -89,7 +89,7 @@ deps_log="$(mktemp)"
 deps_pid=$!
 playwright_version="$(node -p "require('./package-lock.json').packages['node_modules/playwright-core'].version")"
 # Outside the repository, so npx does not resolve the node_modules npm ci is rewriting.
-(cd /tmp && npx -y "playwright@$playwright_version" install --with-deps chromium)
+(cd /tmp && npx -y "playwright@$playwright_version" install --with-deps --only-shell chromium)
 step "Playwright browsers ready; waiting for dependencies"
 deps_status=0
 wait "$deps_pid" || deps_status=$?
