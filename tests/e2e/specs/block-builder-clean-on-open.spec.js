@@ -335,6 +335,9 @@ test('a file block uses the native editor and Save writes the files', async ({
 		await expect(
 			page.locator('#editor.block-editor__container')
 		).toBeVisible();
+		await page.waitForFunction(
+			() => !!window.wp?.data?.dispatch('core/preferences')
+		);
 		await editor.setPreferences('core', { welcomeGuide: false });
 		await editor.setPreferences('core/edit-post', { welcomeGuide: false });
 		await expect(
