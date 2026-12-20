@@ -45,8 +45,7 @@ WordPress plugin: visual block builder for Gutenberg; blocks stored as CPT; PHP 
   and locked Composer dependencies when available, with Docker as a fallback.
 - Run `npm run play` to open the actual Lazy Blocks checkout in WordPress Playground.
   Playground uses SQLite. Use the MariaDB checks for database behavior.
-- Use `npm run env:start` for a manual development site. The focused checks clean
-  up their own site and leave manual sites running.
+- Use `npm run env:start` only for manual testing. In Linux Amp orbs, focused PHPUnit and Playwright runs restore an isolated site per checkout. Prefix the command with `NK_CHECK_FRESH=1` to discard it and run once on a disposable site.
 
 ## CI
 
