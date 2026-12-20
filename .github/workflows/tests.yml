@@ -59,12 +59,9 @@ jobs:
       - name: Setup Node.js and install dependencies
         uses: ./.github/setup-node
 
-      # Since Composer dependencies are installed using `composer update` and no lock file is in version control,
-      # passing a custom cache suffix ensures that the cache is flushed at least once per week.
-      - name: Install Composer dependencies
-        uses: ramsey/composer-install@v2
-        with:
-          custom-cache-suffix: $(/bin/date -u --date='last Mon' "+%F")
+      - name: Lint sources once using the installed dependencies
+        if: strategy.job-index == 0
+        run: npm run lint
 
       # Only the `previous` legs need to resolve a version; the others let
       # wp-env track WordPress trunk. Replaces a dedicated job that spent a whole
@@ -146,23 +143,6 @@ jobs:
           npm run wp-env run tests-wordpress php -i || true
           npm run wp-env run tests-wordpress /var/www/html/wp-content/plugins/lazy-blocks/vendor/bin/phpunit -- --version || true
           npm run wp-env run tests-wordpress locale -a || true
-
-  lint:
-    name: Lint JS + CSS
-    runs-on: blacksmith-2vcpu-ubuntu-2404
-    timeout-minutes: 20
-
-    steps:
-      - uses: actions/checkout@v4
-
-      - name: Setup Node.js and install dependencies
-        uses: ./.github/setup-node
-
-      # No `npm run build` here. `lint:js` is `biome check`, and the shared
-      # Biome config excludes `**/build`; `lint:css` globs the `assets` sources
-      # directly. Neither reads a single file the build produces.
-      - name: Running the lint
-        run: npm run lint
 
   phpcs:
     name: PHP coding standards
