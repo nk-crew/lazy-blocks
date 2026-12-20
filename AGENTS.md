@@ -41,6 +41,7 @@ WordPress plugin: visual block builder for Gutenberg; blocks stored as CPT; PHP 
 - To check a Playwright filter without starting WordPress, add `--list` after `--` in the focused command.
 - Run `npm run check:phpunit -- --filter RestPermissionTest` or
   `npm run check:playwright -- --project=chromium initial-loading.spec.js` while iterating.
+- For the full browser suite alone, run `npx --no-install nk-check playwright --shards=2`. Each shard gets its own site because tests delete shared blocks. Keep `ci:local` as the pre-PR gate.
 - Run `npm run check:phpcs` for PHP coding standards. It uses compatible host PHP
   and locked Composer dependencies when available, with Docker as a fallback.
 - Run `npm run play` to open the actual Lazy Blocks checkout in WordPress Playground.
