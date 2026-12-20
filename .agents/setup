@@ -70,7 +70,7 @@ for profile in "$HOME/.bash_profile" "$HOME/.profile"; do
 done
 export PATH="$node_dir/bin:$PATH"
 
-step "npm and Composer dependencies"
+step "Dependencies and Chromium Headless Shell"
 # A snapshot refresh can touch the lockfile without changing the dependency tree.
 stamp=node_modules/.amp-install
 inputs="$(sha256sum package.json package-lock.json .nvmrc)"
@@ -78,19 +78,22 @@ if [ -f node_modules/.package-lock.json ] && [ "$stamp" -nt node_modules/.packag
 	[ "$(<"$stamp")" = "$inputs" ] && [ -x node_modules/.bin/playwright ]; then
 	echo "npm: up to date"
 	composer install --no-interaction --no-progress
+	if ! node_modules/.bin/playwright install-deps chromium --dry-run; then
+		node_modules/.bin/playwright install-deps chromium
+	fi
+	node_modules/.bin/playwright install --only-shell chromium
 else
-	npm ci --no-audit --no-fund --loglevel=error
+	# Run the locked CLI outside the checkout while npm ci replaces node_modules.
+	playwright_version="$(node -p "require('./package-lock.json').packages['node_modules/playwright-core'].version")"
+	npm ci --no-audit --no-fund --loglevel=error &
+	deps_pid=$!
+	browser_status=0
+	(cd /tmp && npx -y "playwright@$playwright_version" install --with-deps --only-shell chromium) || browser_status=$?
+	step "Playwright exited with status $browser_status; waiting for npm"
+	wait "$deps_pid"
 	printf '%s\n' "$inputs" >"$stamp"
+	[ "$browser_status" -eq 0 ] || exit "$browser_status"
 fi
-
-# Keep the browser and font downloads off the network while npm fetches PHP-WASM.
-step "Chromium system dependencies"
-if ! node_modules/.bin/playwright install-deps chromium --dry-run; then
-	node_modules/.bin/playwright install-deps chromium
-fi
-
-step "Chromium Headless Shell"
-node_modules/.bin/playwright install --only-shell chromium
 
 step "Editor assets"
 # Checks and `npm run play` build first when build/ is missing or stale; doing it here keeps
