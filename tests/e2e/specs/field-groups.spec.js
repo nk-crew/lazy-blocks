@@ -99,10 +99,11 @@ test('imports field groups in Export / Import and replaces a matching group only
 		await expect(replace).toBeDisabled();
 
 		const choose = panel.getByRole('button', { name: 'Select file' });
-		await choose.focus();
-		const chooser = page.waitForEvent('filechooser');
-		await page.keyboard.press('Enter');
-		await (await chooser).setFiles({
+		const [chooser] = await Promise.all([
+			page.waitForEvent('filechooser'),
+			choose.press('Enter'),
+		]);
+		await chooser.setFiles({
 			name: 'block.zip',
 			mimeType: 'application/zip',
 			buffer: Buffer.from('Wrong format'),
