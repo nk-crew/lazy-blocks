@@ -5,7 +5,7 @@ pull request that makes the change. Open a terminal at the repository root and
 run:
 
 ```sh
-npm exec --yes --ignore-scripts --package=@changesets/cli@2.29.8 -- changeset add
+pnpm dlx --package=@changesets/cli@2.29.8 changeset add
 ```
 
 Select the change type and describe the result for someone using the plugin.

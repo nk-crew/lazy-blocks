@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
   push:
     tags:
-      - 'v*'
+      - "v*"
 
 jobs:
   changelog:
@@ -30,14 +30,14 @@ jobs:
       - name: Disable xDebug - fixes PHP Fatal Error for `i18n make-pot`
         uses: shivammathur/setup-php@v2
         with:
-          php-version: '8.3'
+          php-version: "8.3"
           coverage: none
 
       - name: Setup Node.js and install dependencies
         uses: ./.github/setup-node
 
       - name: Run Production Task
-        run: npm run build:prod
+        run: pnpm run build:prod
 
       - name: Install SVN
         run: |

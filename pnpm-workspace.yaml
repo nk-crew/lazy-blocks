@@ -1,0 +1,46 @@
+# @wordpress/scripts' webpack config resolves loaders such as url-loader from the project root.
+nodeLinker: hoisted
+
+# None of these install scripts is needed: fs-ext-extra-prebuilt loads its bundled binary at
+# runtime, @parcel/watcher ships prebuilt packages, and core-js only prints a banner.
+allowBuilds:
+  "@parcel/watcher": false
+  core-js: false
+  core-js-pure: false
+  fs-ext-extra-prebuilt: false
+
+minimumReleaseAgeExclude:
+  - "@nk-crew/plugin-toolkit@0.7.5"
+  - "@php-wasm/cli-util@3.1.72"
+  - "@php-wasm/logger@3.1.72"
+  - "@php-wasm/node-5-2@3.1.72"
+  - "@php-wasm/node-7-4@3.1.72"
+  - "@php-wasm/node-8-0@3.1.72"
+  - "@php-wasm/node-8-1@3.1.72"
+  - "@php-wasm/node-8-2@3.1.72"
+  - "@php-wasm/node-8-3@3.1.72"
+  - "@php-wasm/node-8-4@3.1.72"
+  - "@php-wasm/node-8-5@3.1.72"
+  - "@php-wasm/node@3.1.72"
+  - "@php-wasm/progress@3.1.72"
+  - "@php-wasm/scopes@3.1.72"
+  - "@php-wasm/stream-compression@3.1.72"
+  - "@php-wasm/universal@3.1.72"
+  - "@php-wasm/util@3.1.72"
+  - "@php-wasm/web-service-worker@3.1.72"
+  - "@php-wasm/xdebug-bridge@3.1.72"
+  - "@wp-playground/blueprints@3.1.72"
+  - "@wp-playground/cli@3.1.72"
+  - "@wp-playground/common@3.1.72"
+  - "@wp-playground/storage@3.1.72"
+  - "@wp-playground/tools@3.1.72"
+  - "@wp-playground/wordpress@3.1.72"
+  - lint-staged@17.7.1
+
+# Patched releases for development tools whose parents still allow vulnerable versions.
+overrides:
+  "@wordpress/env>rimraf": 6.1.4
+  "@wordpress/scripts>markdownlint-cli": 0.50.1
+  "@wp-playground/cli>express": 4.22.3
+  micromark-extension-math>katex: 0.18.2
+  nomnom>underscore: ^1.13.8

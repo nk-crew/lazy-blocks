@@ -25,7 +25,7 @@ const cases = JSON.parse(
 );
 const wp = (...args) =>
 	execFileSync(
-		'npm',
+		'pnpm',
 		[
 			'run',
 			'--silent',

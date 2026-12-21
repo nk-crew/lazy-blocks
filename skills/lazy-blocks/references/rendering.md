@@ -43,7 +43,7 @@ Without Pro, put the CSS in a `<style>` tag in the block output, and in the sepa
 
 ## Verify with WordPress
 
-1. Start the project's local WordPress environment and activate Lazy Blocks and the theme or plugin that contains the definitions. For the Lazy Blocks source checkout, install dependencies, build with `npm run build` and start wp-env with `npm run env:start`. A project using the released plugin can use its existing `wp-env` configuration.
+1. Start the project's local WordPress environment and activate Lazy Blocks and the theme or plugin that contains the definitions. For the Lazy Blocks source checkout, install dependencies, build with `pnpm run build` and start wp-env with `pnpm run env:start`. A project using the released plugin can use its existing `wp-env` configuration.
 2. Open the editor for the target post type. Find the block by title in the inserter, insert it, fill its controls, and save. For field groups check the configured panel and save the post. Reopen to check persistence, then verify the published frontend with the same values. Test a non-default choice, zero for numeric controls and an empty optional field where applicable.
 3. For a quick render check, send an authenticated `POST /wp-json/lazy-blocks/v1/block-render/` with the body below. Use the full name and `render_location: "editor"` to test editor output. Include `post_id` for context-dependent rendering.
 4. Via MCP, inspect `lazy-blocks/get-block` for the attribute schema and execute `lazy-blocks/render-block` with `name`, `attributes` and optionally `post_id`. Check the returned `html`. Verify actual nested content on a saved post.

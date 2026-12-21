@@ -8,6 +8,5 @@ module.exports = {
 				pragmaFrag: 'wp.element.Fragment',
 			},
 		],
-		['@babel/plugin-proposal-object-rest-spread'],
 	],
 };

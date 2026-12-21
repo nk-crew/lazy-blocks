@@ -75,7 +75,7 @@ test('trim retains a small patch and a large recent version and leaves other sec
 	const example = fixture(t, [patch, release, old].join('\n\n'));
 	const lint = example.run();
 	assert.equal(lint.status, 1);
-	assert.match(lint.stderr, /target of 4950.*npm run changelog:trim/);
+	assert.match(lint.stderr, /target of 4950.*pnpm run changelog:trim/);
 
 	const trim = example.run('--trim');
 	assert.equal(trim.status, 0, trim.stderr);

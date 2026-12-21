@@ -8,22 +8,22 @@
 	"scripts": {
 		"dev": "wp-scripts start --hot --progress",
 		"build": "wp-scripts build --progress && node scripts/required-assets.cjs --record",
-		"build:prod": "gulp zip-clean && npm run make-pot && npm run make-json && npm run build && gulp zip && npm run test:package",
+		"build:prod": "gulp zip-clean && pnpm run make-pot && pnpm run make-json && pnpm run build && gulp zip && pnpm run test:package",
 		"bump:patch": "gulp bump --type patch",
 		"bump:minor": "gulp bump --type minor",
 		"bump:major": "gulp bump --type major",
 		"bump:prerelease": "gulp bump --type prerelease",
 		"test:package": "node --test tests/package/archive.test.js",
-		"zip": "npm run build:prod",
+		"zip": "pnpm run build:prod",
 		"wp-env": "nk-wp-env",
-		"build:if-needed": "node scripts/required-assets.cjs || nk-check run -- node node_modules/npm-run-all/bin/npm-run-all/index.js build",
-		"env:start": "npm run build:if-needed && nk-wp-env start",
+		"build:if-needed": "node scripts/required-assets.cjs || nk-check run -- pnpm run build",
+		"env:start": "pnpm run build:if-needed && nk-wp-env start",
 		"env:stop": "nk-wp-env stop",
 		"env:destroy": "nk-wp-env destroy",
 		"env:ports": "nk-env-ports",
-		"test": "nk-check run -- node node_modules/npm-run-all/bin/npm-run-all/index.js lint build:if-needed && nk-check test -- node node_modules/npm-run-all/bin/npm-run-all/index.js check:phpunit check:playwright",
-		"ci:local": "nk-check run -- node node_modules/npm-run-all/bin/npm-run-all/index.js build:prod lint && nk-check playwright --shards=2 --php --",
-		"preplay": "npm run build:if-needed",
+		"test": "nk-check run -- concurrently --kill-others-on-fail pnpm:lint pnpm:build:if-needed && nk-check test -- sh -c \"pnpm run check:phpunit && pnpm run check:playwright\"",
+		"ci:local": "nk-check run -- concurrently --kill-others-on-fail pnpm:build:prod pnpm:lint && nk-check playwright --shards=2 --php --",
+		"preplay": "pnpm run build:if-needed",
 		"play": "nk-check play",
 		"check:phpcs": "nk-check phpcs --host --",
 		"check:phpunit": "nk-check phpunit -- --verbose",
@@ -31,12 +31,12 @@
 		"schema:generate": "nk-wp-env run --env-cwd='wp-content/plugins/lazy-blocks' cli wp eval-file tests/generate-definition-schema.php && biome format --write schemas/lazy-block/v1.json",
 		"test:e2e": "playwright test --config tests/e2e/playwright.config.js",
 		"test:e2e:ui": "playwright test --config tests/e2e/playwright.config.js --ui",
-		"test:e2e:install-playwright": "npx playwright install",
-		"pretest:unit:php": "npm run env:start",
+		"test:e2e:install-playwright": "playwright install",
+		"pretest:unit:php": "pnpm run env:start",
 		"test:unit:php": "nk-wp-env run --env-cwd='wp-content/plugins/lazy-blocks' tests-wordpress vendor/bin/phpunit -c phpunit.xml.dist",
 		"lint:readme": "node tests/readme/changelog.mjs",
 		"changelog:trim": "node tests/readme/changelog.mjs --trim",
-		"lint": "npm run lint:readme && concurrently \"npm run lint:js\" \"npm run lint:css\"",
+		"lint": "pnpm run lint:readme && concurrently pnpm:lint:js pnpm:lint:css",
 		"lint:css": "stylelint --custom-syntax postcss-scss \"assets/**/*.scss\"",
 		"lint:js": "biome check",
 		"prelint:php": "nk-wp-env run --env-cwd='wp-content/plugins/lazy-blocks' cli composer install --no-interaction",
@@ -51,88 +51,54 @@
 		"lint:ci": "biome ci"
 	},
 	"dependencies": {
-		"@dnd-kit/core": "^6.1.0",
-		"@dnd-kit/modifiers": "^7.0.0",
-		"@dnd-kit/sortable": "^8.0.0",
+		"@dnd-kit/core": "^6.3.1",
+		"@dnd-kit/modifiers": "^9.0.0",
+		"@dnd-kit/sortable": "^10.0.0",
 		"@dnd-kit/utilities": "^3.2.2",
-		"@emotion/cache": "^11.11.0",
-		"@emotion/react": "^11.11.4",
-		"@wordpress/base-styles": "^3.6.0",
-		"ace-builds": "^1.39.0",
+		"@emotion/cache": "^11.14.0",
+		"@emotion/react": "^11.14.0",
+		"@wordpress/base-styles": "^15.3.1",
+		"ace-builds": "^1.45.2",
 		"array-move": "^4.0.0",
-		"classnames": "^2.3.2",
-		"gutenberg-react-select-styles": "^0.1.0",
-		"html-react-parser": "^6.1.10",
+		"classnames": "^2.5.1",
+		"gutenberg-react-select-styles": "^0.1.1",
+		"html-react-parser": "^6.1.13",
 		"json5": "^2.2.3",
-		"react-ace": "^14.0.1",
-		"react-select": "^5.8.0",
+		"react-ace": "^15.0.0",
+		"react-select": "^5.10.2",
 		"shorthash": "0.0.2",
-		"slugify": "^1.6.6",
+		"slugify": "^1.6.9",
 		"uuid": "^14.0.3"
 	},
 	"devDependencies": {
-		"@babel/node": "^7.23.9",
-		"@babel/plugin-proposal-object-rest-spread": "^7.20.7",
-		"@babel/plugin-transform-react-jsx": "^7.23.4",
-		"@babel/preset-env": "^7.24.0",
-		"@babel/register": "^7.23.7",
-		"@biomejs/biome": "2.5.7",
-		"@nk-crew/plugin-toolkit": "^0.7.1",
-		"@playwright/test": "^1.45.3",
-		"@wordpress/e2e-test-utils-playwright": "^3.3.0",
-		"@wordpress/env": "^12.2.0",
-		"@wordpress/scripts": "^37.2.0",
-		"@wordpress/stylelint-config": "^23.29.0",
-		"@wp-playground/cli": "3.1.54",
+		"@babel/plugin-transform-react-jsx": "^7.29.17",
+		"@babel/preset-env": "^7.29.20",
+		"@biomejs/biome": "2.6.11",
+		"@nk-crew/plugin-toolkit": "^0.7.5",
+		"@playwright/test": "^1.66.1",
+		"@wordpress/e2e-test-utils-playwright": "^3.5.1",
+		"@wordpress/env": "^12.4.1",
+		"@wordpress/scripts": "^38.0.1",
+		"@wordpress/stylelint-config": "^28.0.1",
+		"@wp-playground/cli": "3.1.72",
 		"adm-zip": "0.6.1",
-		"ajv": "8.18.0",
-		"concurrently": "^8.2.0",
-		"cross-env": "^7.0.3",
-		"del": "^6.1.1",
+		"ajv": "8.20.0",
+		"concurrently": "^10.1.0",
+		"del": "^9.0.1",
 		"emmet-core": "^1.0.0",
-		"filenamify": "^4.2.0",
-		"glob": "^14.0.6",
+		"filenamify": "^7.0.3",
+		"glob": "^15.0.9",
 		"gulp": "^5.0.1",
 		"gulp-change-file-content": "^1.0.1",
-		"gulp-zip": "^5.1.0",
+		"gulp-zip": "^6.1.0",
 		"husky": "^9.1.7",
-		"lint-staged": "^17.6.3",
-		"md5": "^2.3.0",
-		"npm-run-all": "^4.1.5",
+		"lint-staged": "^17.7.1",
 		"parse-version-string": "^1.0.1",
 		"po2json": "^0.4.5",
-		"stylelint": "^16.26.1",
-		"stylelint-scss": "^6.14.0",
-		"webpack-remove-empty-scripts": "^1.0.3",
-		"yargs": "^17.7.2"
-	},
-	"overrides": {
-		"po2json": {
-			"nomnom": {
-				"underscore": "^1.13.8"
-			}
-		},
-		"@wordpress/scripts": {
-			"markdownlint-cli": "0.50.1"
-		},
-		"@wordpress/env": {
-			"rimraf": "6.1.4"
-		},
-		"@wp-playground/storage": {
-			"isomorphic-git": "~1.38.8"
-		},
-		"@wp-playground/cli": {
-			"express": "4.22.3"
-		},
-		"micromark-extension-math": {
-			"katex": "0.18.2"
-		},
-		"copy-webpack-plugin@10": {
-			"serialize-javascript": "^7.1.4"
-		},
-		"@php-wasm/node@3.1.54": {
-			"fs-ext-extra-prebuilt": "2.2.17"
-		}
+		"stylelint": "^18.2.0",
+		"stylelint-scss": "^7.5.0",
+		"webpack-remove-empty-scripts": "^1.1.1",
+		"yargs": "^18.2.1"
 	},
 	"nkPluginToolkit": {
 		"hostPhp": "8.3",
@@ -140,5 +106,6 @@
 			"lazy-blocks",
 			"gutenberg-test-plugin-disables-the-css-animations"
 		]
-	}
+	},
+	"packageManager": "pnpm@12.30.1"
 }

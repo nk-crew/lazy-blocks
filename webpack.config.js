@@ -119,7 +119,7 @@ if (isProduction) {
 					__filename,
 					require.resolve('./babel.config.js'),
 					require.resolve('./package.json'),
-					require.resolve('./package-lock.json'),
+					require.resolve('./pnpm-lock.yaml'),
 				],
 			},
 		};

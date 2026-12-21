@@ -25,12 +25,12 @@ jobs:
         # the static compatibility guarantee across the whole supported range
         # comes from the PHPCompatibility sniffs in the phpcs job, not from here.
         include:
-          - php: '8.3'
-            wordpress: 'latest'
-          - php: '8.4'
-            wordpress: 'latest'
-          - php: '8.3'
-            wordpress: 'previous'
+          - php: "8.3"
+            wordpress: "latest"
+          - php: "8.4"
+            wordpress: "latest"
+          - php: "8.3"
+            wordpress: "previous"
 
     env:
       WP_ENV_PHP_VERSION: ${{ matrix.php }}
@@ -39,7 +39,7 @@ jobs:
       - uses: actions/checkout@v4
 
       ##
-      # Before the Node setup, because `npm ci` triggers the `postinstall` script
+      # Before the Node setup, because `pnpm install` triggers the `postinstall` script
       # and that runs `composer install`. With this step after it, the PHP
       # dependencies were resolved against whatever PHP the runner image ships
       # rather than against matrix.php, so the matrix quietly tested one
@@ -48,7 +48,7 @@ jobs:
       - name: Set up PHP
         uses: shivammathur/setup-php@v2
         with:
-          php-version: '${{ matrix.php }}'
+          php-version: "${{ matrix.php }}"
           ini-file: development
           coverage: none
 
@@ -61,7 +61,7 @@ jobs:
 
       - name: Lint sources once using the installed dependencies
         if: strategy.job-index == 0
-        run: npm run lint
+        run: pnpm run lint
 
       # Only the `previous` legs need to resolve a version; the others let
       # wp-env track WordPress trunk. Replaces a dedicated job that spent a whole
@@ -91,14 +91,14 @@ jobs:
           echo "Testing against WordPress ${PREVIOUS_WP_VERSION}."
           echo "WP_ENV_CORE=https://wordpress.org/wordpress-${PREVIOUS_WP_VERSION}.zip" >> "$GITHUB_ENV"
 
-      - name: Npm build
-        run: npm run build:prod
+      - name: Build
+        run: pnpm run build:prod
 
       - name: Running unit tests
         run: |
           set -o pipefail
           mkdir -p artifacts
-          npm run test:unit:php -- --log-junit=/var/www/html/wp-content/plugins/lazy-blocks/artifacts/phpunit.xml | tee phpunit.log
+          pnpm run test:unit:php -- --log-junit=/var/www/html/wp-content/plugins/lazy-blocks/artifacts/phpunit.xml | tee phpunit.log
 
       - name: Archive PHPUnit timing report
         if: ${{ always() && !cancelled() }}
@@ -134,15 +134,15 @@ jobs:
         run: |
           docker -v || true
           docker compose version || true
-          npm --version || true
+          pnpm --version || true
           node --version || true
           docker ps -a || true
-          npm run wp-env run tests-mysql mysql -- --version || true
-          npm run wp-env run tests-wordpress php -- --version || true
-          npm run wp-env run tests-wordpress php -m || true
-          npm run wp-env run tests-wordpress php -i || true
-          npm run wp-env run tests-wordpress /var/www/html/wp-content/plugins/lazy-blocks/vendor/bin/phpunit -- --version || true
-          npm run wp-env run tests-wordpress locale -a || true
+          pnpm run wp-env run tests-mysql mysql -- --version || true
+          pnpm run wp-env run tests-wordpress php -- --version || true
+          pnpm run wp-env run tests-wordpress php -m || true
+          pnpm run wp-env run tests-wordpress php -i || true
+          pnpm run wp-env run tests-wordpress /var/www/html/wp-content/plugins/lazy-blocks/vendor/bin/phpunit -- --version || true
+          pnpm run wp-env run tests-wordpress locale -a || true
 
   phpcs:
     name: PHP coding standards
@@ -156,7 +156,7 @@ jobs:
       - name: Set up PHP
         uses: shivammathur/setup-php@v2
         with:
-          php-version: '8.3'
+          php-version: "8.3"
           coverage: none
           tools: cs2pr
 
@@ -169,8 +169,8 @@ jobs:
       - name: Cache PHPCS scan cache
         uses: actions/cache@v4
         with:
-            path: .cache/phpcs.json
-            key: ${{ runner.os }}-date-${{ steps.get-date.outputs.date }}-phpcs-cache-${{ hashFiles('**/composer.json', 'phpcs.xml.dist') }}
+          path: .cache/phpcs.json
+          key: ${{ runner.os }}-date-${{ steps.get-date.outputs.date }}-phpcs-cache-${{ hashFiles('**/composer.json', 'phpcs.xml.dist') }}
 
       # Since Composer dependencies are installed using `composer update` and no lock file is in version control,
       # passing a custom cache suffix ensures that the cache is flushed at least once per week.

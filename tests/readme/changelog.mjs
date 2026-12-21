@@ -103,7 +103,7 @@ try {
 
 	if (!trim && removed.length > 0) {
 		throw new Error(
-			`${count} words exceed the ${count > directoryLimit ? `WordPress.org limit of ${directoryLimit}` : `target of ${target}`}. Run npm run changelog:trim.`
+			`${count} words exceed the ${count > directoryLimit ? `WordPress.org limit of ${directoryLimit}` : `target of ${target}`}. Run pnpm run changelog:trim.`
 		);
 	}
 

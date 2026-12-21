@@ -4,11 +4,11 @@ on:
   workflow_call:
   pull_request:
     paths:
-      - 'readme.txt'
-      - 'CHANGELOG.md'
-      - 'tests/readme/**'
-      - 'package.json'
-      - '.github/workflows/changelog.yml'
+      - "readme.txt"
+      - "CHANGELOG.md"
+      - "tests/readme/**"
+      - "package.json"
+      - ".github/workflows/changelog.yml"
 
 permissions:
   contents: read
@@ -22,6 +22,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version-file: '.nvmrc'
-      - run: npm run lint:readme
+          node-version-file: ".nvmrc"
+      # The check needs no packages; `pnpm run` would install them all first.
+      - run: node tests/readme/changelog.mjs
       - run: node --test tests/readme/changelog.test.mjs
