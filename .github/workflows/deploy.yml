@@ -23,9 +23,9 @@ jobs:
   deploy:
     needs: [unit, e2e]
     if: ${{ startsWith(github.ref, 'refs/tags/') }}
-    runs-on: ubuntu-latest
+    runs-on: blacksmith-2vcpu-ubuntu-2604
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Disable xDebug - fixes PHP Fatal Error for `i18n make-pot`
         uses: shivammathur/setup-php@v2

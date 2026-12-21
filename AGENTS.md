@@ -35,7 +35,8 @@ WordPress plugin: visual block builder for Gutenberg; blocks stored as CPT; PHP 
 
 ## Commands
 
-- Use Node.js 22, PHP 8.3 or later, Composer, and Docker for local development.
+- Use Node.js 26, pnpm, PHP 8.3 or later, Composer, and Docker for local development.
+- In a fresh worktree, run `pnpm --package=@nk-crew/plugin-toolkit dlx nk-worktree-setup` to install dependencies and start WordPress. Pass `--no-env` to install only. The toolkit selects pnpm from `pnpm-lock.yaml`.
 - Orb setup installs pnpm and Composer dependencies, builds assets and installs Chromium Headless Shell. For headed tests only, run `pnpm exec playwright install chromium`.
 - Times here are from an Amp orb with WordPress and the Docker images already cached. The first WordPress check in a new orb downloads them first, which took up to 12 minutes; it prints `Waiting for wp-env` every 30 s meanwhile, so it is not stuck.
 - Run `pnpm run build:if-needed` before the first focused test and after changing asset sources. It returns at once when `build/` is current and rebuilds in about 20 s otherwise.

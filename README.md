@@ -44,7 +44,7 @@ On WordPress 6.9+ with Lazy Blocks 5.0+, an agent connected through the WordPres
 ### Prerequisites
 
 - PHP >= 8.3
-- Node.js 22 LTS, at least 22.22.2
+- Node.js 26 LTS and pnpm
 - Composer >= 2.0
 
 ### Getting Started
