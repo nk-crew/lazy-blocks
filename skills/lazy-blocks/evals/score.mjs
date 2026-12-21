@@ -25,12 +25,11 @@ const cases = JSON.parse(
 );
 const wp = (...args) =>
 	execFileSync(
-		'npm',
+		'pnpm',
 		[
 			'run',
 			'--silent',
 			'wp-env',
-			'--',
 			'run',
 			process.env.LZB_EVAL_SERVICE || 'cli',
 			'wp',

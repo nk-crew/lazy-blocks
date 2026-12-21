@@ -27,7 +27,7 @@ jobs:
       matrix:
         # `latest` runs the WordPress version from .wp-env.json. `trunk` runs
         # WordPress/WordPress, which tracks core trunk and carries the next beta.
-        wordpress: ['latest', 'trunk']
+        wordpress: ["latest", "trunk"]
     env:
       WP_ENV_CORE: ${{ matrix.wordpress == 'trunk' && 'WordPress/WordPress' || '' }}
 
@@ -41,29 +41,29 @@ jobs:
         uses: actions/cache@v4
         with:
           path: ~/.cache/ms-playwright
-          key: playwright-shell-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+          key: playwright-shell-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
           restore-keys: |
             playwright-shell-${{ runner.os }}-
 
-      - name: Npm build
-        run: npm run build
+      - name: Build
+        run: pnpm run build
 
       # Chromium only. The shared preset gates its webkit and firefox projects
       # behind `@webkit` and `@firefox` tags and no spec carries either, so the
       # other two browsers were downloaded on every run and never launched. Tag a
       # spec and add the browser back here if that changes.
       - name: Install Playwright dependencies
-        run: npx playwright install --with-deps --only-shell chromium
+        run: pnpm exec playwright install --with-deps --only-shell chromium
 
       - name: Install WordPress and start the server
         run: |
-          npm run wp-env start
+          pnpm run wp-env start
 
       - name: Run the tests
         env:
           PLAYWRIGHT_JSON_OUTPUT_FILE: artifacts/playwright.json
         run: |
-          xvfb-run --auto-servernum --server-args="-screen 0 1280x960x24" -- npm run test:e2e
+          xvfb-run --auto-servernum --server-args="-screen 0 1280x960x24" -- pnpm run test:e2e
 
       - name: Archive debug artifacts (screenshots, traces)
         uses: actions/upload-artifact@v4

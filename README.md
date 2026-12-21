@@ -49,20 +49,20 @@ On WordPress 6.9+ with Lazy Blocks 5.0+, an agent connected through the WordPres
 
 ### Getting Started
 
-Run `npm ci` and `npm run build` in a fresh checkout. Git tracks the sources.
-Both `npm run zip` and `npm run build:prod` regenerate translations and assets, then check the release archive.
+Run `pnpm install` and `pnpm run build` in a fresh checkout. Git tracks the sources.
+Both `pnpm run zip` and `pnpm run build:prod` regenerate translations and assets, then check the release archive.
 
 ### Development Commands
 
 ```bash
 # Start development with file watcher
-npm run dev
+pnpm run dev
 
 # Build for development
-npm run build
+pnpm run build
 
 # Build for production (with zip file)
-npm run build:prod
+pnpm run build:prod
 ```
 
 ### Code Quality
@@ -74,14 +74,14 @@ We use automated tools to ensure code quality. Pre-commit and pre-push hooks are
 
 ```bash
 # Linting
-npm run lint:php    # Check PHP code
-npm run lint:js     # Check JavaScript code
-npm run lint:css    # Check CSS code
+pnpm run lint:php    # Check PHP code
+pnpm run lint:js     # Check JavaScript code
+pnpm run lint:css    # Check CSS code
 
 # Auto-fixing
-npm run format:php  # Fix PHP code
-npm run format:js   # Fix JavaScript code
-npm run format:css  # Fix CSS code
+pnpm run format:php  # Fix PHP code
+pnpm run format:js   # Fix JavaScript code
+pnpm run format:css  # Fix CSS code
 ```
 
 ### Testing
@@ -91,15 +91,15 @@ We use WordPress's official testing environment powered by Docker and wp-env.
 1. [Install Docker](https://www.docker.com/) on your machine
 2. Start the server:
    ```bash
-   npm run env:start
+   pnpm run env:start
    ```
 3. Run tests:
    ```bash
    # End-to-end tests (Playwright)
-   npm run test:e2e
+   pnpm run test:e2e
 
    # PHP Unit tests
-   npm run test:unit:php
+   pnpm run test:unit:php
    ```
 
 ## License

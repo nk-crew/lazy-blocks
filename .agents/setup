@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Prepares an Amp orb for wp-env and `npm run ci:local` in this plugin.
+# Prepares an Amp orb for wp-env and `pnpm run ci:local` in this plugin.
 set -euo pipefail
 
 repo="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -69,42 +69,12 @@ for profile in "$HOME/.bash_profile" "$HOME/.profile"; do
 	grep -Fq "$node_dir/bin" "$profile" 2>/dev/null || echo "export PATH=\"$node_dir/bin:\$PATH\"" >>"$profile"
 done
 export PATH="$node_dir/bin:$PATH"
-# The lockfile is written by npm 11, which keeps `libc` fields that Node 22's npm 10 drops, so
-# with npm 10 every `npm install` rewrites the lockfile and setup falls back to `npm ci`.
-[ "$(npm -v | cut -d. -f1)" -ge 11 ] || npm install -g --no-audit --no-fund npm@11
 
-# Snapshots are layers, so every file setup rewrites is stored again. `npm ci` rewrites all of
-# node_modules; after a successful install, `npm install` rewrites only the changed packages.
-npm_deps() (
-	cd "$1"
-	local marker=node_modules/.amp-setup inputs lock
-	inputs="$(node -v; sha256sum package-lock.json
-		find . -name package.json -not -path '*/node_modules/*' -print0 | sort -z | xargs -0 sha256sum
-		[ ! -f .npmrc ] || sha256sum .npmrc)"
-	if [ -f "$marker" ] && [ "$(<"$marker")" = "$inputs" ]; then
-		echo "npm: up to date in $1"
-		return
-	fi
-	if [ -f "$marker" ]; then
-		lock="$(mktemp)"
-		cp package-lock.json "$lock"
-		npm install --no-audit --no-fund && cmp -s package-lock.json "$lock" || {
-			cp "$lock" package-lock.json
-			npm ci --no-audit --no-fund || { rm -f "$lock"; return 1; }
-		}
-		rm -f "$lock"
-	else
-		# Explicit, so a caller's `|| status=1` cannot turn off set -e and mark a failed install.
-		npm ci --no-audit --no-fund || return 1
-	fi
-	printf '%s\n' "$inputs" >"$marker"
-)
-
-step "npm dependencies"
-# Setup used to write this stamp after a successful `npm ci`; take it as the marker.
-[ ! -f node_modules/.amp-install ] || mv node_modules/.amp-install node_modules/.amp-setup
-npm_deps "$repo"
-# npm runs `composer install` as postinstall only when it installs.
+step "pnpm dependencies"
+# Any pnpm runs the version pinned in package.json's packageManager.
+command -v pnpm >/dev/null || npm install -g --no-audit --no-fund "$(node -p 'require("./package.json").packageManager')"
+pnpm install --frozen-lockfile
+# pnpm skips the postinstall `composer install` when node_modules is already up to date.
 composer install --no-interaction --no-progress
 
 step "Chromium Headless Shell"
@@ -114,9 +84,9 @@ fi
 node_modules/.bin/playwright install --only-shell chromium
 
 step "Editor assets"
-# Checks and `npm run play` build first when build/ is missing or stale; doing it here keeps
+# Checks and `pnpm run play` build first when build/ is missing or stale; doing it here keeps
 # that out of the first test run. CI skips webpack's filesystem cache, which a lockfile change
 # would otherwise rewrite whole into the snapshot.
-CI=1 npm run build:if-needed
+CI=1 pnpm run build:if-needed
 
 step "Done"

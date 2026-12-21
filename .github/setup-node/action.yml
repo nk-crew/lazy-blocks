@@ -1,43 +1,25 @@
-name: 'Setup Node.js and install npm dependencies'
-description: 'Configure Node.js and install npm dependencies while managing all aspects of caching.'
+name: "Setup Node.js and install pnpm dependencies"
+description: "Configure Node.js and pnpm, then install dependencies from the lockfile with a cached pnpm store."
 inputs:
-    node-version:
-        description: 'Optional. The Node.js version to use. When not specified, the version specified in .nvmrc will be used.'
-        required: false
+  node-version:
+    description: "Optional. The Node.js version to use. When not specified, the version specified in .nvmrc will be used."
+    required: false
 
 runs:
-    using: 'composite'
-    steps:
-        - name: Use desired version of Node.js
-          uses: actions/setup-node@v4
-          with:
-              node-version-file: '.nvmrc'
-              node-version: ${{ inputs.node-version }}
-              cache: npm
+  using: "composite"
+  steps:
+    # Installs the pnpm version from package.json's packageManager.
+    - name: Install pnpm
+      uses: pnpm/action-setup@v6
 
-        - name: Get Node.js and npm version
-          id: node-version
-          run: |
-              echo "NODE_VERSION=$(node -v)" >> $GITHUB_OUTPUT
-          shell: bash
+    - name: Use desired version of Node.js
+      uses: actions/setup-node@v4
+      with:
+        node-version-file: ".nvmrc"
+        node-version: ${{ inputs.node-version }}
+        cache: pnpm
 
-        - name: Cache node_modules
-          id: cache-node_modules
-          uses: actions/cache@v4
-          with:
-              path: node_modules
-              key: node_modules-${{ runner.os }}-${{ steps.node-version.outputs.NODE_VERSION }}-${{ hashFiles('package-lock.json') }}
-
-        - name: Install npm dependencies
-          if: ${{ steps.cache-node_modules.outputs.cache-hit != 'true' }}
-          run: npm ci
-          shell: bash
-
-        # On cache hit, we run the post-install script to match the native `npm ci` behavior.
-        # An example of this is to patch `node_modules` using patch-package.
-        - name: Post-install
-          if: ${{ steps.cache-node_modules.outputs.cache-hit == 'true' }}
-          run: |
-              # Run the post-install script for the root project.
-              npm run postinstall
-          shell: bash
+    # Also runs `composer install`, the project's postinstall script.
+    - name: Install dependencies
+      run: pnpm install --frozen-lockfile
+      shell: bash

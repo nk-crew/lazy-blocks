@@ -3,7 +3,7 @@
 Run from the plugin checkout with Node dependencies, built plugin assets and
 the Playwright Chromium browser installed. Start the repository's disposable
 wp-env with Lazy Blocks active. Use the development URL printed by
-`npm run env:ports`.
+`pnpm run env:ports`.
 
 ```sh
 python3 skills/lazy-blocks/evals/run.py node_modules/.cache/lazy-blocks-evals/batch
@@ -14,7 +14,7 @@ Replace the example URL with your worktree's development URL. To use the test
 site, set `LZB_EVAL_SERVICE=tests-cli` and supply the matching test URL. The
 scorer activates each generated theme in turn, then restores the original
 theme and removes its temporary post and theme link. Stop wp-env afterward
-with `npm run env:stop`.
+with `pnpm run env:stop`.
 
 Each case starts in a fresh theme with the same prompt and baseline files.
 The treatment adds the skill and references to the project's `.agents/skills`.

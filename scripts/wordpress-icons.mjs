@@ -1,5 +1,5 @@
 // Generates assets/icons/wordpress.json from an unpacked @wordpress/icons package:
-// npm pack @wordpress/icons@20.0.0 && tar xzf wordpress-icons-20.0.0.tgz
+// pnpm pack @wordpress/icons@20.0.0 && tar xzf wordpress-icons-20.0.0.tgz
 // node scripts/wordpress-icons.mjs package
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';

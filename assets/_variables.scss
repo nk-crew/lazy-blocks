@@ -1,12 +1,12 @@
 /**
  * WordPress.
  */
-/* stylelint-disable-next-line scss/at-import-partial-extension */
-@import "../node_modules/@wordpress/base-styles/colors.native";
+@import "../node_modules/@wordpress/base-styles/colors";
 @import "../node_modules/@wordpress/base-styles/variables";
 
 $radius: 3px !default;
-$radius_large: 4px !default;
+// Without !default: Sass reads this name as base-styles' $radius-large, which is 8px.
+$radius_large: 4px;
 $radius_box: 8px !default;
 
 $color_gray_lighten_2: #fbfbfb !default;
@@ -18,6 +18,13 @@ $color_dark_lighten_2: #a3a5a7 !default;
 $color_dark_lighten: #6b6c6e !default;
 $color_dark: #515764 !default;
 $color_dark_darken: #343536 !default;
+
+// The input focus of @wordpress/base-styles before version 13 replaced it with an outline.
+@mixin input-style__focus() {
+	border-color: var(--wp-admin-theme-color);
+	box-shadow: 0 0 0 1px var(--wp-admin-theme-color);
+	outline: 2px solid transparent;
+}
 
 $shadow: 0 5px 10px 0 rgba(0, 0, 0, 4%) !default;
 $shadow_small: 0 5px 10px 0 rgba(0, 0, 0, 2%) !default;

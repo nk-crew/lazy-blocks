@@ -158,6 +158,7 @@
 .lzb-content-controls .components-base-control__help,
 .lzb-inspector-controls .components-base-control__label,
 .lzb-inspector-controls .components-base-control__help {
+	/* stylelint-disable-next-line declaration-property-value-keyword-no-deprecated -- Safari before 15.4 has no overflow-wrap: anywhere. */
 	word-break: break-word;
 }
 
