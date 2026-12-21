@@ -37,21 +37,27 @@ WordPress plugin: visual block builder for Gutenberg; blocks stored as CPT; PHP 
 
 - Use Node.js 22, PHP 8.3 or later, Composer, and Docker for local development.
 - Orb setup installs pnpm and Composer dependencies, builds assets and installs Chromium Headless Shell. For headed tests only, run `pnpm exec playwright install chromium`.
-- Run `pnpm run build:if-needed` before the first focused test and after changing asset sources.
+- Times here are from an Amp orb with WordPress and the Docker images already cached. The first WordPress check in a new orb downloads them first, which took up to 12 minutes; it prints `Waiting for wp-env` every 30 s meanwhile, so it is not stuck.
+- Run `pnpm run build:if-needed` before the first focused test and after changing asset sources. It returns at once when `build/` is current and rebuilds in about 20 s otherwise.
 - pnpm passes `--` on to the script, so put arguments right after the script name.
 - To check a Playwright filter without starting WordPress, add `--list` to the focused command.
 - Run `pnpm run check:phpunit --filter RestPermissionTest` or
   `pnpm run check:playwright --project=chromium initial-loading.spec.js` while iterating.
-- For the full browser suite alone, run `pnpm exec nk-check playwright --shards=2`. Each shard gets its own site because tests delete shared blocks. Keep `ci:local` as the pre-PR gate.
-- Run `pnpm run check:phpcs` for PHP coding standards. It uses compatible host PHP
+  The whole PHPUnit suite takes about 2 minutes on a new site and 1¼ minutes on a reused one;
+  one Playwright spec takes 40–50 s, most of it preparing the site.
+- For the full browser suite alone, run `pnpm exec nk-check playwright --shards=2`. Each shard gets its own site because tests delete shared blocks. It takes about 4 minutes. Keep `ci:local` as the pre-PR gate.
+- Run `pnpm run check:phpcs` for PHP coding standards, about 3 s. It uses compatible host PHP
   and locked Composer dependencies when available, with Docker as a fallback.
+- `pnpm run lint` takes about 1 s, `pnpm run build:prod` 4 s with webpack's cache and about 30 s without it.
+- `pnpm install --frozen-lockfile` takes 0.1 s when nothing changed and about 15 s for a fresh
+  `node_modules` from pnpm's store.
 - Run `pnpm run play` to open the actual Lazy Blocks checkout in WordPress Playground.
   Playground uses SQLite. Use the MariaDB checks for database behavior.
 - Use `pnpm run env:start` only for manual testing. In Linux Amp orbs, focused PHPUnit and Playwright runs restore an isolated site per checkout. Prefix the command with `NK_CHECK_FRESH=1` to discard it and run once on a disposable site.
 
 ## CI
 
-`pnpm run ci:local` is the gate before a pull request. It runs the build, the
+`pnpm run ci:local` is the gate before a pull request and takes about 4 minutes. It runs the build, the
 linters, PHP coding standards, PHPUnit, and the complete Playwright suite.
 PHPUnit runs on the first of two disposable sites. The toolkit restores its database before both Playwright shards start. GitHub runs
 the focused Changelog check on pull requests that change the readme or its check.
