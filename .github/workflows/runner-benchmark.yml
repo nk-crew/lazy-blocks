@@ -1,0 +1,49 @@
+name: Blacksmith comparison
+
+on:
+  push:
+    branches: [tooling/blacksmith-comparison]
+
+permissions:
+  contents: read
+
+jobs:
+  benchmark:
+    name: ${{ matrix.check }} (${{ matrix.cpus }} vCPU)
+    runs-on: blacksmith-${{ matrix.cpus }}vcpu-ubuntu-2604
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        cpus: [2, 4]
+        check: [ZIP, PHPUnit, Playwright]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.3"
+          coverage: none
+      - uses: ./.github/setup-node
+      - name: Validate release ZIP
+        if: matrix.check == 'ZIP'
+        run: pnpm run build:prod
+      - name: Build release assets for PHPUnit
+        if: matrix.check == 'PHPUnit'
+        run: pnpm run build:prod
+      - name: Run PHPUnit
+        if: matrix.check == 'PHPUnit'
+        env:
+          WP_ENV_CORE: WordPress/WordPress
+        run: pnpm run test:unit:php
+      - name: Build editor assets for Playwright
+        if: matrix.check == 'Playwright'
+        run: pnpm run build
+      - name: Install Playwright dependencies
+        if: matrix.check == 'Playwright'
+        run: pnpm exec playwright install --with-deps --only-shell chromium
+      - name: Start WordPress
+        if: matrix.check == 'Playwright'
+        run: pnpm run wp-env start
+      - name: Run Playwright
+        if: matrix.check == 'Playwright'
+        run: xvfb-run --auto-servernum --server-args="-screen 0 1280x960x24" -- pnpm run test:e2e
