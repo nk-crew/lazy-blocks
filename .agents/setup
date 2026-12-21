@@ -101,6 +101,8 @@ npm_deps() (
 )
 
 step "npm dependencies"
+# Setup used to write this stamp after a successful `npm ci`; take it as the marker.
+[ ! -f node_modules/.amp-install ] || mv node_modules/.amp-install node_modules/.amp-setup
 npm_deps "$repo"
 # npm runs `composer install` as postinstall only when it installs.
 composer install --no-interaction --no-progress
