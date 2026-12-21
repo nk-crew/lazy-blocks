@@ -98,7 +98,7 @@ jobs:
         run: |
           set -o pipefail
           mkdir -p artifacts
-          pnpm run test:unit:php -- --log-junit=/var/www/html/wp-content/plugins/lazy-blocks/artifacts/phpunit.xml | tee phpunit.log
+          pnpm run test:unit:php --log-junit=/var/www/html/wp-content/plugins/lazy-blocks/artifacts/phpunit.xml | tee phpunit.log
 
       - name: Archive PHPUnit timing report
         if: ${{ always() && !cancelled() }}
@@ -137,11 +137,11 @@ jobs:
           pnpm --version || true
           node --version || true
           docker ps -a || true
-          pnpm run wp-env run tests-mysql mysql -- --version || true
-          pnpm run wp-env run tests-wordpress php -- --version || true
+          pnpm run wp-env run tests-mysql mysql --version || true
+          pnpm run wp-env run tests-wordpress php --version || true
           pnpm run wp-env run tests-wordpress php -m || true
           pnpm run wp-env run tests-wordpress php -i || true
-          pnpm run wp-env run tests-wordpress /var/www/html/wp-content/plugins/lazy-blocks/vendor/bin/phpunit -- --version || true
+          pnpm run wp-env run tests-wordpress /var/www/html/wp-content/plugins/lazy-blocks/vendor/bin/phpunit --version || true
           pnpm run wp-env run tests-wordpress locale -a || true
 
   phpcs:

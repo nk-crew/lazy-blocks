@@ -73,8 +73,9 @@ export PATH="$node_dir/bin:$PATH"
 step "pnpm dependencies"
 # Any pnpm runs the version pinned in package.json's packageManager.
 command -v pnpm >/dev/null || npm install -g --no-audit --no-fund "$(node -p 'require("./package.json").packageManager')"
-# Also runs `composer install`, the project's postinstall script.
 pnpm install --frozen-lockfile
+# pnpm skips the postinstall `composer install` when node_modules is already up to date.
+composer install --no-interaction --no-progress
 
 step "Chromium Headless Shell"
 if ! node_modules/.bin/playwright install-deps chromium --dry-run; then

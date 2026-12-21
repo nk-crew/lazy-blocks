@@ -158,8 +158,8 @@
 .lzb-content-controls .components-base-control__help,
 .lzb-inspector-controls .components-base-control__label,
 .lzb-inspector-controls .components-base-control__help {
-	word-break: normal;
-	overflow-wrap: anywhere;
+	/* stylelint-disable-next-line declaration-property-value-keyword-no-deprecated -- Safari before 15.4 has no overflow-wrap: anywhere. */
+	word-break: break-word;
 }
 
 // WordPress 6.2 draws this button too high in the content area.

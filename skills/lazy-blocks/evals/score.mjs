@@ -30,7 +30,6 @@ const wp = (...args) =>
 			'run',
 			'--silent',
 			'wp-env',
-			'--',
 			'run',
 			process.env.LZB_EVAL_SERVICE || 'cli',
 			'wp',
