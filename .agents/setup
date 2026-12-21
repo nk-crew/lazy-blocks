@@ -62,7 +62,7 @@ if [ ! -x "$node_dir/bin/node" ]; then
 	case "$(uname -m)" in aarch64) node_arch=arm64 ;; *) node_arch=x64 ;; esac
 	node_file="$(curl -fsSL --compressed "https://nodejs.org/dist/latest-v$node_major.x/SHASUMS256.txt" | awk "/linux-$node_arch.tar.xz/ {print \$2}")"
 	mkdir -p "$node_dir"
-	curl -fsSL "https://nodejs.org/dist/latest-v$node_major.x/$node_file" | tar -xJ -C "$node_dir" --strip-components=1
+	curl -fsSL --compressed "https://nodejs.org/dist/latest-v$node_major.x/$node_file" | tar -xJ -C "$node_dir" --strip-components=1
 fi
 # Amp keeps the PATH directories a profile adds, so agent shells get this Node first.
 for profile in "$HOME/.bash_profile" "$HOME/.profile"; do
@@ -73,7 +73,8 @@ export PATH="$node_dir/bin:$PATH"
 step "pnpm dependencies"
 # Any pnpm runs the version pinned in package.json's packageManager.
 command -v pnpm >/dev/null || npm install -g --no-audit --no-fund "$(node -p 'require("./package.json").packageManager')"
-pnpm install --frozen-lockfile
+toolkit="$(node -p 'require("./package.json").devDependencies["@nk-crew/plugin-toolkit"]')"
+pnpm --package="@nk-crew/plugin-toolkit@$toolkit" dlx nk-worktree-setup --no-env
 # pnpm skips the postinstall `composer install` when node_modules is already up to date.
 composer install --no-interaction --no-progress
 

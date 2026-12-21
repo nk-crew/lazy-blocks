@@ -10,7 +10,8 @@ allowBuilds:
   fs-ext-extra-prebuilt: false
 
 minimumReleaseAgeExclude:
-  - "@nk-crew/plugin-toolkit@0.7.5"
+  - "@nk-crew/*"
+  - "@reuse-sh/*"
   - "@php-wasm/cli-util@3.1.72"
   - "@php-wasm/logger@3.1.72"
   - "@php-wasm/node-5-2@3.1.72"
@@ -35,7 +36,6 @@ minimumReleaseAgeExclude:
   - "@wp-playground/storage@3.1.72"
   - "@wp-playground/tools@3.1.72"
   - "@wp-playground/wordpress@3.1.72"
-  - lint-staged@17.7.1
 
 # Patched releases for development tools whose parents still allow vulnerable versions.
 overrides:

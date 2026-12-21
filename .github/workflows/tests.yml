@@ -14,7 +14,7 @@ jobs:
     # 2 vCPU, not 4: PHPUnit is single-threaded and the rest of the job waits on
     # Docker and the network. Blacksmith bills per vCPU and meters the free tier
     # in 2 vCPU minutes, so a 4 vCPU runner costs exactly double for no gain.
-    runs-on: blacksmith-2vcpu-ubuntu-2404
+    runs-on: blacksmith-2vcpu-ubuntu-2604
     timeout-minutes: 20
     if: ${{ github.repository == 'nk-crew/lazy-blocks' }}
     strategy:
@@ -36,7 +36,7 @@ jobs:
       WP_ENV_PHP_VERSION: ${{ matrix.php }}
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       ##
       # Before the Node setup, because `pnpm install` triggers the `postinstall` script
@@ -102,7 +102,7 @@ jobs:
 
       - name: Archive PHPUnit timing report
         if: ${{ always() && !cancelled() }}
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: phpunit-${{ matrix.php }}-${{ matrix.wordpress }}
           path: artifacts/phpunit.xml
@@ -146,12 +146,12 @@ jobs:
 
   phpcs:
     name: PHP coding standards
-    runs-on: blacksmith-2vcpu-ubuntu-2404
+    runs-on: blacksmith-2vcpu-ubuntu-2604
     timeout-minutes: 20
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Set up PHP
         uses: shivammathur/setup-php@v2
@@ -167,7 +167,7 @@ jobs:
         run: echo "date=$(/bin/date -u --date='last Mon' "+%F")" >> $GITHUB_OUTPUT
 
       - name: Cache PHPCS scan cache
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: .cache/phpcs.json
           key: ${{ runner.os }}-date-${{ steps.get-date.outputs.date }}-phpcs-cache-${{ hashFiles('**/composer.json', 'phpcs.xml.dist') }}
@@ -175,7 +175,7 @@ jobs:
       # Since Composer dependencies are installed using `composer update` and no lock file is in version control,
       # passing a custom cache suffix ensures that the cache is flushed at least once per week.
       - name: Install Composer dependencies
-        uses: ramsey/composer-install@v2
+        uses: ramsey/composer-install@v4
         with:
           custom-cache-suffix: ${{ steps.get-date.outputs.date }}
 

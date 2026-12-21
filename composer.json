@@ -8,15 +8,15 @@
 	},
 	"require-dev": {
 		"wp-coding-standards/wpcs": "^3.1",
-		"sirbrillig/phpcs-variable-analysis": "^2.12",
+		"sirbrillig/phpcs-variable-analysis": "^3.0",
 		"phpcompatibility/phpcompatibility-wp": "^2.1",
-		"wp-cli/i18n-command": "^2.6",
+		"wp-cli/i18n-command": "^3.1",
 		"dealerdirect/phpcodesniffer-composer-installer": "^1.0",
 		"php-parallel-lint/php-parallel-lint": "^1.4",
-		"php-stubs/wordpress-stubs": "^6.8",
-		"php-stubs/wordpress-tests-stubs": "^6.8",
+		"php-stubs/wordpress-stubs": "^7.2",
+		"php-stubs/wordpress-tests-stubs": "^7.2",
 		"spatie/phpunit-watcher": "^1.24",
-		"yoast/phpunit-polyfills": "^1.0",
+		"yoast/phpunit-polyfills": "^4.0",
 		"phpunit/phpunit": "^9.6"
 	},
 	"scripts": {
