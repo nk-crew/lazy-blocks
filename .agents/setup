@@ -69,35 +69,52 @@ for profile in "$HOME/.bash_profile" "$HOME/.profile"; do
 	grep -Fq "$node_dir/bin" "$profile" 2>/dev/null || echo "export PATH=\"$node_dir/bin:\$PATH\"" >>"$profile"
 done
 export PATH="$node_dir/bin:$PATH"
+# The lockfile is written by npm 11, which keeps `libc` fields that Node 22's npm 10 drops, so
+# with npm 10 every `npm install` rewrites the lockfile and setup falls back to `npm ci`.
+[ "$(npm -v | cut -d. -f1)" -ge 11 ] || npm install -g --no-audit --no-fund npm@11
 
-step "Dependencies and Chromium Headless Shell"
-# A snapshot refresh can touch the lockfile without changing the dependency tree.
-stamp=node_modules/.amp-install
-inputs="$(sha256sum package.json package-lock.json .nvmrc)"
-if [ -f node_modules/.package-lock.json ] && [ "$stamp" -nt node_modules/.package-lock.json ] &&
-	[ "$(<"$stamp")" = "$inputs" ] && [ -x node_modules/.bin/playwright ]; then
-	echo "npm: up to date"
-	composer install --no-interaction --no-progress
-	if ! node_modules/.bin/playwright install-deps chromium --dry-run; then
-		node_modules/.bin/playwright install-deps chromium
+# Snapshots are layers, so every file setup rewrites is stored again. `npm ci` rewrites all of
+# node_modules; after a successful install, `npm install` rewrites only the changed packages.
+npm_deps() (
+	cd "$1"
+	local marker=node_modules/.amp-setup inputs lock
+	inputs="$(node -v; sha256sum package-lock.json
+		find . -name package.json -not -path '*/node_modules/*' -print0 | sort -z | xargs -0 sha256sum
+		[ ! -f .npmrc ] || sha256sum .npmrc)"
+	if [ -f "$marker" ] && [ "$(<"$marker")" = "$inputs" ]; then
+		echo "npm: up to date in $1"
+		return
 	fi
-	node_modules/.bin/playwright install --only-shell chromium
-else
-	# Run the locked CLI outside the checkout while npm ci replaces node_modules.
-	playwright_version="$(node -p "require('./package-lock.json').packages['node_modules/playwright-core'].version")"
-	npm ci --no-audit --no-fund --loglevel=error &
-	deps_pid=$!
-	browser_status=0
-	(cd /tmp && npx -y "playwright@$playwright_version" install --with-deps --only-shell chromium) || browser_status=$?
-	step "Playwright exited with status $browser_status; waiting for npm"
-	wait "$deps_pid"
-	printf '%s\n' "$inputs" >"$stamp"
-	[ "$browser_status" -eq 0 ] || exit "$browser_status"
+	if [ -f "$marker" ]; then
+		lock="$(mktemp)"
+		cp package-lock.json "$lock"
+		npm install --no-audit --no-fund && cmp -s package-lock.json "$lock" || {
+			cp "$lock" package-lock.json
+			npm ci --no-audit --no-fund || { rm -f "$lock"; return 1; }
+		}
+		rm -f "$lock"
+	else
+		# Explicit, so a caller's `|| status=1` cannot turn off set -e and mark a failed install.
+		npm ci --no-audit --no-fund || return 1
+	fi
+	printf '%s\n' "$inputs" >"$marker"
+)
+
+step "npm dependencies"
+npm_deps "$repo"
+# npm runs `composer install` as postinstall only when it installs.
+composer install --no-interaction --no-progress
+
+step "Chromium Headless Shell"
+if ! node_modules/.bin/playwright install-deps chromium --dry-run; then
+	node_modules/.bin/playwright install-deps chromium
 fi
+node_modules/.bin/playwright install --only-shell chromium
 
 step "Editor assets"
 # Checks and `npm run play` build first when build/ is missing or stale; doing it here keeps
-# that out of the first test run.
-npm run build:if-needed
+# that out of the first test run. CI skips webpack's filesystem cache, which a lockfile change
+# would otherwise rewrite whole into the snapshot.
+CI=1 npm run build:if-needed
 
 step "Done"
