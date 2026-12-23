@@ -38,15 +38,15 @@ WordPress plugin: visual block builder for Gutenberg; blocks stored as CPT; PHP 
 - Use Node.js 26, pnpm, PHP 8.3 or later, Composer, and Docker for local development.
 - In a fresh worktree, run `pnpm --package=@nk-crew/plugin-toolkit dlx nk-worktree-setup` to install dependencies and start WordPress. Pass `--no-env` to install only. The toolkit selects pnpm from `pnpm-lock.yaml`.
 - Orb setup installs pnpm and Composer dependencies, builds assets and installs Chromium Headless Shell. For headed tests only, run `pnpm exec playwright install chromium`.
-- Times here are from an Amp orb with WordPress and the Docker images already cached. The first WordPress check in a new orb downloads them first, which took up to 12 minutes; it prints `Waiting for wp-env` every 30 s meanwhile, so it is not stuck.
+- PHPUnit and Playwright checks run on throwaway sites that `scripts/checks.mjs` makes from the stock `wordpress` and `mariadb` Docker images. They do not use wp-env. The first check on a machine downloads the images and WordPress; run `node scripts/checks.mjs download` to do that ahead.
+- `WP_VERSION` (`latest`, `previous`, `trunk` or a release) and `PHP_VERSION` (such as `8.4`) choose what a check runs on.
+- Playwright starts one site per worker. `E2E_WORKERS` sets their number. A spec that writes theme files uses `THEME_BLOCKS` from `tests/e2e/utils/config.js`, because every site has its own copy of the theme.
+- Lazy Blocks Pro runs `scripts/checks.mjs` from its `core-plugin` submodule. Keep `E2E_SITES`, `E2E_THEME`, `E2E_WORKERS`, `WP_VERSION` and `PHP_VERSION` working for it.
 - Run `pnpm run build:if-needed` before the first focused test and after changing asset sources. It returns at once when `build/` is current and rebuilds in about 20 s otherwise.
 - pnpm passes `--` on to the script, so put arguments right after the script name.
-- To check a Playwright filter without starting WordPress, add `--list` to the focused command.
 - Run `pnpm run check:phpunit --filter RestPermissionTest` or
   `pnpm run check:playwright --project=chromium initial-loading.spec.js` while iterating.
-  The whole PHPUnit suite takes about 2 minutes on a new site and 1¼ minutes on a reused one;
-  one Playwright spec takes 40–50 s, most of it preparing the site.
-- For the full browser suite alone, run `pnpm exec nk-check playwright --shards=2`. Each shard gets its own site because tests delete shared blocks. It takes about 4 minutes. Keep `ci:local` as the pre-PR gate.
+  Add `--list` to a Playwright command to check its filter without starting WordPress.
 - Run `pnpm run check:phpcs` for PHP coding standards, about 3 s. It uses compatible host PHP
   and locked Composer dependencies when available, with Docker as a fallback.
 - `pnpm run lint` takes about 1 s, `pnpm run build:prod` 4 s with webpack's cache and about 30 s without it.
@@ -54,14 +54,13 @@ WordPress plugin: visual block builder for Gutenberg; blocks stored as CPT; PHP 
   `node_modules` from pnpm's store.
 - Run `pnpm run play` to open the actual Lazy Blocks checkout in WordPress Playground.
   Playground uses SQLite. Use the MariaDB checks for database behavior.
-- Use `pnpm run env:start` only for manual testing. In Linux Amp orbs, focused PHPUnit and Playwright runs restore an isolated site per checkout. Prefix the command with `NK_CHECK_FRESH=1` to discard it and run once on a disposable site.
+- Use `pnpm run env:start` only for manual testing.
 
 ## CI
 
-`pnpm run ci:local` is the gate before a pull request and takes about 4 minutes. It runs the build, the
-linters, PHP coding standards, PHPUnit, and the complete Playwright suite.
-PHPUnit runs on the first of two disposable sites. The toolkit restores its database before both Playwright shards start. GitHub runs
-the focused Changelog check on pull requests that change the readme or its check.
+`pnpm run ci:local` is the gate before a pull request. It runs the build, the linters and the
+release archive checks together, then PHP coding standards, PHPUnit and the complete Playwright suite
+together. GitHub runs the focused Changelog check on pull requests that change the readme or its check.
 
 A `v*` tag runs the same checks on GitHub, with the previous WordPress version and
 WordPress trunk added, and deploys to WordPress.org only when they pass. A trunk

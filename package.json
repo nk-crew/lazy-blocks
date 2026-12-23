@@ -25,7 +25,7 @@
 		"env:destroy": "nk-wp-env destroy",
 		"env:ports": "nk-env-ports",
 		"test": "nk-check run -- sh -c \"concurrently --kill-others-on-fail pnpm:lint pnpm:build:if-needed && node scripts/checks.mjs all\"",
-		"ci:local": "nk-check run -- sh -c \"concurrently --kill-others-on-fail pnpm:build:prod pnpm:lint pnpm:check:phpcs && node scripts/checks.mjs all\"",
+		"ci:local": "nk-check run -- sh -c \"concurrently --kill-others-on-fail pnpm:build:prod pnpm:lint && node scripts/checks.mjs all\"",
 		"preplay": "pnpm run build:if-needed",
 		"play": "nk-check play",
 		"check:phpcs": "nk-check phpcs --host --",

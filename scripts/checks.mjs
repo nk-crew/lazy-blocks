@@ -5,7 +5,7 @@
 //   node scripts/checks.mjs download
 //   node scripts/checks.mjs phpunit [PHPUnit args...]
 //   node scripts/checks.mjs playwright [Playwright args...]
-//   node scripts/checks.mjs all
+//   node scripts/checks.mjs all, which also runs PHPCS
 //
 // WP_VERSION is `latest` (default), `previous`, `trunk` or a release such as 7.1.5.
 // PHP_VERSION is a tag of the wordpress image, such as 8.4. E2E_WORKERS is the number
@@ -338,19 +338,25 @@ function prepareSite(folder, { core, suite }, name, url) {
 	};
 }
 
-async function phpunit(folder, sources, list) {
-	await query('CREATE DATABASE phpunit');
-	const { options } = prepareSite(
-		folder,
-		sources,
-		'phpunit',
-		'http://localhost'
-	);
+async function runInContainer(folder, sources, name, list) {
+	const { options } = prepareSite(folder, sources, name, 'http://localhost');
 	const container = await docker(
-		...['create', ...options, '--workdir', plugin, image],
-		...['vendor/bin/phpunit', '-c', 'phpunit.xml.dist', ...list]
+		...['create', ...options, '--workdir', plugin, image, ...list]
 	);
 	return run('docker', ['start', '--attach', container]);
+}
+
+function phpcs(folder, sources, list) {
+	return runInContainer(folder, sources, 'phpcs', [
+		...['vendor/bin/phpcs', '--standard=phpcs.xml.dist', ...list],
+	]);
+}
+
+async function phpunit(folder, sources, list) {
+	await query('CREATE DATABASE phpunit');
+	return runInContainer(folder, sources, 'phpunit', [
+		...['vendor/bin/phpunit', '-c', 'phpunit.xml.dist', ...list],
+	]);
 }
 
 async function startSite(folder, sources, index) {
@@ -425,7 +431,7 @@ async function cleanup() {
 const checks = {
 	phpunit: [phpunit],
 	playwright: [playwright],
-	all: [phpunit, playwright],
+	all: [phpcs, phpunit, playwright],
 }[command];
 
 if (command === 'download') {
