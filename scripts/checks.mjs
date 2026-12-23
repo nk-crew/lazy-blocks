@@ -47,13 +47,48 @@ const [uid, gid] = [process.getuid(), process.getgid()];
 
 const [command, ...args] = process.argv.slice(2);
 const id = `${nkPluginToolkit.plugins[0]}-checks-${process.pid}`;
-const exec = promisify(execFile);
-const docker = async (...list) =>
-	(await exec('docker', list, { maxBuffer: 2 ** 26 })).stdout.trim();
+const stop = new AbortController();
+const execute = promisify(execFile);
+const exec = (bin, list) =>
+	execute(bin, list, { maxBuffer: 2 ** 26, signal: stop.signal });
+// Docker finishes creating a container or a network after its client is killed.
+// Ctrl+C reaches the whole process group, so each client gets its own, and a stopped
+// run waits for the clients before it removes what they made.
+const clients = new Set();
+async function docker(...list) {
+	stop.signal.throwIfAborted();
+	const client = new Promise((done, fail) => {
+		const child = spawn('docker', list, {
+			detached: true,
+			stdio: ['ignore', 'pipe', 'pipe'],
+		});
+		const output = { stdout: '', stderr: '' };
+		for (const name of ['stdout', 'stderr']) {
+			child[name].setEncoding('utf8').on('data', (data) => {
+				output[name] += data;
+			});
+		}
+		child.on('error', fail).on('close', (code) => {
+			if (code === 0) {
+				done(output.stdout.trim());
+			} else {
+				const { stdout, stderr } = output;
+				fail(new Error(`docker ${list.join(' ')}\n${stdout}${stderr}`));
+			}
+		});
+	});
+	clients.add(client);
+	return client;
+}
 
 function run(bin, list, env = process.env) {
 	return new Promise((done, fail) => {
-		spawn(bin, list, { cwd: root, env, stdio: 'inherit' })
+		spawn(bin, list, {
+			cwd: root,
+			env,
+			stdio: 'inherit',
+			signal: stop.signal,
+		})
 			.on('error', fail)
 			.on('close', (code) => done(code ?? 1));
 	});
@@ -214,7 +249,7 @@ async function download() {
 	});
 	const pull = async (name) => {
 		if (!(await docker('images', '--quiet', name))) {
-			await docker('pull', '--quiet', name);
+			await exec('docker', ['pull', '--quiet', name]);
 		}
 	};
 	await Promise.all([core, suite, pull(image), pull(database)]);
@@ -248,7 +283,7 @@ async function startDatabase() {
 			if (Date.now() > deadline) {
 				throw error;
 			}
-			await delay(100);
+			await delay(100, undefined, { signal: stop.signal });
 		}
 	}
 }
@@ -311,10 +346,11 @@ async function phpunit(folder, sources, list) {
 		'phpunit',
 		'http://localhost'
 	);
-	return run('docker', [
-		...['run', ...options, '--workdir', plugin, image],
-		...['vendor/bin/phpunit', '-c', 'phpunit.xml.dist', ...list],
-	]);
+	const container = await docker(
+		...['create', ...options, '--workdir', plugin, image],
+		...['vendor/bin/phpunit', '-c', 'phpunit.xml.dist', ...list]
+	);
+	return run('docker', ['start', '--attach', container]);
 }
 
 async function startSite(folder, sources, index) {
@@ -373,6 +409,19 @@ async function playwright(folder, sources, list) {
 	});
 }
 
+async function cleanup() {
+	stop.abort();
+	await Promise.allSettled(clients);
+	const { stdout } = await execute('docker', [
+		...['ps', '--all', '--quiet', '--filter', `name=^${id}-`],
+	]);
+	const left = stdout.split('\n').filter(Boolean);
+	if (left.length) {
+		await execute('docker', ['rm', '--force', '--volumes', ...left]);
+	}
+	await execute('docker', ['network', 'rm', '--force', id]);
+}
+
 const checks = {
 	phpunit: [phpunit],
 	playwright: [playwright],
@@ -386,16 +435,8 @@ if (command === 'download') {
 } else if (checks) {
 	// The physical path, because Docker Desktop does not follow macOS's /tmp link.
 	const folder = realpathSync(mkdtempSync(join(tmpdir(), `${id}-`)));
-	const cleanup = async () => {
-		const left = await docker('ps', '-aq', '--filter', `name=^${id}-`);
-		if (left) {
-			await docker('rm', '--force', '--volumes', ...left.split('\n'));
-		}
-		await docker('network', 'rm', '--force', id);
-		rmSync(folder, { recursive: true, force: true });
-	};
 	for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP']) {
-		process.once(signal, () => cleanup().finally(() => process.exit(1)));
+		process.on(signal, () => stop.abort());
 	}
 	try {
 		writeFileSync(join(folder, 'install.php'), install);
@@ -413,6 +454,7 @@ if (command === 'download') {
 		process.exitCode = 1;
 	} finally {
 		await cleanup();
+		rmSync(folder, { recursive: true, force: true });
 	}
 } else {
 	console.error('Usage: checks.mjs download|phpunit|playwright|all [args]');
