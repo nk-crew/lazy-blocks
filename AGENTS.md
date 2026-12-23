@@ -58,7 +58,7 @@ WordPress plugin: visual block builder for Gutenberg; blocks stored as CPT; PHP 
 
 ## CI
 
-`pnpm run ci:local` is the gate before a pull request. It runs the build, the linters and the
+`pnpm run ci:local` is the gate before a pull request. It takes 3 to 5 minutes on four cores. It runs the build, the linters and the
 release archive checks together, then PHP coding standards and PHPUnit while the browser sites start,
 then the complete Playwright suite. GitHub runs the focused Changelog check on pull requests that change the readme or its check.
 

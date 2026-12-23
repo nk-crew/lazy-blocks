@@ -24,6 +24,7 @@ import {
 	realpathSync,
 	renameSync,
 	rmSync,
+	statSync,
 	writeFileSync,
 } from 'node:fs';
 import { createServer } from 'node:net';
@@ -60,13 +61,16 @@ function exec(bin, list) {
 }
 // Docker finishes creating a container or a network after its client is killed.
 // Ctrl+C reaches the whole process group, so each client gets its own, and a stopped
-// run waits for the clients before it removes what they made.
+// run waits for the clients before it removes what they made. `docker exec` makes
+// nothing and can take longer than nk-check waits, so it stops at once.
 const clients = new Set();
 async function docker(...list) {
 	stop.signal.throwIfAborted();
+	const creates = list[0] !== 'exec';
 	const client = new Promise((done, fail) => {
 		const child = spawn('docker', list, {
 			detached: true,
+			signal: creates ? undefined : stop.signal,
 			stdio: ['ignore', 'pipe', 'pipe'],
 		});
 		const output = { stdout: '', stderr: '' };
@@ -84,7 +88,9 @@ async function docker(...list) {
 			}
 		});
 	});
-	clients.add(client);
+	if (creates) {
+		clients.add(client);
+	}
 	return client;
 }
 
@@ -366,9 +372,18 @@ function phpcs(folder, sources, list) {
 
 async function phpunit(folder, sources, list) {
 	await query('CREATE DATABASE phpunit');
-	return runInContainer(folder, sources, 'phpunit', [
-		...['vendor/bin/phpunit', '-c', 'phpunit.xml.dist', ...list],
+	const code = await runInContainer(folder, sources, 'phpunit', [
+		...['vendor/bin/phpunit', '-c', 'phpunit.xml.dist'],
+		...['--testdox-xml', `${html}/wp-content/finished.xml`, ...list],
 	]);
+	// PHPUnit creates this report when it starts and fills it when it ends. A die() in
+	// the tested code stops it in between with status 0.
+	const report = join(folder, 'phpunit/finished.xml');
+	if (existsSync(report) && !statSync(report).size) {
+		console.error('PHPUnit stopped before the end of the run.');
+		return code || 1;
+	}
+	return code;
 }
 
 async function startSite(folder, sources, index) {
