@@ -2,9 +2,10 @@
  * WordPress dependencies
  */
 import { chmod, mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
-import { basename, join, resolve } from 'node:path';
+import { basename, join } from 'node:path';
 import { expect, test } from '@wordpress/e2e-test-utils-playwright';
 import { publishBlockBuilder } from '../utils/block-builder';
+import { THEME_BLOCKS } from '../utils/config';
 import { createBlock } from '../utils/create-block';
 import { createNewPost } from '../utils/create-new-post';
 import { removeAllBlocks } from '../utils/remove-all-blocks';
@@ -119,9 +120,8 @@ test.describe('block builder create block', () => {
 		await expect(filter).toHaveCount(0);
 		await expect(source).toHaveCount(0);
 
-		const blocks = resolve('tests/themes/empty-theme/blocks');
-		await mkdir(blocks, { recursive: true });
-		const directory = await mkdtemp(join(blocks, 'source-filter-'));
+		await mkdir(THEME_BLOCKS, { recursive: true });
+		const directory = await mkdtemp(join(THEME_BLOCKS, 'source-filter-'));
 		try {
 			await chmod(directory, 0o755);
 			const slug = `lazyblock/${basename(directory).toLowerCase()}`;

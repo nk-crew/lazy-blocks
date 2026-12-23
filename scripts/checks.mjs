@@ -1,0 +1,405 @@
+// Runs PHPUnit and Playwright on throwaway WordPress sites made from the stock
+// Docker images. wp-env builds its own images on every fresh machine, which took
+// longer than the tests.
+//
+//   node scripts/checks.mjs download
+//   node scripts/checks.mjs phpunit [PHPUnit args...]
+//   node scripts/checks.mjs playwright [Playwright args...]
+//   node scripts/checks.mjs all
+//
+// WP_VERSION is `latest` (default), `previous`, `trunk` or a release such as 7.1.5.
+// PHP_VERSION is a tag of the wordpress image, such as 8.4. E2E_WORKERS is the number
+// of browsers, each with its own site.
+//
+// `download` runs before `pnpm install` in CI, so this file uses only Node itself.
+import { execFile, spawn } from 'node:child_process';
+import {
+	chmodSync,
+	cpSync,
+	existsSync,
+	mkdirSync,
+	mkdtempSync,
+	readFileSync,
+	realpathSync,
+	renameSync,
+	rmSync,
+	writeFileSync,
+} from 'node:fs';
+import { createServer } from 'node:net';
+import { availableParallelism, tmpdir } from 'node:os';
+import { basename, join, resolve } from 'node:path';
+import { setTimeout as delay } from 'node:timers/promises';
+import { promisify } from 'node:util';
+
+const root = resolve(import.meta.dirname, '..');
+const cache = join(root, 'node_modules/.cache/wordpress-checks');
+const config = JSON.parse(readFileSync(join(root, '.wp-env.json')));
+const { nkPluginToolkit } = JSON.parse(
+	readFileSync(join(root, 'package.json'))
+);
+const html = '/var/www/html';
+const plugin = `${html}/wp-content/plugins/${nkPluginToolkit.plugins[0]}`;
+const image = `wordpress:${process.env.PHP_VERSION ? `php${process.env.PHP_VERSION}` : 'latest'}`;
+const database = 'mariadb:lts';
+const [uid, gid] = [process.getuid(), process.getgid()];
+
+const [command, ...args] = process.argv.slice(2);
+const id = `lazy-blocks-checks-${process.pid}`;
+const exec = promisify(execFile);
+const docker = async (...list) =>
+	(await exec('docker', list, { maxBuffer: 2 ** 26 })).stdout.trim();
+
+function run(bin, list, env = process.env) {
+	return new Promise((done, fail) => {
+		spawn(bin, list, { cwd: root, env, stdio: 'inherit' })
+			.on('error', fail)
+			.on('close', (code) => done(code ?? 1));
+	});
+}
+
+const constants = `<?php
+define( 'DB_NAME', getenv( 'DB_NAME' ) );
+define( 'DB_USER', 'root' );
+define( 'DB_PASSWORD', '' );
+define( 'DB_HOST', 'database' );
+define( 'DB_CHARSET', 'utf8' );
+define( 'DB_COLLATE', '' );
+$table_prefix = 'wp_';
+foreach ( json_decode( getenv( 'WP_CONSTANTS' ), true ) as $name => $value ) {
+	define( $name, $value );
+}
+`;
+
+// What WordPress writes for the permalink structure set below.
+const htaccess = `RewriteEngine On
+RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]
+RewriteBase /
+RewriteRule ^index\\.php$ - [L]
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteCond %{REQUEST_FILENAME} !-d
+RewriteRule . /index.php [L]
+`;
+
+// Two processes, because WordPress loads plugins only once it is installed.
+const install = `<?php
+if ( 'install' === $argv[1] ) {
+	define( 'WP_INSTALLING', true );
+	function wp_new_blog_notification() {}
+	require '${html}/wp-load.php';
+	require ABSPATH . 'wp-admin/includes/upgrade.php';
+	add_filter( 'pre_http_request', fn() => new WP_Error( 'offline' ) );
+	wp_install( 'lazy-blocks', 'admin', 'wordpress@example.com', true, '', 'password' );
+	update_option( 'permalink_structure', '/%year%/%monthnum%/%day%/%postname%/' );
+	exit;
+}
+require '${html}/wp-load.php';
+require ABSPATH . 'wp-admin/includes/plugin.php';
+wp_set_current_user( 1 );
+foreach ( array_slice( $argv, 2 ) as $name ) {
+	$result = activate_plugin( $name . '/' . key( get_plugins( '/' . $name ) ) );
+	if ( is_wp_error( $result ) ) {
+		exit( $result->get_error_message() . PHP_EOL );
+	}
+}
+flush_rewrite_rules( false );
+echo 'ready';
+`;
+
+async function resolveVersion(wanted = 'latest') {
+	if (wanted === 'trunk') {
+		const { stdout } = await exec('git', [
+			'ls-remote',
+			'https://github.com/WordPress/WordPress.git',
+			'refs/heads/master',
+		]);
+		return { name: 'trunk', commit: stdout.split('\t')[0] };
+	}
+	if (/^\d/.test(wanted)) {
+		return { name: wanted };
+	}
+	const response = await fetch(
+		'https://api.wordpress.org/core/stable-check/1.0/'
+	);
+	const releases = await response.json();
+	const names = Object.keys(releases);
+	const latest = names.find((name) => releases[name] === 'latest');
+	if (wanted === 'latest') {
+		return { name: latest };
+	}
+	const series = (name) => name.split('.').slice(0, 2).join('.');
+	const parts = (name) => name.split('.').map(Number);
+	const previous = names
+		.filter((name) => series(name) !== series(latest))
+		.sort((a, b) => {
+			const [x, y] = [parts(a), parts(b)];
+			return x[0] - y[0] || x[1] - y[1] || (x[2] || 0) - (y[2] || 0);
+		})
+		.at(-1);
+	return { name: previous };
+}
+
+// Both trees land under their final name only when complete.
+async function once(target, create) {
+	if (existsSync(target)) {
+		return target;
+	}
+	mkdirSync(cache, { recursive: true });
+	const incoming = mkdtempSync(join(cache, '.incoming-'));
+	try {
+		await create(incoming);
+		chmodSync(incoming, 0o755);
+		if (!existsSync(target)) {
+			renameSync(incoming, target);
+		}
+	} finally {
+		rmSync(incoming, { recursive: true, force: true });
+	}
+	return target;
+}
+
+async function download() {
+	const { name, commit } = await resolveVersion(process.env.WP_VERSION);
+	const key = commit || name;
+	const core = once(join(cache, `core-${key}`), async (folder) => {
+		const url = commit
+			? `https://codeload.github.com/WordPress/WordPress/tar.gz/${commit}`
+			: `https://wordpress.org/wordpress-${name}.tar.gz`;
+		await exec('bash', [
+			'-o',
+			'pipefail',
+			'-c',
+			'curl -fsSL --retry 3 "$1" | tar -xz --strip-components=1 -C "$2"',
+			'-',
+			url,
+			folder,
+		]);
+	});
+	const suite = once(join(cache, `phpunit-${key}`), async (folder) => {
+		// Releases without a patch number are tagged X.Y.0 here.
+		const ref = commit
+			? 'trunk'
+			: name.split('.').length > 2
+				? name
+				: `${name}.0`;
+		const git = (...list) => exec('git', ['-C', folder, ...list]);
+		await exec('git', [
+			...['clone', '--quiet', '--depth=1', '--filter=blob:none'],
+			...['--sparse', '--branch', ref],
+			'https://github.com/WordPress/wordpress-develop.git',
+			folder,
+		]);
+		await git('sparse-checkout', 'set', '--cone', 'tests/phpunit');
+	});
+	const pull = async (name) => {
+		if (!(await docker('images', '--quiet', name))) {
+			await docker('pull', '--quiet', name);
+		}
+	};
+	await Promise.all([core, suite, pull(image), pull(database)]);
+	writeFileSync(
+		join(await core, 'wp-config.php'),
+		`${constants}define( 'ABSPATH', '${html}/' );
+require ABSPATH . 'wp-settings.php';
+`
+	);
+	writeFileSync(join(await core, '.htaccess'), htaccess);
+	writeFileSync(
+		join(await suite, 'wp-tests-config.php'),
+		`${constants}define( 'ABSPATH', '${html}/' );
+define( 'WP_DEFAULT_THEME', 'default' );
+`
+	);
+	return { core: await core, suite: await suite };
+}
+
+function freePort() {
+	return new Promise((done, fail) => {
+		const server = createServer()
+			.on('error', fail)
+			.listen(0, '0.0.0.0', () => {
+				const { port } = server.address();
+				server.close(() => done(port));
+			});
+	});
+}
+
+async function startDatabase() {
+	await docker(
+		...['run', '--detach', '--rm', '--name', `${id}-database`],
+		...['--network', id, '--network-alias', 'database'],
+		...['--tmpfs', '/var/lib/mysql', '--entrypoint', 'sh', database, '-c'],
+		`mariadb-install-db --user=mysql --skip-test-db >/dev/null &&
+		exec mariadbd --user=mysql --skip-grant-tables --innodb-flush-log-at-trx-commit=0`
+	);
+	const deadline = Date.now() + 60_000;
+	for (;;) {
+		try {
+			return await query('SELECT 1');
+		} catch (error) {
+			if (Date.now() > deadline) {
+				throw error;
+			}
+			await delay(100);
+		}
+	}
+}
+
+function query(sql) {
+	return docker('exec', `${id}-database`, 'mariadb', '-e', sql);
+}
+
+// Core is shared and read-only. Everything a test can write to belongs to one site.
+function prepareSite(folder, { core, suite }, name, url) {
+	const content = join(folder, name);
+	cpSync(join(core, 'wp-content'), content, { recursive: true });
+	const mounts = [
+		`${core}:${html}:ro`,
+		`${content}:${html}/wp-content`,
+		`${suite}/tests/phpunit:/wordpress-phpunit:ro`,
+		`${folder}:/checks:ro`,
+	];
+	const mappings = { ...config.mappings, ...config.env.tests.mappings };
+	for (const [target, source] of Object.entries(mappings)) {
+		// Docker would create a missing mount point as root.
+		mkdirSync(join(content, target.replace('wp-content/', '')), {
+			recursive: true,
+		});
+		mounts.push(`${resolve(root, source)}:${html}/${target}`);
+	}
+	const theme = join(content, 'themes', basename(config.themes[0]));
+	cpSync(resolve(root, config.themes[0]), theme, { recursive: true });
+	const values = {
+		FS_METHOD: 'direct',
+		WP_ENVIRONMENT_TYPE: 'local',
+		WP_PHP_BINARY: 'php',
+		WP_TESTS_EMAIL: 'admin@example.org',
+		WP_TESTS_TITLE: 'Test Blog',
+		WP_TESTS_DOMAIN: 'localhost',
+		WP_SITEURL: url,
+		WP_HOME: url,
+		...config.env.tests.config,
+	};
+	return {
+		url,
+		theme,
+		storageState: join(folder, `${name}.json`),
+		options: [
+			...['--rm', '--network', id, '--name', `${id}-${name}`],
+			...['--env', `DB_NAME=${name}`],
+			...['--env', `WP_CONSTANTS=${JSON.stringify(values)}`],
+			...['--env', 'WP_TESTS_DIR=/wordpress-phpunit'],
+			...['--env', `APACHE_RUN_USER=#${uid}`],
+			...['--env', `APACHE_RUN_GROUP=#${gid}`],
+			...mounts.flatMap((mount) => ['--volume', mount]),
+		],
+	};
+}
+
+async function phpunit(folder, sources, list) {
+	await query('CREATE DATABASE phpunit');
+	const { options } = prepareSite(
+		folder,
+		sources,
+		'phpunit',
+		'http://localhost'
+	);
+	return run('docker', [
+		...['run', ...options, '--user', `${uid}:${gid}`],
+		...['--workdir', plugin, image],
+		...['vendor/bin/phpunit', '-c', 'phpunit.xml.dist', ...list],
+	]);
+}
+
+async function startSite(folder, sources, index) {
+	const name = `site${index}`;
+	const port = await freePort();
+	const site = prepareSite(folder, sources, name, `http://localhost:${port}`);
+	await Promise.all([
+		query(`CREATE DATABASE ${name}`),
+		docker(
+			...['run', '--detach', ...site.options],
+			...['--publish', `127.0.0.1:${port}:${port}`, image, 'sh', '-c'],
+			// WordPress calls itself at its public address, for example for cron.
+			`echo 'Listen ${port}' > /etc/apache2/ports.conf
+			sed -i 's/:80>/:${port}>/' /etc/apache2/sites-enabled/000-default.conf
+			exec apache2-foreground`
+		),
+	]);
+	const php = (...list) =>
+		docker(
+			...['exec', '--user', `${uid}:${gid}`, `${id}-${name}`],
+			...['php', '/checks/install.php', ...list]
+		);
+	await php('install');
+	const result = await php('activate', ...nkPluginToolkit.plugins);
+	if (result !== 'ready') {
+		throw new Error(`Could not prepare WordPress: ${result}`);
+	}
+	return site;
+}
+
+async function playwright(folder, sources, list) {
+	const count =
+		Number(process.env.E2E_WORKERS) ||
+		Math.min(8, Math.ceil(availableParallelism() / 2));
+	const sites = await Promise.all(
+		Array.from({ length: count }, (_, index) =>
+			startSite(folder, sources, index)
+		)
+	);
+	return run(
+		join(root, 'node_modules/.bin/playwright'),
+		['test', '--config', 'tests/e2e/playwright.config.js', ...list],
+		{
+			...process.env,
+			E2E_SITES: JSON.stringify(
+				sites.map(({ url, theme, storageState }) => ({
+					url,
+					theme,
+					storageState,
+				}))
+			),
+		}
+	);
+}
+
+const checks = {
+	phpunit: [phpunit],
+	playwright: [playwright],
+	all: [phpunit, playwright],
+}[command];
+
+if (command === 'download') {
+	await download();
+} else if (checks) {
+	// The physical path, because Docker Desktop does not follow macOS's /tmp link.
+	const folder = realpathSync(mkdtempSync(join(tmpdir(), `${id}-`)));
+	const cleanup = async () => {
+		const left = await docker('ps', '-aq', '--filter', `name=^${id}-`);
+		if (left) {
+			await docker('rm', '--force', '--volumes', ...left.split('\n'));
+		}
+		await docker('network', 'rm', '--force', id);
+		rmSync(folder, { recursive: true, force: true });
+	};
+	for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP']) {
+		process.once(signal, () => cleanup().finally(() => process.exit(1)));
+	}
+	try {
+		writeFileSync(join(folder, 'install.php'), install);
+		const [sources] = await Promise.all([
+			download(),
+			docker('network', 'create', id),
+		]);
+		await startDatabase();
+		const codes = await Promise.all(
+			checks.map((check) => check(folder, sources, args))
+		);
+		process.exitCode = Math.max(...codes);
+	} finally {
+		await cleanup();
+	}
+} else {
+	console.error('Usage: checks.mjs download|phpunit|playwright|all [args]');
+	process.exitCode = 1;
+}

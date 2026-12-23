@@ -4,6 +4,9 @@ inputs:
   node-version:
     description: "Optional. The Node.js version to use. When not specified, the version specified in .nvmrc will be used."
     required: false
+  install:
+    description: "Set to false to install the dependencies in a later step."
+    default: "true"
 
 runs:
   using: "composite"
@@ -21,5 +24,6 @@ runs:
 
     # Also runs `composer install`, the project's postinstall script.
     - name: Install dependencies
+      if: inputs.install == 'true'
       run: pnpm install --frozen-lockfile
       shell: bash

@@ -5,6 +5,7 @@
  * settings, credentials, and constants.
  */
 
+import { resolve } from 'node:path';
 import { getPorts } from '@nk-crew/plugin-toolkit/env-ports';
 
 /**
@@ -19,6 +20,14 @@ export const WP_BASE_URL =
 	process.env.WP_BASE_URL ||
 	process.env.PLAYWRIGHT_TEST_BASE_URL ||
 	`http://localhost:${getPorts().testsPort}`;
+
+/**
+ * Where a spec writes the block files of the active theme.
+ */
+export const THEME_BLOCKS = resolve(
+	process.env.E2E_THEME || 'tests/themes/empty-theme',
+	'blocks'
+);
 
 /**
  * Default admin user configuration object.
