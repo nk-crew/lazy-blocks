@@ -86,21 +86,17 @@ pnpm run format:css  # Fix CSS code
 
 ### Testing
 
-We use WordPress's official testing environment powered by Docker and wp-env.
+The tests need [Docker](https://www.docker.com/). Each run makes its own WordPress sites and removes them afterwards.
 
-1. [Install Docker](https://www.docker.com/) on your machine
-2. Start the server:
-   ```bash
-   pnpm run env:start
-   ```
-3. Run tests:
-   ```bash
-   # End-to-end tests (Playwright)
-   pnpm run test:e2e
+```bash
+# End-to-end tests (Playwright)
+pnpm run test:e2e
 
-   # PHP Unit tests
-   pnpm run test:unit:php
-   ```
+# PHP Unit tests
+pnpm run test:unit:php
+```
+
+For a site to work in, run `pnpm run env:start`.
 
 ## License
 

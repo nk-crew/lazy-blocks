@@ -69,7 +69,7 @@ test('local startup reuses only the active webpack server', async (t) => {
 		response.writeHead(204, { 'X-Webpack-Build': 'abc123' });
 		response.end();
 	});
-	await new Promise((resolve) => server.listen(0, 'localhost', resolve));
+	await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
 	t.after(() => server.close());
 	const { port } = server.address();
 	writeFileSync(stamp, `watch:${port}:abc123`);

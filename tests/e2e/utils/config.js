@@ -5,6 +5,7 @@
  * settings, credentials, and constants.
  */
 
+import { resolve } from 'node:path';
 import { getPorts } from '@nk-crew/plugin-toolkit/env-ports';
 
 /**
@@ -21,35 +22,20 @@ export const WP_BASE_URL =
 	`http://localhost:${getPorts().testsPort}`;
 
 /**
+ * Where a spec writes the block files of the active theme.
+ */
+export const THEME_BLOCKS = resolve(
+	process.env.E2E_THEME || 'tests/themes/empty-theme',
+	'blocks'
+);
+
+/**
  * Default admin user configuration object.
  * Can be overridden via WP_USERNAME and WP_PASSWORD environment variables.
  */
 export const WP_ADMIN_USER = {
 	username: process.env.WP_USERNAME || 'admin',
 	password: process.env.WP_PASSWORD || 'password',
-};
-
-/**
- * Test timeout constants (in milliseconds).
- */
-export const TIMEOUTS = {
-	SHORT: 3000,
-	MEDIUM: 5000,
-	LONG: 10000,
-};
-
-/**
- * Common WordPress selectors used in tests.
- */
-export const SELECTORS = {
-	LOGIN_FORM: '#loginform',
-	LOGIN_USERNAME: '#user_login',
-	LOGIN_PASSWORD: '#user_pass',
-	LOGIN_SUBMIT: '#wp-submit',
-	ADMIN_BAR: '#wpadminbar',
-	ADMIN_BAR_USER_MENU: '#wp-admin-bar-my-account',
-	ADMIN_BAR_LOGOUT: '#wp-admin-bar-logout',
-	ADMIN_BODY: 'body.wp-admin',
 };
 
 /**

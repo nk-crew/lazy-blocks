@@ -1,6 +1,7 @@
 name: Dependency checks
 
 on:
+  workflow_call:
   pull_request:
     paths:
       - .github/setup-node/**
@@ -36,7 +37,13 @@ jobs:
           php-version: "8.3"
           coverage: none
       - uses: ./.github/setup-node
-      - run: pnpm run lint
+        with:
+          install: "false"
+      - name: Install dependencies
+        run: |
+          composer install --no-interaction --no-progress & composer=$!
+          pnpm install --frozen-lockfile --ignore-scripts
+          wait "$composer"
       - name: Check that generated files are untracked
         run: |
           tracked=$(git ls-files --cached --ignored --exclude-standard -- build languages)
@@ -44,4 +51,5 @@ jobs:
             printf 'Generated files in Git:\n%s\n' "$tracked"
             exit 1
           fi
-      - run: pnpm run build:prod
+      - name: Lint, build, and check the release archive
+        run: pnpm exec concurrently --kill-others-on-fail pnpm:lint pnpm:build:prod

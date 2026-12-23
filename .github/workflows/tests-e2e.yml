@@ -10,63 +10,57 @@ permissions:
 
 jobs:
   playwright:
-    name: Playwright${{ matrix.wordpress == 'trunk' && ' (WordPress trunk)' || '' }}
+    name: Playwright ${{ matrix.shard }}/4${{ matrix.wordpress == 'trunk' && ' (WordPress trunk)' || '' }}
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 15
     # A WordPress trunk breakage should be visible without blocking a release.
     continue-on-error: ${{ matrix.wordpress == 'trunk' }}
     if: ${{ github.repository == 'nk-crew/lazy-blocks' }}
     strategy:
       fail-fast: false
       matrix:
-        # `latest` runs the WordPress version from .wp-env.json. `trunk` runs
-        # WordPress/WordPress, which tracks core trunk and carries the next beta.
+        # `trunk` runs WordPress/WordPress, which tracks core trunk and carries the
+        # next beta.
         wordpress: ["latest", "trunk"]
+        shard: [1, 2, 3, 4]
     env:
-      WP_ENV_CORE: ${{ matrix.wordpress == 'trunk' && 'WordPress/WordPress' || '' }}
+      WP_VERSION: ${{ matrix.wordpress }}
 
     steps:
       - uses: actions/checkout@v7
 
-      - name: Setup Node.js and install dependencies
+      - name: Setup Node.js and pnpm
         uses: ./.github/setup-node
-
-      - name: Cache Playwright browsers
-        uses: actions/cache@v6
         with:
-          path: ~/.cache/ms-playwright
-          key: playwright-shell-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
-          restore-keys: |
-            playwright-shell-${{ runner.os }}-
-
-      - name: Build
-        run: pnpm run build
+          install: "false"
 
       # Chromium only. The shared preset gates its webkit and firefox projects
-      # behind `@webkit` and `@firefox` tags and no spec carries either, so the
-      # other two browsers were downloaded on every run and never launched. Tag a
+      # behind `@webkit` and `@firefox` tags and no spec carries either. Tag a
       # spec and add the browser back here if that changes.
       #
       # No --with-deps: the runner image has Chrome, so the libraries Chromium needs
       # are there, and Ubuntu's mirrors have stalled that step for 12 minutes.
-      - name: Install Playwright dependencies
-        run: pnpm exec playwright install --only-shell chromium
-
-      - name: Install WordPress and start the server
+      #
+      # Install scripts only install Composer's development tools and Git hooks.
+      - name: Install dependencies, build, and download WordPress
         run: |
-          pnpm run wp-env start
+          node scripts/checks.mjs download & download=$!
+          pnpm install --frozen-lockfile --ignore-scripts
+          pnpm exec playwright install --only-shell chromium & browser=$!
+          pnpm run build
+          wait "$browser"
+          wait "$download"
 
       - name: Run the tests
         env:
           PLAYWRIGHT_JSON_OUTPUT_FILE: artifacts/playwright.json
-        run: |
-          xvfb-run --auto-servernum --server-args="-screen 0 1280x960x24" -- pnpm run test:e2e
+        run: node scripts/checks.mjs playwright --shard=${{ matrix.shard }}/4
 
       - name: Archive debug artifacts (screenshots, traces)
         uses: actions/upload-artifact@v7
         if: ${{ always() && !cancelled() }}
         with:
-          name: failures-artifacts${{ matrix.wordpress == 'trunk' && '-wp-trunk' || '' }}
+          name: failures-artifacts${{ matrix.wordpress == 'trunk' && '-wp-trunk' || '' }}-${{ matrix.shard }}
           path: |
             artifacts/test-results
             artifacts/playwright.json

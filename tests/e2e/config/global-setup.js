@@ -11,6 +11,14 @@ import { RequestUtils } from '@wordpress/e2e-test-utils-playwright';
 
 async function globalSetup(config) {
 	const { storageState, baseURL } = config.projects[0].use;
+	const sites = process.env.E2E_SITES
+		? JSON.parse(process.env.E2E_SITES)
+		: [{ url: baseURL, storageState }];
+
+	await Promise.all(sites.map(setupSite));
+}
+
+async function setupSite({ url: baseURL, storageState }) {
 	const storageStatePath =
 		typeof storageState === 'string' ? storageState : undefined;
 
@@ -19,6 +27,7 @@ async function globalSetup(config) {
 	});
 
 	const requestUtils = new RequestUtils(requestContext, {
+		baseURL,
 		storageStatePath,
 	});
 

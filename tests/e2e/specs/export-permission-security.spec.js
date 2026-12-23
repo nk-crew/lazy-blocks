@@ -13,7 +13,6 @@ import { removeAllBlocks } from '../utils/remove-all-blocks';
 import {
 	createTestUserWithDefaults,
 	deleteTestUser,
-	logoutUser,
 	switchUserToContributor,
 } from '../utils/user-management';
 
@@ -80,12 +79,15 @@ test.describe('Export Permission Security', () => {
 		expect(exportHref).toContain('lazyblocks_export_nonce=');
 	});
 
-	test('Unauthenticated users cannot export blocks', async ({ page }) => {
+	test('Unauthenticated users cannot export blocks', async ({
+		context,
+		page,
+	}) => {
 		// Use shared block (much faster than UI creation)
 		const blockId = sharedBlockId;
 
-		// Log out to test without authentication
-		await logoutUser(page);
+		// Not a logout: that ends the session every other test starts from.
+		await context.clearCookies();
 
 		// Generate a fake nonce (unauthenticated users can't generate valid nonces)
 		const fakeNonce = 'invalid_nonce_12345';

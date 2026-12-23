@@ -25,8 +25,12 @@ function getSelectedControl(page) {
 }
 
 test.describe('block builder interface', () => {
-	test.afterEach(async ({ requestUtils }) => {
+	test.afterEach(async ({ page, requestUtils }) => {
 		await removeAllBlocks({ requestUtils });
+		// WordPress saves a closed settings sidebar for the user a few seconds later,
+		// and the next tests would open the editor without it.
+		await page.close();
+		await requestUtils.resetPreferences();
 	});
 
 	test('adds controls from the type picker with search and keyboard', async ({
@@ -663,6 +667,8 @@ test.describe('block builder interface', () => {
 			code: '<div useBlockProps>Supports</div>',
 		});
 		await openBlockBuilder({ page, editor, admin, blockID });
+		const inspector = page.locator('.lzb-block-builder-inspector');
+		const initialInspector = await inspector.elementHandle();
 		await page.evaluate(() => {
 			window.GHOSTKIT ??= {};
 			const { blocks, blockEditor, data, element, hooks } = window.wp;
@@ -695,7 +701,8 @@ test.describe('block builder interface', () => {
 					)
 			);
 		});
-		const inspector = page.locator('.lzb-block-builder-inspector');
+		// The new filter rebuilds the block, which selects the first tab again.
+		await initialInspector.waitForElementState('hidden');
 		await inspector
 			.getByRole('tab', { name: 'Styles', exact: true })
 			.click();

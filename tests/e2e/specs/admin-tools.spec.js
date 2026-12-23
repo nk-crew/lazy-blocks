@@ -7,10 +7,11 @@ import {
 	rm,
 	writeFile,
 } from 'node:fs/promises';
-import { basename, join, resolve } from 'node:path';
+import { basename, join } from 'node:path';
 import { expect, test } from '@wordpress/e2e-test-utils-playwright';
 import Ajv2020 from 'ajv/dist/2020';
 import schema from '../../../schemas/lazy-block/v1.json';
+import { THEME_BLOCKS } from '../utils/config';
 import { createBlock } from '../utils/create-block';
 import { removeAllBlocks } from '../utils/remove-all-blocks';
 
@@ -202,9 +203,8 @@ test('exports mixed blocks in name order and round-trips a file definition throu
 	page,
 	requestUtils,
 }) => {
-	const blocks = resolve('tests/themes/empty-theme/blocks');
-	await mkdir(blocks, { recursive: true });
-	const directory = await mkdtemp(join(blocks, 'export-formats-'));
+	await mkdir(THEME_BLOCKS, { recursive: true });
+	const directory = await mkdtemp(join(THEME_BLOCKS, 'export-formats-'));
 	const slug = `lazyblock/${basename(directory).toLowerCase()}`;
 	const themeTitle = 'Format sample 2';
 	const siteTitle = 'Format sample 10';
@@ -326,9 +326,7 @@ test('names the active block when a site block and a theme block share a slug', 
 	page,
 	requestUtils,
 }) => {
-	const directory = resolve(
-		'tests/themes/empty-theme/blocks/lazyblock-shared-slug'
-	);
+	const directory = join(THEME_BLOCKS, 'lazyblock-shared-slug');
 	try {
 		await createBlock({
 			requestUtils,
@@ -357,9 +355,7 @@ test('applies a bulk action to site blocks when a theme block is also selected',
 	page,
 	requestUtils,
 }) => {
-	const directory = resolve(
-		'tests/themes/empty-theme/blocks/lazyblock-bulk-theme'
-	);
+	const directory = join(THEME_BLOCKS, 'lazyblock-bulk-theme');
 	const row = (name) => page.getByRole('row', { name });
 	const apply = async (action) => {
 		await row('Bulk site block').getByRole('checkbox').check();

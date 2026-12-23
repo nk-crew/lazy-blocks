@@ -6,12 +6,13 @@ import {
 	rm,
 	writeFile,
 } from 'node:fs/promises';
-import { basename, join, resolve } from 'node:path';
+import { basename, join } from 'node:path';
 /**
  * WordPress dependencies
  */
 import { expect, test } from '@wordpress/e2e-test-utils-playwright';
 import { openBlockBuilder } from '../utils/block-builder';
+import { THEME_BLOCKS } from '../utils/config';
 import { createBlock } from '../utils/create-block';
 import { removeAllBlocks } from '../utils/remove-all-blocks';
 
@@ -313,9 +314,10 @@ test('a file block uses the native editor and Save writes the files', async ({
 	editor,
 	requestUtils,
 }) => {
-	const blocks = resolve('tests/themes/empty-theme/blocks');
-	await mkdir(blocks, { recursive: true });
-	const directory = await mkdtemp(join(blocks, 'lazyblock-file-editor-'));
+	await mkdir(THEME_BLOCKS, { recursive: true });
+	const directory = await mkdtemp(
+		join(THEME_BLOCKS, 'lazyblock-file-editor-')
+	);
 	const slug =
 		'lazyblock/' +
 		basename(directory).slice('lazyblock-'.length).toLowerCase();
