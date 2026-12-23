@@ -667,6 +667,8 @@ test.describe('block builder interface', () => {
 			code: '<div useBlockProps>Supports</div>',
 		});
 		await openBlockBuilder({ page, editor, admin, blockID });
+		const inspector = page.locator('.lzb-block-builder-inspector');
+		const initialInspector = await inspector.elementHandle();
 		await page.evaluate(() => {
 			window.GHOSTKIT ??= {};
 			const { blocks, blockEditor, data, element, hooks } = window.wp;
@@ -699,7 +701,8 @@ test.describe('block builder interface', () => {
 					)
 			);
 		});
-		const inspector = page.locator('.lzb-block-builder-inspector');
+		// The new filter rebuilds the block, which selects the first tab again.
+		await initialInspector.waitForElementState('hidden');
 		await inspector
 			.getByRole('tab', { name: 'Styles', exact: true })
 			.click();
