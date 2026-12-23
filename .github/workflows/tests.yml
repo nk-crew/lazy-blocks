@@ -106,6 +106,7 @@ jobs:
         with:
           name: phpunit-${{ matrix.php }}-${{ matrix.wordpress }}
           path: artifacts/phpunit.xml
+          retention-days: 7
 
       # Verifies that PHPUnit actually runs in the first place. We want visibility
       # into issues which can cause it to fail silently, so we check the output
