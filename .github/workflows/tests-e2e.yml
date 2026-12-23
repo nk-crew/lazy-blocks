@@ -11,13 +11,7 @@ permissions:
 jobs:
   playwright:
     name: Playwright${{ matrix.wordpress == 'trunk' && ' (WordPress trunk)' || '' }}
-    # 2 vCPU, not 4. `workers: 1` does not make this job single-threaded -- the
-    # browser and the wp-env stack use the other cores, and measuring the switch
-    # showed `playwright test` getting 40-70% slower. It still wins: Blacksmith
-    # bills per vCPU and meters the free tier in 2 vCPU minutes, so halving the
-    # rate more than covers the extra wall time. Move back to 4 vCPU if a slower
-    # release stops being worth the saving.
-    runs-on: blacksmith-2vcpu-ubuntu-2604
+    runs-on: ubuntu-latest
     timeout-minutes: 30
     # A WordPress trunk breakage should be visible without blocking a release.
     continue-on-error: ${{ matrix.wordpress == 'trunk' }}

@@ -17,7 +17,7 @@ jobs:
   update:
     needs: changelog
     if: ${{ github.ref == 'refs/heads/master' }}
-    runs-on: blacksmith-2vcpu-ubuntu-2604
+    runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
