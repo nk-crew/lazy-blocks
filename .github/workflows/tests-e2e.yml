@@ -47,7 +47,7 @@ jobs:
       # other two browsers were downloaded on every run and never launched. Tag a
       # spec and add the browser back here if that changes.
       #
-      # No: the runner image has Chrome, so the libraries Chromium needs
+      # No --with-deps: the runner image has Chrome, so the libraries Chromium needs
       # are there, and Ubuntu's mirrors have stalled that step for 12 minutes.
       - name: Install Playwright dependencies
         run: pnpm exec playwright install --only-shell chromium
