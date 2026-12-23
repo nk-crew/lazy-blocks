@@ -86,14 +86,14 @@ if ( 'install' === $argv[1] ) {
 	define( 'WP_INSTALLING', true );
 	function wp_new_blog_notification() {}
 	require '${html}/wp-load.php';
-	require ABSPATH . 'wp-admin/includes/upgrade.php';
+	require_once ABSPATH . 'wp-admin/includes/upgrade.php';
 	add_filter( 'pre_http_request', fn() => new WP_Error( 'offline' ) );
 	wp_install( 'lazy-blocks', 'admin', 'wordpress@example.com', true, '', 'password' );
 	update_option( 'permalink_structure', '/%year%/%monthnum%/%day%/%postname%/' );
 	exit;
 }
 require '${html}/wp-load.php';
-require ABSPATH . 'wp-admin/includes/plugin.php';
+require_once ABSPATH . 'wp-admin/includes/plugin.php';
 wp_set_current_user( 1 );
 foreach ( array_slice( $argv, 2 ) as $name ) {
 	$result = activate_plugin( $name . '/' . key( get_plugins( '/' . $name ) ) );
@@ -198,13 +198,13 @@ async function download() {
 	await Promise.all([core, suite, pull(image), pull(database)]);
 	writeFileSync(
 		join(await core, 'wp-config.php'),
-		`${constants}define( 'ABSPATH', '${html}/' );
-require ABSPATH . 'wp-settings.php';
+		`${constants}defined( 'ABSPATH' ) || define( 'ABSPATH', '${html}/' );
+require_once ABSPATH . 'wp-settings.php';
 `
 	);
 	writeFileSync(join(await core, '.htaccess'), htaccess);
 	writeFileSync(
-		join(await suite, 'wp-tests-config.php'),
+		join(await suite, 'tests/phpunit/wp-tests-config.php'),
 		`${constants}define( 'ABSPATH', '${html}/' );
 define( 'WP_DEFAULT_THEME', 'default' );
 `
@@ -285,11 +285,10 @@ function prepareSite(folder, { core, suite }, name, url) {
 		storageState: join(folder, `${name}.json`),
 		options: [
 			...['--rm', '--network', id, '--name', `${id}-${name}`],
+			...['--user', `${uid}:${gid}`],
 			...['--env', `DB_NAME=${name}`],
 			...['--env', `WP_CONSTANTS=${JSON.stringify(values)}`],
 			...['--env', 'WP_TESTS_DIR=/wordpress-phpunit'],
-			...['--env', `APACHE_RUN_USER=#${uid}`],
-			...['--env', `APACHE_RUN_GROUP=#${gid}`],
 			...mounts.flatMap((mount) => ['--volume', mount]),
 		],
 	};
@@ -304,8 +303,7 @@ async function phpunit(folder, sources, list) {
 		'http://localhost'
 	);
 	return run('docker', [
-		...['run', ...options, '--user', `${uid}:${gid}`],
-		...['--workdir', plugin, image],
+		...['run', ...options, '--workdir', plugin, image],
 		...['vendor/bin/phpunit', '-c', 'phpunit.xml.dist', ...list],
 	]);
 }
@@ -318,17 +316,16 @@ async function startSite(folder, sources, index) {
 		query(`CREATE DATABASE ${name}`),
 		docker(
 			...['run', '--detach', ...site.options],
-			...['--publish', `127.0.0.1:${port}:${port}`, image, 'sh', '-c'],
+			...['--publish', `127.0.0.1:${port}:${port}`, image],
 			// WordPress calls itself at its public address, for example for cron.
-			`echo 'Listen ${port}' > /etc/apache2/ports.conf
-			sed -i 's/:80>/:${port}>/' /etc/apache2/sites-enabled/000-default.conf
-			exec apache2-foreground`
+			...['apache2-foreground', '-c', `Listen ${port}`],
+			...['-c', `DocumentRoot ${html}`]
 		),
 	]);
 	const php = (...list) =>
 		docker(
-			...['exec', '--user', `${uid}:${gid}`, `${id}-${name}`],
-			...['php', '/checks/install.php', ...list]
+			...['exec', `${id}-${name}`, 'php', '/checks/install.php'],
+			...list
 		);
 	await php('install');
 	const result = await php('activate', ...nkPluginToolkit.plugins);
@@ -339,6 +336,7 @@ async function startSite(folder, sources, index) {
 }
 
 async function playwright(folder, sources, list) {
+	const start = performance.now();
 	const count =
 		Number(process.env.E2E_WORKERS) ||
 		Math.min(8, Math.ceil(availableParallelism() / 2));
@@ -347,6 +345,8 @@ async function playwright(folder, sources, list) {
 			startSite(folder, sources, index)
 		)
 	);
+	const seconds = ((performance.now() - start) / 1000).toFixed(1);
+	console.log(`${count} WordPress sites ready in ${seconds} s.`);
 	return run(
 		join(root, 'node_modules/.bin/playwright'),
 		['test', '--config', 'tests/e2e/playwright.config.js', ...list],
@@ -396,6 +396,9 @@ if (command === 'download') {
 			checks.map((check) => check(folder, sources, args))
 		);
 		process.exitCode = Math.max(...codes);
+	} catch (error) {
+		console.error(error);
+		process.exitCode = 1;
 	} finally {
 		await cleanup();
 	}
