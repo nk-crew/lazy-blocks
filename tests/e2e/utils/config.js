@@ -39,29 +39,6 @@ export const WP_ADMIN_USER = {
 };
 
 /**
- * Test timeout constants (in milliseconds).
- */
-export const TIMEOUTS = {
-	SHORT: 3000,
-	MEDIUM: 5000,
-	LONG: 10000,
-};
-
-/**
- * Common WordPress selectors used in tests.
- */
-export const SELECTORS = {
-	LOGIN_FORM: '#loginform',
-	LOGIN_USERNAME: '#user_login',
-	LOGIN_PASSWORD: '#user_pass',
-	LOGIN_SUBMIT: '#wp-submit',
-	ADMIN_BAR: '#wpadminbar',
-	ADMIN_BAR_USER_MENU: '#wp-admin-bar-my-account',
-	ADMIN_BAR_LOGOUT: '#wp-admin-bar-logout',
-	ADMIN_BODY: 'body.wp-admin',
-};
-
-/**
  * WordPress cookie patterns.
  */
 export const COOKIE_PATTERNS = {

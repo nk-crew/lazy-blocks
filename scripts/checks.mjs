@@ -13,6 +13,7 @@
 //
 // `download` runs before `pnpm install` in CI, so this file uses only Node itself.
 import { execFile, spawn } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import {
 	chmodSync,
 	cpSync,
@@ -31,7 +32,8 @@ import { basename, join, resolve } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import { promisify } from 'node:util';
 
-const root = resolve(import.meta.dirname, '..');
+// Lazy Blocks Pro runs this file from its `core-plugin` submodule.
+const root = process.cwd();
 const cache = join(root, 'node_modules/.cache/wordpress-checks');
 const config = JSON.parse(readFileSync(join(root, '.wp-env.json')));
 const { nkPluginToolkit } = JSON.parse(
@@ -44,7 +46,7 @@ const database = 'mariadb:lts';
 const [uid, gid] = [process.getuid(), process.getgid()];
 
 const [command, ...args] = process.argv.slice(2);
-const id = `lazy-blocks-checks-${process.pid}`;
+const id = `${nkPluginToolkit.plugins[0]}-checks-${process.pid}`;
 const exec = promisify(execFile);
 const docker = async (...list) =>
 	(await exec('docker', list, { maxBuffer: 2 ** 26 })).stdout.trim();
@@ -70,6 +72,14 @@ foreach ( json_decode( getenv( 'WP_CONSTANTS' ), true ) as $name => $value ) {
 }
 `;
 
+const wpConfig = `${constants}defined( 'ABSPATH' ) || define( 'ABSPATH', '${html}/' );
+require_once ABSPATH . 'wp-settings.php';
+`;
+
+const testsConfig = `${constants}define( 'ABSPATH', '${html}/' );
+define( 'WP_DEFAULT_THEME', 'default' );
+`;
+
 // What WordPress writes for the permalink structure set below.
 const htaccess = `RewriteEngine On
 RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]
@@ -88,7 +98,7 @@ if ( 'install' === $argv[1] ) {
 	require '${html}/wp-load.php';
 	require_once ABSPATH . 'wp-admin/includes/upgrade.php';
 	add_filter( 'pre_http_request', fn() => new WP_Error( 'offline' ) );
-	wp_install( 'lazy-blocks', 'admin', 'wordpress@example.com', true, '', 'password' );
+	wp_install( 'Test site', 'admin', 'wordpress@example.com', true, '', 'password' );
 	update_option( 'permalink_structure', '/%year%/%monthnum%/%day%/%postname%/' );
 	exit;
 }
@@ -96,7 +106,9 @@ require '${html}/wp-load.php';
 require_once ABSPATH . 'wp-admin/includes/plugin.php';
 wp_set_current_user( 1 );
 foreach ( array_slice( $argv, 2 ) as $name ) {
-	$result = activate_plugin( $name . '/' . key( get_plugins( '/' . $name ) ) );
+	// Lazy Blocks Pro carries the free plugin in a subfolder.
+	$files  = preg_grep( '#/#', array_keys( get_plugins( '/' . $name ) ), PREG_GREP_INVERT );
+	$result = activate_plugin( $name . '/' . current( $files ) );
 	if ( is_wp_error( $result ) ) {
 		exit( $result->get_error_message() . PHP_EOL );
 	}
@@ -117,10 +129,11 @@ async function resolveVersion(wanted = 'latest') {
 	if (/^\d/.test(wanted)) {
 		return { name: wanted };
 	}
-	const response = await fetch(
-		'https://api.wordpress.org/core/stable-check/1.0/'
-	);
-	const releases = await response.json();
+	const { stdout } = await exec('curl', [
+		...['-fsS', '--retry', '3', '--connect-timeout', '10'],
+		'https://api.wordpress.org/core/stable-check/1.0/',
+	]);
+	const releases = JSON.parse(stdout);
 	const names = Object.keys(releases);
 	const latest = names.find((name) => releases[name] === 'latest');
 	if (wanted === 'latest') {
@@ -159,7 +172,10 @@ async function once(target, create) {
 
 async function download() {
 	const { name, commit } = await resolveVersion(process.env.WP_VERSION);
-	const key = commit || name;
+	const files = createHash('sha256').update(
+		wpConfig + testsConfig + htaccess
+	);
+	const key = `${commit || name}-${files.digest('hex').slice(0, 8)}`;
 	const core = once(join(cache, `core-${key}`), async (folder) => {
 		const url = commit
 			? `https://codeload.github.com/WordPress/WordPress/tar.gz/${commit}`
@@ -173,6 +189,8 @@ async function download() {
 			url,
 			folder,
 		]);
+		writeFileSync(join(folder, 'wp-config.php'), wpConfig);
+		writeFileSync(join(folder, '.htaccess'), htaccess);
 	});
 	const suite = once(join(cache, `phpunit-${key}`), async (folder) => {
 		// Releases without a patch number are tagged X.Y.0 here.
@@ -189,6 +207,10 @@ async function download() {
 			folder,
 		]);
 		await git('sparse-checkout', 'set', '--cone', 'tests/phpunit');
+		writeFileSync(
+			join(folder, 'tests/phpunit/wp-tests-config.php'),
+			testsConfig
+		);
 	});
 	const pull = async (name) => {
 		if (!(await docker('images', '--quiet', name))) {
@@ -196,19 +218,6 @@ async function download() {
 		}
 	};
 	await Promise.all([core, suite, pull(image), pull(database)]);
-	writeFileSync(
-		join(await core, 'wp-config.php'),
-		`${constants}defined( 'ABSPATH' ) || define( 'ABSPATH', '${html}/' );
-require_once ABSPATH . 'wp-settings.php';
-`
-	);
-	writeFileSync(join(await core, '.htaccess'), htaccess);
-	writeFileSync(
-		join(await suite, 'tests/phpunit/wp-tests-config.php'),
-		`${constants}define( 'ABSPATH', '${html}/' );
-define( 'WP_DEFAULT_THEME', 'default' );
-`
-	);
 	return { core: await core, suite: await suite };
 }
 
@@ -311,15 +320,22 @@ async function phpunit(folder, sources, list) {
 async function startSite(folder, sources, index) {
 	const name = `site${index}`;
 	const port = await freePort();
-	const site = prepareSite(folder, sources, name, `http://localhost:${port}`);
+	const { options, ...site } = prepareSite(
+		folder,
+		sources,
+		name,
+		`http://localhost:${port}`
+	);
 	await Promise.all([
 		query(`CREATE DATABASE ${name}`),
 		docker(
-			...['run', '--detach', ...site.options],
+			...['run', '--detach', ...options],
 			...['--publish', `127.0.0.1:${port}:${port}`, image],
 			// WordPress calls itself at its public address, for example for cron.
 			...['apache2-foreground', '-c', `Listen ${port}`],
-			...['-c', `DocumentRoot ${html}`]
+			...['-c', `DocumentRoot ${html}`],
+			// Compressing the editor's scripts took most of PHP's CPU time.
+			...['-c', 'SetEnv no-gzip 1']
 		),
 	]);
 	const php = (...list) =>
@@ -335,32 +351,26 @@ async function startSite(folder, sources, index) {
 	return site;
 }
 
+function runPlaywright(list, env = process.env) {
+	return run(
+		join(root, 'node_modules/.bin/playwright'),
+		['test', '--config', 'tests/e2e/playwright.config.js', ...list],
+		env
+	);
+}
+
 async function playwright(folder, sources, list) {
-	const start = performance.now();
 	const count =
-		Number(process.env.E2E_WORKERS) ||
-		Math.min(8, Math.ceil(availableParallelism() / 2));
+		Number(process.env.E2E_WORKERS) || Math.min(6, availableParallelism());
 	const sites = await Promise.all(
 		Array.from({ length: count }, (_, index) =>
 			startSite(folder, sources, index)
 		)
 	);
-	const seconds = ((performance.now() - start) / 1000).toFixed(1);
-	console.log(`${count} WordPress sites ready in ${seconds} s.`);
-	return run(
-		join(root, 'node_modules/.bin/playwright'),
-		['test', '--config', 'tests/e2e/playwright.config.js', ...list],
-		{
-			...process.env,
-			E2E_SITES: JSON.stringify(
-				sites.map(({ url, theme, storageState }) => ({
-					url,
-					theme,
-					storageState,
-				}))
-			),
-		}
-	);
+	return runPlaywright(list, {
+		...process.env,
+		E2E_SITES: JSON.stringify(sites),
+	});
 }
 
 const checks = {
@@ -371,6 +381,8 @@ const checks = {
 
 if (command === 'download') {
 	await download();
+} else if (command === 'playwright' && args.includes('--list')) {
+	process.exitCode = await runPlaywright(args);
 } else if (checks) {
 	// The physical path, because Docker Desktop does not follow macOS's /tmp link.
 	const folder = realpathSync(mkdtempSync(join(tmpdir(), `${id}-`)));
