@@ -81,7 +81,7 @@ export async function loginUser(
 	password = WP_ADMIN_USER.password
 ) {
 	// Over HTTP, because wp-login.php moves the focus to the username 200 ms after
-	// it loads. On a busy machine the password then went to the wrong field.
+	// it loads, and a slow runner submitted the form with an empty password.
 	const response = await page.request.post(createURL('wp-login.php'), {
 		form: { log: username, pwd: password },
 		maxRedirects: 0,
