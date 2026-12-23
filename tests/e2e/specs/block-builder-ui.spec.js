@@ -25,8 +25,12 @@ function getSelectedControl(page) {
 }
 
 test.describe('block builder interface', () => {
-	test.afterEach(async ({ requestUtils }) => {
+	test.afterEach(async ({ page, requestUtils }) => {
 		await removeAllBlocks({ requestUtils });
+		// WordPress saves a closed settings sidebar for the user a few seconds later,
+		// and the next tests would open the editor without it.
+		await page.close();
+		await requestUtils.resetPreferences();
 	});
 
 	test('adds controls from the type picker with search and keyboard', async ({

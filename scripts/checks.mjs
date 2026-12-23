@@ -49,8 +49,15 @@ const [command, ...args] = process.argv.slice(2);
 const id = `${nkPluginToolkit.plugins[0]}-checks-${process.pid}`;
 const stop = new AbortController();
 const execute = promisify(execFile);
-const exec = (bin, list) =>
-	execute(bin, list, { maxBuffer: 2 ** 26, signal: stop.signal });
+function exec(bin, list) {
+	const running = execute(bin, list, {
+		maxBuffer: 2 ** 26,
+		signal: stop.signal,
+	});
+	// A stopped program can still write to a folder that is about to be removed.
+	const closed = new Promise((done) => running.child.on('close', done));
+	return running.finally(() => closed);
+}
 // Docker finishes creating a container or a network after its client is killed.
 // Ctrl+C reaches the whole process group, so each client gets its own, and a stopped
 // run waits for the clients before it removes what they made.
@@ -174,6 +181,9 @@ async function resolveVersion(wanted = 'latest') {
 	if (wanted === 'latest') {
 		return { name: latest };
 	}
+	if (wanted !== 'previous') {
+		throw new Error(`Unknown WP_VERSION: ${wanted}`);
+	}
 	const series = (name) => name.split('.').slice(0, 2).join('.');
 	const parts = (name) => name.split('.').map(Number);
 	const previous = names
@@ -196,8 +206,13 @@ async function once(target, create) {
 	try {
 		await create(incoming);
 		chmodSync(incoming, 0o755);
-		if (!existsSync(target)) {
+		try {
 			renameSync(incoming, target);
+		} catch (error) {
+			// Another run can finish the same download first.
+			if (!existsSync(target)) {
+				throw error;
+			}
 		}
 	} finally {
 		rmSync(incoming, { recursive: true, force: true });
@@ -215,15 +230,12 @@ async function download() {
 		const url = commit
 			? `https://codeload.github.com/WordPress/WordPress/tar.gz/${commit}`
 			: `https://wordpress.org/wordpress-${name}.tar.gz`;
-		await exec('bash', [
-			'-o',
-			'pipefail',
-			'-c',
-			'curl -fsSL --retry 3 "$1" | tar -xz --strip-components=1 -C "$2"',
-			'-',
-			url,
-			folder,
+		const archive = join(folder, 'wordpress.tar.gz');
+		await exec('curl', ['-fsSL', '--retry', '3', '-o', archive, url]);
+		await exec('tar', [
+			...['-xzf', archive, '--strip-components=1', '-C', folder],
 		]);
+		rmSync(archive);
 		writeFileSync(join(folder, 'wp-config.php'), wpConfig);
 		writeFileSync(join(folder, '.htaccess'), htaccess);
 	});
@@ -401,7 +413,7 @@ function runPlaywright(list, env = process.env) {
 	);
 }
 
-async function playwright(folder, sources, list) {
+async function playwright(folder, sources, list, others) {
 	const count =
 		Number(process.env.E2E_WORKERS) || Math.min(6, availableParallelism());
 	const sites = await Promise.all(
@@ -409,10 +421,24 @@ async function playwright(folder, sources, list) {
 			startSite(folder, sources, index)
 		)
 	);
+	// While PHPUnit and PHPCS ran, the first pages timed out on slow machines.
+	await others;
 	return runPlaywright(list, {
 		...process.env,
 		E2E_SITES: JSON.stringify(sites),
 	});
+}
+
+async function all(folder, sources) {
+	const others = Promise.all([
+		phpcs(folder, sources, []),
+		phpunit(folder, sources, []),
+	]);
+	const codes = await Promise.all([
+		others,
+		playwright(folder, sources, [], others),
+	]);
+	return Math.max(...codes.flat());
 }
 
 async function cleanup() {
@@ -428,22 +454,29 @@ async function cleanup() {
 	await execute('docker', ['network', 'rm', '--force', id]);
 }
 
-const checks = {
-	phpunit: [phpunit],
-	playwright: [playwright],
-	all: [phpcs, phpunit, playwright],
-}[command];
+const check = { phpunit, playwright, all }[command];
+
+for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP']) {
+	process.on(signal, () => {
+		process.exitCode = 1;
+		stop.abort();
+	});
+}
 
 if (command === 'download') {
-	await download();
+	try {
+		await download();
+	} catch (error) {
+		// The other downloads stop and remove their folders before Node exits.
+		stop.abort();
+		console.error(error);
+		process.exitCode = 1;
+	}
 } else if (command === 'playwright' && args.includes('--list')) {
 	process.exitCode = await runPlaywright(args);
-} else if (checks) {
+} else if (check) {
 	// The physical path, because Docker Desktop does not follow macOS's /tmp link.
 	const folder = realpathSync(mkdtempSync(join(tmpdir(), `${id}-`)));
-	for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP']) {
-		process.on(signal, () => stop.abort());
-	}
 	try {
 		writeFileSync(join(folder, 'install.php'), install);
 		const [sources] = await Promise.all([
@@ -451,16 +484,16 @@ if (command === 'download') {
 			docker('network', 'create', id),
 		]);
 		await startDatabase();
-		const codes = await Promise.all(
-			checks.map((check) => check(folder, sources, args))
-		);
-		process.exitCode = Math.max(...codes);
+		process.exitCode = await check(folder, sources, args);
 	} catch (error) {
 		console.error(error);
 		process.exitCode = 1;
 	} finally {
-		await cleanup();
-		rmSync(folder, { recursive: true, force: true });
+		try {
+			await cleanup();
+		} finally {
+			rmSync(folder, { recursive: true, force: true });
+		}
 	}
 } else {
 	console.error('Usage: checks.mjs download|phpunit|playwright|all [args]');

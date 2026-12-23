@@ -10,6 +10,9 @@ import { defineConfig } from '@playwright/test';
 // and reads its own site from the environment, as the specs do.
 const sites = JSON.parse(process.env.E2E_SITES || '[]');
 const site = sites[process.env.TEST_PARALLEL_INDEX || 0];
+if (sites.length && !site) {
+	throw new Error('Set E2E_WORKERS instead of --workers.');
+}
 if (site) {
 	process.env.WP_BASE_URL = site.url;
 	process.env.STORAGE_STATE_PATH = site.storageState;

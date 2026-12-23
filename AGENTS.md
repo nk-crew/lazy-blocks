@@ -59,8 +59,8 @@ WordPress plugin: visual block builder for Gutenberg; blocks stored as CPT; PHP 
 ## CI
 
 `pnpm run ci:local` is the gate before a pull request. It runs the build, the linters and the
-release archive checks together, then PHP coding standards, PHPUnit and the complete Playwright suite
-together. GitHub runs the focused Changelog check on pull requests that change the readme or its check.
+release archive checks together, then PHP coding standards and PHPUnit while the browser sites start,
+then the complete Playwright suite. GitHub runs the focused Changelog check on pull requests that change the readme or its check.
 
 A `v*` tag runs the same checks on GitHub, with the previous WordPress version and
 WordPress trunk added, and deploys to WordPress.org only when they pass. A trunk
