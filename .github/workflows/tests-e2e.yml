@@ -10,7 +10,7 @@ permissions:
 
 jobs:
   playwright:
-    name: Playwright ${{ matrix.shard }}/3${{ matrix.wordpress == 'trunk' && ' (WordPress trunk)' || '' }}
+    name: Playwright ${{ matrix.shard }}/4${{ matrix.wordpress == 'trunk' && ' (WordPress trunk)' || '' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     # A WordPress trunk breakage should be visible without blocking a release.
@@ -22,7 +22,7 @@ jobs:
         # `trunk` runs WordPress/WordPress, which tracks core trunk and carries the
         # next beta.
         wordpress: ["latest", "trunk"]
-        shard: [1, 2, 3]
+        shard: [1, 2, 3, 4]
     env:
       WP_VERSION: ${{ matrix.wordpress }}
 
@@ -54,7 +54,7 @@ jobs:
       - name: Run the tests
         env:
           PLAYWRIGHT_JSON_OUTPUT_FILE: artifacts/playwright.json
-        run: node scripts/checks.mjs playwright --shard=${{ matrix.shard }}/3
+        run: node scripts/checks.mjs playwright --shard=${{ matrix.shard }}/4
 
       - name: Archive debug artifacts (screenshots, traces)
         uses: actions/upload-artifact@v7
