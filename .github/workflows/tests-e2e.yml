@@ -11,13 +11,7 @@ permissions:
 jobs:
   playwright:
     name: Playwright${{ matrix.wordpress == 'trunk' && ' (WordPress trunk)' || '' }}
-    # 2 vCPU, not 4. `workers: 1` does not make this job single-threaded -- the
-    # browser and the wp-env stack use the other cores, and measuring the switch
-    # showed `playwright test` getting 40-70% slower. It still wins: Blacksmith
-    # bills per vCPU and meters the free tier in 2 vCPU minutes, so halving the
-    # rate more than covers the extra wall time. Move back to 4 vCPU if a slower
-    # release stops being worth the saving.
-    runs-on: blacksmith-2vcpu-ubuntu-2604
+    runs-on: ubuntu-latest
     timeout-minutes: 30
     # A WordPress trunk breakage should be visible without blocking a release.
     continue-on-error: ${{ matrix.wordpress == 'trunk' }}
@@ -52,8 +46,11 @@ jobs:
       # behind `@webkit` and `@firefox` tags and no spec carries either, so the
       # other two browsers were downloaded on every run and never launched. Tag a
       # spec and add the browser back here if that changes.
+      #
+      # No --with-deps: the runner image has Chrome, so the libraries Chromium needs
+      # are there, and Ubuntu's mirrors have stalled that step for 12 minutes.
       - name: Install Playwright dependencies
-        run: pnpm exec playwright install --with-deps --only-shell chromium
+        run: pnpm exec playwright install --only-shell chromium
 
       - name: Install WordPress and start the server
         run: |

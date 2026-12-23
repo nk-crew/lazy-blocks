@@ -16,7 +16,7 @@ permissions:
 jobs:
   check:
     name: Changelog length
-    runs-on: blacksmith-2vcpu-ubuntu-2604
+    runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v7
