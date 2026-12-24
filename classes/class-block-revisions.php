@@ -31,16 +31,34 @@ class LazyBlocks_Block_Revisions {
 	);
 
 	/**
+	 * Settings of the revisions deleted in this request, by block and revision ID. One block at a time.
+	 *
+	 * @var array
+	 */
+	private $deleted = array();
+
+	/**
 	 * LazyBlocks_Block_Revisions constructor.
 	 */
 	public function __construct() {
+		add_action( 'pre_post_update', array( $this, 'store_before_update' ) );
 		add_filter( 'wp_save_post_revision_post_has_changed', array( $this, 'has_changed' ), 10, 3 );
 		add_action( '_wp_put_post_revision', array( $this, 'store' ) );
+		add_action( 'before_delete_post', array( $this, 'keep_deleted' ), 10, 2 );
 		add_action( 'wp_restore_post_revision', array( $this, 'restore' ), 10, 2 );
+		add_filter( 'wp_get_revision_ui_diff', array( $this, 'add_comparison' ), 10, 3 );
+	}
 
-		// Comparison on the Revisions screen.
-		add_filter( '_wp_post_revision_fields', array( $this, 'add_fields' ), 10, 2 );
-		add_filter( '_wp_post_revision_field_lazyblocks_controls', array( $this, 'format_controls' ) );
+	/**
+	 * Store the state of a block whose latest revision differs from it, such as a revision without
+	 * settings. WordPress adds a revision only after it has written the new title.
+	 *
+	 * @param int $post_id Post ID.
+	 */
+	public function store_before_update( $post_id ) {
+		if ( 'lazyblocks' === get_post_type( $post_id ) && metadata_exists( 'post', $post_id, 'lazyblocks_slug' ) ) {
+			wp_save_post_revision( $post_id );
+		}
 	}
 
 	/**
@@ -79,7 +97,8 @@ class LazyBlocks_Block_Revisions {
 		}
 
 		foreach ( self::META_KEYS as $key ) {
-			if ( metadata_exists( 'post', $post_id, $key ) ) {
+			// Every revision has controls, even empty. A revision without them is of an older plugin version.
+			if ( 'lazyblocks_controls' === $key || metadata_exists( 'post', $post_id, $key ) ) {
 				// add_post_meta() would write to the block itself.
 				add_metadata( 'post', $revision_id, $key, wp_slash( get_post_meta( $post_id, $key, true ) ) );
 			}
@@ -87,7 +106,37 @@ class LazyBlocks_Block_Revisions {
 	}
 
 	/**
-	 * Restore the settings of a revision.
+	 * Keep the settings of a revision that is being deleted. A restore first saves the title, and at
+	 * the revision limit WordPress then deletes the oldest revision, which can be the restored one.
+	 *
+	 * @param int     $revision_id Revision ID.
+	 * @param WP_Post $revision    Revision.
+	 */
+	public function keep_deleted( $revision_id, $revision ) {
+		$post_id = $revision->post_parent;
+		if ( 'revision' === $revision->post_type && 'lazyblocks' === get_post_type( $post_id ) ) {
+			$this->deleted = array( $post_id => array( $revision_id => $this->get_settings( $revision_id ) ) + ( $this->deleted[ $post_id ] ?? array() ) );
+		}
+	}
+
+	/**
+	 * Get the settings a revision holds.
+	 *
+	 * @param int $revision_id Revision ID.
+	 * @return array Settings, or an empty array for a revision of an older plugin version.
+	 */
+	private function get_settings( $revision_id ) {
+		$settings = array();
+		if ( metadata_exists( 'post', $revision_id, 'lazyblocks_controls' ) ) {
+			foreach ( self::META_KEYS as $key ) {
+				$settings[ $key ] = get_post_meta( $revision_id, $key, true );
+			}
+		}
+		return $settings;
+	}
+
+	/**
+	 * Restore the settings of a revision. One without settings restores the title only.
 	 *
 	 * @param int $post_id     Post ID.
 	 * @param int $revision_id Revision ID.
@@ -97,36 +146,31 @@ class LazyBlocks_Block_Revisions {
 			return;
 		}
 
-		$data = array();
-		foreach ( self::META_KEYS as $key ) {
-			if ( metadata_exists( 'post', $revision_id, $key ) ) {
-				$data[ $key ] = get_post_meta( $revision_id, $key, true );
-			}
+		$settings = $this->deleted[ $post_id ][ $revision_id ] ?? $this->get_settings( $revision_id );
+		if ( $settings ) {
+			$blocks = lazyblocks()->blocks();
+			$blocks->save_meta_boxes( $post_id, $settings, 'revision' );
+			$blocks->clear_blocks_cache();
 		}
-
-		// Revisions of older plugin versions hold no settings, so only their title is restored.
-		if ( ! $data ) {
-			return;
-		}
-
-		$blocks = lazyblocks()->blocks();
-		$blocks->save_meta_boxes( $post_id, $data + array_fill_keys( self::META_KEYS, '' ), 'revision' );
-		$blocks->clear_blocks_cache();
 	}
 
 	/**
-	 * Add the settings to the comparison of revisions.
+	 * Add the settings to the comparison on the Revisions screen.
 	 *
-	 * @param string[] $fields Field labels by name.
-	 * @param array    $post   Post data.
-	 * @return string[]
+	 * They are not a part of `_wp_post_revision_fields`, because WordPress before 6.4 cannot compare
+	 * an array there and fails to save the block.
+	 *
+	 * @param array[]       $fields Compared fields.
+	 * @param WP_Post|false $from   Older revision, or false for the first one.
+	 * @param WP_Post       $to     Newer revision.
+	 * @return array[]
 	 */
-	public function add_fields( $fields, $post ) {
-		if ( 'lazyblocks' !== ( $post['post_type'] ?? '' ) ) {
+	public function add_comparison( $fields, $from, $to ) {
+		if ( 'lazyblocks' !== get_post_type( wp_is_post_revision( $to ) ? $to->post_parent : $to ) ) {
 			return $fields;
 		}
 
-		return $fields + array(
+		$names = array(
 			'lazyblocks_controls'           => __( 'Controls', 'lazy-blocks' ),
 			'lazyblocks_code_output_method' => __( 'Output method', 'lazy-blocks' ),
 			'lazyblocks_code_single_output' => __( 'Single output', 'lazy-blocks' ),
@@ -136,16 +180,40 @@ class LazyBlocks_Block_Revisions {
 			'lazyblocks_style_editor'       => __( 'Editor styles', 'lazy-blocks' ),
 			'lazyblocks_script_view'        => __( 'View script', 'lazy-blocks' ),
 		);
+
+		foreach ( $names as $key => $name ) {
+			$diff = wp_text_diff(
+				$from ? $this->get_text( $from->ID, $key ) : '',
+				$this->get_text( $to->ID, $key ),
+				array( 'show_split_view' => true )
+			);
+
+			if ( $diff ) {
+				$fields[] = array(
+					'id'   => $key,
+					'name' => $name,
+					'diff' => $diff,
+				);
+			}
+		}
+
+		return $fields;
 	}
 
 	/**
-	 * Show controls as readable text in the comparison.
+	 * Get a setting as text for the comparison.
 	 *
-	 * @param mixed $controls Controls.
+	 * @param int    $post_id Block or revision ID.
+	 * @param string $key     Meta key.
 	 * @return string
 	 */
-	public function format_controls( $controls ) {
-		return $controls ? wp_json_encode( $controls, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE ) : '';
+	private function get_text( $post_id, $key ) {
+		$value = get_post_meta( $post_id, $key, true );
+
+		if ( is_array( $value ) ) {
+			return $value ? wp_json_encode( $value, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE ) : '';
+		}
+		return (string) $value;
 	}
 }
 

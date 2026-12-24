@@ -96,6 +96,52 @@ class BlockRevisionsTest extends WP_UnitTestCase {
 		$this->assertCount( 2, $this->revisions( $id ), 'White space is a part of code.' );
 	}
 
+	public function test_the_first_save_keeps_the_title_and_code_it_replaces_together() {
+		$id = $this->create_block();
+		wp_update_post(
+			array(
+				'ID'         => $id,
+				'post_title' => 'Renamed',
+			)
+		);
+		$this->save( $id, array( 'lazyblocks_code_frontend_html' => '<p>Second</p>' ) );
+
+		$first = $this->revisions( $id )[0];
+		$this->assertSame( 'Card', get_post( $first )->post_title );
+		$this->assertSame( $this->first_state(), $this->read( $first ) );
+	}
+
+	public function test_restoring_the_oldest_revision_works_at_the_revision_limit() {
+		add_filter( 'wp_revisions_to_keep', static fn() => 2 );
+		$id = $this->create_block();
+		wp_update_post(
+			array(
+				'ID'         => $id,
+				'post_title' => 'Renamed',
+			)
+		);
+		$revisions = $this->revisions( $id );
+		$this->assertSame( 'Card', get_post( $revisions[0] )->post_title );
+		$this->assertCount( 2, $revisions );
+		update_post_meta( $id, 'lazyblocks_code_frontend_html', '<p>Second</p>' );
+
+		wp_restore_post_revision( $revisions[0] );
+
+		$this->assertNull( get_post( $revisions[0] ), 'WordPress removes it to keep the limit.' );
+		$this->assertSame( 'Card', get_the_title( $id ) );
+		$this->assertSame( $this->first_state(), $this->read( $id ) );
+	}
+
+	public function test_restoring_a_block_without_code_removes_the_code() {
+		$id = self::factory()->post->create( array( 'post_type' => 'lazyblocks' ) );
+		$this->save( $id, array( 'lazyblocks_slug' => 'empty' ) );
+		$this->save( $id, array( 'lazyblocks_code_frontend_html' => '<p>First</p>' ) );
+
+		wp_restore_post_revision( $this->revisions( $id )[0] );
+
+		$this->assertSame( '', get_post_meta( $id, 'lazyblocks_code_frontend_html', true ) );
+	}
+
 	public function test_a_revision_without_settings_restores_the_title_only() {
 		$id = $this->create_block();
 		remove_all_actions( '_wp_put_post_revision' );
