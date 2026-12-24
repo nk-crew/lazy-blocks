@@ -89,6 +89,8 @@ class BlockRenderTest extends WP_UnitTestCase {
 			'empty in a sum'      => array( "math left '+' right", '', '5', '5' ),
 			'empty subtrahend'    => array( "math left '-' right", '5', '', '5' ),
 			'empty in a product'  => array( "math left '*' right", '5', '', '0' ),
+			'empty and negative'  => array( "math left '*' right", '', '-5', '0' ),
+			'empty and long'      => array( "math left '+' right", '', '1234567890123456', '1234567890123456' ),
 			'empty dividend'      => array( "math left '/' right", '', '5', '0' ),
 			'text'                => array( "math text '+' right", 'abc', '5', '5' ),
 			'division by empty'   => array( "math left '/' right", '5', '', '' ),
