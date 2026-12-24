@@ -211,9 +211,14 @@ class AccessTest extends WP_UnitTestCase {
 		$this->assertSame( 'lzb_import_denied', $this->install( 'site' ) );
 		remove_filter( 'map_meta_cap', $no_code );
 
+		// The theme folder itself allows writing.
+		$folder = get_temp_dir() . uniqid( 'lazy-blocks-theme-' );
+		wp_mkdir_p( $folder );
+		add_filter( 'stylesheet_directory', static fn() => $folder );
 		$no_themes = $limit( 'edit_themes' );
 		add_filter( 'map_meta_cap', $no_themes, 10, 2 );
 		$this->assertSame( 'lzb_theme_read_only', $this->install( $theme ) );
+		$this->assertTrue( rmdir( $folder ), 'The folder is still empty.' );
 		$this->assertNull( $this->install( 'site' ) );
 	}
 }
