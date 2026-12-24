@@ -2,7 +2,7 @@
 /**
  * Upgrades of blocks and templates that old versions stored.
  */
-class MigrationTest extends WP_UnitTestCase {
+class StoredDataUpgradeTest extends WP_UnitTestCase {
 	private const STATUSES = array( 'publish', 'draft', 'pending', 'private', 'future', 'trash' );
 
 	/**
