@@ -1098,8 +1098,11 @@ class LazyBlocks_Tools {
 					if ( 'slug' === $k ) {
 						continue;
 					} elseif ( 'category' === $k ) {
-						// The export holds the slug of the category here, and its name in the label.
-						$val = $data['category_label'] ?? $val;
+						// The export holds the slug of the category here, and its escaped name in the label.
+						$label = $data['category_label'] ?? '';
+						if ( is_string( $label ) && lazyblocks()->blocks()->sanitize_slug( $label ) === $val ) {
+							$val = wp_specialchars_decode( $label, ENT_QUOTES );
+						}
 					} elseif ( 'condition' === $k ) {
 						$k = 'condition_post_types';
 					} elseif ( 'keywords' === $k ) {

@@ -121,11 +121,9 @@ class ExportedBlockTest extends WP_UnitTestCase {
 	public function test_json_import_preserves_block_settings( $slug, $stored_slug ) {
 		$id = lazyblocks()->tools()->import_block(
 			array(
-				'title'          => 'Imported',
-				'slug'           => $slug,
-				'category'       => 'mymedia',
-				'category_label' => 'My Media',
-				'condition'      => array( 'page' ),
+				'title'     => 'Imported',
+				'slug'      => $slug,
+				'condition' => array( 'page' ),
 				'style'     => array(
 					'block'  => 'p { color: red; }',
 					'editor' => 'p { color: blue; }',
@@ -142,7 +140,6 @@ class ExportedBlockTest extends WP_UnitTestCase {
 		try {
 			$meta = lazyblocks()->blocks()->get_meta_boxes( $id );
 			$this->assertSame( $stored_slug, $meta['lazyblocks_slug'] );
-			$this->assertSame( 'My Media', $meta['lazyblocks_category'] );
 			$this->assertSame( array( 'page' ), $meta['lazyblocks_condition_post_types'] );
 			$this->assertSame( 'p { color: red; }', $meta['lazyblocks_style_block'] );
 			$this->assertSame( 'p { color: blue; }', $meta['lazyblocks_style_editor'] );
@@ -155,6 +152,31 @@ class ExportedBlockTest extends WP_UnitTestCase {
 		} finally {
 			wp_delete_post( $id, true );
 		}
+	}
+
+	/**
+	 * @dataProvider imported_categories
+	 */
+	public function test_json_import_keeps_the_category( $data, $expected ) {
+		$id = lazyblocks()->tools()->import_block(
+			$data + array(
+				'title' => 'Imported',
+				'slug'  => 'lazyblock/imported-category',
+			)
+		);
+
+		$this->assertSame( $expected, get_post_meta( $id, 'lazyblocks_category', true ) );
+	}
+
+	public function imported_categories() {
+		return array(
+			'own category'                 => array( array( 'category' => 'mymedia', 'category_label' => 'My Media' ), 'My Media' ),
+			'escaped name'                 => array( array( 'category' => 'artsampmedia', 'category_label' => 'Arts &amp; Media' ), 'Arts & Media' ),
+			'no name'                      => array( array( 'category' => 'media' ), 'media' ),
+			'empty name'                   => array( array( 'category' => 'media', 'category_label' => '' ), 'media' ),
+			'name of a different category' => array( array( 'category' => 'embed', 'category_label' => 'Embeds' ), 'embed' ),
+			'name that is not text'        => array( array( 'category' => 'media', 'category_label' => array( 'Media' ) ), 'media' ),
+		);
 	}
 
 	/**
