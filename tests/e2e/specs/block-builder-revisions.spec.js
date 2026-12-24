@@ -51,6 +51,7 @@ test.describe('block revisions', () => {
 		await page
 			.getByRole('button', { name: 'Restore This Revision' })
 			.click();
+		await page.waitForURL(/post\.php/);
 
 		await expect(preview.getByText('First', { exact: true })).toBeVisible();
 	});
