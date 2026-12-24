@@ -1074,6 +1074,13 @@ class LazyBlocks_Blocks {
 			$data = $this->filter_block_data_before_write( $post_id, $this->sanitize_submitted_block_data( $data ), $source );
 		}
 
+		// WordPress saves a revision with the post, before its settings change. Without the first call, a
+		// block whose revisions hold no settings yet would lose the state it had before this save.
+		$is_update = metadata_exists( 'post', $post_id, 'lazyblocks_slug' );
+		if ( $is_update ) {
+			wp_save_post_revision( $post_id );
+		}
+
 		foreach ( $this->get_block_defaults() as $meta => $default ) {
 			if ( null !== $source && ! array_key_exists( $meta, $submitted ) && ! array_key_exists( $meta, $data ) ) {
 				// A block without a slug gets one from its title.
@@ -1108,6 +1115,10 @@ class LazyBlocks_Blocks {
 			} elseif ( '' === $new_meta_value_to_check && '' !== $meta_value_to_check ) {
 				delete_post_meta( $post_id, $meta );
 			}
+		}
+
+		if ( $is_update ) {
+			wp_save_post_revision( $post_id );
 		}
 
 		return $data;

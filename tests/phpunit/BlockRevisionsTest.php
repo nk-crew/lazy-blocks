@@ -1,0 +1,151 @@
+<?php
+/**
+ * Block code and controls in revisions.
+ */
+class BlockRevisionsTest extends WP_UnitTestCase {
+	private const CONTROLS = array(
+		'control_a' => array(
+			'type'    => 'text',
+			'name'    => 'heading',
+			'default' => 'C:\\path "quoted"',
+		),
+	);
+
+	public function set_up() {
+		parent::set_up();
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
+	}
+
+	private function create_block() {
+		$id = self::factory()->post->create(
+			array(
+				'post_type'  => 'lazyblocks',
+				'post_title' => 'Card',
+			)
+		);
+		$this->save( $id, array( 'lazyblocks_slug' => 'card' ) + $this->first_state() );
+		return $id;
+	}
+
+	private function first_state() {
+		return array(
+			'lazyblocks_controls'           => self::CONTROLS,
+			'lazyblocks_code_output_method' => 'php',
+			'lazyblocks_code_single_output' => 'true',
+			'lazyblocks_code_frontend_html' => "<?php\n\techo \\Demo\\title( \"\\n\" );",
+			'lazyblocks_code_editor_html'   => '<b>First</b>',
+			'lazyblocks_style_block'        => '.first::before { content: "\\201C"; }',
+			'lazyblocks_style_editor'       => '.first {}',
+			'lazyblocks_script_view'        => 'first( /\\d+/ );',
+		);
+	}
+
+	private function save( $id, $data ) {
+		lazyblocks()->blocks()->save_meta_boxes( $id, $data, 'rest' );
+	}
+
+	private function read( $id ) {
+		$data = array();
+		foreach ( array_keys( $this->first_state() ) as $key ) {
+			$data[ $key ] = get_post_meta( $id, $key, true );
+		}
+		return $data;
+	}
+
+	/**
+	 * Revision IDs, oldest first.
+	 */
+	private function revisions( $id ) {
+		return array_reverse( array_keys( wp_get_post_revisions( $id ) ) );
+	}
+
+	public function test_restoring_a_revision_brings_back_code_and_controls() {
+		$id = $this->create_block();
+		$this->save(
+			$id,
+			array(
+				'lazyblocks_controls'           => array(),
+				'lazyblocks_code_output_method' => 'html',
+				'lazyblocks_code_frontend_html' => '<p>Second</p>',
+				'lazyblocks_code_editor_html'   => '',
+				'lazyblocks_style_block'        => '',
+				'lazyblocks_slug'               => 'renamed',
+			)
+		);
+		$second    = $this->read( $id );
+		$revisions = $this->revisions( $id );
+
+		$this->assertCount( 2, $revisions );
+		$this->assertSame( $this->first_state(), $this->read( $revisions[0] ) );
+
+		wp_restore_post_revision( $revisions[0] );
+		$this->assertSame( $this->first_state(), $this->read( $id ) );
+		$this->assertSame( 'renamed', get_post_meta( $id, 'lazyblocks_slug', true ), 'Saved content uses the current slug.' );
+		$this->assertSame( 'php', lazyblocks()->blocks()->get_block( 'lazyblock/renamed' )['code']['output_method'] );
+
+		// The state before the restore is a revision too.
+		wp_restore_post_revision( $revisions[1] );
+		$this->assertSame( $second, $this->read( $id ) );
+	}
+
+	public function test_a_revision_is_added_only_when_the_block_changes() {
+		$id = $this->create_block();
+		$this->save( $id, $this->first_state() );
+		$this->assertCount( 1, $this->revisions( $id ) );
+		$this->save( $id, array( 'lazyblocks_code_editor_html' => " <b>First</b>\n" ) );
+		$this->assertCount( 2, $this->revisions( $id ), 'White space is a part of code.' );
+	}
+
+	public function test_a_revision_without_settings_restores_the_title_only() {
+		$id = $this->create_block();
+		remove_all_actions( '_wp_put_post_revision' );
+		wp_update_post(
+			array(
+				'ID'         => $id,
+				'post_title' => 'Renamed',
+			)
+		);
+		$revision = $this->revisions( $id )[0];
+		$this->assertFalse( metadata_exists( 'post', $revision, 'lazyblocks_controls' ) );
+
+		wp_restore_post_revision( $revision );
+
+		$this->assertSame( $this->first_state(), $this->read( $id ) );
+	}
+
+	public function test_restoring_without_the_right_to_block_code_keeps_the_code() {
+		$id = $this->create_block();
+		$this->save(
+			$id,
+			array(
+				'lazyblocks_controls'           => array(),
+				'lazyblocks_code_output_method' => 'html',
+				'lazyblocks_code_frontend_html' => '<p>Second</p>',
+			)
+		);
+
+		add_filter( 'lzb/allow_unfiltered_html', '__return_false' );
+		wp_restore_post_revision( $this->revisions( $id )[0] );
+
+		$this->assertSame( '<p>Second</p>', get_post_meta( $id, 'lazyblocks_code_frontend_html', true ) );
+		$this->assertSame( 'html', get_post_meta( $id, 'lazyblocks_code_output_method', true ) );
+		$this->assertSame( 'heading', get_post_meta( $id, 'lazyblocks_controls', true )['control_a']['name'] );
+	}
+
+	public function test_revisions_screen_compares_code_and_controls() {
+		require_once ABSPATH . 'wp-admin/includes/revision.php';
+		$id = $this->create_block();
+		$this->save(
+			$id,
+			array(
+				'lazyblocks_controls'           => array(),
+				'lazyblocks_code_frontend_html' => '<p>Second</p>',
+			)
+		);
+		$diff = array_column( wp_get_revision_ui_diff( $id, ...$this->revisions( $id ) ), 'diff', 'id' );
+
+		$this->assertSame( array( 'post_title', 'lazyblocks_controls', 'lazyblocks_code_frontend_html' ), array_keys( $diff ) );
+		$this->assertStringContainsString( 'heading', $diff['lazyblocks_controls'] );
+		$this->assertStringContainsString( '&lt;p&gt;Second&lt;/p&gt;', $diff['lazyblocks_code_frontend_html'] );
+	}
+}
