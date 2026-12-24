@@ -343,21 +343,31 @@ class SecurityTest extends WP_UnitTestCase {
 	}
 
 	/**
-	 * WordPress asks for these capabilities before it changes a custom field by its ID.
+	 * XML-RPC updates custom fields by their ID.
 	 */
-	public function test_custom_field_capabilities_follow_the_right_to_block_code() {
+	public function test_custom_fields_updated_by_id_follow_the_right_to_block_code() {
 		wp_set_current_user( $this->factory->user->create( array( 'role' => 'administrator' ) ) );
 		$id       = $this->factory->post->create( array( 'post_type' => 'lazyblocks' ) );
 		$no_right = static fn() => false;
 
-		foreach ( array( 'code_output_method', 'code_editor_html', 'code_frontend_html', 'script_view' ) as $key ) {
-			foreach ( array( 'add_post_meta', 'edit_post_meta', 'delete_post_meta' ) as $capability ) {
-				$this->assertTrue( current_user_can( $capability, $id, 'lazyblocks_' . $key ) );
-				add_filter( 'lzb/allow_unfiltered_html', $no_right );
-				$this->assertFalse( current_user_can( $capability, $id, 'lazyblocks_' . $key ), "$capability $key" );
-				$this->assertTrue( current_user_can( $capability, $id, 'lazyblocks_description' ) );
-				remove_filter( 'lzb/allow_unfiltered_html', $no_right );
-			}
+		foreach (
+			array(
+				array( 'lazyblocks_code_output_method', 'html', 'php', false ),
+				array( 'lazyblocks_code_output_method', 'html', 'template', true ),
+				array( 'lazyblocks_code_frontend_html', 'Old', 'New', false ),
+				array( 'lazyblocks_description', 'Old', 'New', true ),
+			) as list( $key, $old, $new, $allowed )
+		) {
+			$meta_id = add_post_meta( $id, $key, $old );
+
+			add_filter( 'lzb/allow_unfiltered_html', $no_right );
+			update_metadata_by_mid( 'post', $meta_id, $new );
+			remove_filter( 'lzb/allow_unfiltered_html', $no_right );
+			$this->assertSame( $allowed ? $new : $old, get_post_meta( $id, $key, true ), "$key: $new" );
+
+			update_metadata_by_mid( 'post', $meta_id, $new );
+			$this->assertSame( $new, get_post_meta( $id, $key, true ), "$key: $new, with the right" );
+			delete_post_meta( $id, $key );
 		}
 	}
 
