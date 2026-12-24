@@ -329,6 +329,24 @@ class RestPermissionTest extends WP_UnitTestCase {
 		}
 	}
 
+	public function test_update_block_data_fills_settings_stored_as_empty_rows() {
+		wp_set_current_user( $this->admin_user );
+		delete_post_meta( $this->block_id, 'lazyblocks_slug' );
+		add_post_meta( $this->block_id, 'lazyblocks_slug', '' );
+		add_post_meta( $this->block_id, 'lazyblocks_description', '' );
+
+		$this->post(
+			'update-block-data',
+			array(
+				'post_id' => $this->block_id,
+				'data'    => array( 'description' => 'New' ),
+			)
+		);
+
+		$this->assertSame( 'New', get_post_meta( $this->block_id, 'lazyblocks_description', true ) );
+		$this->assertNotSame( '', get_post_meta( $this->block_id, 'lazyblocks_slug', true ) );
+	}
+
 	public function test_a_setting_removed_by_the_write_filter_is_cleared() {
 		wp_set_current_user( $this->admin_user );
 		update_post_meta( $this->block_id, 'lazyblocks_description', 'Old' );
