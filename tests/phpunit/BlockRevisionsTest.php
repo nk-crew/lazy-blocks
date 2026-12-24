@@ -194,4 +194,16 @@ class BlockRevisionsTest extends WP_UnitTestCase {
 		$this->assertStringContainsString( 'heading', $diff['lazyblocks_controls'] );
 		$this->assertStringContainsString( '&lt;p&gt;Second&lt;/p&gt;', $diff['lazyblocks_code_frontend_html'] );
 	}
+
+	public function test_an_autosave_is_compared_by_its_title_only() {
+		require_once ABSPATH . 'wp-admin/includes/revision.php';
+		$id = $this->create_block();
+		$this->save( $id, array( 'lazyblocks_code_frontend_html' => '<p>Second</p>' ) );
+		$revision = $this->revisions( $id )[1];
+		// The function behind every autosave, without the checks of a browser request.
+		$autosave = _wp_put_post_revision( array( 'post_title' => 'Renamed' ) + get_post( $id, ARRAY_A ), true );
+
+		$this->assertIsInt( $autosave );
+		$this->assertSame( array( 'post_title' ), array_column( wp_get_revision_ui_diff( $id, $revision, $autosave ), 'id' ) );
+	}
 }

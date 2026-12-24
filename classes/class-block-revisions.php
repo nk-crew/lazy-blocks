@@ -31,7 +31,7 @@ class LazyBlocks_Block_Revisions {
 	);
 
 	/**
-	 * Settings of the revisions deleted in this request, by block and revision ID. One block at a time.
+	 * Settings of the revisions deleted while a block is saved, by block and revision ID.
 	 *
 	 * @var array
 	 */
@@ -56,7 +56,12 @@ class LazyBlocks_Block_Revisions {
 	 * @param int $post_id Post ID.
 	 */
 	public function store_before_update( $post_id ) {
-		if ( 'lazyblocks' === get_post_type( $post_id ) && metadata_exists( 'post', $post_id, 'lazyblocks_slug' ) ) {
+		if ( 'lazyblocks' !== get_post_type( $post_id ) ) {
+			return;
+		}
+
+		$this->deleted = array( $post_id => $this->deleted[ $post_id ] ?? array() );
+		if ( metadata_exists( 'post', $post_id, 'lazyblocks_slug' ) ) {
 			wp_save_post_revision( $post_id );
 		}
 	}
@@ -113,9 +118,8 @@ class LazyBlocks_Block_Revisions {
 	 * @param WP_Post $revision    Revision.
 	 */
 	public function keep_deleted( $revision_id, $revision ) {
-		$post_id = $revision->post_parent;
-		if ( 'revision' === $revision->post_type && 'lazyblocks' === get_post_type( $post_id ) ) {
-			$this->deleted = array( $post_id => array( $revision_id => $this->get_settings( $revision_id ) ) + ( $this->deleted[ $post_id ] ?? array() ) );
+		if ( 'revision' === $revision->post_type && isset( $this->deleted[ $revision->post_parent ] ) ) {
+			$this->deleted[ $revision->post_parent ][ $revision_id ] = $this->get_settings( $revision_id );
 		}
 	}
 
@@ -166,8 +170,11 @@ class LazyBlocks_Block_Revisions {
 	 * @return array[]
 	 */
 	public function add_comparison( $fields, $from, $to ) {
-		if ( 'lazyblocks' !== get_post_type( wp_is_post_revision( $to ) ? $to->post_parent : $to ) ) {
-			return $fields;
+		// An autosave and a revision of an older plugin version hold the title only.
+		foreach ( array_filter( array( $from, $to ) ) as $revision ) {
+			if ( wp_is_post_revision( $revision ) && ! metadata_exists( 'post', $revision->ID, 'lazyblocks_controls' ) ) {
+				return $fields;
+			}
 		}
 
 		$names = array(
