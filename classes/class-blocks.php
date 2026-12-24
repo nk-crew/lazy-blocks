@@ -223,11 +223,7 @@ class LazyBlocks_Blocks {
 		// Prevent direct meta API writes from bypassing block builder sanitization.
 		add_filter( 'add_post_metadata', array( $this, 'guard_unfiltered_block_meta' ), 10, 5 );
 		add_filter( 'update_post_metadata', array( $this, 'guard_unfiltered_block_meta' ), 10, 5 );
-
-		// WordPress checks these before it changes or deletes a custom field by its ID.
-		foreach ( array_merge( self::UNFILTERED_BLOCK_META_KEYS, array( 'lazyblocks_code_output_method' ) ) as $meta_key ) {
-			add_filter( "auth_post_meta_{$meta_key}_for_lazyblocks", array( $this, 'is_allowed_unfiltered_html' ), 10, 0 );
-		}
+		add_filter( 'update_post_metadata_by_mid', array( $this, 'guard_unfiltered_block_meta_by_id' ), 10, 4 );
 
 		// Disabled the display of statuses in the list of blocks and replaced the Draft title in the submenu to Inactive.
 		add_filter( 'views_edit-lazyblocks', array( $this, 'change_activation_views_labels' ) );
@@ -977,6 +973,22 @@ class LazyBlocks_Blocks {
 		}
 
 		return $check;
+	}
+
+	/**
+	 * Apply the same rule when WordPress updates a custom field by its ID.
+	 *
+	 * @param null|bool    $check      Whether to short-circuit the metadata update.
+	 * @param int          $meta_id    Meta ID.
+	 * @param mixed        $meta_value Metadata value to store.
+	 * @param string|false $meta_key   New meta key, or false to keep it.
+	 *
+	 * @return null|bool
+	 */
+	public function guard_unfiltered_block_meta_by_id( $check, $meta_id, $meta_value, $meta_key ) {
+		$meta = get_metadata_by_mid( 'post', $meta_id );
+
+		return $meta ? $this->guard_unfiltered_block_meta( $check, $meta->post_id, false === $meta_key ? $meta->meta_key : $meta_key, $meta_value, null ) : $check;
 	}
 
 	/**
