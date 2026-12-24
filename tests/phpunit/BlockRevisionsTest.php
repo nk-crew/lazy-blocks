@@ -125,6 +125,16 @@ class BlockRevisionsTest extends WP_UnitTestCase {
 		$this->assertCount( 2, $revisions );
 		update_post_meta( $id, 'lazyblocks_code_frontend_html', '<p>Second</p>' );
 
+		// Another plugin updates a different block at the same time.
+		$other = $this->create_block();
+		add_action(
+			'save_post_lazyblocks',
+			static function ( $saved ) use ( $id, $other ) {
+				if ( $saved === $id ) {
+					wp_update_post( array( 'ID' => $other ) );
+				}
+			}
+		);
 		wp_restore_post_revision( $revisions[0] );
 
 		$this->assertNull( get_post( $revisions[0] ), 'WordPress removes it to keep the limit.' );
@@ -229,5 +239,17 @@ class BlockRevisionsTest extends WP_UnitTestCase {
 
 		$this->assertIsInt( $autosave );
 		$this->assertSame( array( 'post_title' ), array_column( wp_get_revision_ui_diff( $id, $revision, $autosave ), 'id' ) );
+	}
+
+	public function test_revisions_of_other_posts_are_compared_as_before() {
+		require_once ABSPATH . 'wp-admin/includes/revision.php';
+		$id        = self::factory()->post->create();
+		$revisions = array();
+		foreach ( array( 'One', 'Two' ) as $title ) {
+			$revisions[] = _wp_put_post_revision( array( 'post_title' => $title ) + get_post( $id, ARRAY_A ) );
+			add_metadata( 'post', end( $revisions ), 'lazyblocks_controls', $title );
+		}
+
+		$this->assertSame( array( 'post_title' ), array_column( wp_get_revision_ui_diff( $id, ...$revisions ), 'id' ) );
 	}
 }
