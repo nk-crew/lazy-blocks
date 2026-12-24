@@ -2668,7 +2668,7 @@ class LazyBlocks_Blocks {
 
 					// Handlebars.
 				} else {
-					$data = is_array( $context ) && ! empty( $context ) ? array_merge( $attributes, $context ) : $attributes;
+					$data = is_array( $context ) && ! empty( $context ) ? $attributes + $context : $attributes;
 
 					$result = lazyblocks()->handlebars()->object->render( $code[ $custom_render_name ], $data );
 				}
