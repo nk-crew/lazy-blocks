@@ -283,6 +283,31 @@ class BlockContextRenderTest extends WP_UnitTestCase {
 		$this->assertStringContainsString( '<div class="wp-block-lazyblock-test"><p>ctl|post</p></div>', $output );
 	}
 
+	public function test_context_fills_in_a_name_without_a_field() {
+		$this->use_pro_style_render();
+		$this->add_test_block(
+			array(
+				'frontend_html' => '<p>{{postId}}|{{postType}}</p>',
+			),
+			array(
+				'control-2' => array(
+					'type'     => 'text',
+					'name'     => 'postType',
+					'child_of' => 'control-3',
+				),
+				'control-3' => array(
+					'type' => 'repeater',
+					'name' => 'rows',
+				),
+			)
+		);
+
+		// The page still has the value of a removed field.
+		list( $post_id, $output ) = $this->render_in_query_loop( '{"postId":"removed"}' );
+
+		$this->assertStringContainsString( '<div class="wp-block-lazyblock-test"><p>' . $post_id . '|post</p></div>', $output );
+	}
+
 	public function test_query_loop_context_is_null_in_php_without_uses_context() {
 		$this->add_test_block( $this->php_code() );
 
