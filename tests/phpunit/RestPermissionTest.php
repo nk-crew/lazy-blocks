@@ -273,6 +273,82 @@ class RestPermissionTest extends WP_UnitTestCase {
 		$this->assertSame( 'Saved description', get_post_meta( $this->block_id, 'lazyblocks_description', true ) );
 	}
 
+	public function test_update_block_data_keeps_settings_missing_from_the_request() {
+		wp_set_current_user( $this->admin_user );
+		$controls = array( 'control_a' => array( 'type' => 'text', 'name' => 'heading' ) );
+		$stored   = array(
+			'lazyblocks_slug'               => 'kept',
+			'lazyblocks_description'        => 'Kept description',
+			'lazyblocks_code_frontend_html' => '<p>Kept</p>',
+			'lazyblocks_controls'           => $controls,
+			'lazyblocks_supports_anchor'    => 'true',
+		);
+		foreach ( $stored as $key => $value ) {
+			update_post_meta( $this->block_id, $key, $value );
+		}
+
+		$response = $this->post(
+			'update-block-data',
+			array(
+				'post_id' => $this->block_id,
+				'data'    => array(
+					'category'    => 'design',
+					'description' => '',
+				),
+			)
+		);
+
+		$this->assertSame( 200, $response->get_status() );
+		$this->assertSame( 'design', get_post_meta( $this->block_id, 'lazyblocks_category', true ) );
+		// An empty value clears the setting.
+		$this->assertFalse( metadata_exists( 'post', $this->block_id, 'lazyblocks_description' ) );
+		unset( $stored['lazyblocks_description'] );
+		foreach ( $stored as $key => $value ) {
+			$this->assertSame( $value, get_post_meta( $this->block_id, $key, true ), $key );
+		}
+	}
+
+	public function test_update_block_data_saves_and_clears_zeros_and_backslashes() {
+		wp_set_current_user( $this->admin_user );
+		update_post_meta( $this->block_id, 'lazyblocks_code_frontend_html', '<p>Old</p>' );
+
+		foreach ( array( '0', '', '<?php echo \\Demo\\title();', '' ) as $value ) {
+			$this->post(
+				'update-block-data',
+				array(
+					'post_id' => $this->block_id,
+					'data'    => array(
+						'code_frontend_html' => $value,
+						'description'        => $value,
+					),
+				)
+			);
+
+			$this->assertSame( $value, get_post_meta( $this->block_id, 'lazyblocks_code_frontend_html', true ) );
+			$this->assertSame( $value, get_post_meta( $this->block_id, 'lazyblocks_description', true ) );
+		}
+	}
+
+	public function test_a_setting_removed_by_the_write_filter_is_cleared() {
+		wp_set_current_user( $this->admin_user );
+		update_post_meta( $this->block_id, 'lazyblocks_description', 'Old' );
+		$remove = static function ( $data ) {
+			unset( $data['lazyblocks_description'] );
+			return $data;
+		};
+		add_filter( 'lzb/block_data_before_write', $remove );
+		$this->post(
+			'update-block-data',
+			array(
+				'post_id' => $this->block_id,
+				'data'    => array( 'description' => 'New' ),
+			)
+		);
+		remove_filter( 'lzb/block_data_before_write', $remove );
+
+		$this->assertSame( '', get_post_meta( $this->block_id, 'lazyblocks_description', true ) );
+	}
+
 	public function test_update_block_data_warns_when_block_code_cannot_be_saved() {
 		wp_set_current_user( $this->admin_user );
 		update_post_meta( $this->block_id, 'lazyblocks_code_frontend_html', '<p>Saved fixture</p>' );
