@@ -11,7 +11,7 @@ import { basename, join } from 'node:path';
  * WordPress dependencies
  */
 import { expect, test } from '@wordpress/e2e-test-utils-playwright';
-import { openBlockBuilder } from '../utils/block-builder';
+import { openBlockBuilder, saveBlockBuilder } from '../utils/block-builder';
 import { THEME_BLOCKS } from '../utils/config';
 import { createBlock } from '../utils/create-block';
 import { removeAllBlocks } from '../utils/remove-all-blocks';
@@ -130,6 +130,66 @@ test.describe('block builder unsaved changes', () => {
 		await expect(
 			page.getByRole('button', { name: 'Save', exact: true })
 		).toBeEnabled();
+	});
+
+	test('block data that could not be saved stays unsaved until a retry', async ({
+		page,
+		editor,
+		admin,
+		requestUtils,
+	}) => {
+		const blockID = await createBlock({
+			requestUtils,
+			title: 'Test Failed Save Block',
+			slug: 'test-failed-save-block',
+			code: '<p>Failed</p>',
+		});
+
+		await openBlockBuilder({ page, editor, admin, blockID });
+
+		await page.evaluate(() =>
+			window.wp.data
+				.dispatch('lazy-blocks/block-data')
+				.updateBlockData({ description: 'Changed' })
+		);
+
+		const save = page.getByRole('button', { name: 'Save', exact: true });
+		await expect(save).toBeEnabled();
+
+		await page.route(/update-block-data/, (route) =>
+			route.fulfill({
+				status: 500,
+				contentType: 'application/json',
+				body: JSON.stringify({
+					code: 'failed',
+					message: 'Settings request failed.',
+				}),
+			})
+		);
+		await save.click();
+
+		const error = page
+			.getByRole('region', { name: 'Editor content' })
+			.getByText('Settings request failed.');
+		await expect(error).toBeVisible();
+		await expect(save).toBeEnabled();
+
+		await page.unroute(/update-block-data/);
+		await saveBlockBuilder({ page });
+		await expect(error).toBeHidden();
+		expect((await getEditorState(page)).dirty).toBe(false);
+
+		await page.reload();
+		await expect
+			.poll(() =>
+				page.evaluate(
+					() =>
+						window.wp?.data
+							?.select('lazy-blocks/block-data')
+							?.getBlockData()?.description
+				)
+			)
+			.toBe('Changed');
 	});
 
 	test('a block data change stays unsaved through undo', async ({
