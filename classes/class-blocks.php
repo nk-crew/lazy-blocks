@@ -224,6 +224,11 @@ class LazyBlocks_Blocks {
 		add_filter( 'add_post_metadata', array( $this, 'guard_unfiltered_block_meta' ), 10, 5 );
 		add_filter( 'update_post_metadata', array( $this, 'guard_unfiltered_block_meta' ), 10, 5 );
 
+		// WordPress checks these before it changes or deletes a custom field by its ID.
+		foreach ( array_merge( self::UNFILTERED_BLOCK_META_KEYS, array( 'lazyblocks_code_output_method' ) ) as $meta_key ) {
+			add_filter( "auth_post_meta_{$meta_key}_for_lazyblocks", array( $this, 'is_allowed_unfiltered_html' ), 10, 0 );
+		}
+
 		// Disabled the display of statuses in the list of blocks and replaced the Draft title in the submenu to Inactive.
 		add_filter( 'views_edit-lazyblocks', array( $this, 'change_activation_views_labels' ) );
 
@@ -926,6 +931,18 @@ class LazyBlocks_Blocks {
 	}
 
 	/**
+	 * Whether a new value switches a block to or from PHP output, which takes the right to block code.
+	 *
+	 * @param string $meta   Meta key.
+	 * @param mixed  $stored Stored value.
+	 * @param mixed  $value  New value.
+	 * @return bool
+	 */
+	public function is_php_output_switch( $meta, $stored, $value ) {
+		return 'lazyblocks_code_output_method' === $meta && ( 'php' === $stored ) !== ( 'php' === $value );
+	}
+
+	/**
 	 * Prevent unsafe block code fields from being written outside save_meta_boxes().
 	 *
 	 * WordPress XML-RPC and custom fields can write post meta directly, bypassing
@@ -934,19 +951,24 @@ class LazyBlocks_Blocks {
 	 * @param null|bool $check      Whether to short-circuit the metadata update.
 	 * @param int       $object_id  Post ID.
 	 * @param string    $meta_key   Meta key.
-	 * @param mixed     $_meta_value Metadata value to store.
-	 * @param mixed     $_meta_arg   Unique flag for add_post_metadata or previous value for update_post_metadata.
+	 * @param mixed     $meta_value Metadata value to store.
+	 * @param mixed     $_meta_arg  Unique flag for add_post_metadata or previous value for update_post_metadata.
 	 *
 	 * @return null|bool
 	 */
-	public function guard_unfiltered_block_meta( $check, $object_id, $meta_key, $_meta_value, $_meta_arg ) {
-		unset( $_meta_value, $_meta_arg );
+	public function guard_unfiltered_block_meta( $check, $object_id, $meta_key, $meta_value, $_meta_arg ) {
+		unset( $_meta_arg );
 
-		if ( ! in_array( $meta_key, $this->get_unfiltered_block_meta_keys(), true ) ) {
+		$is_code = in_array( $meta_key, $this->get_unfiltered_block_meta_keys(), true );
+		if ( ! $is_code && 'lazyblocks_code_output_method' !== $meta_key ) {
 			return $check;
 		}
 
 		if ( 'lazyblocks' !== get_post_type( $object_id ) ) {
+			return $check;
+		}
+
+		if ( ! $is_code && ! $this->is_php_output_switch( $meta_key, get_post_meta( $object_id, $meta_key, true ), $meta_value ) ) {
 			return $check;
 		}
 
@@ -1093,7 +1115,10 @@ class LazyBlocks_Blocks {
 	 * @return mixed|null Slashed value, or null if the write is disallowed.
 	 */
 	public function prepare_block_meta_value( $post_id, $meta, $value ) {
-		if ( in_array( $meta, self::UNFILTERED_BLOCK_META_KEYS, true ) && ! $this->is_allowed_unfiltered_html() ) {
+		if (
+			( in_array( $meta, self::UNFILTERED_BLOCK_META_KEYS, true ) || $this->is_php_output_switch( $meta, get_post_meta( $post_id, $meta, true ), $value ) ) &&
+			! $this->is_allowed_unfiltered_html()
+		) {
 			return null;
 		}
 

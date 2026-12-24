@@ -146,6 +146,10 @@ class LazyBlocks_Migration {
 		);
 
 		if ( $lzb_query ) {
+			// The upgrade also runs for users without the right to block code.
+			$allow = static fn() => true;
+			add_filter( 'lzb/allow_unfiltered_html', $allow, PHP_INT_MAX );
+
 			foreach ( $lzb_query as $post ) {
 				$use_php = get_post_meta( $post->ID, 'lazyblocks_code_use_php', true );
 
@@ -154,6 +158,8 @@ class LazyBlocks_Migration {
 					update_post_meta( $post->ID, 'lazyblocks_code_output_method', 'true' === $use_php ? 'php' : 'html' );
 				}
 			}
+
+			remove_filter( 'lzb/allow_unfiltered_html', $allow, PHP_INT_MAX );
 			wp_reset_postdata();
 		}
 	}
