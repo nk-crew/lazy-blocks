@@ -60,7 +60,7 @@ class LazyBlocks_Block_Revisions {
 			return;
 		}
 
-		$this->deleted = array( $post_id => $this->deleted[ $post_id ] ?? array() );
+		$this->deleted[ $post_id ] ??= array();
 		if ( metadata_exists( 'post', $post_id, 'lazyblocks_slug' ) ) {
 			wp_save_post_revision( $post_id );
 		}
@@ -175,6 +175,10 @@ class LazyBlocks_Block_Revisions {
 	 * @return array[]
 	 */
 	public function add_comparison( $fields, $from, $to ) {
+		if ( 'lazyblocks' !== get_post_type( wp_is_post_revision( $to ) ? $to->post_parent : $to ) ) {
+			return $fields;
+		}
+
 		// An autosave, the first revision of a block and one of an older plugin version hold the title only.
 		foreach ( array_filter( array( $from, $to ) ) as $revision ) {
 			if ( wp_is_post_revision( $revision ) && ! metadata_exists( 'post', $revision->ID, 'lazyblocks_controls' ) ) {
