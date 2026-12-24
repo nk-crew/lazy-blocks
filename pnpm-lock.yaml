@@ -257,8 +257,8 @@ importers:
         specifier: 2.6.11
         version: 2.6.11
       '@nk-crew/plugin-toolkit':
-        specifier: ^0.8.0
-        version: 0.8.0(@biomejs/biome@2.6.11)(@playwright/test@1.66.1)(@wordpress/env@12.4.1(@types/node@26.6.12)(supports-color@11.0.0))
+        specifier: ^0.8.1
+        version: 0.8.1(@biomejs/biome@2.6.11)(@playwright/test@1.66.1)(@wordpress/env@12.4.1(@types/node@26.6.12)(supports-color@11.0.0))
       '@playwright/test':
         specifier: ^1.66.1
         version: 1.66.1
@@ -1489,8 +1489,8 @@ packages:
   '@leichtgewicht/ip-codec@2.0.5':
     resolution: {integrity: sha512-Vo+PSpZG2/fmgmiNzYK9qWRh8h/CHrwD0mo1h1DzL4yzHNSfWYujGTYsWGreD000gcgmZ7K4Ys6Tx9TxtsKdDw==}
 
-  '@nk-crew/plugin-toolkit@0.8.0':
-    resolution: {integrity: sha512-cY8QYGkoVccY8/8nb1Xy1U/IJOROGHOs1PWcRZN7MrVsBiVSAv0A6inwuhn7Pf3LFpV/KuLWg+rdOyKoPWHICA==}
+  '@nk-crew/plugin-toolkit@0.8.1':
+    resolution: {integrity: sha512-5IKacebfPEFB5tdLITUp0uV3hqunJwqLWrTykOS2exFkN+KVrDyd9ajg9dNWuv0ubXSlUSSLciYlCoIpdEG2Ww==}
     engines: {node: '>=18'}
     hasBin: true
     peerDependencies:
@@ -8451,7 +8451,7 @@ snapshots:
 
   '@leichtgewicht/ip-codec@2.0.5': {}
 
-  '@nk-crew/plugin-toolkit@0.8.0(@biomejs/biome@2.6.11)(@playwright/test@1.66.1)(@wordpress/env@12.4.1(@types/node@26.6.12)(supports-color@11.0.0))':
+  '@nk-crew/plugin-toolkit@0.8.1(@biomejs/biome@2.6.11)(@playwright/test@1.66.1)(@wordpress/env@12.4.1(@types/node@26.6.12)(supports-color@11.0.0))':
     dependencies:
       micromatch: 4.0.8
     optionalDependencies:
