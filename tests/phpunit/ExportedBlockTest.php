@@ -121,9 +121,11 @@ class ExportedBlockTest extends WP_UnitTestCase {
 	public function test_json_import_preserves_block_settings( $slug, $stored_slug ) {
 		$id = lazyblocks()->tools()->import_block(
 			array(
-				'title'     => 'Imported',
-				'slug'      => $slug,
-				'condition' => array( 'page' ),
+				'title'          => 'Imported',
+				'slug'           => $slug,
+				'category'       => 'mymedia',
+				'category_label' => 'My Media',
+				'condition'      => array( 'page' ),
 				'style'     => array(
 					'block'  => 'p { color: red; }',
 					'editor' => 'p { color: blue; }',
@@ -140,6 +142,7 @@ class ExportedBlockTest extends WP_UnitTestCase {
 		try {
 			$meta = lazyblocks()->blocks()->get_meta_boxes( $id );
 			$this->assertSame( $stored_slug, $meta['lazyblocks_slug'] );
+			$this->assertSame( 'My Media', $meta['lazyblocks_category'] );
 			$this->assertSame( array( 'page' ), $meta['lazyblocks_condition_post_types'] );
 			$this->assertSame( 'p { color: red; }', $meta['lazyblocks_style_block'] );
 			$this->assertSame( 'p { color: blue; }', $meta['lazyblocks_style_editor'] );

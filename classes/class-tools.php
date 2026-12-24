@@ -1097,6 +1097,9 @@ class LazyBlocks_Tools {
 				} else {
 					if ( 'slug' === $k ) {
 						continue;
+					} elseif ( 'category' === $k ) {
+						// The export holds the slug of the category here, and its name in the label.
+						$val = $data['category_label'] ?? $val;
 					} elseif ( 'condition' === $k ) {
 						$k = 'condition_post_types';
 					} elseif ( 'keywords' === $k ) {
