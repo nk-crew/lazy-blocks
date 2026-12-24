@@ -88,3 +88,58 @@ test('keeps existing templates editable and hides admin creation', async ({
 		});
 	}
 });
+
+test('keeps blocks of a template that has them in the meta only', async ({
+	admin,
+	editor,
+	page,
+	requestUtils,
+}) => {
+	const path = '/wp/v2/lazyblocks_templates';
+	const template = await requestUtils.rest({
+		path,
+		method: 'POST',
+		data: {
+			title: 'Imported starter',
+			status: 'draft',
+			meta: {
+				_lzb_template_post_types: ['page'],
+				_lzb_template_blocks: encodeURIComponent(
+					JSON.stringify([
+						['core/paragraph', { content: 'Imported text' }],
+						['core/separator'],
+					])
+				),
+			},
+		},
+	});
+
+	try {
+		await admin.visitAdminPage(
+			'post.php',
+			`post=${template.id}&action=edit`
+		);
+		await editor.setPreferences('core/edit-post', { welcomeGuide: false });
+		await expect(editor.canvas.getByText('Imported text')).toBeEditable();
+		// The editor copies the blocks to the meta half a second after a change.
+		await page.waitForTimeout(700);
+		await editor.saveDraft();
+
+		const saved = await requestUtils.rest({
+			path: `${path}/${template.id}`,
+			params: { context: 'edit' },
+		});
+		expect(
+			JSON.parse(decodeURIComponent(saved.meta._lzb_template_blocks)).map(
+				([name]) => name
+			)
+		).toEqual(['core/paragraph', 'core/separator']);
+		expect(saved.content.raw).toContain('Imported text');
+	} finally {
+		await requestUtils.rest({
+			path: `${path}/${template.id}`,
+			method: 'DELETE',
+			params: { force: true },
+		});
+	}
+});
