@@ -312,7 +312,7 @@ class RestPermissionTest extends WP_UnitTestCase {
 		wp_set_current_user( $this->admin_user );
 		update_post_meta( $this->block_id, 'lazyblocks_code_frontend_html', '<p>Old</p>' );
 
-		foreach ( array( '0', '', '<?php echo \\Demo\\title();', '' ) as $value ) {
+		foreach ( array( '0', '', 'C:\\\\notes', 'C:\\notes', '' ) as $value ) {
 			$this->post(
 				'update-block-data',
 				array(

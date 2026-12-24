@@ -1091,7 +1091,7 @@ class LazyBlocks_Blocks {
 			$meta_value = get_post_meta( $post_id, $meta, true );
 
 			$meta_value_to_check     = $meta_value;
-			$new_meta_value_to_check = $new_meta_value;
+			$new_meta_value_to_check = wp_unslash( $new_meta_value );
 
 			if ( is_array( $meta_value_to_check ) ) {
 				$meta_value_to_check = wp_json_encode( $meta_value_to_check );
