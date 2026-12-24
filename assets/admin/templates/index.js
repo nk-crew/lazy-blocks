@@ -26,6 +26,23 @@ import { registerPlugin } from '@wordpress/plugins';
 const { used_post_types_for_templates: usedPostTypes } =
 	window.lazyblocksTemplatesData || {};
 
+/**
+ * Leave out blocks this site does not have. The editor cannot create them.
+ *
+ * @param {Array} template - blocks template.
+ *
+ * @return {Array} - template with registered blocks only.
+ */
+function getRegisteredBlocks(template) {
+	return template
+		.filter(([name]) => getBlockType(name))
+		.map(([name, attributes, innerBlocks = []]) => [
+			name,
+			attributes,
+			getRegisteredBlocks(innerBlocks),
+		]);
+}
+
 function UpdateEditor() {
 	const { postType, postTypes, blocks, hasContent } = useSelect((select) => {
 		const { getCurrentPost, getCurrentPostType } = select('core/editor');
@@ -62,13 +79,15 @@ function UpdateEditor() {
 	 */
 	useEffect(() => {
 		if (!hasContent && templateBlocks) {
-			resetEditorBlocks(
-				createBlocksFromInnerBlocksTemplate(
-					JSON.parse(decodeURIComponent(templateBlocks)).filter(
-						([name]) => getBlockType(name)
-					)
-				)
+			const template = getRegisteredBlocks(
+				JSON.parse(decodeURIComponent(templateBlocks))
 			);
+
+			if (template.length) {
+				resetEditorBlocks(
+					createBlocksFromInnerBlocksTemplate(template)
+				);
+			}
 		}
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, []);
