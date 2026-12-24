@@ -38,11 +38,17 @@ class LazyBlocks_Migration {
 		// Migration code added after `$this->initial_version` plugin version.
 		$saved_version   = get_option( 'lzb_db_version', $this->initial_version );
 		$current_version = LAZY_BLOCKS_VERSION;
+		$migrated        = false;
 
 		foreach ( $this->get_migrations() as $migration ) {
 			if ( version_compare( $saved_version, $migration['version'], '<' ) ) {
 				call_user_func( $migration['cb'] );
+				$migrated = true;
 			}
+		}
+
+		if ( $migrated ) {
+			lazyblocks()->blocks()->clear_blocks_cache();
 		}
 
 		if ( version_compare( $saved_version, $current_version, '<' ) ) {
@@ -61,12 +67,13 @@ class LazyBlocks_Migration {
 				'version' => '4.3.0',
 				'cb'      => array( $this, 'v_4_3_0_sync_role_caps' ),
 			),
+			// These two skipped drafts and other inactive posts before 5.1.1, so they run again.
 			array(
-				'version' => '2.5.0',
+				'version' => '5.1.1',
 				'cb'      => array( $this, 'v_2_5_0' ),
 			),
 			array(
-				'version' => '2.1.0',
+				'version' => '5.1.1',
 				'cb'      => array( $this, 'v_2_1_0' ),
 			),
 		);
@@ -92,6 +99,7 @@ class LazyBlocks_Migration {
 		$templates = get_posts(
 			array(
 				'post_type'      => 'lazyblocks_templates',
+				'post_status'    => array_values( get_post_stati() ),
 				// phpcs:ignore
 				'posts_per_page' => -1,
 				'showposts'      => -1,
@@ -103,16 +111,23 @@ class LazyBlocks_Migration {
 			foreach ( $templates as $template ) {
 				$data = get_post_meta( $template->ID, 'lzb_template_data', true );
 
-				if ( ! $data ) {
+				// A template saved in the new format is up to date.
+				if ( ! is_string( $data ) || metadata_exists( 'post', $template->ID, '_lzb_template_post_types' ) ) {
 					continue;
 				}
 
-				$data = (array) json_decode( urldecode( $data ), true );
+				$data   = json_decode( urldecode( $data ), true );
+				$blocks = $data['blocks'] ?? array();
 
-				if ( isset( $data['blocks'] ) && is_array( $data['blocks'] ) ) {
+				// Data that cannot be read stays as it is.
+				if ( ! isset( $data['post_type'] ) || ! is_array( $blocks ) || count( array_column( $blocks, 'name' ) ) !== count( $blocks ) ) {
+					continue;
+				}
+
+				if ( isset( $data['blocks'] ) ) {
 					$result_blocks = array();
 
-					foreach ( $data['blocks'] as $block ) {
+					foreach ( $blocks as $block ) {
 						$result_blocks[] = array( $block['name'] );
 					}
 
@@ -120,7 +135,7 @@ class LazyBlocks_Migration {
 					update_post_meta( $template->ID, '_lzb_template_convert_blocks_to_content', true );
 				}
 
-				update_post_meta( $template->ID, '_lzb_template_lock', $data['template_lock'] );
+				update_post_meta( $template->ID, '_lzb_template_lock', $data['template_lock'] ?? '' );
 				update_post_meta( $template->ID, '_lzb_template_post_types', array( $data['post_type'] ) );
 
 				delete_post_meta( $template->ID, 'lzb_template_data' );
@@ -139,6 +154,7 @@ class LazyBlocks_Migration {
 		$lzb_query = get_posts(
 			array(
 				'post_type'      => 'lazyblocks',
+				'post_status'    => array_values( get_post_stati() ),
 				'posts_per_page' => -1,
 				'showposts'      => -1,
 				'paged'          => -1,
@@ -155,7 +171,11 @@ class LazyBlocks_Migration {
 
 				if ( 'true' === $use_php || 'false' === $use_php ) {
 					update_post_meta( $post->ID, 'lazyblocks_code_use_php', 'deprecated' );
-					update_post_meta( $post->ID, 'lazyblocks_code_output_method', 'true' === $use_php ? 'php' : 'html' );
+
+					// A block saved since then already has its output method.
+					if ( ! metadata_exists( 'post', $post->ID, 'lazyblocks_code_output_method' ) ) {
+						update_post_meta( $post->ID, 'lazyblocks_code_output_method', 'true' === $use_php ? 'php' : 'html' );
+					}
 				}
 			}
 
