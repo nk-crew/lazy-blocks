@@ -11,7 +11,8 @@
 	"scripts": {
 		"dev": "wp-scripts start --hot --progress",
 		"build": "wp-scripts build --progress && node scripts/required-assets.cjs --record",
-		"build:prod": "gulp zip-clean && pnpm run make-pot && pnpm run make-json && pnpm run build && gulp zip && pnpm run test:package",
+		"translate": "pnpm run make-pot && pnpm run make-json",
+		"build:prod": "gulp zip-clean && concurrently --kill-others-on-fail pnpm:translate pnpm:build && gulp zip && pnpm run test:package",
 		"bump:patch": "gulp bump --type patch",
 		"bump:minor": "gulp bump --type minor",
 		"bump:major": "gulp bump --type major",
