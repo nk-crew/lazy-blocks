@@ -101,8 +101,13 @@ class LazyBlocks_Block_Revisions {
 			return;
 		}
 
+		// The builder saves the post of a new block before its settings. An empty copy would erase them on restore.
+		if ( ! metadata_exists( 'post', $post_id, 'lazyblocks_slug' ) ) {
+			return;
+		}
+
 		foreach ( self::META_KEYS as $key ) {
-			// Every revision has controls, even empty. A revision without them is of an older plugin version.
+			// Every revision has controls, even empty. A revision without them restores the title only.
 			if ( 'lazyblocks_controls' === $key || metadata_exists( 'post', $post_id, $key ) ) {
 				// add_post_meta() would write to the block itself.
 				add_metadata( 'post', $revision_id, $key, wp_slash( get_post_meta( $post_id, $key, true ) ) );
@@ -127,7 +132,7 @@ class LazyBlocks_Block_Revisions {
 	 * Get the settings a revision holds.
 	 *
 	 * @param int $revision_id Revision ID.
-	 * @return array Settings, or an empty array for a revision of an older plugin version.
+	 * @return array Settings, or an empty array for a revision that holds the title only.
 	 */
 	private function get_settings( $revision_id ) {
 		$settings = array();
@@ -170,7 +175,7 @@ class LazyBlocks_Block_Revisions {
 	 * @return array[]
 	 */
 	public function add_comparison( $fields, $from, $to ) {
-		// An autosave and a revision of an older plugin version hold the title only.
+		// An autosave, the first revision of a block and one of an older plugin version hold the title only.
 		foreach ( array_filter( array( $from, $to ) ) as $revision ) {
 			if ( wp_is_post_revision( $revision ) && ! metadata_exists( 'post', $revision->ID, 'lazyblocks_controls' ) ) {
 				return $fields;

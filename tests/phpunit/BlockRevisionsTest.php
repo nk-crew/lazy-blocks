@@ -159,6 +159,30 @@ class BlockRevisionsTest extends WP_UnitTestCase {
 		$this->assertSame( $this->first_state(), $this->read( $id ) );
 	}
 
+	public function test_restoring_the_first_revision_of_a_new_block_keeps_its_code() {
+		// The builder saves the post of a new block, and then its settings.
+		$id = self::factory()->post->create(
+			array(
+				'post_type'   => 'lazyblocks',
+				'post_status' => 'auto-draft',
+			)
+		);
+		wp_update_post(
+			array(
+				'ID'          => $id,
+				'post_title'  => 'Card',
+				'post_status' => 'draft',
+			)
+		);
+		$this->save( $id, array( 'lazyblocks_slug' => 'card' ) + $this->first_state() );
+		$revisions = $this->revisions( $id );
+		$this->assertCount( 1, $revisions );
+
+		wp_restore_post_revision( $revisions[0] );
+
+		$this->assertSame( $this->first_state(), $this->read( $id ) );
+	}
+
 	public function test_restoring_without_the_right_to_block_code_keeps_the_code() {
 		$id = $this->create_block();
 		$this->save(
