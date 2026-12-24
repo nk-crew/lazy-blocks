@@ -49,7 +49,7 @@ WordPress plugin: visual block builder for Gutenberg; blocks stored as CPT; PHP 
   Add `--list` to a Playwright command to check its filter without starting WordPress.
 - Run `pnpm run check:phpcs` for PHP coding standards, about 3 s. It uses compatible host PHP
   and locked Composer dependencies when available, with Docker as a fallback.
-- `pnpm run lint` takes about 1 s, `pnpm run build:prod` 4 s with webpack's cache and about 30 s without it.
+- `pnpm run lint` takes about 1 s, `pnpm run build:prod` 4 s with webpack's cache and about 7 s without it.
 - `pnpm install --frozen-lockfile` takes 0.1 s when nothing changed and about 15 s for a fresh
   `node_modules` from pnpm's store.
 - Run `pnpm run play` to open the actual Lazy Blocks checkout in WordPress Playground.

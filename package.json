@@ -11,7 +11,8 @@
 	"scripts": {
 		"dev": "wp-scripts start --hot --progress",
 		"build": "wp-scripts build --progress && node scripts/required-assets.cjs --record",
-		"build:prod": "gulp zip-clean && pnpm run make-pot && pnpm run make-json && pnpm run build && gulp zip && pnpm run test:package",
+		"translate": "pnpm run make-pot && pnpm run make-json",
+		"build:prod": "gulp zip-clean && concurrently --kill-others-on-fail pnpm:translate pnpm:build && gulp zip && pnpm run test:package",
 		"bump:patch": "gulp bump --type patch",
 		"bump:minor": "gulp bump --type minor",
 		"bump:major": "gulp bump --type major",
@@ -78,6 +79,7 @@
 		"@biomejs/biome": "2.6.11",
 		"@nk-crew/plugin-toolkit": "^0.8.1",
 		"@playwright/test": "^1.66.1",
+		"@swc/core": "^1.16.32",
 		"@wordpress/e2e-test-utils-playwright": "^3.5.1",
 		"@wordpress/env": "^12.4.1",
 		"@wordpress/scripts": "^38.0.1",
@@ -99,6 +101,7 @@
 		"po2json": "^0.4.5",
 		"stylelint": "^18.2.0",
 		"stylelint-scss": "^7.5.0",
+		"terser-webpack-plugin": "^5.6.1",
 		"webpack-remove-empty-scripts": "^1.1.1",
 		"yargs": "^18.2.1"
 	},
