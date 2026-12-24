@@ -106,7 +106,17 @@ test('keeps blocks of a template that has them in the meta only', async ({
 				_lzb_template_post_types: ['page'],
 				_lzb_template_blocks: encodeURIComponent(
 					JSON.stringify([
-						['core/paragraph', { content: 'Imported text' }],
+						[
+							'core/group',
+							{},
+							[
+								[
+									'core/paragraph',
+									{ content: 'Imported text' },
+								],
+								['acme/not-installed', {}],
+							],
+						],
 						['core/separator'],
 					])
 				),
@@ -129,12 +139,54 @@ test('keeps blocks of a template that has them in the meta only', async ({
 			path: `${path}/${template.id}`,
 			params: { context: 'edit' },
 		});
-		expect(
-			JSON.parse(decodeURIComponent(saved.meta._lzb_template_blocks)).map(
-				([name]) => name
-			)
-		).toEqual(['core/paragraph', 'core/separator']);
+		const [group, separator] = JSON.parse(
+			decodeURIComponent(saved.meta._lzb_template_blocks)
+		);
+		expect(group[0]).toBe('core/group');
+		expect(group[2].map(([name]) => name)).toEqual(['core/paragraph']);
+		expect(separator[0]).toBe('core/separator');
 		expect(saved.content.raw).toContain('Imported text');
+	} finally {
+		await requestUtils.rest({
+			path: `${path}/${template.id}`,
+			method: 'DELETE',
+			params: { force: true },
+		});
+	}
+});
+
+test('a template saved without blocks opens with nothing to save', async ({
+	admin,
+	editor,
+	page,
+	requestUtils,
+}) => {
+	const path = '/wp/v2/lazyblocks_templates';
+	const template = await requestUtils.rest({
+		path,
+		method: 'POST',
+		data: {
+			title: 'Empty starter',
+			status: 'publish',
+			meta: { _lzb_template_blocks: encodeURIComponent('[]') },
+		},
+	});
+
+	try {
+		await admin.visitAdminPage(
+			'post.php',
+			`post=${template.id}&action=edit`
+		);
+		await editor.setPreferences('core/edit-post', { welcomeGuide: false });
+		await editor.openDocumentSettingsSidebar();
+		await expect(
+			page.getByRole('button', { name: 'Template Settings' })
+		).toBeVisible();
+		expect(
+			await page.evaluate(() =>
+				window.wp.data.select('core/editor').isEditedPostDirty()
+			)
+		).toBe(false);
 	} finally {
 		await requestUtils.rest({
 			path: `${path}/${template.id}`,
