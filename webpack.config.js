@@ -6,28 +6,12 @@ const { resolve } = require('node:path');
 
 const glob = require('glob');
 const defaultConfig = require('@wordpress/scripts/config/webpack.config');
-const TerserPlugin = require('terser-webpack-plugin');
+const { createMinimizer } = require('@nk-crew/plugin-toolkit/minimizer');
 const RemoveEmptyScriptsPlugin = require('webpack-remove-empty-scripts');
 
 const isProduction = process.env.NODE_ENV === 'production';
 
-// The minifier options of @wordpress/scripts, with SWC in place of Terser.
-const minimizer = [
-	new TerserPlugin({
-		minify: TerserPlugin.swcMinify,
-		// SWC runs in threads of its own.
-		parallel: false,
-		terserOptions: {
-			// Keeps SWC from adding syntax that Babel compiled away. The default follows
-			// the browserslist and turns `catch (e) {}` into `catch {}`.
-			ecma: 5,
-			compress: { passes: 2 },
-			format: { comments: { regex: '[Tt]ranslators:' } },
-			mangle: { reserved: ['__', '_n', '_nx', '_x'] },
-		},
-		extractComments: false,
-	}),
-];
+const minimizer = createMinimizer();
 
 // Prepare JS for controls.
 const entryControls = glob

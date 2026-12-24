@@ -257,14 +257,11 @@ importers:
         specifier: 2.6.11
         version: 2.6.11
       '@nk-crew/plugin-toolkit':
-        specifier: ^0.8.1
-        version: 0.8.1(@biomejs/biome@2.6.11)(@playwright/test@1.66.1)(@wordpress/env@12.4.1(@types/node@26.6.12)(supports-color@11.0.0))
+        specifier: ^0.9.0
+        version: 0.9.0(@biomejs/biome@2.6.11)(@playwright/test@1.66.1)(@wordpress/env@12.4.1(@types/node@26.6.12)(supports-color@11.0.0))(cssnano@6.1.2(postcss@8.5.35))(csso@5.0.5)(postcss@8.5.35)(webpack@5.114.1)
       '@playwright/test':
         specifier: ^1.66.1
         version: 1.66.1
-      '@swc/core':
-        specifier: ^1.16.32
-        version: 1.16.32
       '@wordpress/e2e-test-utils-playwright':
         specifier: ^3.5.1
         version: 3.5.1(@playwright/test@1.66.1)(@types/node@26.6.12)(supports-color@11.0.0)
@@ -328,9 +325,6 @@ importers:
       stylelint-scss:
         specifier: ^7.5.0
         version: 7.5.0(stylelint@18.2.0)
-      terser-webpack-plugin:
-        specifier: ^5.6.1
-        version: 5.6.1(@swc/core@1.16.32)(cssnano@6.1.2(postcss@8.5.35))(csso@5.0.5)(postcss@8.5.35)(webpack@5.114.1)
       webpack-remove-empty-scripts:
         specifier: ^1.1.1
         version: 1.1.1(webpack@5.114.1)
@@ -1495,20 +1489,23 @@ packages:
   '@leichtgewicht/ip-codec@2.0.5':
     resolution: {integrity: sha512-Vo+PSpZG2/fmgmiNzYK9qWRh8h/CHrwD0mo1h1DzL4yzHNSfWYujGTYsWGreD000gcgmZ7K4Ys6Tx9TxtsKdDw==}
 
-  '@nk-crew/plugin-toolkit@0.8.1':
-    resolution: {integrity: sha512-5IKacebfPEFB5tdLITUp0uV3hqunJwqLWrTykOS2exFkN+KVrDyd9ajg9dNWuv0ubXSlUSSLciYlCoIpdEG2Ww==}
+  '@nk-crew/plugin-toolkit@0.9.0':
+    resolution: {integrity: sha512-pIeY6pJmlARKfK7LMhjmHb3XhyuZjRaBWO4qkJrsumxwuotFG4nP5chc6z+WjtOEEUnHNqu6tud9vSQZTtLIaQ==}
     engines: {node: '>=18'}
     hasBin: true
     peerDependencies:
       '@biomejs/biome': '>=2.6.0'
       '@playwright/test': '>=1.40.0'
       '@wordpress/env': '>=9.0.0'
+      webpack: '>=5.0.0'
     peerDependenciesMeta:
       '@biomejs/biome':
         optional: true
       '@playwright/test':
         optional: true
       '@wordpress/env':
+        optional: true
+      webpack:
         optional: true
 
   '@nodable/entities@3.1.0':
@@ -8550,13 +8547,29 @@ snapshots:
 
   '@leichtgewicht/ip-codec@2.0.5': {}
 
-  '@nk-crew/plugin-toolkit@0.8.1(@biomejs/biome@2.6.11)(@playwright/test@1.66.1)(@wordpress/env@12.4.1(@types/node@26.6.12)(supports-color@11.0.0))':
+  '@nk-crew/plugin-toolkit@0.9.0(@biomejs/biome@2.6.11)(@playwright/test@1.66.1)(@wordpress/env@12.4.1(@types/node@26.6.12)(supports-color@11.0.0))(cssnano@6.1.2(postcss@8.5.35))(csso@5.0.5)(postcss@8.5.35)(webpack@5.114.1)':
     dependencies:
+      '@swc/core': 1.16.32
       micromatch: 4.0.8
+      terser-webpack-plugin: 5.6.1(@swc/core@1.16.32)(cssnano@6.1.2(postcss@8.5.35))(csso@5.0.5)(postcss@8.5.35)(webpack@5.114.1)
     optionalDependencies:
       '@biomejs/biome': 2.6.11
       '@playwright/test': 1.66.1
       '@wordpress/env': 12.4.1(@types/node@26.6.12)(supports-color@11.0.0)
+      webpack: 5.114.1(@swc/core@1.16.32)(cssnano@6.1.2(postcss@8.5.35))(csso@5.0.5)(postcss@8.5.35)(svgo@3.3.5)(webpack-cli@5.1.4)
+    transitivePeerDependencies:
+      - '@minify-html/node'
+      - '@swc/css'
+      - '@swc/helpers'
+      - '@swc/html'
+      - clean-css
+      - cssnano
+      - csso
+      - esbuild
+      - html-minifier-terser
+      - lightningcss
+      - postcss
+      - uglify-js
 
   '@nodable/entities@3.1.0': {}
 
