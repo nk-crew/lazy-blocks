@@ -109,18 +109,24 @@ class LazyBlocks_Migration {
 
 		if ( $templates ) {
 			foreach ( $templates as $template ) {
-				$data = get_post_meta( $template->ID, 'lzb_template_data', true );
+				$old_data = get_post_meta( $template->ID, 'lzb_template_data', true );
 
-				// A template saved in the new format is up to date.
-				if ( ! is_string( $data ) || metadata_exists( 'post', $template->ID, '_lzb_template_post_types' ) ) {
+				if ( ! is_string( $old_data ) ) {
 					continue;
 				}
 
-				$data   = json_decode( urldecode( $data ), true );
+				// A template saved in the new format is up to date.
+				foreach ( array( '_lzb_template_post_types', '_lzb_template_lock', '_lzb_template_blocks' ) as $key ) {
+					if ( metadata_exists( 'post', $template->ID, $key ) ) {
+						continue 2;
+					}
+				}
+
+				$data   = json_decode( urldecode( $old_data ), true );
 				$blocks = $data['blocks'] ?? array();
 
 				// Data that cannot be read stays as it is.
-				if ( ! isset( $data['post_type'] ) || ! is_array( $blocks ) || count( array_column( $blocks, 'name' ) ) !== count( $blocks ) ) {
+				if ( ! isset( $data['post_type'] ) || ! is_array( $blocks ) || count( array_filter( array_column( $blocks, 'name' ), 'is_string' ) ) !== count( $blocks ) ) {
 					continue;
 				}
 
@@ -138,7 +144,7 @@ class LazyBlocks_Migration {
 				update_post_meta( $template->ID, '_lzb_template_lock', $data['template_lock'] ?? '' );
 				update_post_meta( $template->ID, '_lzb_template_post_types', array( $data['post_type'] ) );
 
-				delete_post_meta( $template->ID, 'lzb_template_data' );
+				delete_post_meta( $template->ID, 'lzb_template_data', wp_slash( $old_data ) );
 			}
 
 			wp_reset_postdata();

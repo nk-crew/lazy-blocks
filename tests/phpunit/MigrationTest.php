@@ -92,8 +92,10 @@ class MigrationTest extends WP_UnitTestCase {
 			$this->old_template( array( 'blocks' => array() ) ),
 			$this->old_template( $page + array( 'blocks' => 'core/quote' ) ),
 			$this->old_template( $page + array( 'blocks' => array( array( 'id' => 1 ) ) ) ),
+			$this->old_template( $page + array( 'blocks' => array( array( 'name' => null ) ) ) ),
 			// Saved in the new format after the upgrade skipped it.
 			$this->old_template( $page ) + array( '_lzb_template_post_types' => array( 'post' ) ),
+			$this->old_template( $page ) + array( '_lzb_template_lock' => 'insert' ),
 		);
 		$ids    = array();
 		foreach ( $stored as $meta ) {

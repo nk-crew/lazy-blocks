@@ -4,10 +4,14 @@
  */
 import './index.scss';
 
+import {
+	createBlocksFromInnerBlocksTemplate,
+	getBlockType,
+} from '@wordpress/blocks';
 import { PanelRow, SelectControl } from '@wordpress/components';
 import { useDebounce } from '@wordpress/compose';
 import { useEntityProp } from '@wordpress/core-data';
-import { useSelect } from '@wordpress/data';
+import { useDispatch, useSelect } from '@wordpress/data';
 import { PluginDocumentSettingPanel } from '@wordpress/editor';
 import { useCallback, useEffect } from '@wordpress/element';
 /**
@@ -23,8 +27,8 @@ const { used_post_types_for_templates: usedPostTypes } =
 	window.lazyblocksTemplatesData || {};
 
 function UpdateEditor() {
-	const { postType, postTypes, blocks } = useSelect((select) => {
-		const { getCurrentPostType } = select('core/editor');
+	const { postType, postTypes, blocks, hasContent } = useSelect((select) => {
+		const { getCurrentPost, getCurrentPostType } = select('core/editor');
 		const { getPostTypes } = select('core');
 		const { getBlocks } = select('core/block-editor');
 
@@ -36,8 +40,11 @@ function UpdateEditor() {
 					per_page: -1,
 				}) || [],
 			blocks: getBlocks(),
+			hasContent: !!getCurrentPost().content,
 		};
 	}, []);
+
+	const { resetEditorBlocks } = useDispatch('core/editor');
 
 	const [meta, setMeta] = useEntityProp('postType', postType, 'meta');
 
@@ -48,6 +55,23 @@ function UpdateEditor() {
 	function updateMeta(name, val) {
 		setMeta({ ...meta, [name]: val });
 	}
+
+	/**
+	 * An imported or upgraded template has its blocks in the meta only. Without them in the content,
+	 * the first save would clear the meta.
+	 */
+	useEffect(() => {
+		if (!hasContent && templateBlocks) {
+			resetEditorBlocks(
+				createBlocksFromInnerBlocksTemplate(
+					JSON.parse(decodeURIComponent(templateBlocks)).filter(
+						([name]) => getBlockType(name)
+					)
+				)
+			);
+		}
+		// eslint-disable-next-line react-hooks/exhaustive-deps
+	}, []);
 
 	/**
 	 * Convert blocks data to template data.
