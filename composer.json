@@ -17,7 +17,9 @@
 		"php-stubs/wordpress-tests-stubs": "^7.2",
 		"spatie/phpunit-watcher": "^1.24",
 		"yoast/phpunit-polyfills": "^4.0",
-		"phpunit/phpunit": "^9.6"
+		"phpunit/phpunit": "^9.6",
+		"szepeviktor/phpstan-wordpress": "^2.0",
+		"phpstan/extension-installer": "^1.4"
 	},
 	"scripts": {
 		"lint": "phpcs --standard=phpcs.xml.dist",

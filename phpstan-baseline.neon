@@ -1,0 +1,163 @@
+parameters:
+	ignoreErrors:
+		-
+			message: '#^Strict comparison using \=\=\= between false and list\<array\{text\: mixed, url\: mixed, is_active\?\: true\}\> will always evaluate to false\.$#'
+			identifier: identical.alwaysFalse
+			count: 1
+			path: classes/class-admin.php
+
+		-
+			message: '#^Callback expects 0\-1 parameters, \$accepted_args is set to 2\.$#'
+			identifier: arguments.count
+			count: 1
+			path: classes/class-blocks.php
+
+		-
+			message: '#^PHPDoc tag @return has invalid value \(array\.\)\: Unexpected token "\.", expected TOKEN_HORIZONTAL_WS at offset 213 on line 8$#'
+			identifier: phpDoc.parseError
+			count: 1
+			path: classes/class-blocks.php
+
+		-
+			message: '#^PHPDoc tag @return has invalid value \(array\.\)\: Unexpected token "\.", expected TOKEN_HORIZONTAL_WS at offset 312 on line 9$#'
+			identifier: phpDoc.parseError
+			count: 1
+			path: classes/class-blocks.php
+
+		-
+			message: '#^Parameter \#2 \$object_id of method LazyBlocks_Blocks\:\:guard_unfiltered_block_meta\(\) expects int, string given\.$#'
+			identifier: argument.type
+			count: 1
+			path: classes/class-blocks.php
+
+		-
+			message: '#^Property LazyBlocks_Blocks\:\:\$user_blocks \(null\) does not accept array\.$#'
+			identifier: assign.propertyType
+			count: 1
+			path: classes/class-blocks.php
+
+		-
+			message: '#^Property LazyBlocks_Blocks\:\:\$user_blocks \(null\) does not accept array\<int, mixed\>\.$#'
+			identifier: assign.propertyType
+			count: 1
+			path: classes/class-blocks.php
+
+		-
+			message: '#^Right side of \|\| is always false\.$#'
+			identifier: booleanOr.rightAlwaysFalse
+			count: 8
+			path: classes/class-blocks.php
+
+		-
+			message: '#^Ternary operator condition is always true\.$#'
+			identifier: ternary.alwaysTrue
+			count: 1
+			path: classes/class-blocks.php
+
+		-
+			message: '#^Call to new LazyBlocks_Dummy\(\) on a separate line has no effect\.$#'
+			identifier: new.resultUnused
+			count: 1
+			path: classes/class-dummy.php
+
+		-
+			message: '#^Call to an undefined method WP_REST_Post_Meta_Fields\:\:reset_value\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: classes/class-field-group-abilities.php
+
+		-
+			message: '#^Parameter \#2 \$descriptor_spec of function proc_open expects array\<0\|1\|2, list\<string\>\|resource\>, array\{array\{''pipe'', ''r''\}, array\{''pipe'', ''w''\}, array\{''redirect'', 1\}\} given\.$#'
+			identifier: argument.type
+			count: 1
+			path: classes/class-file-blocks.php
+
+		-
+			message: '#^Strict comparison using \!\=\= between null and mixed will always evaluate to true\.$#'
+			identifier: notIdentical.alwaysTrue
+			count: 1
+			path: classes/class-rest.php
+
+		-
+			message: '#^Callback expects 0\-1 parameters, \$accepted_args is set to 2\.$#'
+			identifier: arguments.count
+			count: 1
+			path: classes/class-templates.php
+
+		-
+			message: '#^Property LazyBlocks_Templates\:\:\$user_templates \(null\) does not accept array\.$#'
+			identifier: assign.propertyType
+			count: 1
+			path: classes/class-templates.php
+
+		-
+			message: '#^Property LazyBlocks_Templates\:\:\$user_templates \(null\) does not accept array\<int, mixed\>\.$#'
+			identifier: assign.propertyType
+			count: 1
+			path: classes/class-templates.php
+
+		-
+			message: '#^Action callback returns void\|WP_Error but should not return anything\.$#'
+			identifier: return.void
+			count: 1
+			path: classes/class-tools.php
+
+		-
+			message: '#^Constant PCLZIP_ATT_FILE_CONTENT not found\.$#'
+			identifier: constant.notFound
+			count: 1
+			path: classes/class-tools.php
+
+		-
+			message: '#^Constant PCLZIP_ATT_FILE_NAME not found\.$#'
+			identifier: constant.notFound
+			count: 1
+			path: classes/class-tools.php
+
+		-
+			message: '#^Parameter \#1 \$block_id of method LazyBlocks_Tools\:\:duplicate_block\(\) expects int, string\|false given\.$#'
+			identifier: argument.type
+			count: 1
+			path: classes/class-tools.php
+
+		-
+			message: '#^Right side of && is always true\.$#'
+			identifier: booleanAnd.rightAlwaysTrue
+			count: 1
+			path: classes/class-tools.php
+
+		-
+			message: '#^Variable \$post in isset\(\) always exists and is not nullable\.$#'
+			identifier: isset.variable
+			count: 1
+			path: classes/class-tools.php
+
+		-
+			message: '#^Method LazyBlocks_Control_Checkbox\:\:get_new_attribute_value\(\) should return array but returns string\.$#'
+			identifier: return.type
+			count: 1
+			path: controls/checkbox/index.php
+
+		-
+			message: '#^Method LazyBlocks_Control_Gallery\:\:filter_control_value\(\) should return array\|string but returns mixed\.$#'
+			identifier: return.type
+			count: 1
+			path: controls/gallery/index.php
+
+		-
+			message: '#^Method LazyBlocks_Control_Image\:\:filter_control_value\(\) should return array\|string but returns mixed\.$#'
+			identifier: return.type
+			count: 1
+			path: controls/image/index.php
+
+		-
+			message: '#^Callback expects 2 parameters, \$accepted_args is set to 5\.$#'
+			identifier: arguments.count
+			count: 1
+			path: controls/repeater/index.php
+
+		-
+			message: '#^Method LazyBlocks_Control_Repeater\:\:filter_control_value\(\) should return array\|string but returns mixed\.$#'
+			identifier: return.type
+			count: 1
+			path: controls/repeater/index.php

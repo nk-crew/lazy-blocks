@@ -68,13 +68,15 @@ if ( ! class_exists( 'LazyBlocks' ) ) :
 		/**
 		 * The single class instance.
 		 *
-		 * @var null
+		 * @var LazyBlocks|null
 		 */
 		private static $instance = null;
 
 		/**
 		 * Main Instance
 		 * Ensures only one instance of this class exists in memory at any one time.
+		 *
+		 * @return LazyBlocks
 		 */
 		public static function instance() {
 			if ( is_null( self::$instance ) ) {
@@ -324,6 +326,8 @@ if ( ! class_exists( 'LazyBlocks' ) ) :
 
 		/**
 		 * Get lazyblocks icons object.
+		 *
+		 * @return LazyBlocks_Icons
 		 */
 		public function icons() {
 			return $this->icons;
@@ -331,6 +335,8 @@ if ( ! class_exists( 'LazyBlocks' ) ) :
 
 		/**
 		 * Get lazyblocks controls object.
+		 *
+		 * @return LazyBlocks_Controls
 		 */
 		public function controls() {
 			return $this->controls;
@@ -338,6 +344,8 @@ if ( ! class_exists( 'LazyBlocks' ) ) :
 
 		/**
 		 * Get lazyblocks handlebars object.
+		 *
+		 * @return LazyBlocks_Handlebars
 		 */
 		public function handlebars() {
 			return $this->handlebars;
@@ -345,6 +353,8 @@ if ( ! class_exists( 'LazyBlocks' ) ) :
 
 		/**
 		 * Get lazyblocks blocks object.
+		 *
+		 * @return LazyBlocks_Blocks
 		 */
 		public function blocks() {
 			return $this->blocks;
@@ -361,6 +371,8 @@ if ( ! class_exists( 'LazyBlocks' ) ) :
 
 		/**
 		 * Get lazyblocks templates object.
+		 *
+		 * @return LazyBlocks_Templates
 		 */
 		public function templates() {
 			return $this->templates;
@@ -368,6 +380,8 @@ if ( ! class_exists( 'LazyBlocks' ) ) :
 
 		/**
 		 * Get lazyblocks tools object.
+		 *
+		 * @return LazyBlocks_Tools
 		 */
 		public function tools() {
 			return $this->tools;
@@ -469,7 +483,7 @@ if ( ! class_exists( 'LazyBlocks' ) ) :
 	/**
 	 * The main cycle of the plugin.
 	 *
-	 * @return null|LazyBlocks
+	 * @return LazyBlocks
 	 */
 	function lazyblocks() {
 		return LazyBlocks::instance();
