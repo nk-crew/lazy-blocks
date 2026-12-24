@@ -262,6 +262,9 @@ importers:
       '@playwright/test':
         specifier: ^1.66.1
         version: 1.66.1
+      '@swc/core':
+        specifier: ^1.16.32
+        version: 1.16.32
       '@wordpress/e2e-test-utils-playwright':
         specifier: ^3.5.1
         version: 3.5.1(@playwright/test@1.66.1)(@types/node@26.6.12)(supports-color@11.0.0)
@@ -270,7 +273,7 @@ importers:
         version: 12.4.1(@types/node@26.6.12)(supports-color@11.0.0)
       '@wordpress/scripts':
         specifier: ^38.0.1
-        version: 38.0.1(@playwright/test@1.66.1)(@types/node@26.6.12)(@types/react@19.3.4)(@typescript-eslint/eslint-plugin@8.76.0(@typescript-eslint/parser@8.76.0(eslint@10.17.0(supports-color@11.0.0))(supports-color@11.0.0)(typescript@6.0.3))(eslint@10.17.0(supports-color@11.0.0))(supports-color@11.0.0)(typescript@6.0.3))(@typescript-eslint/parser@8.76.0(eslint@10.17.0(supports-color@11.0.0))(supports-color@11.0.0)(typescript@6.0.3))(@typescript-eslint/utils@8.76.0(eslint@10.17.0(supports-color@11.0.0))(supports-color@11.0.0)(typescript@6.0.3))(@wordpress/env@12.4.1(@types/node@26.6.12)(supports-color@11.0.0))(@wordpress/theme@5.2.1(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(csso@5.0.5)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(supports-color@11.0.0)(svgo@3.3.5)(type-fest@5.10.0)(typescript@6.0.3)
+        version: 38.0.1(@playwright/test@1.66.1)(@swc/core@1.16.32)(@types/node@26.6.12)(@types/react@19.3.4)(@typescript-eslint/eslint-plugin@8.76.0(@typescript-eslint/parser@8.76.0(eslint@10.17.0(supports-color@11.0.0))(supports-color@11.0.0)(typescript@6.0.3))(eslint@10.17.0(supports-color@11.0.0))(supports-color@11.0.0)(typescript@6.0.3))(@typescript-eslint/parser@8.76.0(eslint@10.17.0(supports-color@11.0.0))(supports-color@11.0.0)(typescript@6.0.3))(@typescript-eslint/utils@8.76.0(eslint@10.17.0(supports-color@11.0.0))(supports-color@11.0.0)(typescript@6.0.3))(@wordpress/env@12.4.1(@types/node@26.6.12)(supports-color@11.0.0))(@wordpress/theme@5.2.1(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(csso@5.0.5)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(supports-color@11.0.0)(svgo@3.3.5)(type-fest@5.10.0)(typescript@6.0.3)
       '@wordpress/stylelint-config':
         specifier: ^28.0.1
         version: 28.0.1(@wordpress/theme@5.2.1(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(postcss@8.5.35)(stylelint-scss@7.5.0(stylelint@18.2.0))(stylelint@18.2.0)
@@ -325,6 +328,9 @@ importers:
       stylelint-scss:
         specifier: ^7.5.0
         version: 7.5.0(stylelint@18.2.0)
+      terser-webpack-plugin:
+        specifier: ^5.6.1
+        version: 5.6.1(@swc/core@1.16.32)(cssnano@6.1.2(postcss@8.5.35))(csso@5.0.5)(postcss@8.5.35)(webpack@5.114.1)
       webpack-remove-empty-scripts:
         specifier: ^1.1.1
         version: 1.1.1(webpack@5.114.1)
@@ -1944,6 +1950,99 @@ packages:
   '@svgr/webpack@8.1.0':
     resolution: {integrity: sha512-LnhVjMWyMQV9ZmeEy26maJk+8HTIbd59cH4F2MJ439k9DqejRisfFNGAPvRYlKETuh9LrImlS8aKsBgKjMA8WA==}
     engines: {node: '>=14'}
+
+  '@swc/core-darwin-arm64@1.16.32':
+    resolution: {integrity: sha512-9KXC4ynhUASF2ZNGiALlGm52bcpSc/Fi9AVBdCDE75gHkxnE2n7pJkzLJ9MQb7AX3tNhobUtirfw93/lQOQtYA==}
+    engines: {node: '>=10'}
+    cpu: [arm64]
+    os: [darwin]
+
+  '@swc/core-darwin-x64@1.16.32':
+    resolution: {integrity: sha512-6VfUZ73LZpih0ZhmOXeJ2tK4DPqkbzOI/beOY7s2r3btbwuWF21+186jrsg5X/CPKCWpzH0DGKUOLQwZX4Ec3w==}
+    engines: {node: '>=10'}
+    cpu: [x64]
+    os: [darwin]
+
+  '@swc/core-linux-arm-gnueabihf@1.16.32':
+    resolution: {integrity: sha512-jbq0yBTS0LI34VHdJgjl71/AvR8H5ge5AnDBZnR1Bs4U9MH+e8wwdnJK7oGiURaTa5yw75q6NUuNBJfNN8bWlQ==}
+    engines: {node: '>=10'}
+    cpu: [arm]
+    os: [linux]
+
+  '@swc/core-linux-arm64-gnu@1.16.32':
+    resolution: {integrity: sha512-cNOxIINqjw1alRGiWOXZr9RKXOGJWuqI3z+lsDXGujyb+rA7uyN3/y1rQnymTXiJg0Vnn7nHlmqLWaaBG8psFA==}
+    engines: {node: '>=10'}
+    cpu: [arm64]
+    os: [linux]
+    libc: [glibc]
+
+  '@swc/core-linux-arm64-musl@1.16.32':
+    resolution: {integrity: sha512-R6rKySbblW1WO7LLlTFrMloCoS6A0OULhWMYBJO828vxN8wNp8cO5zp/fWLhfmqXp3dWN6WNn59XIo4vDW2ZiQ==}
+    engines: {node: '>=10'}
+    cpu: [arm64]
+    os: [linux]
+    libc: [musl]
+
+  '@swc/core-linux-ppc64-gnu@1.16.32':
+    resolution: {integrity: sha512-jb4lVb550nc2UJNF8m9IY5I7jXEywcz29gkd8Q9Y6njOCBM2YuHmO0iT8L6Y6tgJU9IDDOrJVLZI7r/40VZJAA==}
+    engines: {node: '>=10'}
+    cpu: [ppc64]
+    os: [linux]
+    libc: [glibc]
+
+  '@swc/core-linux-s390x-gnu@1.16.32':
+    resolution: {integrity: sha512-2QRP2x6pvj5vsuPKbUJSAr3q5dK5KyZRijktqPsRBvyeQ0Cs+1hpZV5HKujE8v/4arjusUaSv3IKJkGjj0SS1A==}
+    engines: {node: '>=10'}
+    cpu: [s390x]
+    os: [linux]
+    libc: [glibc]
+
+  '@swc/core-linux-x64-gnu@1.16.32':
+    resolution: {integrity: sha512-phAKjJ/nII379zPLQA1fDSga/X6XmzdmRGijDquVyQSxA8l59Q28T8gT16TSWrubv1MycybN66tJ8llNBQQyMg==}
+    engines: {node: '>=10'}
+    cpu: [x64]
+    os: [linux]
+    libc: [glibc]
+
+  '@swc/core-linux-x64-musl@1.16.32':
+    resolution: {integrity: sha512-VOJRYrH5oJ6wJb+KPaHUvrAfhCxVTMnylcgZJdANiHmrsh7aEHYA8vp0mFrzkrwV2MB1qmsgl/pofTjyc6AqUA==}
+    engines: {node: '>=10'}
+    cpu: [x64]
+    os: [linux]
+    libc: [musl]
+
+  '@swc/core-win32-arm64-msvc@1.16.32':
+    resolution: {integrity: sha512-2Y2Y5Id0GrJTch/BywfrHMwDkXFaXEav4+EqyYRjHdO92xrCGGTO7kE8oRFIgshvMFtGNidUKJ7OTGDRHL1LTg==}
+    engines: {node: '>=10'}
+    cpu: [arm64]
+    os: [win32]
+
+  '@swc/core-win32-ia32-msvc@1.16.32':
+    resolution: {integrity: sha512-2IN98hhLetfvZ89RPH4d00s3tLaHX0K4JNuHbNTqUkq+CSfcEp9jAv3mdta9NEc8LLGWvvrPICqw3u2D2/1gRA==}
+    engines: {node: '>=10'}
+    cpu: [ia32]
+    os: [win32]
+
+  '@swc/core-win32-x64-msvc@1.16.32':
+    resolution: {integrity: sha512-H0oILS87w3DRoLkY4GoqnFtzH8HccorohYQWIl3+fhX1KD6cnzlPxetrmvev5aQuMrNjDo/SjybZ1NJTqIRIjQ==}
+    engines: {node: '>=10'}
+    cpu: [x64]
+    os: [win32]
+
+  '@swc/core@1.16.32':
+    resolution: {integrity: sha512-9Uv5eN+g/uyEm6wTfjUoXy4a52eXzrNmPPIxxYtw4/HykOj1muMrL9J786NTbIsoJtwrgUklC0HyI1hGF/OOyQ==}
+    engines: {node: '>=10'}
+    peerDependencies:
+      '@swc/helpers': '>=0.5.17'
+    peerDependenciesMeta:
+      '@swc/helpers':
+        optional: true
+
+  '@swc/counter@0.1.3':
+    resolution: {integrity: sha512-e2BR4lsJkkRlKZ/qCHPw9ZaSxc0MVUd7gtbtaB7aMvHeJVYe8sOB8DBZkP2DtISHGSku9sCK6T6cnY0CtXrOCQ==}
+
+  '@swc/types@0.1.28':
+    resolution: {integrity: sha512-V6Mnml8v09QALx6K0elJ7o9K/MkVDtW3t6L+7Ou/JcWtb3xwId2AH4FeOceySd2JaO87IMw4+6vSZxLm34LPbw==}
 
   '@tannin/compile@1.1.0':
     resolution: {integrity: sha512-n8m9eNDfoNZoxdvWiTfW/hSPhehzLJ3zW7f8E7oT6mCROoMNWCB4TYtv041+2FMAxweiE0j7i1jubQU4MEC/Gg==}
@@ -8815,7 +8914,7 @@ snapshots:
       react-refresh: 0.14.2
       schema-utils: 4.8.7(webpack@5.114.1)
       source-map: 0.7.6
-      webpack: 5.114.1(cssnano@6.1.2(postcss@8.5.35))(csso@5.0.5)(postcss@8.5.35)(svgo@3.3.5)(webpack-cli@5.1.4)
+      webpack: 5.114.1(@swc/core@1.16.32)(cssnano@6.1.2(postcss@8.5.35))(csso@5.0.5)(postcss@8.5.35)(svgo@3.3.5)(webpack-cli@5.1.4)
     optionalDependencies:
       type-fest: 5.10.0
       webpack-dev-server: 6.4.1(supports-color@11.0.0)(webpack-cli@5.1.4)(webpack@5.114.1)
@@ -8944,6 +9043,66 @@ snapshots:
     transitivePeerDependencies:
       - supports-color
       - typescript
+
+  '@swc/core-darwin-arm64@1.16.32':
+    optional: true
+
+  '@swc/core-darwin-x64@1.16.32':
+    optional: true
+
+  '@swc/core-linux-arm-gnueabihf@1.16.32':
+    optional: true
+
+  '@swc/core-linux-arm64-gnu@1.16.32':
+    optional: true
+
+  '@swc/core-linux-arm64-musl@1.16.32':
+    optional: true
+
+  '@swc/core-linux-ppc64-gnu@1.16.32':
+    optional: true
+
+  '@swc/core-linux-s390x-gnu@1.16.32':
+    optional: true
+
+  '@swc/core-linux-x64-gnu@1.16.32':
+    optional: true
+
+  '@swc/core-linux-x64-musl@1.16.32':
+    optional: true
+
+  '@swc/core-win32-arm64-msvc@1.16.32':
+    optional: true
+
+  '@swc/core-win32-ia32-msvc@1.16.32':
+    optional: true
+
+  '@swc/core-win32-x64-msvc@1.16.32':
+    optional: true
+
+  '@swc/core@1.16.32':
+    dependencies:
+      '@swc/counter': 0.1.3
+      '@swc/types': 0.1.28
+    optionalDependencies:
+      '@swc/core-darwin-arm64': 1.16.32
+      '@swc/core-darwin-x64': 1.16.32
+      '@swc/core-linux-arm-gnueabihf': 1.16.32
+      '@swc/core-linux-arm64-gnu': 1.16.32
+      '@swc/core-linux-arm64-musl': 1.16.32
+      '@swc/core-linux-ppc64-gnu': 1.16.32
+      '@swc/core-linux-s390x-gnu': 1.16.32
+      '@swc/core-linux-x64-gnu': 1.16.32
+      '@swc/core-linux-x64-musl': 1.16.32
+      '@swc/core-win32-arm64-msvc': 1.16.32
+      '@swc/core-win32-ia32-msvc': 1.16.32
+      '@swc/core-win32-x64-msvc': 1.16.32
+
+  '@swc/counter@0.1.3': {}
+
+  '@swc/types@0.1.28':
+    dependencies:
+      '@swc/counter': 0.1.3
 
   '@tannin/compile@1.1.0':
     dependencies:
@@ -9315,17 +9474,17 @@ snapshots:
 
   '@webpack-cli/configtest@2.1.1(webpack-cli@5.1.4)(webpack@5.114.1)':
     dependencies:
-      webpack: 5.114.1(cssnano@6.1.2(postcss@8.5.35))(csso@5.0.5)(postcss@8.5.35)(svgo@3.3.5)(webpack-cli@5.1.4)
+      webpack: 5.114.1(@swc/core@1.16.32)(cssnano@6.1.2(postcss@8.5.35))(csso@5.0.5)(postcss@8.5.35)(svgo@3.3.5)(webpack-cli@5.1.4)
       webpack-cli: 5.1.4(webpack-bundle-analyzer@4.10.2)(webpack-dev-server@6.4.1)(webpack@5.114.1)
 
   '@webpack-cli/info@2.0.2(webpack-cli@5.1.4)(webpack@5.114.1)':
     dependencies:
-      webpack: 5.114.1(cssnano@6.1.2(postcss@8.5.35))(csso@5.0.5)(postcss@8.5.35)(svgo@3.3.5)(webpack-cli@5.1.4)
+      webpack: 5.114.1(@swc/core@1.16.32)(cssnano@6.1.2(postcss@8.5.35))(csso@5.0.5)(postcss@8.5.35)(svgo@3.3.5)(webpack-cli@5.1.4)
       webpack-cli: 5.1.4(webpack-bundle-analyzer@4.10.2)(webpack-dev-server@6.4.1)(webpack@5.114.1)
 
   '@webpack-cli/serve@2.0.5(webpack-cli@5.1.4)(webpack-dev-server@6.4.1)(webpack@5.114.1)':
     dependencies:
-      webpack: 5.114.1(cssnano@6.1.2(postcss@8.5.35))(csso@5.0.5)(postcss@8.5.35)(svgo@3.3.5)(webpack-cli@5.1.4)
+      webpack: 5.114.1(@swc/core@1.16.32)(cssnano@6.1.2(postcss@8.5.35))(csso@5.0.5)(postcss@8.5.35)(svgo@3.3.5)(webpack-cli@5.1.4)
       webpack-cli: 5.1.4(webpack-bundle-analyzer@4.10.2)(webpack-dev-server@6.4.1)(webpack@5.114.1)
     optionalDependencies:
       webpack-dev-server: 6.4.1(supports-color@11.0.0)(webpack-cli@5.1.4)(webpack@5.114.1)
@@ -9373,7 +9532,7 @@ snapshots:
   '@wordpress/dependency-extraction-webpack-plugin@8.0.1(webpack@5.114.1)':
     dependencies:
       json2php: 0.0.9
-      webpack: 5.114.1(cssnano@6.1.2(postcss@8.5.35))(csso@5.0.5)(postcss@8.5.35)(svgo@3.3.5)(webpack-cli@5.1.4)
+      webpack: 5.114.1(@swc/core@1.16.32)(cssnano@6.1.2(postcss@8.5.35))(csso@5.0.5)(postcss@8.5.35)(svgo@3.3.5)(webpack-cli@5.1.4)
 
   '@wordpress/deprecated@5.4.1':
     dependencies:
@@ -9511,7 +9670,7 @@ snapshots:
 
   '@wordpress/private-apis@3.4.1': {}
 
-  '@wordpress/scripts@38.0.1(@playwright/test@1.66.1)(@types/node@26.6.12)(@types/react@19.3.4)(@typescript-eslint/eslint-plugin@8.76.0(@typescript-eslint/parser@8.76.0(eslint@10.17.0(supports-color@11.0.0))(supports-color@11.0.0)(typescript@6.0.3))(eslint@10.17.0(supports-color@11.0.0))(supports-color@11.0.0)(typescript@6.0.3))(@typescript-eslint/parser@8.76.0(eslint@10.17.0(supports-color@11.0.0))(supports-color@11.0.0)(typescript@6.0.3))(@typescript-eslint/utils@8.76.0(eslint@10.17.0(supports-color@11.0.0))(supports-color@11.0.0)(typescript@6.0.3))(@wordpress/env@12.4.1(@types/node@26.6.12)(supports-color@11.0.0))(@wordpress/theme@5.2.1(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(csso@5.0.5)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(supports-color@11.0.0)(svgo@3.3.5)(type-fest@5.10.0)(typescript@6.0.3)':
+  '@wordpress/scripts@38.0.1(@playwright/test@1.66.1)(@swc/core@1.16.32)(@types/node@26.6.12)(@types/react@19.3.4)(@typescript-eslint/eslint-plugin@8.76.0(@typescript-eslint/parser@8.76.0(eslint@10.17.0(supports-color@11.0.0))(supports-color@11.0.0)(typescript@6.0.3))(eslint@10.17.0(supports-color@11.0.0))(supports-color@11.0.0)(typescript@6.0.3))(@typescript-eslint/parser@8.76.0(eslint@10.17.0(supports-color@11.0.0))(supports-color@11.0.0)(typescript@6.0.3))(@typescript-eslint/utils@8.76.0(eslint@10.17.0(supports-color@11.0.0))(supports-color@11.0.0)(typescript@6.0.3))(@wordpress/env@12.4.1(@types/node@26.6.12)(supports-color@11.0.0))(@wordpress/theme@5.2.1(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(csso@5.0.5)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(supports-color@11.0.0)(svgo@3.3.5)(type-fest@5.10.0)(typescript@6.0.3)':
     dependencies:
       '@babel/core': 7.29.21(supports-color@11.0.0)
       '@pmmmwh/react-refresh-webpack-plugin': 0.6.3(react-refresh@0.14.2)(type-fest@5.10.0)(webpack-dev-server@6.4.1)(webpack@5.114.1)
@@ -9558,9 +9717,9 @@ snapshots:
       source-map-loader: 3.0.2(webpack@5.114.1)
       stylelint: 18.2.0
       stylelint-scss: 7.5.0(stylelint@18.2.0)
-      terser-webpack-plugin: 5.6.1(cssnano@6.1.2(postcss@8.5.35))(csso@5.0.5)(postcss@8.5.35)(webpack@5.114.1)
+      terser-webpack-plugin: 5.6.1(@swc/core@1.16.32)(cssnano@6.1.2(postcss@8.5.35))(csso@5.0.5)(postcss@8.5.35)(webpack@5.114.1)
       url-loader: 4.1.1(webpack@5.114.1)
-      webpack: 5.114.1(cssnano@6.1.2(postcss@8.5.35))(csso@5.0.5)(postcss@8.5.35)(svgo@3.3.5)(webpack-cli@5.1.4)
+      webpack: 5.114.1(@swc/core@1.16.32)(cssnano@6.1.2(postcss@8.5.35))(csso@5.0.5)(postcss@8.5.35)(svgo@3.3.5)(webpack-cli@5.1.4)
       webpack-bundle-analyzer: 4.10.2
       webpack-cli: 5.1.4(webpack-bundle-analyzer@4.10.2)(webpack-dev-server@6.4.1)(webpack@5.114.1)
       webpack-dev-server: 6.4.1(supports-color@11.0.0)(webpack-cli@5.1.4)(webpack@5.114.1)
@@ -9974,7 +10133,7 @@ snapshots:
       '@babel/core': 7.29.21(supports-color@11.0.0)
       find-cache-dir: 4.0.0
       schema-utils: 4.8.7(webpack@5.114.1)
-      webpack: 5.114.1(cssnano@6.1.2(postcss@8.5.35))(csso@5.0.5)(postcss@8.5.35)(svgo@3.3.5)(webpack-cli@5.1.4)
+      webpack: 5.114.1(@swc/core@1.16.32)(cssnano@6.1.2(postcss@8.5.35))(csso@5.0.5)(postcss@8.5.35)(svgo@3.3.5)(webpack-cli@5.1.4)
 
   babel-plugin-macros@3.1.0:
     dependencies:
@@ -10422,7 +10581,7 @@ snapshots:
       schema-utils: 4.8.7(webpack@5.114.1)
       serialize-javascript: 7.1.5
       tinyglobby: 0.2.17
-      webpack: 5.114.1(cssnano@6.1.2(postcss@8.5.35))(csso@5.0.5)(postcss@8.5.35)(svgo@3.3.5)(webpack-cli@5.1.4)
+      webpack: 5.114.1(@swc/core@1.16.32)(cssnano@6.1.2(postcss@8.5.35))(csso@5.0.5)(postcss@8.5.35)(svgo@3.3.5)(webpack-cli@5.1.4)
 
   core-js-compat@3.52.0:
     dependencies:
@@ -10479,7 +10638,7 @@ snapshots:
       postcss-value-parser: 4.2.0
       semver: 7.8.6
     optionalDependencies:
-      webpack: 5.114.1(cssnano@6.1.2(postcss@8.5.35))(csso@5.0.5)(postcss@8.5.35)(svgo@3.3.5)(webpack-cli@5.1.4)
+      webpack: 5.114.1(@swc/core@1.16.32)(cssnano@6.1.2(postcss@8.5.35))(csso@5.0.5)(postcss@8.5.35)(svgo@3.3.5)(webpack-cli@5.1.4)
 
   css-select@5.2.2:
     dependencies:
@@ -12671,7 +12830,7 @@ snapshots:
     dependencies:
       schema-utils: 4.8.7(webpack@5.114.1)
       tapable: 2.3.6
-      webpack: 5.114.1(cssnano@6.1.2(postcss@8.5.35))(csso@5.0.5)(postcss@8.5.35)(svgo@3.3.5)(webpack-cli@5.1.4)
+      webpack: 5.114.1(@swc/core@1.16.32)(cssnano@6.1.2(postcss@8.5.35))(csso@5.0.5)(postcss@8.5.35)(svgo@3.3.5)(webpack-cli@5.1.4)
 
   minimatch@11.0.19:
     dependencies:
@@ -12694,13 +12853,14 @@ snapshots:
     dependencies:
       minimist: 1.2.8
 
-  minimizer-webpack-plugin@5.16.2(cssnano@6.1.2(postcss@8.5.35))(csso@5.0.5)(postcss@8.5.35)(svgo@3.3.5)(webpack@5.114.1):
+  minimizer-webpack-plugin@5.16.2(@swc/core@1.16.32)(cssnano@6.1.2(postcss@8.5.35))(csso@5.0.5)(postcss@8.5.35)(svgo@3.3.5)(webpack@5.114.1):
     dependencies:
       jest-worker: 27.5.1
       schema-utils: 4.8.7(webpack@5.114.1)
       terser: 5.51.4
-      webpack: 5.114.1(cssnano@6.1.2(postcss@8.5.35))(csso@5.0.5)(postcss@8.5.35)(svgo@3.3.5)(webpack-cli@5.1.4)
+      webpack: 5.114.1(@swc/core@1.16.32)(cssnano@6.1.2(postcss@8.5.35))(csso@5.0.5)(postcss@8.5.35)(svgo@3.3.5)(webpack-cli@5.1.4)
     optionalDependencies:
+      '@swc/core': 1.16.32
       cssnano: 6.1.2(postcss@8.5.35)
       csso: 5.0.5
       postcss: 8.5.35
@@ -13151,7 +13311,7 @@ snapshots:
       klona: 2.0.6
       postcss: 8.5.35
       semver: 7.8.6
-      webpack: 5.114.1(cssnano@6.1.2(postcss@8.5.35))(csso@5.0.5)(postcss@8.5.35)(svgo@3.3.5)(webpack-cli@5.1.4)
+      webpack: 5.114.1(@swc/core@1.16.32)(cssnano@6.1.2(postcss@8.5.35))(csso@5.0.5)(postcss@8.5.35)(svgo@3.3.5)(webpack-cli@5.1.4)
 
   postcss-media-query-parser@0.2.3: {}
 
@@ -13646,7 +13806,7 @@ snapshots:
       neo-async: 2.6.2
     optionalDependencies:
       sass: 1.109.0
-      webpack: 5.114.1(cssnano@6.1.2(postcss@8.5.35))(csso@5.0.5)(postcss@8.5.35)(svgo@3.3.5)(webpack-cli@5.1.4)
+      webpack: 5.114.1(@swc/core@1.16.32)(cssnano@6.1.2(postcss@8.5.35))(csso@5.0.5)(postcss@8.5.35)(svgo@3.3.5)(webpack-cli@5.1.4)
 
   sass@1.109.0:
     dependencies:
@@ -13675,7 +13835,7 @@ snapshots:
       ajv-formats: 3.0.1(ajv@8.20.0)
       ajv-keywords: 5.1.0(ajv@8.20.0)
     optionalDependencies:
-      webpack: 5.114.1(cssnano@6.1.2(postcss@8.5.35))(csso@5.0.5)(postcss@8.5.35)(svgo@3.3.5)(webpack-cli@5.1.4)
+      webpack: 5.114.1(@swc/core@1.16.32)(cssnano@6.1.2(postcss@8.5.35))(csso@5.0.5)(postcss@8.5.35)(svgo@3.3.5)(webpack-cli@5.1.4)
 
   semver-greatest-satisfied-range@2.0.0:
     dependencies:
@@ -13879,7 +14039,7 @@ snapshots:
       abab: 2.0.6
       iconv-lite: 0.6.3
       source-map-js: 1.3.0
-      webpack: 5.114.1(cssnano@6.1.2(postcss@8.5.35))(csso@5.0.5)(postcss@8.5.35)(svgo@3.3.5)(webpack-cli@5.1.4)
+      webpack: 5.114.1(@swc/core@1.16.32)(cssnano@6.1.2(postcss@8.5.35))(csso@5.0.5)(postcss@8.5.35)(svgo@3.3.5)(webpack-cli@5.1.4)
 
   source-map-support@0.5.21:
     dependencies:
@@ -14171,14 +14331,15 @@ snapshots:
       - bare-abort-controller
       - react-native-b4a
 
-  terser-webpack-plugin@5.6.1(cssnano@6.1.2(postcss@8.5.35))(csso@5.0.5)(postcss@8.5.35)(webpack@5.114.1):
+  terser-webpack-plugin@5.6.1(@swc/core@1.16.32)(cssnano@6.1.2(postcss@8.5.35))(csso@5.0.5)(postcss@8.5.35)(webpack@5.114.1):
     dependencies:
       '@jridgewell/trace-mapping': 0.3.31
       jest-worker: 27.5.1
       schema-utils: 4.8.7(webpack@5.114.1)
       terser: 5.51.4
-      webpack: 5.114.1(cssnano@6.1.2(postcss@8.5.35))(csso@5.0.5)(postcss@8.5.35)(svgo@3.3.5)(webpack-cli@5.1.4)
+      webpack: 5.114.1(@swc/core@1.16.32)(cssnano@6.1.2(postcss@8.5.35))(csso@5.0.5)(postcss@8.5.35)(svgo@3.3.5)(webpack-cli@5.1.4)
     optionalDependencies:
+      '@swc/core': 1.16.32
       cssnano: 6.1.2(postcss@8.5.35)
       csso: 5.0.5
       postcss: 8.5.35
@@ -14447,7 +14608,7 @@ snapshots:
       loader-utils: 2.0.4
       mime-types: 2.1.35
       schema-utils: 3.3.0
-      webpack: 5.114.1(cssnano@6.1.2(postcss@8.5.35))(csso@5.0.5)(postcss@8.5.35)(svgo@3.3.5)(webpack-cli@5.1.4)
+      webpack: 5.114.1(@swc/core@1.16.32)(cssnano@6.1.2(postcss@8.5.35))(csso@5.0.5)(postcss@8.5.35)(svgo@3.3.5)(webpack-cli@5.1.4)
 
   use-isomorphic-layout-effect@1.2.1(@types/react@19.3.4)(react@19.3.1):
     dependencies:
@@ -14570,7 +14731,7 @@ snapshots:
       import-local: 3.2.0
       interpret: 3.1.1
       rechoir: 0.8.0
-      webpack: 5.114.1(cssnano@6.1.2(postcss@8.5.35))(csso@5.0.5)(postcss@8.5.35)(svgo@3.3.5)(webpack-cli@5.1.4)
+      webpack: 5.114.1(@swc/core@1.16.32)(cssnano@6.1.2(postcss@8.5.35))(csso@5.0.5)(postcss@8.5.35)(svgo@3.3.5)(webpack-cli@5.1.4)
       webpack-merge: 5.10.0
     optionalDependencies:
       webpack-bundle-analyzer: 4.10.2
@@ -14582,7 +14743,7 @@ snapshots:
       mime-db: 1.54.0
       schema-utils: 4.8.7(webpack@5.114.1)
     optionalDependencies:
-      webpack: 5.114.1(cssnano@6.1.2(postcss@8.5.35))(csso@5.0.5)(postcss@8.5.35)(svgo@3.3.5)(webpack-cli@5.1.4)
+      webpack: 5.114.1(@swc/core@1.16.32)(cssnano@6.1.2(postcss@8.5.35))(csso@5.0.5)(postcss@8.5.35)(svgo@3.3.5)(webpack-cli@5.1.4)
       ws: 8.23.4
     transitivePeerDependencies:
       - bufferutil
@@ -14611,7 +14772,7 @@ snapshots:
       webpack-dev-middleware: 8.9.1(webpack@5.114.1)
       ws: 8.23.4
     optionalDependencies:
-      webpack: 5.114.1(cssnano@6.1.2(postcss@8.5.35))(csso@5.0.5)(postcss@8.5.35)(svgo@3.3.5)(webpack-cli@5.1.4)
+      webpack: 5.114.1(@swc/core@1.16.32)(cssnano@6.1.2(postcss@8.5.35))(csso@5.0.5)(postcss@8.5.35)(svgo@3.3.5)(webpack-cli@5.1.4)
       webpack-cli: 5.1.4(webpack-bundle-analyzer@4.10.2)(webpack-dev-server@6.4.1)(webpack@5.114.1)
     transitivePeerDependencies:
       - bufferutil
@@ -14627,11 +14788,11 @@ snapshots:
   webpack-remove-empty-scripts@1.1.1(webpack@5.114.1):
     dependencies:
       ansis: 4.0.0-node10
-      webpack: 5.114.1(cssnano@6.1.2(postcss@8.5.35))(csso@5.0.5)(postcss@8.5.35)(svgo@3.3.5)(webpack-cli@5.1.4)
+      webpack: 5.114.1(@swc/core@1.16.32)(cssnano@6.1.2(postcss@8.5.35))(csso@5.0.5)(postcss@8.5.35)(svgo@3.3.5)(webpack-cli@5.1.4)
 
   webpack-sources@3.8.1: {}
 
-  webpack@5.114.1(cssnano@6.1.2(postcss@8.5.35))(csso@5.0.5)(postcss@8.5.35)(svgo@3.3.5)(webpack-cli@5.1.4):
+  webpack@5.114.1(@swc/core@1.16.32)(cssnano@6.1.2(postcss@8.5.35))(csso@5.0.5)(postcss@8.5.35)(svgo@3.3.5)(webpack-cli@5.1.4):
     dependencies:
       '@types/estree': 1.0.11
       '@types/json-schema': 7.0.15
@@ -14644,7 +14805,7 @@ snapshots:
       events: 3.3.0
       graceful-fs: 4.2.12
       mime-db: 1.54.0
-      minimizer-webpack-plugin: 5.16.2(cssnano@6.1.2(postcss@8.5.35))(csso@5.0.5)(postcss@8.5.35)(svgo@3.3.5)(webpack@5.114.1)
+      minimizer-webpack-plugin: 5.16.2(@swc/core@1.16.32)(cssnano@6.1.2(postcss@8.5.35))(csso@5.0.5)(postcss@8.5.35)(svgo@3.3.5)(webpack@5.114.1)
       schema-utils: 4.8.7(webpack@5.114.1)
       tapable: 2.3.6
       watchpack: 2.8.1
