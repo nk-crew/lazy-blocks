@@ -25,6 +25,17 @@ class CanvasKeyboardSensor extends KeyboardSensor {
 		this.listeners.target = this.props.event.target.ownerDocument.body;
 		super.attach();
 	}
+
+	handleKeyDown(event) {
+		if (this.props.event.target.isConnected) {
+			super.handleKeyDown(event);
+			return;
+		}
+
+		// Undo removed the item. The key belongs to the field that has the focus.
+		this.detach();
+		this.props.onCancel();
+	}
 }
 
 /**
