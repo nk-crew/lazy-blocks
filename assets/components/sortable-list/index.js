@@ -15,6 +15,30 @@ import classnames from 'classnames/dedupe';
 import CustomPointerSensor from '../../utils/dnd-kit-custom-pointer-sensor';
 
 /**
+ * Keyboard sensor that works in the editor canvas.
+ *
+ * WordPress before 6.6 stops the keys of the canvas at its `html` element, and dnd-kit listens to
+ * the document.
+ */
+class CanvasKeyboardSensor extends KeyboardSensor {
+	attach() {
+		this.listeners.target = this.props.event.target.ownerDocument.body;
+		super.attach();
+	}
+
+	handleKeyDown(event) {
+		if (this.props.event.target.isConnected) {
+			super.handleKeyDown(event);
+			return;
+		}
+
+		// Undo removed the item. The key belongs to the field that has the focus.
+		this.detach();
+		this.props.onCancel();
+	}
+}
+
+/**
  * Mouse, touch and keyboard sensors of every list that can be sorted.
  *
  * @param {Array}  ids            Ids of the items, in their order.
@@ -44,7 +68,9 @@ export function useSortableSensors(ids, pointerOptions) {
 
 	return useSensors(
 		useSensor(CustomPointerSensor, pointerOptions),
-		useSensor(KeyboardSensor, { coordinateGetter: keyboardCoordinates })
+		useSensor(CanvasKeyboardSensor, {
+			coordinateGetter: keyboardCoordinates,
+		})
 	);
 }
 

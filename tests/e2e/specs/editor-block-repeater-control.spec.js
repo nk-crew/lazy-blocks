@@ -217,6 +217,58 @@ test.describe('editor block with Repeater control', () => {
 		await expect(titles).toHaveText(['Row one', 'Row two', 'Row three']);
 	});
 
+	test('gives the arrow keys back when the row picked up is undone', async ({
+		page,
+		editor,
+		admin,
+		requestUtils,
+	}) => {
+		await createBlock({
+			requestUtils,
+			title: 'Undone row',
+			slug: 'undone-row',
+			code: '<p>Undone row</p>',
+			controls: {
+				rows: { type: 'repeater', name: 'rows', placement: 'content' },
+				title: {
+					type: 'text',
+					name: 'title',
+					placement: 'content',
+					child_of: 'rows',
+				},
+				note: {
+					type: 'text',
+					name: 'note',
+					label: 'Note',
+					placement: 'content',
+				},
+			},
+		});
+		await createNewPost({ admin, page });
+		await editor.insertBlock({
+			name: 'lazyblock/undone-row',
+			attributes: { note: 'ab' },
+		});
+		const handle = editor.canvas.getByRole('button', {
+			name: 'Reorder row',
+			exact: true,
+		});
+		const note = editor.canvas.getByRole('textbox', { name: 'Note' });
+
+		await editor.canvas.getByRole('button', { name: 'Add row' }).click();
+		await handle.focus();
+		await page.keyboard.press('Space');
+		await expect(handle).toHaveAttribute('aria-pressed', 'true');
+		await page.getByRole('button', { name: 'Undo', exact: true }).click();
+		await expect(handle).toHaveCount(0);
+
+		await note.click();
+		await page.keyboard.press('Home');
+		await page.keyboard.press('ArrowRight');
+		await page.keyboard.type('-');
+		await expect(note).toHaveValue('a-b');
+	});
+
 	test('moves, duplicates and removes rows from the row menu', async ({
 		page,
 		editor,
