@@ -203,6 +203,24 @@ class BlockCacheTest extends WP_UnitTestCase {
 		$this->assertSame( 'Block keyed', $title );
 	}
 
+	public function test_settings_saved_in_the_builder_reach_the_list() {
+		lazyblocks()->blocks()->sync_role_caps();
+		$post_id = $this->create_db_block( 'builder-save' );
+		lazyblocks()->blocks()->get_blocks();
+
+		$request = new WP_REST_Request( 'POST', '/lazy-blocks/v1/update-block-data' );
+		$request->set_body_params(
+			array(
+				'post_id' => $post_id,
+				'data'    => array( 'code_frontend_html' => '<p>New</p>' ),
+			)
+		);
+		$this->assertSame( 200, rest_do_request( $request )->get_status() );
+		$this->forget_request_state();
+
+		$this->assertSame( '<p>New</p>', lazyblocks()->blocks()->get_block( 'lazyblock/builder-save' )['code']['frontend_html'] );
+	}
+
 	public function test_clear_blocks_cache_removes_every_cache_transient() {
 		global $wpdb;
 
