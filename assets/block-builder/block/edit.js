@@ -50,9 +50,11 @@ export default function BlockEdit({ clientId }) {
 		function onKeyDown(event) {
 			if (event.key !== 'Tab' || event.defaultPrevented) return;
 			const direction = event.shiftKey ? 'findPrevious' : 'findNext';
-			if (node.contains(focus.tabbable[direction](event.target))) {
-				event.stopPropagation();
-			}
+			const next = focus.tabbable[direction](event.target);
+			if (!node.contains(next)) return;
+			event.preventDefault();
+			next.focus();
+			if (next.tagName === 'INPUT') next.select();
 		}
 		node.addEventListener('keydown', onKeyDown);
 		return () => node.removeEventListener('keydown', onKeyDown);

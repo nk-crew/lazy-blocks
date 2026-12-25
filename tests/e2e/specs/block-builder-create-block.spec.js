@@ -84,7 +84,7 @@ test.describe('block builder create block', () => {
 			await expect(async () => {
 				await page.keyboard.press('Tab');
 				await expect(button).toBeFocused({ timeout: 100 });
-			}).toPass();
+			}).toPass({ intervals: [10] });
 			await page.keyboard.press('Enter');
 		};
 		const step = (name) => editor.canvas.getByRole('group', { name });
