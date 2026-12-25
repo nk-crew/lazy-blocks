@@ -58,11 +58,15 @@ class BlockWrapperParsingTest extends WP_UnitTestCase {
 		// Core paragraph class differs between WordPress versions.
 		$output = str_replace( ' class="wp-block-paragraph"', '', do_blocks( $markup ) );
 
-		// WordPress before 7.0 prints styles as written and repeats a class that block supports add too.
+		if ( is_wp_version_compatible( '7.0' ) ) {
+			return $output;
+		}
+
+		// WordPress before 7.0 prints styles as written and repeats a wrapper class that block supports add too.
 		$output = str_replace( 'background-color: red; color: blue;', 'background-color: red;color: blue', $output );
 
 		return preg_replace_callback(
-			'/ class="([^"]*)"/',
+			'/ class="([^"]* wp-block-lazyblock-test)"/',
 			static function ( $matches ) {
 				return ' class="' . implode( ' ', array_unique( explode( ' ', trim( $matches[1] ) ) ) ) . '"';
 			},
