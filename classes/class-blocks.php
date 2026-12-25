@@ -22,11 +22,6 @@ class LazyBlocks_Blocks {
 	const BLOCKS_CACHE_KEY_PREFIX = 'lzb_blocks_cache_';
 
 	/**
-	 * Object cache group that holds the time of the last change of blocks.
-	 */
-	const BLOCKS_CACHE_GROUP = 'lazyblocks';
-
-	/**
 	 * Block code meta keys that save_meta_boxes() writes only for users allowed to post unfiltered HTML.
 	 *
 	 * @var array
@@ -1484,16 +1479,12 @@ class LazyBlocks_Blocks {
 
 		// fetch blocks.
 		if ( null === $this->blocks || $no_cache ) {
-			// The key is read once: a list read before another request changes a block
-			// must not be stored as the list after that change.
-			$cache_key = $no_cache ? '' : $this->get_cache_key();
-
 			// Try to get blocks from transient cache first.
 			if ( ! $no_cache ) {
-				$cached_blocks = get_transient( $cache_key );
+				$cached_blocks = get_transient( $this->get_cache_key() );
 
 				if ( false !== $cached_blocks && is_array( $cached_blocks ) ) {
-					$this->blocks = $this->add_edit_urls( $cached_blocks );
+					$this->blocks = $cached_blocks;
 				}
 			}
 
@@ -1524,7 +1515,7 @@ class LazyBlocks_Blocks {
 				$cache_expiration = apply_filters( 'lzb/cache_expiration', DAY_IN_SECONDS );
 
 				if ( $cache_expiration > 0 && ! $no_cache ) {
-					set_transient( $cache_key, $this->remove_edit_urls( $this->blocks ), $cache_expiration );
+					set_transient( $this->get_cache_key(), $this->blocks, $cache_expiration );
 				}
 			}
 		}
@@ -1574,48 +1565,6 @@ class LazyBlocks_Blocks {
 		}
 
 		return $result;
-	}
-
-	/**
-	 * Remove the edit links that depend on the current user, because all users share the cached list.
-	 *
-	 * @param array $blocks - blocks list.
-	 *
-	 * @return array
-	 */
-	private function remove_edit_urls( $blocks ) {
-		foreach ( $blocks as &$block ) {
-			// A link changed by the `lzb/block_data` filter stays.
-			if ( ! empty( $block['id'] ) && array_key_exists( 'edit_url', $block ) && get_edit_post_link( $block['id'] ) === $block['edit_url'] ) {
-				unset( $block['edit_url'] );
-			}
-		}
-
-		return $blocks;
-	}
-
-	/**
-	 * Add the edit links of the current user to a cached list.
-	 *
-	 * @param array $blocks - blocks list.
-	 *
-	 * @return array
-	 */
-	private function add_edit_urls( $blocks ) {
-		$can_have_url = is_user_logged_in();
-
-		if ( $can_have_url ) {
-			// One query for all blocks instead of one for each link.
-			_prime_post_caches( array_filter( array_column( $blocks, 'id' ) ), false, false );
-		}
-
-		foreach ( $blocks as &$block ) {
-			if ( ! empty( $block['id'] ) && ! array_key_exists( 'edit_url', $block ) ) {
-				$block['edit_url'] = $can_have_url ? get_edit_post_link( $block['id'] ) : null;
-			}
-		}
-
-		return $blocks;
 	}
 
 	/**
@@ -1722,14 +1671,7 @@ class LazyBlocks_Blocks {
 			self::$cache_hash = md5( wp_json_encode( $hash_data ) );
 		}
 
-		$key = self::BLOCKS_CACHE_KEY_PREFIX . self::$cache_hash;
-
-		// A persistent object cache cannot list its keys, so a change of blocks moves on to new ones.
-		if ( wp_using_ext_object_cache() ) {
-			$key .= '_' . md5( wp_cache_get_last_changed( self::BLOCKS_CACHE_GROUP ) );
-		}
-
-		return $key;
+		return self::BLOCKS_CACHE_KEY_PREFIX . self::$cache_hash;
 	}
 
 	/**
@@ -1760,11 +1702,6 @@ class LazyBlocks_Blocks {
 				$transient_key = substr( $option_name, strlen( '_transient_' ) );
 				delete_transient( $transient_key );
 			}
-		}
-
-		if ( wp_using_ext_object_cache() ) {
-			// wp_cache_set_last_changed() needs WordPress 6.3.
-			wp_cache_set( 'last_changed', microtime(), self::BLOCKS_CACHE_GROUP );
 		}
 
 		// Also reset in-memory cache.
