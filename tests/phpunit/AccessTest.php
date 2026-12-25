@@ -6,35 +6,35 @@ class AccessTest extends WP_UnitTestCase {
 	const ROLES = array( 'visitor', 'subscriber', 'contributor', 'author', 'editor', 'administrator' );
 
 	/**
-	 * Roles allowed to use a route, by method, route and request. A new route needs a row here.
+	 * Roles allowed to use a route, by methods, route and request. A new route needs a row here.
 	 *
 	 * `own post` belongs to the user, `other post` and `block` belong to an administrator.
 	 */
 	const ACCESS = array(
-		'POST /block-render'          => array(
+		'POST, PUT, PATCH /block-render' => array(
 			'no post'    => array( 'contributor', 'author', 'editor', 'administrator' ),
 			'own post'   => array( 'contributor', 'author', 'editor', 'administrator' ),
 			'other post' => array( 'editor', 'administrator' ),
 			'block'      => array( 'administrator' ),
 		),
-		'GET /get-block-data'         => array(
+		'GET /get-block-data' => array(
 			'no post'    => array( 'contributor', 'author', 'editor', 'administrator' ),
 			'own post'   => array( 'contributor', 'author', 'editor', 'administrator' ),
 			'other post' => array( 'editor', 'administrator' ),
 			'block'      => array( 'administrator' ),
 		),
-		'POST /update-block-data'     => array(
+		'POST, PUT, PATCH /update-block-data' => array(
 			'no post'    => array(),
 			'own post'   => array(),
 			'other post' => array(),
 			'block'      => array( 'administrator' ),
 		),
-		'POST /file-blocks'            => array( 'no post' => array( 'administrator' ) ),
+		'POST /file-blocks' => array( 'no post' => array( 'administrator' ) ),
 		'GET /file-blocks/(?P<slug>[a-z][a-z0-9-]*/[a-z][a-z0-9-]*)' => array( 'no post' => array( 'administrator' ) ),
-		'POST /file-blocks/(?P<slug>[a-z][a-z0-9-]*/[a-z][a-z0-9-]*)' => array( 'no post' => array( 'administrator' ) ),
-		'GET /get-post-types'         => array( 'no post' => array( 'contributor', 'author', 'editor', 'administrator' ) ),
-		'GET /get-icons'              => array( 'no post' => array( 'contributor', 'author', 'editor', 'administrator' ) ),
-		'POST /block-builder-preview' => array( 'no post' => array( 'administrator' ) ),
+		'POST, PUT, PATCH /file-blocks/(?P<slug>[a-z][a-z0-9-]*/[a-z][a-z0-9-]*)' => array( 'no post' => array( 'administrator' ) ),
+		'GET /get-post-types' => array( 'no post' => array( 'contributor', 'author', 'editor', 'administrator' ) ),
+		'GET /get-icons' => array( 'no post' => array( 'contributor', 'author', 'editor', 'administrator' ) ),
+		'POST, PUT, PATCH /block-builder-preview' => array( 'no post' => array( 'administrator' ) ),
 	);
 
 	public function set_up() {
@@ -92,7 +92,7 @@ class AccessTest extends WP_UnitTestCase {
 				}
 
 				foreach ( $handlers as $handler ) {
-					$route = array_key_first( $handler['methods'] ) . ' ' . substr( $path, strlen( '/lazy-blocks/v1' ) );
+					$route = implode( ', ', array_keys( $handler['methods'] ) ) . ' ' . substr( $path, strlen( '/lazy-blocks/v1' ) );
 					foreach ( array_keys( self::ACCESS[ $route ] ?? array( 'no post' => array() ) ) as $request ) {
 						$access[ $route ][ $request ] ??= array();
 						if ( $this->is_allowed( $handler, $posts[ $request ] ) ) {
@@ -134,7 +134,8 @@ class AccessTest extends WP_UnitTestCase {
 				throw new RuntimeException( $location );
 			}
 		);
-		$tools = lazyblocks()->tools();
+		// A copy, because the tools keep the notice of an import until the page shows it.
+		$tools = clone lazyblocks()->tools();
 		$block = self::factory()->post->create( array( 'post_type' => 'lazyblocks' ) );
 		$json  = wp_json_encode(
 			array(
