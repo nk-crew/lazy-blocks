@@ -155,6 +155,31 @@ class ExportedBlockTest extends WP_UnitTestCase {
 	}
 
 	/**
+	 * @dataProvider imported_categories
+	 */
+	public function test_json_import_keeps_the_category( $data, $expected ) {
+		$id = lazyblocks()->tools()->import_block(
+			$data + array(
+				'title' => 'Imported',
+				'slug'  => 'lazyblock/imported-category',
+			)
+		);
+
+		$this->assertSame( $expected, get_post_meta( $id, 'lazyblocks_category', true ) );
+	}
+
+	public function imported_categories() {
+		return array(
+			'own category'                 => array( array( 'category' => 'mymedia', 'category_label' => 'My Media' ), 'My Media' ),
+			'escaped name'                 => array( array( 'category' => 'artsampmedia', 'category_label' => 'Arts &amp; Media' ), 'Arts & Media' ),
+			'no name'                      => array( array( 'category' => 'media' ), 'media' ),
+			'empty name'                   => array( array( 'category' => 'media', 'category_label' => '' ), 'media' ),
+			'name of a different category' => array( array( 'category' => 'embed', 'category_label' => 'Embeds' ), 'embed' ),
+			'name that is not text'        => array( array( 'category' => 'media', 'category_label' => array( 'Media' ) ), 'media' ),
+		);
+	}
+
+	/**
 	 * @dataProvider conflicting_import_names
 	 */
 	public function test_import_does_not_replace_a_registered_definition( $slug, $import_slug ) {
