@@ -33,6 +33,74 @@ test.describe('block builder interface', () => {
 		await requestUtils.resetPreferences();
 	});
 
+	test('Tab goes through every workspace of the canvas and leaves it', async ({
+		page,
+		editor,
+		admin,
+		requestUtils,
+	}) => {
+		const errors = [];
+		page.on('pageerror', ({ message }) => errors.push(message));
+		const blockID = await createBlock({
+			requestUtils,
+			title: 'Test Tab Block',
+			slug: 'test-tab-block',
+			code: '<p>Text with a <a href="#link">link</a></p>',
+			controls: {
+				control_text: {
+					type: 'text',
+					name: 'text',
+					label: 'Text',
+					placement: 'content',
+				},
+			},
+		});
+
+		await openBlockBuilder({ page, editor, admin, blockID });
+
+		const canvas = editor.canvas.locator('.lzb-block-builder-canvas');
+		const enterCanvas = async () => {
+			await page
+				.getByRole('button', { name: 'Add to workspace' })
+				.focus();
+			await page.keyboard.press('Tab');
+			await expect(canvas).toBeFocused();
+			await page.keyboard.press('Tab');
+		};
+		const inCanvas = (name) => editor.canvas.getByRole('button', { name });
+		const sidebarTab = page.getByRole('tab', {
+			name: 'Block',
+			exact: true,
+		});
+
+		await enterCanvas();
+		await expect(inCanvas('Change icon')).toBeFocused();
+		await page.keyboard.press('Tab');
+		await expect(sidebarTab).toBeFocused();
+
+		await page.getByRole('tab', { name: 'Content controls' }).click();
+		await enterCanvas();
+		for (const name of ['Reorder Text', /^Text$/, 'Copy name text']) {
+			await expect(inCanvas(name)).toBeFocused();
+			await page.keyboard.press('Tab');
+		}
+		await inCanvas('Add control').focus();
+		await page.keyboard.press('Tab');
+		await expect(sidebarTab).toBeFocused();
+
+		// Another workspace has no element that had the focus, so the canvas itself gets it.
+		await page.getByRole('tab', { name: 'Preview' }).click();
+		await page.getByRole('tab', { name: 'Content controls' }).click();
+		await sidebarTab.focus();
+		await expect(async () => {
+			await page.keyboard.press('Shift+Tab');
+			await expect(canvas).toBeFocused({ timeout: 100 });
+		}).toPass({ intervals: [10] });
+		await page.keyboard.press('Shift+Tab');
+		await expect(inCanvas('Add control')).toBeFocused();
+		expect(errors).toEqual([]);
+	});
+
 	test('adds controls from the type picker with search and keyboard', async ({
 		page,
 		editor,

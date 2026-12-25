@@ -64,6 +64,53 @@ test.describe('block builder create block', () => {
 		await expect(page.locator(`#post-${postID}`)).toBeVisible();
 	});
 
+	test('goes through the setup wizard with the keyboard', async ({
+		page,
+		editor,
+		admin,
+	}) => {
+		await createNewPost({
+			admin,
+			page,
+			postType: 'lazyblocks',
+			title: '',
+			status: 'publish',
+		});
+		const press = async (name) => {
+			const button = editor.canvas.getByRole('button', {
+				name,
+				exact: true,
+			});
+			await expect(async () => {
+				await page.keyboard.press('Tab');
+				await expect(button).toBeFocused({ timeout: 100 });
+			}).toPass({ intervals: [10] });
+			await page.keyboard.press('Enter');
+		};
+		const step = (name) => editor.canvas.getByRole('group', { name });
+
+		await page
+			.getByRole('region', { name: 'Editor top bar' })
+			.getByRole('button', { name: 'Options', exact: true })
+			.focus();
+		await press('Alert');
+		await press('Continue');
+		await expect(step('Set Block Title')).toBeFocused();
+		await press('Previous Step');
+		await expect(step('Choose Template')).toBeFocused();
+		await press('Continue');
+		await press('Continue');
+		await expect(step('Set Additional Options')).toBeFocused();
+		await press('Finish');
+
+		await expect(
+			page.getByRole('heading', { name: 'Alert Block' })
+		).toBeVisible();
+		await expect(
+			editor.canvas.locator('.lzb-block-builder-canvas')
+		).toBeFocused();
+	});
+
 	test('uses the URL of the image in the Testimonials template', async ({
 		page,
 		editor,

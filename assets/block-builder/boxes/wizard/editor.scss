@@ -84,11 +84,15 @@ html .editor-styles-wrapper {
 	}
 }
 
-
 .lzb-block-builder-wizard-step-templates {
 	display: flex;
 	justify-content: center;
 	gap: 2rem;
+	width: fit-content;
+	max-width: 100%;
+	// The focus ring goes around the names, which hang below the templates.
+	margin: 0 auto -2rem;
+	padding-bottom: 2rem;
 
 	.lzb-block-builder-wizard-template {
 		position: relative;
