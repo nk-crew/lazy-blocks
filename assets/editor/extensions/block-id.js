@@ -25,8 +25,7 @@ const mountedBlocks = new Set();
  * @param {Object} blockEditor Selectors of the block editor store.
  * @param {string} clientId    Block client id.
  *
- * @return {Object|null} Key of the stored content, the block that shows it and
- *                       the name of that block.
+ * @return {Object|null} Key of the stored content and the block that shows it.
  */
 function getSharedContent(blockEditor, clientId) {
 	const [copy] = blockEditor.getBlockParentsByBlockName(
@@ -39,12 +38,13 @@ function getSharedContent(blockEditor, clientId) {
 		return null;
 	}
 
-	const { ref, slug, theme } = blockEditor.getBlockAttributes(copy);
+	// The theme of a template part is left out: it is optional, and WordPress
+	// shows only the parts of the active theme.
+	const { ref, slug } = blockEditor.getBlockAttributes(copy);
 
 	return {
-		key: ref ? `${ref}` : `${theme}//${slug}`,
+		key: ref || slug,
 		copy,
-		name: blockEditor.getBlockName(copy),
 	};
 }
 
@@ -77,13 +77,9 @@ function isDuplicateID(blockEditor, clientId, blockId) {
 
 		const other = getSharedContent(blockEditor, otherId);
 
-		if (shared && shared.key === other?.key) {
-			return shared.copy === other.copy;
-		}
-
-		// The editor saves no change made inside a synced pattern on a page,
-		// so a new ID there would only differ from the published one.
-		return shared?.name !== 'core/block';
+		return (
+			!shared || shared.key !== other?.key || shared.copy === other.copy
+		);
 	});
 }
 
