@@ -188,28 +188,12 @@ class LazyBlocks_File_Blocks {
 	}
 
 	/**
-	 * Get the allowed source filenames for a block.
-	 *
-	 * @param string $method Output method.
-	 * @return array Filenames keyed by builder setting.
-	 */
-	private function get_source_files( $method ) {
-		return array(
-			'code_frontend_html' => 'block.' . $method,
-			'code_editor_html'   => 'editor.' . $method,
-			'style_block'        => 'block.css',
-			'style_editor'       => 'editor.css',
-			'script_view'        => 'view.js',
-		);
-	}
-
-	/**
 	 * Get the schema of the versioned definition.
 	 *
 	 * @return array
 	 */
 	public function get_schema() {
-		return LazyBlocks_Definition_Schema::get( $this->get_source_files( 'html' ), $this->get_source_files( 'php' ) );
+		return LazyBlocks_Definition_Schema::get();
 	}
 
 	/**
@@ -313,14 +297,12 @@ class LazyBlocks_File_Blocks {
 		);
 
 		foreach ( lazyblocks()->blocks()->get_block_defaults() as $meta_key => $default ) {
-			$key = substr( $meta_key, strlen( 'lazyblocks_' ) );
-			if ( str_starts_with( $key, 'supports_' ) ) {
-				$data[ $key ] = $definition['supports'][ substr( $key, strlen( 'supports_' ) ) ] ?? $default;
+			$key  = substr( $meta_key, strlen( 'lazyblocks_' ) );
+			$path = LazyBlocks_Definition_Schema::manifest_path( $key );
+			if ( $path ) {
+				$data[ $key ] = _wp_array_get( $definition, $path ) ?? $default;
 			} elseif ( str_starts_with( $key, 'code_' ) ) {
-				$code_key     = substr( $key, strlen( 'code_' ) );
-				$data[ $key ] = in_array( $code_key, array( 'output_method', 'single_output', 'show_preview' ), true ) ? ( $definition['code'][ $code_key ] ?? $default ) : $default;
-			} elseif ( ! in_array( $key, array( 'style_block', 'style_editor', 'script_view' ), true ) ) {
-				$data[ $key ] = $definition[ $key ] ?? $default;
+				$data[ $key ] = $default;
 			}
 
 			if ( ! is_array( $data[ $key ] ?? null ) && in_array( $default, array( 'true', 'false' ), true ) ) {
@@ -341,7 +323,7 @@ class LazyBlocks_File_Blocks {
 	 * @return string|null
 	 */
 	public function get_source_path( $bundle, $key ) {
-		$files = $this->get_source_files( $bundle['definition']['code']['output_method'] ?? 'html' );
+		$files = LazyBlocks_Definition_Schema::source_files( $bundle['definition']['code']['output_method'] ?? 'html' );
 		if ( ! isset( $files[ $key ] ) ) {
 			return null;
 		}
@@ -475,7 +457,7 @@ class LazyBlocks_File_Blocks {
 
 		$data = $this->get_editor_data( $definition, $files );
 		if ( ! current_user_can( $bundle['capability'] ) ) {
-			foreach ( array_keys( $this->get_source_files( $data['code_output_method'] ) ) as $key ) {
+			foreach ( array_keys( LazyBlocks_Definition_Schema::source_files( $data['code_output_method'] ) ) as $key ) {
 				$data[ $key ] = '';
 			}
 		}
@@ -500,7 +482,7 @@ class LazyBlocks_File_Blocks {
 	 */
 	public function get_editor_data( $definition, $files ) {
 		$data         = $this->get_builder_data( $definition );
-		$source_files = $this->get_source_files( $data['code_output_method'] );
+		$source_files = LazyBlocks_Definition_Schema::source_files( $data['code_output_method'] );
 		foreach ( $source_files as $key => $file ) {
 			$data[ $key ] = $files[ $file ] ?? '';
 			if ( ! is_string( $data[ $key ] ) ) {
@@ -537,7 +519,7 @@ class LazyBlocks_File_Blocks {
 		$method     = $definition['code']['output_method'] ?? 'html';
 		$folder     = 'blocks/' . str_replace( '/', '-', $slug ) . '/';
 		$files      = array( $folder . self::MANIFEST => $this->encode_manifest( $definition, true ) );
-		foreach ( $this->get_source_files( $method ) as $key => $file ) {
+		foreach ( LazyBlocks_Definition_Schema::source_files( $method ) as $key => $file ) {
 			if ( ! str_starts_with( $key, 'code_' ) && ! lazyblocks()->is_pro() ) {
 				continue;
 			}
@@ -559,8 +541,8 @@ class LazyBlocks_File_Blocks {
 		$files  = array_unique(
 			array_merge(
 				array( self::MANIFEST ),
-				array_values( $this->get_source_files( 'php' ) ),
-				array_values( $this->get_source_files( 'html' ) )
+				array_values( LazyBlocks_Definition_Schema::source_files( 'php' ) ),
+				array_values( LazyBlocks_Definition_Schema::source_files( 'html' ) )
 			)
 		);
 		$result = array();
@@ -633,12 +615,9 @@ class LazyBlocks_File_Blocks {
 				continue;
 			}
 
-			if ( str_starts_with( $key, 'supports_' ) ) {
-				$definition['supports'][ substr( $key, strlen( 'supports_' ) ) ] = $value;
-			} elseif ( 'code_output_method' === $key || 'code_show_preview' === $key || 'code_single_output' === $key ) {
-				$definition['code'][ substr( $key, strlen( 'code_' ) ) ] = $value;
-			} elseif ( ! str_starts_with( $key, 'code_' ) && ! in_array( $key, array( 'style_block', 'style_editor', 'script_view' ), true ) ) {
-				$definition[ $key ] = $value;
+			$path = LazyBlocks_Definition_Schema::manifest_path( $key );
+			if ( $path ) {
+				_wp_array_set( $definition, $path, $value );
 			}
 		}
 
@@ -697,7 +676,7 @@ class LazyBlocks_File_Blocks {
 			$method        = $definition['code']['output_method'] ?? 'html';
 			$single_output = $data['code_single_output'] ?? $stored['code_single_output'];
 			$changes       = array();
-			foreach ( $this->get_source_files( $method ) as $key => $file ) {
+			foreach ( LazyBlocks_Definition_Schema::source_files( $method ) as $key => $file ) {
 				$empty_editor = 'code_editor_html' === $key && false === $single_output && null === $files[ $file ];
 				if ( $empty_editor && ! isset( $data[ $key ] ) ) {
 					$data[ $key ] = '';
@@ -965,7 +944,7 @@ class LazyBlocks_File_Blocks {
 		$folder        = 'blocks/' . str_replace( '/', '-', $slug );
 		$template      = $is_template ? lazyblocks()->blocks()->marshal_block_data_with_controls( $post->ID, $post->post_title, null, lazyblocks()->controls()->get_controls() ) : null;
 
-		foreach ( $this->get_source_files( $method ) as $key => $file ) {
+		foreach ( LazyBlocks_Definition_Schema::source_files( $method ) as $key => $file ) {
 			if ( $is_template ) {
 				$content = $this->read_theme_source( $folder, $file, $template );
 				if ( is_wp_error( $content ) ) {
@@ -1050,7 +1029,7 @@ class LazyBlocks_File_Blocks {
 		}
 
 		$files = array( self::MANIFEST => $this->encode_manifest( (array) json_decode( $snapshot[ self::MANIFEST ] ), true ) );
-		foreach ( $this->get_source_files( $definition['code']['output_method'] ?? 'html' ) as $key => $file ) {
+		foreach ( LazyBlocks_Definition_Schema::source_files( $definition['code']['output_method'] ?? 'html' ) as $key => $file ) {
 			if ( false === $snapshot[ $file ] ) {
 				return new WP_Error( 'lazy_blocks_file_unreadable', __( 'A block source file could not be read.', 'lazy-blocks' ) );
 			}

@@ -16,7 +16,13 @@ WordPress plugin: visual block builder for Gutenberg; blocks stored as CPT; PHP 
 
 | Area | Location |
 |------|----------|
-| Block registration, CPT | `classes/` |
+| Post type, rights, hooks and registration of blocks | `classes/class-blocks.php` |
+| Saving and reading block settings | `classes/class-block-storage.php` |
+| List of blocks, their data and cache | `classes/class-block-registry.php` |
+| Block output | `classes/class-block-render.php` |
+| Blocks screen in admin: columns, actions, notices | `classes/class-block-admin.php` |
+| Everything else in PHP | `classes/` |
+| List of block settings | `LazyBlocks_Definition_Schema::SETTINGS`. Defaults, block data, `lazy-block.json`, its schema and JSON imports read it |
 | Control types | `controls/<type>/` |
 | Editor / builder UI | `assets/` |
 | Hooks reference | filter names in code / docs site |
@@ -49,6 +55,9 @@ WordPress plugin: visual block builder for Gutenberg; blocks stored as CPT; PHP 
   Add `--list` to a Playwright command to check its filter without starting WordPress.
 - Run `pnpm run check:phpcs` for PHP coding standards, about 3 s. It uses compatible host PHP
   and locked Composer dependencies when available, with Docker as a fallback.
+- Run `pnpm run check:phpstan` for PHP static analysis, about 15 s, or 2 s when cached. It needs host PHP.
+  `phpstan-baseline.neon` holds the errors that were there when it was introduced: fix a new one
+  instead of adding it, and delete an entry with the code it was about.
 - `pnpm run lint` takes about 1 s, `pnpm run build:prod` 4 s with webpack's cache and about 7 s without it.
 - `pnpm install --frozen-lockfile` takes 0.1 s when nothing changed and about 15 s for a fresh
   `node_modules` from pnpm's store.
@@ -58,7 +67,7 @@ WordPress plugin: visual block builder for Gutenberg; blocks stored as CPT; PHP 
 
 ## CI
 
-`pnpm run ci:local` is the gate before a pull request. It takes 3 to 5 minutes on four cores. It runs the build, the linters and the
+`pnpm run ci:local` is the gate before a pull request. It takes 3 to 5 minutes on four cores. It runs the build, the linters, PHPStan and the
 release archive checks together, then PHP coding standards and PHPUnit while the browser sites start,
 then the complete Playwright suite. GitHub runs the focused Changelog check on pull requests that change the readme or its check.
 

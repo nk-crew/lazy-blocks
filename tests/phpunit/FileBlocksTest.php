@@ -154,6 +154,19 @@ class FileBlocksTest extends WP_UnitTestCase {
 		$this->assertSame( '<p>From disk: {{author}}</p>', file_get_contents( $this->folder . '/block.html' ) );
 	}
 
+	public function test_file_editor_requires_the_right_to_block_code() {
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
+		lazyblocks()->blocks()->sync_role_caps();
+		$files  = lazyblocks()->file_blocks();
+		$opened = $files->open( $this->name );
+		$this->assertTrue( $opened['can_write'] );
+
+		add_filter( 'lzb/allow_unfiltered_html', '__return_false' );
+		$this->assertFalse( $files->open( $this->name )['can_write'] );
+		$this->assertWPError( $files->save( $this->name, array( 'code_frontend_html' => 'replacement' ), $opened['revision'] ) );
+		$this->assertSame( '<p>From disk: {{author}}</p>', file_get_contents( $this->folder . '/block.html' ) );
+	}
+
 	public function test_empty_translated_message_does_not_grant_file_access() {
 		wp_set_current_user( self::factory()->user->create( array( 'role' => 'editor' ) ) );
 		wp_get_current_user()->add_cap( 'edit_lazyblocks' );
@@ -273,6 +286,20 @@ class FileBlocksTest extends WP_UnitTestCase {
 			'Alex',
 			do_blocks( '<!-- wp:lazyblock/file-backed-testimonial {"author":"Alex"} /-->' )
 		);
+	}
+
+	public function test_this_in_block_code_is_the_blocks_object() {
+		$source = '<?php echo $this === lazyblocks()->blocks() ? "same" : "other";';
+		$this->assertSame( 'same', lazyblocks()->blocks()->php_eval( $source, array(), array() ) );
+
+		$definition = json_decode( file_get_contents( $this->folder . '/lazy-block.json' ), true );
+		$definition['code'] = array( 'output_method' => 'php', 'single_output' => true );
+		file_put_contents( $this->folder . '/lazy-block.json', wp_json_encode( $definition ) );
+		file_put_contents( $this->folder . '/block.php', $source );
+		lazyblocks()->file_blocks()->invalidate_discovery();
+		lazyblocks()->blocks()->clear_blocks_cache();
+		lazyblocks()->blocks()->register_block_render();
+		$this->assertStringContainsString( 'same', do_blocks( '<!-- wp:lazyblock/file-backed-testimonial /-->' ) );
 	}
 
 	public function test_php_file_error_is_shown_to_administrators_only() {

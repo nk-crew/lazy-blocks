@@ -1,0 +1,14 @@
+includes:
+	- phpstan-baseline.neon
+
+parameters:
+	level: 5
+	paths:
+		- lazy-blocks.php
+		- classes
+		- controls
+		- templates
+	scanDirectories:
+		- vendors
+	treatPhpDocTypesAsCertain: false
+	tmpDir: .cache/phpstan

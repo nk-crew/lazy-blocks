@@ -1083,15 +1083,10 @@ class LazyBlocks_Tools {
 			// add 'lazyblocks_' prefix.
 			foreach ( $data as $k => $val ) {
 				if ( in_array( $k, array( 'code', 'supports', 'style', 'script' ), true ) && is_array( $val ) ) {
+					if ( 'supports' === $k ) {
+						$val = LazyBlocks_Definition_Schema::supports_from_block_data( $val );
+					}
 					foreach ( $val as $i => $inner_val ) {
-						if ( 'supports' === $k && 'ghostkit' === $i && is_array( $inner_val ) ) {
-							foreach ( $inner_val as $option => $enabled ) {
-								$key          = $meta_prefix . 'supports_ghostkit_' . ( 'customCSS' === $option ? 'custom_css' : $option );
-								$meta[ $key ] = $enabled;
-							}
-							continue;
-						}
-						$i                                    = 'supports' === $k && 'customClassName' === $i ? 'classname' : $i;
 						$meta[ $meta_prefix . $k . '_' . $i ] = $inner_val;
 					}
 				} else {
