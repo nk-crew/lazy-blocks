@@ -275,4 +275,112 @@ class SecurityTest extends WP_UnitTestCase {
 
 		wp_delete_post( $post_id, true );
 	}
+
+	/**
+	 * Without the right to block code, a block stays with or without PHP output on every way to write it.
+	 */
+	public function test_php_output_changes_only_with_the_right_to_block_code() {
+		wp_set_current_user( $this->factory->user->create( array( 'role' => 'administrator' ) ) );
+		$method   = 'lazyblocks_code_output_method';
+		$blocks   = lazyblocks()->blocks();
+		$create   = function ( $value ) use ( $method ) {
+			$id = $this->factory->post->create( array( 'post_type' => 'lazyblocks' ) );
+			add_post_meta( $id, $method, $value );
+			return $id;
+		};
+		$ways     = array(
+			'save' => static fn( $id, $value ) => $blocks->save_meta_boxes( $id, array( $method => $value ) ),
+			'rest' => static function ( $id, $value ) {
+				$request = new WP_REST_Request( 'POST', '/lazy-blocks/v1/update-block-data' );
+				$request->set_param( 'post_id', $id );
+				$request->set_param( 'data', array( 'code_output_method' => $value ) );
+				return rest_do_request( $request )->get_data()['warning'] ?? '';
+			},
+			'meta' => static fn( $id, $value ) => update_post_meta( $id, $method, $value ),
+		);
+		$no_right = static fn() => false;
+
+		foreach ( $ways as $way => $write ) {
+			foreach ( array( array( 'html', 'php' ), array( 'template', 'php' ), array( 'php', 'html' ), array( 'php', 'template' ), array( 'php', '' ), array( 'html', 'template' ), array( 'template', 'html' ), array( 'php', 'php' ) ) as list( $from, $to ) ) {
+				$id      = $create( $from );
+				$allowed = ( 'php' === $from ) === ( 'php' === $to );
+				$label   = "$way: $from to $to";
+
+				add_filter( 'lzb/allow_unfiltered_html', $no_right );
+				$result = $write( $id, $to );
+				remove_filter( 'lzb/allow_unfiltered_html', $no_right );
+				$this->assertSame( $allowed ? $to : $from, get_post_meta( $id, $method, true ), $label );
+				if ( 'rest' === $way ) {
+					$this->assertSame( $allowed, '' === $result, $label );
+				}
+
+				$write( $id, $to );
+				$this->assertSame( $to, get_post_meta( $id, $method, true ), "$label, with the right" );
+			}
+		}
+	}
+
+	/**
+	 * An imported block gets PHP output only from a user with the right to block code.
+	 */
+	public function test_import_sets_php_output_only_with_the_right_to_block_code() {
+		wp_set_current_user( $this->factory->user->create( array( 'role' => 'administrator' ) ) );
+		$no_right = static fn() => false;
+		$data     = array(
+			'title' => 'Imported PHP',
+			'slug'  => 'lazyblock/imported-php',
+			'code'  => array( 'output_method' => 'php' ),
+		);
+
+		add_filter( 'lzb/allow_unfiltered_html', $no_right );
+		$without = lazyblocks()->tools()->import_block( $data );
+		remove_filter( 'lzb/allow_unfiltered_html', $no_right );
+		$this->assertSame( '', get_post_meta( $without, 'lazyblocks_code_output_method', true ) );
+
+		wp_delete_post( $without, true );
+		$with = lazyblocks()->tools()->import_block( $data );
+		$this->assertSame( 'php', get_post_meta( $with, 'lazyblocks_code_output_method', true ) );
+	}
+
+	/**
+	 * XML-RPC updates custom fields by their ID.
+	 */
+	public function test_custom_fields_updated_by_id_follow_the_right_to_block_code() {
+		wp_set_current_user( $this->factory->user->create( array( 'role' => 'administrator' ) ) );
+		$id       = $this->factory->post->create( array( 'post_type' => 'lazyblocks' ) );
+		$no_right = static fn() => false;
+
+		foreach (
+			array(
+				array( 'lazyblocks_code_output_method', 'html', 'php', false ),
+				array( 'lazyblocks_code_output_method', 'html', 'template', true ),
+				array( 'lazyblocks_code_frontend_html', 'Old', 'New', false ),
+				array( 'lazyblocks_description', 'Old', 'New', true ),
+			) as list( $key, $old, $new, $allowed )
+		) {
+			$meta_id = add_post_meta( $id, $key, $old );
+
+			add_filter( 'lzb/allow_unfiltered_html', $no_right );
+			update_metadata_by_mid( 'post', $meta_id, $new );
+			remove_filter( 'lzb/allow_unfiltered_html', $no_right );
+			$this->assertSame( $allowed ? $new : $old, get_post_meta( $id, $key, true ), "$key: $new" );
+
+			update_metadata_by_mid( 'post', $meta_id, $new );
+			$this->assertSame( $new, get_post_meta( $id, $key, true ), "$key: $new, with the right" );
+			delete_post_meta( $id, $key );
+		}
+	}
+
+	/**
+	 * The upgrade runs on the first page view, so nobody may be signed in.
+	 */
+	public function test_php_blocks_from_old_versions_are_migrated_for_a_visitor() {
+		$id = $this->factory->post->create( array( 'post_type' => 'lazyblocks' ) );
+		update_post_meta( $id, 'lazyblocks_code_use_php', 'true' );
+		wp_set_current_user( 0 );
+
+		( new ReflectionClass( 'LazyBlocks_Migration' ) )->newInstanceWithoutConstructor()->v_2_1_0();
+
+		$this->assertSame( 'php', get_post_meta( $id, 'lazyblocks_code_output_method', true ) );
+	}
 }

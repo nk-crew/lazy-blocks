@@ -232,6 +232,15 @@ export default function UpdateEditor() {
 					}
 				})
 				.catch((response) => {
+					if (saveRequest !== lastSaveRequest.current) {
+						return;
+					}
+
+					// A post save in progress sends the settings again when it ends.
+					if (!wasSavingPost.current || wasAutosavingPost.current) {
+						editPost({ edited: new Date() }, { undoIgnore: true });
+					}
+
 					createErrorNotice(
 						response?.message ||
 							__(
@@ -258,6 +267,7 @@ export default function UpdateEditor() {
 		isAutosavingPost,
 		postId,
 		blockData,
+		editPost,
 		createErrorNotice,
 		createWarningNotice,
 		removeNotice,

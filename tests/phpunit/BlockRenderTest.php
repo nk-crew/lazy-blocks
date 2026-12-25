@@ -61,6 +61,47 @@ class BlockRenderTest extends WP_UnitTestCase {
 		}
 	}
 
+	/**
+	 * @dataProvider math_operands
+	 */
+	public function test_math_helper_keeps_the_block( $template, $left, $right, $expected ) {
+		$this->add_test_block(
+			array(
+				'controls' => array(
+					'left'  => array( 'type' => 'number', 'name' => 'left' ),
+					'right' => array( 'type' => 'number', 'name' => 'right' ),
+					'text'  => array( 'type' => 'text', 'name' => 'text' ),
+				),
+				'code'     => array( 'frontend_html' => '<p>[{{' . $template . '}}]</p>' ),
+			)
+		);
+
+		$html = do_blocks( '<!-- wp:lazyblock/test ' . wp_json_encode( array( 'left' => $left, 'right' => $right, 'text' => $left ) ) . ' /-->' );
+
+		$this->assertStringContainsString( '<p>[' . $expected . ']</p>', $html );
+	}
+
+	public static function math_operands() {
+		return array(
+			'both numbers'        => array( "math left '*' right", '3', '1.5', '4.5' ),
+			'negative remainder'  => array( "math left '%' right", '-7', '3', '-1' ),
+			'number with a unit'  => array( "math text '+' right", '10px', '5', '15' ),
+			'empty in a sum'      => array( "math left '+' right", '', '5', '5' ),
+			'empty subtrahend'    => array( "math left '-' right", '5', '', '5' ),
+			'empty in a product'  => array( "math left '*' right", '5', '', '0' ),
+			'empty and negative'  => array( "math left '*' right", '', '-5', '0' ),
+			'empty and long'      => array( "math left '+' right", '', '1234567890123456', '1234567890123456' ),
+			'empty dividend'      => array( "math left '/' right", '', '5', '0' ),
+			'text'                => array( "math text '+' right", 'abc', '5', '5' ),
+			'division by empty'   => array( "math left '/' right", '5', '', '' ),
+			'division by zero'    => array( "math left '/' right", '5', '0', '' ),
+			'remainder by empty'  => array( "math left '%' right", '5', '', '' ),
+			'remainder by zero'   => array( "math left '%' right", '5', '0', '' ),
+			'remainder by a half' => array( "math left '%' right", '5', '0.5', '' ),
+			'quoted number'       => array( "math left '*' '2'", '4', '', '8' ),
+		);
+	}
+
 	public function test_unregistered_control_type_keeps_the_output_and_hides_its_meta() {
 		$this->add_test_block(
 			array(
