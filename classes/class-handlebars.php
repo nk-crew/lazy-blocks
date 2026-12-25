@@ -149,6 +149,13 @@ class LazyBlocks_Handlebars {
 			function ( $lvalue, $operator, $rvalue ) {
 				$result = '';
 
+				// PHP refuses to count with an empty string or a text. An empty number control counts as zero.
+				foreach ( array( &$lvalue, &$rvalue ) as &$value ) {
+					if ( is_string( $value ) && ! is_numeric( $value ) ) {
+						$value = (float) $value ? (float) $value : 0;
+					}
+				}
+
 				switch ( $operator ) {
 					case '+':
 						$result = $lvalue + $rvalue;
@@ -160,10 +167,10 @@ class LazyBlocks_Handlebars {
 						$result = $lvalue * $rvalue;
 						break;
 					case '/':
-						$result = $lvalue / $rvalue;
+						$result = (float) $rvalue ? $lvalue / $rvalue : '';
 						break;
 					case '%':
-						$result = $lvalue % $rvalue;
+						$result = (int) $rvalue ? $lvalue % $rvalue : '';
 						break;
 				}
 
