@@ -17,6 +17,7 @@ WordPress plugin: visual block builder for Gutenberg; blocks stored as CPT; PHP 
 | Area | Location |
 |------|----------|
 | Block registration, CPT | `classes/` |
+| List of block settings | `LazyBlocks_Definition_Schema::SETTINGS`. Defaults, block data, `lazy-block.json`, its schema and JSON imports read it |
 | Control types | `controls/<type>/` |
 | Editor / builder UI | `assets/` |
 | Hooks reference | filter names in code / docs site |

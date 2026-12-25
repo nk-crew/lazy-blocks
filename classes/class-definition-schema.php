@@ -16,32 +16,285 @@ class LazyBlocks_Definition_Schema {
 	const ID = 'https://www.lazyblocks.com/schemas/lazy-block/v1.json';
 
 	/**
-	 * Build the schema from the registered controls and block settings.
+	 * Types of a support that is either on or off, or holds a set of options.
+	 */
+	const PANEL = array( 'type' => array( 'object', 'boolean', 'string' ) );
+
+	/**
+	 * Every setting of a block. The order is the order of `lzb/block_data` and of JSON exports.
 	 *
-	 * @param array $html_files Source filenames for HTML blocks.
-	 * @param array $php_files  Source filenames for PHP blocks.
+	 * The first word of a key names a section when it is `code`, `style`, `script` or `supports`:
+	 * `code_show_preview` is `show_preview` in `code`, both in the block data and in lazy-block.json.
+	 *
+	 * - `default`: value of a new block. 'true' and 'false' mark a setting that is on or off.
+	 * - `data`: place in `supports` of the block data, when it differs from the key.
+	 * - `schema`: JSON Schema of the setting in lazy-block.json. A `code` setting without it is not kept there.
+	 */
+	const SETTINGS = array(
+		'controls'                     => array( 'default' => array() ),
+		'slug'                         => array( 'default' => '' ),
+		'icon'                         => array( 'default' => '' ),
+		'description'                  => array( 'default' => '' ),
+		'keywords'                     => array( 'default' => '' ),
+		'category'                     => array( 'default' => 'text' ),
+		'supports_classname'           => array(
+			'default' => 'true',
+			'data'    => array( 'customClassName' ),
+		),
+		'supports_anchor'              => array( 'default' => 'false' ),
+		'supports_html'                => array( 'default' => 'false' ),
+		'supports_multiple'            => array( 'default' => 'true' ),
+		'supports_inserter'            => array( 'default' => 'true' ),
+		'supports_reusable'            => array( 'default' => 'true' ),
+		'supports_color'               => array(
+			'default' => 'false',
+			'schema'  => self::PANEL,
+		),
+		'supports_layout'              => array(
+			'default' => 'false',
+			'schema'  => self::PANEL,
+		),
+		'supports_shadow'              => array( 'default' => 'false' ),
+		'supports_spacing'             => array(
+			'default' => 'false',
+			'schema'  => self::PANEL,
+		),
+		'supports_dimensions'          => array(
+			'default' => 'false',
+			'schema'  => self::PANEL,
+		),
+		'supports_border'              => array(
+			'default' => 'false',
+			'schema'  => self::PANEL,
+		),
+		'supports_background'          => array(
+			'default' => 'false',
+			'schema'  => self::PANEL,
+		),
+		'supports_filter'              => array(
+			'default' => 'false',
+			'schema'  => self::PANEL,
+		),
+		'supports_position'            => array(
+			'default' => 'false',
+			'schema'  => self::PANEL,
+		),
+		'supports_interactivity'       => array(
+			'default' => 'false',
+			'schema'  => self::PANEL,
+		),
+		'supports_typography'          => array(
+			'default' => 'false',
+			'schema'  => self::PANEL,
+		),
+		'supports_lock'                => array( 'default' => 'true' ),
+		'supports_align'               => array(
+			'default' => array( 'wide', 'full' ),
+			'schema'  => array(
+				'type'        => array( 'array', 'object', 'boolean', 'string' ),
+				'description' => 'Allowed alignments. Legacy exports may use an object keyed by alignment index.',
+			),
+		),
+		'supports_ghostkit_effects'    => array(
+			'default' => 'false',
+			'data'    => array( 'ghostkit', 'effects' ),
+		),
+		'supports_ghostkit_position'   => array(
+			'default' => 'false',
+			'data'    => array( 'ghostkit', 'position' ),
+		),
+		'supports_ghostkit_spacings'   => array(
+			'default' => 'false',
+			'data'    => array( 'ghostkit', 'spacings' ),
+		),
+		'supports_ghostkit_frame'      => array(
+			'default' => 'false',
+			'data'    => array( 'ghostkit', 'frame' ),
+		),
+		'supports_ghostkit_transform'  => array(
+			'default' => 'false',
+			'data'    => array( 'ghostkit', 'transform' ),
+		),
+		'supports_ghostkit_custom_css' => array(
+			'default' => 'false',
+			'data'    => array( 'ghostkit', 'customCSS' ),
+		),
+		'supports_ghostkit_display'    => array(
+			'default' => 'false',
+			'data'    => array( 'ghostkit', 'display' ),
+		),
+		'supports_ghostkit_attributes' => array(
+			'default' => 'false',
+			'data'    => array( 'ghostkit', 'attributes' ),
+		),
+		'code_output_method'           => array(
+			'default' => 'html',
+			'schema'  => array(
+				'title'       => 'Template format',
+				'description' => 'Selects the file extension for both templates.',
+				'type'        => 'string',
+				'enum'        => array( 'html', 'php' ),
+				'default'     => 'html',
+			),
+		),
+		'code_editor_html'             => array( 'default' => '' ),
+		'code_editor_callback'         => array( 'default' => '' ),
+		'code_frontend_html'           => array( 'default' => '' ),
+		'code_frontend_callback'       => array( 'default' => '' ),
+		'code_show_preview'            => array(
+			'default' => 'always',
+			'schema'  => array(
+				'title' => 'Editor preview visibility',
+				'type'  => 'string',
+			),
+		),
+		'code_single_output'           => array(
+			'default' => 'false',
+			'schema'  => array(
+				'title'       => 'Use the frontend template in the editor',
+				'description' => 'Use a boolean in new definitions. Older manifests can use true, false, 1 or 0 as strings, or 1 or 0 as integers.',
+				'type'        => array( 'boolean', 'string', 'integer' ),
+				'pattern'     => '^(?:[Tt][Rr][Uu][Ee]|[Ff][Aa][Ll][Ss][Ee]|[01])$',
+				'minimum'     => 0,
+				'maximum'     => 1,
+			),
+		),
+		'style_block'                  => array( 'default' => '' ),
+		'style_editor'                 => array( 'default' => '' ),
+		'script_view'                  => array( 'default' => '' ),
+		'styles'                       => array( 'default' => array() ),
+		'condition_post_types'         => array( 'default' => '' ),
+	);
+
+	/**
+	 * Default values of the settings, by meta key.
+	 *
 	 * @return array
 	 */
-	public static function get( $html_files, $php_files ) {
-		$supports = array();
+	public static function defaults() {
+		$defaults = array();
+		foreach ( self::SETTINGS as $key => $setting ) {
+			$defaults[ 'lazyblocks_' . $key ] = $setting['default'];
+		}
+
+		return $defaults;
+	}
+
+	/**
+	 * Settings that a block folder keeps in files of their own.
+	 *
+	 * @param string $method Output method.
+	 * @return array Filenames keyed by setting.
+	 */
+	public static function source_files( $method ) {
+		return array(
+			'code_frontend_html' => 'block.' . $method,
+			'code_editor_html'   => 'editor.' . $method,
+			'style_block'        => 'block.css',
+			'style_editor'       => 'editor.css',
+			'script_view'        => 'view.js',
+		);
+	}
+
+	/**
+	 * Find a setting in lazy-block.json. Extensions add settings through `lzb/block_defaults`, so the
+	 * key can be missing in SETTINGS.
+	 *
+	 * @param string $key Setting key.
+	 * @return array|null Section and name, only the name, or null when the file does not hold the setting.
+	 */
+	public static function manifest_path( $key ) {
+		if ( str_starts_with( $key, 'supports_' ) ) {
+			return array( 'supports', substr( $key, strlen( 'supports_' ) ) );
+		}
+		if ( str_starts_with( $key, 'code_' ) ) {
+			return isset( self::SETTINGS[ $key ]['schema'] ) ? array( 'code', substr( $key, strlen( 'code_' ) ) ) : null;
+		}
+
+		return isset( self::source_files( 'html' )[ $key ] ) ? null : array( $key );
+	}
+
+	/**
+	 * Build the sections of the block data.
+	 *
+	 * @param callable $get_value Returns a setting by its meta key.
+	 * @return array
+	 */
+	public static function block_data_sections( $get_value ) {
+		$sections = array();
+		foreach ( self::SETTINGS as $key => $setting ) {
+			list( $section, $name ) = explode( '_', $key, 2 ) + array( '', '' );
+			if ( ! in_array( $section, array( 'code', 'style', 'script', 'supports' ), true ) ) {
+				continue;
+			}
+
+			_wp_array_set( $sections, array( $section, ...( $setting['data'] ?? array( $name ) ) ), $get_value( 'lazyblocks_' . $key ) );
+		}
+
+		return $sections;
+	}
+
+	/**
+	 * Give the supports of exported block data the names of the settings.
+	 *
+	 * @param array $supports Supports in the block data.
+	 * @return array
+	 */
+	public static function supports_from_block_data( $supports ) {
+		$names = array();
+		foreach ( self::SETTINGS as $key => $setting ) {
+			if ( isset( $setting['data'] ) ) {
+				$names[ implode( '_', $setting['data'] ) ] = substr( $key, strlen( 'supports_' ) );
+			}
+		}
+
+		$named = array();
+		foreach ( $supports as $name => $value ) {
+			// Extensions can add options to the group, so the ones that are missing in SETTINGS stay too.
+			$options = array( '' => $value );
+			if ( 'ghostkit' === $name ) {
+				$options = is_array( $value ) ? $value : array();
+			}
+			foreach ( $options as $option => $enabled ) {
+				$place = '' === $option ? $name : $name . '_' . $option;
+				if ( null !== $enabled || ! isset( $names[ $place ] ) ) {
+					$named[ $names[ $place ] ?? $place ] = $enabled;
+				}
+			}
+		}
+
+		return $named;
+	}
+
+	/**
+	 * Build the schema from the registered controls and block settings.
+	 *
+	 * @return array
+	 */
+	public static function get() {
+		$html_files = self::source_files( 'html' );
+		$php_files  = self::source_files( 'php' );
+		$supports   = array();
 		foreach ( lazyblocks()->blocks()->get_block_defaults() as $key => $default ) {
 			if ( ! str_starts_with( $key, 'lazyblocks_supports_' ) ) {
 				continue;
 			}
 
-			$name = substr( $key, strlen( 'lazyblocks_supports_' ) );
-			$type = match ( $name ) {
-				'align' => array( 'array', 'object', 'boolean', 'string' ),
-				'color', 'typography', 'spacing', 'dimensions', 'border', 'background', 'filter', 'position', 'interactivity', 'layout' => array( 'object', 'boolean', 'string' ),
-				default => array( 'boolean', 'string' ),
-			};
-			$supports[ $name ] = array(
-				'title'   => self::title( $name ),
-				'type'    => $type,
-				'default' => in_array( $default, array( 'true', 'false' ), true ) ? 'true' === $default : $default,
+			$name              = substr( $key, strlen( 'lazyblocks_supports_' ) );
+			$supports[ $name ] = array_merge(
+				array(
+					'title'   => self::title( $name ),
+					'type'    => array( 'boolean', 'string' ),
+					'default' => in_array( $default, array( 'true', 'false' ), true ) ? 'true' === $default : $default,
+				),
+				self::SETTINGS[ 'supports_' . $name ]['schema'] ?? array()
 			);
-			if ( 'align' === $name ) {
-				$supports[ $name ]['description'] = 'Allowed alignments. Legacy exports may use an object keyed by alignment index.';
+		}
+
+		$code = array();
+		foreach ( self::SETTINGS as $key => $setting ) {
+			if ( str_starts_with( $key, 'code_' ) && isset( $setting['schema'] ) ) {
+				$code[ substr( $key, strlen( 'code_' ) ) ] = $setting['schema'];
 			}
 		}
 
@@ -146,27 +399,7 @@ class LazyBlocks_Definition_Schema {
 					'title'      => 'Rendering settings',
 					'type'       => array( 'object', 'array' ),
 					'maxItems'   => 0,
-					'properties' => array(
-						'output_method' => array(
-							'title'       => 'Template format',
-							'description' => 'Selects the file extension for both templates.',
-							'type'        => 'string',
-							'enum'        => array( 'html', 'php' ),
-							'default'     => 'html',
-						),
-						'single_output' => array(
-							'title'       => 'Use the frontend template in the editor',
-							'description' => 'Use a boolean in new definitions. Older manifests can use true, false, 1 or 0 as strings, or 1 or 0 as integers.',
-							'type'        => array( 'boolean', 'string', 'integer' ),
-							'pattern'     => '^(?:[Tt][Rr][Uu][Ee]|[Ff][Aa][Ll][Ss][Ee]|[01])$',
-							'minimum'     => 0,
-							'maximum'     => 1,
-						),
-						'show_preview'  => array(
-							'title' => 'Editor preview visibility',
-							'type'  => 'string',
-						),
-					),
+					'properties' => $code,
 				),
 			),
 		);
