@@ -130,9 +130,19 @@ class BlockSettingsTest extends WP_UnitTestCase {
 	}
 
 	public function test_default_settings_keep_their_names_and_values() {
-		$on  = 'true';
-		$off = 'false';
+		$on     = 'true';
+		$off    = 'false';
+		$passed = null;
+		add_filter(
+			'lzb/block_defaults',
+			static function ( $defaults ) use ( &$passed ) {
+				$passed = $defaults;
+				return $defaults + array( 'lazyblocks_added' => 'by a filter' );
+			}
+		);
+		$defaults = lazyblocks()->blocks()->get_block_defaults();
 
+		$this->assertSame( 'by a filter', $defaults['lazyblocks_added'] ?? null );
 		$this->assertSame(
 			array(
 				'lazyblocks_controls'                     => array(),
@@ -181,7 +191,7 @@ class BlockSettingsTest extends WP_UnitTestCase {
 				'lazyblocks_supports_ghostkit_attributes' => $off,
 				'lazyblocks_condition_post_types'         => '',
 			),
-			lazyblocks()->blocks()->get_block_defaults()
+			$passed
 		);
 	}
 
@@ -364,9 +374,25 @@ class BlockSettingsTest extends WP_UnitTestCase {
 		$this->assertNotWPError( $packages );
 		$package = reset( $packages );
 		$data    = lazyblocks()->file_blocks()->get_editor_data( $package['definition'], $package['files'] );
+		return $this->block_settings( $data );
+	}
+
+	/**
+	 * Settings in the editor data of a block, without the fields and the callbacks of PHP blocks.
+	 */
+	private function block_settings( $data ) {
 		$this->assertSame( 'Card', $data['title'] );
 		unset( $data['title'], $data['controls'], $data['code_editor_callback'], $data['code_frontend_callback'] );
 		return $data;
+	}
+
+	/**
+	 * Settings that block files hold. Only Pro loads the files with styles and scripts, so without it they
+	 * are not written.
+	 */
+	private function file_settings() {
+		$pro_files = array( 'style_block', 'style_editor', 'script_view' );
+		return array_merge( self::SETTINGS, lazyblocks()->is_pro() ? array() : array_fill_keys( $pro_files, '' ) );
 	}
 
 	public function test_json_import_to_the_site_keeps_every_setting() {
@@ -380,13 +406,52 @@ class BlockSettingsTest extends WP_UnitTestCase {
 	}
 
 	public function test_block_files_keep_every_setting() {
-		$files    = lazyblocks()->file_blocks()->build_package( array( 'title' => 'Card' ) + self::SETTINGS );
-		$settings = self::SETTINGS;
-		if ( ! lazyblocks()->is_pro() ) {
-			// Only Pro loads these files, so without it they are not written.
-			$settings = array_merge( $settings, array_fill_keys( array( 'style_block', 'style_editor', 'script_view' ), '' ) );
+		$files = lazyblocks()->file_blocks()->build_package( array( 'title' => 'Card' ) + self::SETTINGS );
+		$this->assert_same_settings( $this->file_settings(), $this->read_package( ( new LazyBlocks_Block_Packages() )->group_files( $files ) ) );
+	}
+
+	public function test_theme_files_keep_every_setting_when_installed_and_saved() {
+		lazyblocks()->blocks()->register_post_type();
+		lazyblocks()->blocks()->sync_role_caps();
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
+		$theme     = get_temp_dir() . uniqid( 'lazy-blocks-theme-' );
+		$directory = static fn() => $theme;
+		wp_mkdir_p( $theme );
+		add_filter( 'stylesheet_directory', $directory );
+		$files   = lazyblocks()->file_blocks();
+		$service = new LazyBlocks_Block_Packages();
+		$install = function ( $data ) use ( $files, $service ) {
+			$packages = $service->group_files( $files->build_package( array( 'title' => 'Card' ) + $data ) );
+			$this->assertNotWPError( $service->install( $packages, 'theme:' . get_stylesheet() ) );
+		};
+
+		try {
+			$install( self::SETTINGS );
+			$this->assert_same_settings( $this->file_settings(), $this->read_theme_block( 'acme/card' ) );
+
+			$install( array( 'slug' => 'acme/empty-card' ) );
+			$saved = $files->save( 'acme/empty-card', array_diff_key( self::SETTINGS, array( 'slug' => '' ) ), $files->open( 'acme/empty-card' )['revision'] );
+			$this->assertNotWPError( $saved );
+			$this->assert_same_settings( array( 'slug' => 'acme/empty-card' ) + $this->file_settings(), $this->read_theme_block( 'acme/empty-card' ) );
+		} finally {
+			remove_filter( 'stylesheet_directory', $directory );
+			foreach ( new RecursiveIteratorIterator( new RecursiveDirectoryIterator( $theme, FilesystemIterator::SKIP_DOTS ), RecursiveIteratorIterator::CHILD_FIRST ) as $item ) {
+				$item->isDir() ? rmdir( $item->getPathname() ) : unlink( $item->getPathname() );
+			}
+			rmdir( $theme );
+			$files->invalidate_discovery();
+			lazyblocks()->blocks()->clear_blocks_cache();
 		}
-		$this->assert_same_settings( $settings, $this->read_package( ( new LazyBlocks_Block_Packages() )->group_files( $files ) ) );
+	}
+
+	/**
+	 * Read the settings of a theme block from the disk.
+	 */
+	private function read_theme_block( $slug ) {
+		lazyblocks()->file_blocks()->invalidate_discovery();
+		$opened = lazyblocks()->file_blocks()->open( $slug );
+		$this->assertNotWPError( $opened );
+		return $this->block_settings( $opened['data'] );
 	}
 
 	public function test_ability_returns_every_setting_of_a_block_registered_in_code() {
