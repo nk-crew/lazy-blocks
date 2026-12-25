@@ -4,11 +4,16 @@
  */
 import './index.scss';
 
+import {
+	createBlocksFromInnerBlocksTemplate,
+	getBlockType,
+} from '@wordpress/blocks';
 import { PanelRow, SelectControl } from '@wordpress/components';
 import { useDebounce } from '@wordpress/compose';
 import { useEntityProp } from '@wordpress/core-data';
-import { useSelect } from '@wordpress/data';
-import { PluginDocumentSettingPanel } from '@wordpress/editor';
+import { useDispatch, useSelect } from '@wordpress/data';
+import * as editPost from '@wordpress/edit-post';
+import * as editor from '@wordpress/editor';
 import { useCallback, useEffect } from '@wordpress/element';
 /**
  * WordPress dependencies.
@@ -22,9 +27,30 @@ import { registerPlugin } from '@wordpress/plugins';
 const { used_post_types_for_templates: usedPostTypes } =
 	window.lazyblocksTemplatesData || {};
 
+// WordPress before 6.6 has the panel only in the edit-post package.
+const PluginDocumentSettingPanel =
+	editor.PluginDocumentSettingPanel || editPost.PluginDocumentSettingPanel;
+
+/**
+ * Leave out blocks this site does not have. The editor cannot create them.
+ *
+ * @param {Array} template - blocks template.
+ *
+ * @return {Array} - template with registered blocks only.
+ */
+function getRegisteredBlocks(template) {
+	return template
+		.filter(([name]) => getBlockType(name))
+		.map(([name, attributes, innerBlocks = []]) => [
+			name,
+			attributes,
+			getRegisteredBlocks(innerBlocks),
+		]);
+}
+
 function UpdateEditor() {
-	const { postType, postTypes, blocks } = useSelect((select) => {
-		const { getCurrentPostType } = select('core/editor');
+	const { postType, postTypes, blocks, hasContent } = useSelect((select) => {
+		const { getCurrentPost, getCurrentPostType } = select('core/editor');
 		const { getPostTypes } = select('core');
 		const { getBlocks } = select('core/block-editor');
 
@@ -36,8 +62,11 @@ function UpdateEditor() {
 					per_page: -1,
 				}) || [],
 			blocks: getBlocks(),
+			hasContent: !!getCurrentPost().content,
 		};
 	}, []);
+
+	const { resetEditorBlocks } = useDispatch('core/editor');
 
 	const [meta, setMeta] = useEntityProp('postType', postType, 'meta');
 
@@ -46,8 +75,28 @@ function UpdateEditor() {
 	const templateBlocks = meta._lzb_template_blocks || '';
 
 	function updateMeta(name, val) {
-		setMeta({ ...meta, [name]: val });
+		// The editor merges this into the other changes. `updateBlocksMeta` runs with the meta the screen opened with.
+		setMeta({ [name]: val });
 	}
+
+	/**
+	 * An imported or upgraded template has its blocks in the meta only. Without them in the content,
+	 * the first save would clear the meta.
+	 */
+	useEffect(() => {
+		if (!hasContent && templateBlocks) {
+			const template = getRegisteredBlocks(
+				JSON.parse(decodeURIComponent(templateBlocks))
+			);
+
+			if (template.length) {
+				resetEditorBlocks(
+					createBlocksFromInnerBlocksTemplate(template)
+				);
+			}
+		}
+		// eslint-disable-next-line react-hooks/exhaustive-deps
+	}, []);
 
 	/**
 	 * Convert blocks data to template data.

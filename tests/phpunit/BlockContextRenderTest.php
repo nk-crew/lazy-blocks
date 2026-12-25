@@ -185,7 +185,10 @@ class BlockContextRenderTest extends WP_UnitTestCase {
 		);
 	}
 
-	public function test_pro_style_render_override_keeps_working() {
+	/**
+	 * Pass the whole context to the block, as Pro does.
+	 */
+	private function use_pro_style_render() {
 		// Same closure shape as lazy-blocks-pro classes/class-relationships.php.
 		add_filter(
 			'lzb/register_block_type_data',
@@ -205,6 +208,10 @@ class BlockContextRenderTest extends WP_UnitTestCase {
 			10,
 			2
 		);
+	}
+
+	public function test_pro_style_render_override_keeps_working() {
+		$this->use_pro_style_render();
 		$this->add_test_block(
 			array(
 				'frontend_html' => '<p>{{postId}}</p>',
@@ -261,6 +268,44 @@ class BlockContextRenderTest extends WP_UnitTestCase {
 		list( , $output ) = $this->render_in_query_loop( '{"postId":"ctl"}' );
 
 		$this->assertStringContainsString( '<div class="wp-block-lazyblock-test"><p>ctl|</p></div>', $output );
+	}
+
+	public function test_block_field_wins_over_context_of_the_same_name() {
+		$this->use_pro_style_render();
+		$this->add_post_id_control_block(
+			array(
+				'frontend_html' => '<p>{{postId}}|{{postType}}</p>',
+			)
+		);
+
+		list( , $output ) = $this->render_in_query_loop( '{"postId":"ctl"}' );
+
+		$this->assertStringContainsString( '<div class="wp-block-lazyblock-test"><p>ctl|post</p></div>', $output );
+	}
+
+	public function test_context_fills_in_a_name_without_a_field() {
+		$this->use_pro_style_render();
+		$this->add_test_block(
+			array(
+				'frontend_html' => '<p>{{postId}}|{{postType}}</p>',
+			),
+			array(
+				'control-2' => array(
+					'type'     => 'text',
+					'name'     => 'postType',
+					'child_of' => 'control-3',
+				),
+				'control-3' => array(
+					'type' => 'repeater',
+					'name' => 'rows',
+				),
+			)
+		);
+
+		// The page still has the value of a removed field.
+		list( $post_id, $output ) = $this->render_in_query_loop( '{"postId":"removed"}' );
+
+		$this->assertStringContainsString( '<div class="wp-block-lazyblock-test"><p>' . $post_id . '|post</p></div>', $output );
 	}
 
 	public function test_query_loop_context_is_null_in_php_without_uses_context() {

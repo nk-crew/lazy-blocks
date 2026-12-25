@@ -75,10 +75,22 @@ class BlockCacheTest extends WP_UnitTestCase {
 	 * @return string
 	 */
 	private function cache_key() {
-		$method = new ReflectionMethod( 'LazyBlocks_Blocks', 'get_cache_key' );
+		$method = new ReflectionMethod( 'LazyBlocks_Block_Registry', 'get_cache_key' );
 		$method->setAccessible( true );
 
-		return $method->invoke( lazyblocks()->blocks() );
+		return $method->invoke( $this->registry() );
+	}
+
+	/**
+	 * The object that holds the list of blocks and its cache.
+	 *
+	 * @return LazyBlocks_Block_Registry
+	 */
+	private function registry() {
+		$property = new ReflectionProperty( 'LazyBlocks_Blocks', 'registry' );
+		$property->setAccessible( true );
+
+		return $property->getValue( lazyblocks()->blocks() );
 	}
 
 	/**
@@ -87,16 +99,14 @@ class BlockCacheTest extends WP_UnitTestCase {
 	 * @param bool $cache_hash also forget the cache key hash.
 	 */
 	private function forget_request_state( $cache_hash = false ) {
-		$blocks = lazyblocks()->blocks();
-
 		foreach ( array( 'blocks' => null, 'blocks_result_cache' => array() ) as $name => $value ) {
-			$property = new ReflectionProperty( 'LazyBlocks_Blocks', $name );
+			$property = new ReflectionProperty( 'LazyBlocks_Block_Registry', $name );
 			$property->setAccessible( true );
-			$property->setValue( $blocks, $value );
+			$property->setValue( $this->registry(), $value );
 		}
 
 		if ( $cache_hash ) {
-			$property = new ReflectionProperty( 'LazyBlocks_Blocks', 'cache_hash' );
+			$property = new ReflectionProperty( 'LazyBlocks_Block_Registry', 'cache_hash' );
 			$property->setAccessible( true );
 			$property->setValue( null, null );
 		}
@@ -201,6 +211,24 @@ class BlockCacheTest extends WP_UnitTestCase {
 
 		$this->assertNotSame( $old_key, $new_key );
 		$this->assertSame( 'Block keyed', $title );
+	}
+
+	public function test_settings_saved_in_the_builder_reach_the_list() {
+		lazyblocks()->blocks()->sync_role_caps();
+		$post_id = $this->create_db_block( 'builder-save' );
+		lazyblocks()->blocks()->get_blocks();
+
+		$request = new WP_REST_Request( 'POST', '/lazy-blocks/v1/update-block-data' );
+		$request->set_body_params(
+			array(
+				'post_id' => $post_id,
+				'data'    => array( 'code_frontend_html' => '<p>New</p>' ),
+			)
+		);
+		$this->assertSame( 200, rest_do_request( $request )->get_status() );
+		$this->forget_request_state();
+
+		$this->assertSame( '<p>New</p>', lazyblocks()->blocks()->get_block( 'lazyblock/builder-save' )['code']['frontend_html'] );
 	}
 
 	public function test_clear_blocks_cache_removes_every_cache_transient() {

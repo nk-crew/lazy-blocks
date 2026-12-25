@@ -1106,6 +1106,10 @@ class LazyBlocks_Abilities {
 			}
 		}
 
+		if ( isset( $data['code_output_method'] ) && $blocks->is_php_output_switch( self::META_PREFIX . 'code_output_method', $stored['code_output_method'] ?? '', $data['code_output_method'] ) ) {
+			$refused[] = 'code_output_method';
+		}
+
 		if ( ! $refused ) {
 			return true;
 		}

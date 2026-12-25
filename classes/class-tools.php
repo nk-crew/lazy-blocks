@@ -1083,20 +1083,21 @@ class LazyBlocks_Tools {
 			// add 'lazyblocks_' prefix.
 			foreach ( $data as $k => $val ) {
 				if ( in_array( $k, array( 'code', 'supports', 'style', 'script' ), true ) && is_array( $val ) ) {
+					if ( 'supports' === $k ) {
+						$val = LazyBlocks_Definition_Schema::supports_from_block_data( $val );
+					}
 					foreach ( $val as $i => $inner_val ) {
-						if ( 'supports' === $k && 'ghostkit' === $i && is_array( $inner_val ) ) {
-							foreach ( $inner_val as $option => $enabled ) {
-								$key          = $meta_prefix . 'supports_ghostkit_' . ( 'customCSS' === $option ? 'custom_css' : $option );
-								$meta[ $key ] = $enabled;
-							}
-							continue;
-						}
-						$i                                    = 'supports' === $k && 'customClassName' === $i ? 'classname' : $i;
 						$meta[ $meta_prefix . $k . '_' . $i ] = $inner_val;
 					}
 				} else {
 					if ( 'slug' === $k ) {
 						continue;
+					} elseif ( 'category' === $k ) {
+						// The export holds the slug of the category here, and its escaped name in the label.
+						$label = $data['category_label'] ?? '';
+						if ( is_string( $label ) && lazyblocks()->blocks()->sanitize_slug( $label ) === $val ) {
+							$val = wp_specialchars_decode( $label, ENT_QUOTES );
+						}
 					} elseif ( 'condition' === $k ) {
 						$k = 'condition_post_types';
 					} elseif ( 'keywords' === $k ) {

@@ -611,14 +611,49 @@
 			"type": ["object", "array"],
 			"maxItems": 0,
 			"properties": {
+				"classname": {
+					"title": "Classname",
+					"type": ["boolean", "string"],
+					"default": true
+				},
+				"anchor": {
+					"title": "Anchor",
+					"type": ["boolean", "string"],
+					"default": false
+				},
+				"html": {
+					"title": "Html",
+					"type": ["boolean", "string"],
+					"default": false
+				},
+				"multiple": {
+					"title": "Multiple",
+					"type": ["boolean", "string"],
+					"default": true
+				},
+				"inserter": {
+					"title": "Inserter",
+					"type": ["boolean", "string"],
+					"default": true
+				},
+				"reusable": {
+					"title": "Reusable",
+					"type": ["boolean", "string"],
+					"default": true
+				},
 				"color": {
 					"title": "Color",
 					"type": ["object", "boolean", "string"],
 					"default": false
 				},
-				"typography": {
-					"title": "Typography",
+				"layout": {
+					"title": "Layout",
 					"type": ["object", "boolean", "string"],
+					"default": false
+				},
+				"shadow": {
+					"title": "Shadow",
+					"type": ["boolean", "string"],
 					"default": false
 				},
 				"spacing": {
@@ -629,11 +664,6 @@
 				"dimensions": {
 					"title": "Dimensions",
 					"type": ["object", "boolean", "string"],
-					"default": false
-				},
-				"shadow": {
-					"title": "Shadow",
-					"type": ["boolean", "string"],
 					"default": false
 				},
 				"border": {
@@ -661,51 +691,21 @@
 					"type": ["object", "boolean", "string"],
 					"default": false
 				},
-				"layout": {
-					"title": "Layout",
+				"typography": {
+					"title": "Typography",
 					"type": ["object", "boolean", "string"],
 					"default": false
-				},
-				"align": {
-					"title": "Align",
-					"type": ["array", "object", "boolean", "string"],
-					"default": ["wide", "full"],
-					"description": "Allowed alignments. Legacy exports may use an object keyed by alignment index."
-				},
-				"anchor": {
-					"title": "Anchor",
-					"type": ["boolean", "string"],
-					"default": false
-				},
-				"classname": {
-					"title": "Classname",
-					"type": ["boolean", "string"],
-					"default": true
-				},
-				"multiple": {
-					"title": "Multiple",
-					"type": ["boolean", "string"],
-					"default": true
-				},
-				"inserter": {
-					"title": "Inserter",
-					"type": ["boolean", "string"],
-					"default": true
-				},
-				"reusable": {
-					"title": "Reusable",
-					"type": ["boolean", "string"],
-					"default": true
 				},
 				"lock": {
 					"title": "Lock",
 					"type": ["boolean", "string"],
 					"default": true
 				},
-				"html": {
-					"title": "Html",
-					"type": ["boolean", "string"],
-					"default": false
+				"align": {
+					"title": "Align",
+					"type": ["array", "object", "boolean", "string"],
+					"default": ["wide", "full"],
+					"description": "Allowed alignments. Legacy exports may use an object keyed by alignment index."
 				},
 				"ghostkit_effects": {
 					"title": "Ghostkit effects",
@@ -792,6 +792,10 @@
 					"enum": ["html", "php"],
 					"default": "html"
 				},
+				"show_preview": {
+					"title": "Editor preview visibility",
+					"type": "string"
+				},
 				"single_output": {
 					"title": "Use the frontend template in the editor",
 					"description": "Use a boolean in new definitions. Older manifests can use true, false, 1 or 0 as strings, or 1 or 0 as integers.",
@@ -799,10 +803,6 @@
 					"pattern": "^(?:[Tt][Rr][Uu][Ee]|[Ff][Aa][Ll][Ss][Ee]|[01])$",
 					"minimum": 0,
 					"maximum": 1
-				},
-				"show_preview": {
-					"title": "Editor preview visibility",
-					"type": "string"
 				}
 			}
 		}

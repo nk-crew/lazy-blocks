@@ -90,6 +90,10 @@ export default function BuilderInspector({
 		(select) => select('lazy-blocks/block-data').getSelectedControlId(),
 		[]
 	);
+	const revisionId = useSelect(
+		(select) => select('core/editor').getCurrentPostLastRevisionId(),
+		[]
+	);
 	const { clearSelectedControl } = useDispatch('lazy-blocks/block-data');
 	const { closeGeneralSidebar } = useDispatch('core/edit-post');
 	const { closeGeneralSidebar: closeEditorSidebar } =
@@ -359,7 +363,7 @@ export default function BuilderInspector({
 							editing={editing}
 							onEdit={() => setEditing((previous) => !previous)}
 							actions={
-								onStartTesting && !editing ? (
+								(onStartTesting || revisionId) && !editing ? (
 									<DropdownMenu
 										icon={moreVertical}
 										label={__(
@@ -373,17 +377,29 @@ export default function BuilderInspector({
 									>
 										{({ onClose }) => (
 											<MenuGroup>
-												<MenuItem
-													onClick={() => {
-														onClose();
-														onStartTesting();
-													}}
-												>
-													{__(
-														'Test values',
-														'lazy-blocks'
-													)}
-												</MenuItem>
+												{onStartTesting ? (
+													<MenuItem
+														onClick={() => {
+															onClose();
+															onStartTesting();
+														}}
+													>
+														{__(
+															'Test values',
+															'lazy-blocks'
+														)}
+													</MenuItem>
+												) : null}
+												{revisionId ? (
+													<MenuItem
+														href={`revision.php?revision=${revisionId}`}
+													>
+														{__(
+															'Revisions',
+															'lazy-blocks'
+														)}
+													</MenuItem>
+												) : null}
 											</MenuGroup>
 										)}
 									</DropdownMenu>
