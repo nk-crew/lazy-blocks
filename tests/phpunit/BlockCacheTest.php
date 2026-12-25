@@ -296,19 +296,56 @@ class BlockCacheTest extends WP_UnitTestCase {
 		$this->assertNull( lazyblocks()->blocks()->get_block( 'lazyblock/edit-url' )['edit_url'] );
 	}
 
-	public function test_a_filtered_edit_url_stays_in_the_cache() {
-		$filter = static function ( $block ) {
-			$block['edit_url'] = 'https://example.com/edit';
-			return $block;
-		};
-		add_filter( 'lzb/block_data', $filter );
+	/**
+	 * @dataProvider data_edit_url_filters
+	 *
+	 * @param callable $filter   callback of `lzb/block_data`.
+	 * @param array    $expected the `edit_url` part of the block.
+	 */
+	public function test_a_filtered_edit_url_stays_in_the_cache( $filter, $expected ) {
+		$admin = get_current_user_id();
+		wp_get_current_user()->add_cap( 'edit_lazyblock' );
 		$this->create_db_block( 'custom-edit-url' );
-		lazyblocks()->blocks()->get_blocks();
-		$this->forget_request_state();
-		$block = lazyblocks()->blocks()->get_block( 'lazyblock/custom-edit-url' );
+		add_filter( 'lzb/block_data', $filter );
+		$seen = array();
+
+		// The second round reads the lists that the first one cached.
+		foreach ( array( 0, $admin, 0, $admin ) as $user_id ) {
+			wp_set_current_user( $user_id );
+			$this->forget_request_state();
+			$block  = lazyblocks()->blocks()->get_block( 'lazyblock/custom-edit-url' );
+			$seen[] = array_intersect_key( $block, array( 'edit_url' => true ) );
+		}
+
 		remove_filter( 'lzb/block_data', $filter );
 
-		$this->assertSame( 'https://example.com/edit', $block['edit_url'] );
+		$this->assertSame( array_fill( 0, 4, $expected ), $seen );
+	}
+
+	public function data_edit_url_filters() {
+		return array(
+			'own link' => array(
+				static function ( $block ) {
+					$block['edit_url'] = 'https://example.com/edit';
+					return $block;
+				},
+				array( 'edit_url' => 'https://example.com/edit' ),
+			),
+			'null'     => array(
+				static function ( $block ) {
+					$block['edit_url'] = null;
+					return $block;
+				},
+				array( 'edit_url' => null ),
+			),
+			'no key'   => array(
+				static function ( $block ) {
+					unset( $block['edit_url'] );
+					return $block;
+				},
+				array(),
+			),
+		);
 	}
 
 	public function test_zero_cache_expiration_disables_the_transient() {

@@ -479,7 +479,7 @@ class LazyBlocks_Block_Registry {
 				$cached_blocks = get_transient( $cache_key );
 
 				if ( false !== $cached_blocks && is_array( $cached_blocks ) ) {
-					$this->blocks = $this->add_edit_urls( $cached_blocks );
+					$this->blocks = $cached_blocks;
 				}
 			}
 
@@ -510,7 +510,7 @@ class LazyBlocks_Block_Registry {
 				$cache_expiration = apply_filters( 'lzb/cache_expiration', DAY_IN_SECONDS );
 
 				if ( $cache_expiration > 0 && ! $no_cache ) {
-					set_transient( $cache_key, $this->remove_edit_urls( $this->blocks ), $cache_expiration );
+					set_transient( $cache_key, $this->blocks, $cache_expiration );
 				}
 			}
 		}
@@ -560,48 +560,6 @@ class LazyBlocks_Block_Registry {
 		}
 
 		return $result;
-	}
-
-	/**
-	 * Remove the edit links that depend on the current user, because all users share the cached list.
-	 *
-	 * @param array $blocks - blocks list.
-	 *
-	 * @return array
-	 */
-	private function remove_edit_urls( $blocks ) {
-		foreach ( $blocks as &$block ) {
-			// A link changed by the `lzb/block_data` filter stays.
-			if ( ! empty( $block['id'] ) && array_key_exists( 'edit_url', $block ) && get_edit_post_link( $block['id'] ) === $block['edit_url'] ) {
-				unset( $block['edit_url'] );
-			}
-		}
-
-		return $blocks;
-	}
-
-	/**
-	 * Add the edit links of the current user to a cached list.
-	 *
-	 * @param array $blocks - blocks list.
-	 *
-	 * @return array
-	 */
-	private function add_edit_urls( $blocks ) {
-		$can_have_url = is_user_logged_in();
-
-		if ( $can_have_url ) {
-			// One query for all blocks instead of one for each link.
-			_prime_post_caches( array_filter( array_column( $blocks, 'id' ) ), false, false );
-		}
-
-		foreach ( $blocks as &$block ) {
-			if ( ! empty( $block['id'] ) && ! array_key_exists( 'edit_url', $block ) ) {
-				$block['edit_url'] = $can_have_url ? get_edit_post_link( $block['id'] ) : null;
-			}
-		}
-
-		return $blocks;
 	}
 
 	/**
@@ -709,6 +667,11 @@ class LazyBlocks_Block_Registry {
 		}
 
 		$key = self::BLOCKS_CACHE_KEY_PREFIX . self::$cache_hash;
+
+		// `edit_url` depends on this capability, so users with and without it get separate lists.
+		if ( current_user_can( 'edit_lazyblock' ) ) {
+			$key .= '_edit';
+		}
 
 		// A persistent object cache cannot list its keys, so a change of blocks moves on to new ones.
 		if ( wp_using_ext_object_cache() ) {
