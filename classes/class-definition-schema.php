@@ -241,17 +241,26 @@ class LazyBlocks_Definition_Schema {
 	 * @return array
 	 */
 	public static function supports_from_block_data( $supports ) {
-		$named = $supports;
+		$names = array();
 		foreach ( self::SETTINGS as $key => $setting ) {
-			if ( ! isset( $setting['data'] ) ) {
-				continue;
+			if ( isset( $setting['data'] ) ) {
+				$names[ implode( '_', $setting['data'] ) ] = substr( $key, strlen( 'supports_' ) );
 			}
+		}
 
-			$value = _wp_array_get( $supports, $setting['data'] );
-			if ( null !== $value ) {
-				$named[ substr( $key, strlen( 'supports_' ) ) ] = $value;
+		$named = array();
+		foreach ( $supports as $name => $value ) {
+			// Extensions can add options to the group, so the ones that are missing in SETTINGS stay too.
+			$options = array( '' => $value );
+			if ( 'ghostkit' === $name ) {
+				$options = is_array( $value ) ? $value : array();
 			}
-			unset( $named[ $setting['data'][0] ] );
+			foreach ( $options as $option => $enabled ) {
+				$place = '' === $option ? $name : $name . '_' . $option;
+				if ( null !== $enabled || ! isset( $names[ $place ] ) ) {
+					$named[ $names[ $place ] ?? $place ] = $enabled;
+				}
+			}
 		}
 
 		return $named;

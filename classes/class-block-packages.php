@@ -195,8 +195,13 @@ class LazyBlocks_Block_Packages {
 			$definition['code']     = array(
 				'output_method' => $method,
 				'single_output' => $single,
-				'show_preview'  => $item['code']['show_preview'] ?? 'always',
 			);
+			foreach ( LazyBlocks_Definition_Schema::SETTINGS as $key => $setting ) {
+				$path = LazyBlocks_Definition_Schema::manifest_path( $key );
+				if ( $path && 'code' === $path[0] ) {
+					$definition['code'] += array( $path[1] => $item['code'][ $path[1] ] ?? $setting['default'] );
+				}
+			}
 			if ( is_array( $definition['supports'] ?? null ) ) {
 				$definition['supports'] = LazyBlocks_Definition_Schema::supports_from_block_data( $item['supports'] );
 			}
