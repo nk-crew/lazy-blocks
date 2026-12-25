@@ -12,7 +12,8 @@ import { PanelRow, SelectControl } from '@wordpress/components';
 import { useDebounce } from '@wordpress/compose';
 import { useEntityProp } from '@wordpress/core-data';
 import { useDispatch, useSelect } from '@wordpress/data';
-import { PluginDocumentSettingPanel } from '@wordpress/editor';
+import * as editPost from '@wordpress/edit-post';
+import * as editor from '@wordpress/editor';
 import { useCallback, useEffect } from '@wordpress/element';
 /**
  * WordPress dependencies.
@@ -25,6 +26,10 @@ import { registerPlugin } from '@wordpress/plugins';
  */
 const { used_post_types_for_templates: usedPostTypes } =
 	window.lazyblocksTemplatesData || {};
+
+// WordPress before 6.6 has the panel only in the edit-post package.
+const PluginDocumentSettingPanel =
+	editor.PluginDocumentSettingPanel || editPost.PluginDocumentSettingPanel;
 
 /**
  * Leave out blocks this site does not have. The editor cannot create them.
@@ -70,7 +75,8 @@ function UpdateEditor() {
 	const templateBlocks = meta._lzb_template_blocks || '';
 
 	function updateMeta(name, val) {
-		setMeta({ ...meta, [name]: val });
+		// The editor merges this into the other changes. `updateBlocksMeta` runs with the meta the screen opened with.
+		setMeta({ [name]: val });
 	}
 
 	/**
