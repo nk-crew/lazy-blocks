@@ -64,7 +64,7 @@ class LazyBlocks_Blocks {
 	public function __construct() {
 		$this->storage  = new LazyBlocks_Block_Storage();
 		$this->registry = new LazyBlocks_Block_Registry( $this->storage );
-		$this->render   = new LazyBlocks_Block_Render( $this->storage, $this->registry );
+		$this->render   = new LazyBlocks_Block_Render( $this->storage, $this->registry, $this );
 		$this->admin    = new LazyBlocks_Block_Admin( $this->storage, $this->registry );
 
 		add_action( 'init', array( $this, 'register_post_type' ) );

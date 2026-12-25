@@ -28,14 +28,23 @@ class LazyBlocks_Block_Render {
 	private $registry;
 
 	/**
+	 * Object that `$this` means in the PHP code of a block and in theme templates.
+	 *
+	 * @var LazyBlocks_Blocks
+	 */
+	private $blocks;
+
+	/**
 	 * Constructor.
 	 *
 	 * @param LazyBlocks_Block_Storage  $storage  Stored settings of blocks.
 	 * @param LazyBlocks_Block_Registry $registry List of blocks.
+	 * @param LazyBlocks_Blocks         $blocks   Object that block code gets as `$this`.
 	 */
-	public function __construct( $storage, $registry ) {
+	public function __construct( $storage, $registry, $blocks ) {
 		$this->storage  = $storage;
 		$this->registry = $registry;
+		$this->blocks   = $blocks;
 	}
 
 	/**
@@ -242,10 +251,14 @@ class LazyBlocks_Block_Render {
 						'context'         => $context,
 					);
 					$result = $this->capture_output(
-						// phpcs:ignore VariableAnalysis.CodeAnalysis.VariableAnalysis.UnusedVariable -- The included PHP template can read these variables.
-						function () use ( $source, $args, $attributes, $block, $render_location, $context, $content ) {
-							include $source;
-						}
+						Closure::bind(
+							// phpcs:ignore VariableAnalysis.CodeAnalysis.VariableAnalysis.UnusedVariable -- The included PHP template can read these variables.
+							function () use ( $source, $args, $attributes, $block, $render_location, $context, $content ) {
+								include $source;
+							},
+							$this->blocks,
+							LazyBlocks_Blocks::class
+						)
 					);
 				}
 			} elseif ( isset( $code['output_method'] ) && 'template' === $code['output_method'] ) {
@@ -273,7 +286,7 @@ class LazyBlocks_Block_Render {
 
 				$result = $this->capture_output(
 					function () use ( $template_path, $template_args, $template_fallback ) {
-						lazyblocks()->blocks()->include_template( $template_path, $template_args, $template_fallback );
+						$this->blocks->include_template( $template_path, $template_args, $template_fallback );
 					}
 				);
 
@@ -303,7 +316,7 @@ class LazyBlocks_Block_Render {
 						'render_location' => $render_location,
 						'context'         => $context,
 					);
-					$result = lazyblocks()->blocks()->php_eval( $code[ $custom_render_name ], $attributes, $context, $args );
+					$result = $this->blocks->php_eval( $code[ $custom_render_name ], $attributes, $context, $args );
 
 					// Handlebars.
 				} else {
