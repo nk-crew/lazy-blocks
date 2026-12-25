@@ -1350,6 +1350,30 @@ class AbilitiesTest extends WP_UnitTestCase {
 		$this->assertSame( 'lazy_blocks_unfiltered_html_required', $result->get_error_code() );
 	}
 
+	public function test_php_output_without_unfiltered_html_is_refused() {
+		wp_set_current_user( $this->create_user_without_unfiltered_html()->ID );
+		$php    = array( 'code_output_method' => 'php' );
+		$create = array(
+			'title' => 'PHP Block',
+			'data'  => $php,
+		);
+		$update = array(
+			'id'   => $this->block_id,
+			'data' => $php,
+		);
+
+		foreach ( array( $this->run_ability( 'lazy-blocks/create-block', $create ), $this->run_ability( 'lazy-blocks/update-block', $update ) ) as $result ) {
+			$this->assertWPError( $result );
+			$this->assertSame( 'lazy_blocks_unfiltered_html_required', $result->get_error_code() );
+			$this->assertStringContainsString( 'code_output_method', $result->get_error_message() );
+		}
+
+		$update['data'] = array( 'code_output_method' => 'template' );
+		$result         = $this->run_ability( 'lazy-blocks/update-block', $update );
+		$this->assertNotWPError( $result );
+		$this->assertSame( 'template', $result['data']['code_output_method'] );
+	}
+
 	public function test_update_code_without_unfiltered_html_is_refused() {
 		wp_set_current_user( $this->create_user_without_unfiltered_html()->ID );
 
