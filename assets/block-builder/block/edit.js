@@ -46,18 +46,37 @@ import '../../components/tab-panel';
 export default function BlockEdit({ clientId }) {
 	const canvas = useRef(null);
 	const tabRef = useRefEffect((node) => {
+		// WordPress focuses the canvas itself, also when the user comes back from the sidebar.
+		// The key that moved the focus is released here and tells the direction.
+		let cameBackwards = false;
+		function onFocus() {
+			cameBackwards = false;
+		}
+		function onKeyUp(event) {
+			if (event.key === 'Tab' && event.target === node)
+				cameBackwards = event.shiftKey;
+		}
 		// WordPress leaves the canvas on Tab unless the next element is a form element.
 		function onKeyDown(event) {
 			if (event.key !== 'Tab' || event.defaultPrevented) return;
 			const direction = event.shiftKey ? 'findPrevious' : 'findNext';
-			const next = focus.tabbable[direction](event.target);
+			const next =
+				event.shiftKey && event.target === node && cameBackwards
+					? focus.tabbable.find(node).at(-1)
+					: focus.tabbable[direction](event.target);
 			if (!node.contains(next)) return;
 			event.preventDefault();
 			next.focus();
 			if (next.tagName === 'INPUT') next.select();
 		}
+		node.addEventListener('focus', onFocus);
+		node.addEventListener('keyup', onKeyUp);
 		node.addEventListener('keydown', onKeyDown);
-		return () => node.removeEventListener('keydown', onKeyDown);
+		return () => {
+			node.removeEventListener('focus', onFocus);
+			node.removeEventListener('keyup', onKeyUp);
+			node.removeEventListener('keydown', onKeyDown);
+		};
 	}, []);
 	const ref = useMergeRefs([canvas, tabRef]);
 

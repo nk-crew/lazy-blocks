@@ -87,6 +87,17 @@ test.describe('block builder interface', () => {
 		await inCanvas('Add control').focus();
 		await page.keyboard.press('Tab');
 		await expect(sidebarTab).toBeFocused();
+
+		// Another workspace has no element that had the focus, so the canvas itself gets it.
+		await page.getByRole('tab', { name: 'Preview' }).click();
+		await page.getByRole('tab', { name: 'Content controls' }).click();
+		await sidebarTab.focus();
+		await expect(async () => {
+			await page.keyboard.press('Shift+Tab');
+			await expect(canvas).toBeFocused({ timeout: 100 });
+		}).toPass({ intervals: [10] });
+		await page.keyboard.press('Shift+Tab');
+		await expect(inCanvas('Add control')).toBeFocused();
 		expect(errors).toEqual([]);
 	});
 
