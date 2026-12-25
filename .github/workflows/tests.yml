@@ -130,5 +130,9 @@ jobs:
         if: ${{ always() && steps.phpcs-lazy-blocks.outcome == 'failure' }}
         run: cs2pr ./.cache/phpcs-report.xml
 
+      - name: Run PHPStan
+        if: ${{ !cancelled() }}
+        run: phpstan analyse --memory-limit=2G --no-progress
+
       - name: Ensure version-controlled files are not modified during the tests
         run: git diff --exit-code

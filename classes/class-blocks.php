@@ -1317,10 +1317,10 @@ class LazyBlocks_Blocks {
 	/**
 	 * Convert block format.
 	 *
-	 * @param int   $id - registered block id.
-	 * @param int   $post_title - registered block post title.
-	 * @param array $block_data - block data.
-	 * @param array $all_controls - control data.
+	 * @param int    $id - registered block id.
+	 * @param string $post_title - registered block post title.
+	 * @param array  $block_data - block data.
+	 * @param array  $all_controls - control data.
 	 */
 	public function marshal_block_data_with_controls( $id = null, $post_title = null, $block_data = null, $all_controls = null ) {
 		$get_meta_value = function ( $name ) use ( $id, $block_data ) {
