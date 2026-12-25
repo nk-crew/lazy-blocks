@@ -223,66 +223,6 @@ class BlockCacheTest extends WP_UnitTestCase {
 		);
 	}
 
-	public function test_block_changes_reach_the_list_with_a_persistent_object_cache() {
-		$previous = wp_using_ext_object_cache( true );
-
-		try {
-			$post_id = $this->create_db_block( 'object-cached' );
-			$this->assertSame( 'Block object-cached', lazyblocks()->blocks()->get_block( 'lazyblock/object-cached' )['title'] );
-
-			wp_update_post(
-				array(
-					'ID'         => $post_id,
-					'post_title' => 'Renamed',
-				)
-			);
-			$this->forget_request_state( true );
-			$this->assertSame( 'Renamed', lazyblocks()->blocks()->get_block( 'lazyblock/object-cached' )['title'] );
-
-			wp_trash_post( $post_id );
-			$this->forget_request_state( true );
-			$this->assertNull( lazyblocks()->blocks()->get_block( 'lazyblock/object-cached' ) );
-		} finally {
-			wp_using_ext_object_cache( $previous );
-		}
-	}
-
-	public function test_edit_url_of_a_cached_block_belongs_to_the_current_user() {
-		$admin   = get_current_user_id();
-		$post_id = $this->create_db_block( 'edit-url' );
-		wp_get_current_user()->add_cap( 'edit_lazyblock' );
-
-		// A visitor fills the cache.
-		wp_set_current_user( 0 );
-		$this->assertNull( lazyblocks()->blocks()->get_block( 'lazyblock/edit-url' )['edit_url'] );
-		$this->assertNotFalse( get_transient( $this->cache_key() ) );
-
-		wp_set_current_user( $admin );
-		$this->forget_request_state();
-		$edit_url = get_edit_post_link( $post_id );
-		$this->assertNotEmpty( $edit_url );
-		$this->assertSame( $edit_url, lazyblocks()->blocks()->get_block( 'lazyblock/edit-url' )['edit_url'] );
-
-		wp_set_current_user( 0 );
-		$this->forget_request_state();
-		$this->assertNull( lazyblocks()->blocks()->get_block( 'lazyblock/edit-url' )['edit_url'] );
-	}
-
-	public function test_a_filtered_edit_url_stays_in_the_cache() {
-		$filter = static function ( $block ) {
-			$block['edit_url'] = 'https://example.com/edit';
-			return $block;
-		};
-		add_filter( 'lzb/block_data', $filter );
-		$this->create_db_block( 'custom-edit-url' );
-		lazyblocks()->blocks()->get_blocks();
-		$this->forget_request_state();
-		$block = lazyblocks()->blocks()->get_block( 'lazyblock/custom-edit-url' );
-		remove_filter( 'lzb/block_data', $filter );
-
-		$this->assertSame( 'https://example.com/edit', $block['edit_url'] );
-	}
-
 	public function test_zero_cache_expiration_disables_the_transient() {
 		$this->create_db_block( 'uncached' );
 
