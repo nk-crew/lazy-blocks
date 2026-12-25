@@ -361,10 +361,11 @@ class FieldGroupsTest extends WP_UnitTestCase {
 		$normalized = $this->groups->normalize( $group );
 		$icon       = $normalized['panels'][0]['icon'];
 		// WordPress 7.2 sorts sanitized attributes, so check them one by one.
+		// WordPress before 7.0 keeps the case of their names.
 		$this->assertMatchesRegularExpression( '/^<svg [^>]+>/', $icon );
 		preg_match( '/^<svg ([^>]+)>/', $icon, $svg );
 		foreach ( array( 'width="24"', 'height="24"', 'viewbox="0 0 24 24"', 'fill="none"' ) as $attribute ) {
-			$this->assertStringContainsString( $attribute, $svg[1] );
+			$this->assertStringContainsString( $attribute, strtolower( $svg[1] ) );
 		}
 		$this->assertMatchesRegularExpression( '/<path (?=[^>]*fill="none")(?=[^>]*d="M4 4h16")[^>]*\/>/', $icon );
 		$this->assertStringNotContainsString( 'onload', $icon );

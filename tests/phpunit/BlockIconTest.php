@@ -103,6 +103,7 @@ class BlockIconTest extends WP_UnitTestCase {
 
 		$result = lazyblocks()->blocks()->prepare_block_icon( $icon );
 
-		$this->assertSame( '<svg viewbox="0 0 24 24">alert(2)<circle cx="1" cy="1" r="1" /></svg>', $result );
+		// WordPress before 7.0 keeps the case of attribute names.
+		$this->assertSame( '<svg viewbox="0 0 24 24">alert(2)<circle cx="1" cy="1" r="1" /></svg>', strtolower( $result ) );
 	}
 }

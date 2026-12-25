@@ -3,7 +3,7 @@
 * Contributors: nko
 * Tags: custom fields, custom blocks, gutenberg, blocks, post meta
 * Donate link: https://www.lazyblocks.com/pro/?utm_source=wordpress.org&utm_medium=readme&utm_campaign=donate
-* Requires at least: 6.2
+* Requires at least: 6.4
 * Tested up to: 7.2
 * Requires PHP: 8.3
 * Stable tag: 5.1.0

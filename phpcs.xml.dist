@@ -77,8 +77,8 @@
 	#############################################################################
 	-->
 
-	<!-- Set the minimum supported WP version to WP 6.0. -->
-	<config name="minimum_supported_wp_version" value="6.0"/>
+	<!-- Set the minimum supported WP version to WP 6.4. -->
+	<config name="minimum_supported_wp_version" value="6.4"/>
 
 	<!-- Prevent error about filename with Class -->
 	<rule ref="WordPress.Files.FileName">
