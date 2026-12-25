@@ -180,18 +180,10 @@ class LazyBlocks_Block_Packages {
 			if ( isset( $files[ $folder . LazyBlocks_File_Blocks::MANIFEST ] ) ) {
 				return new WP_Error( 'lzb_duplicate_package', __( 'Two blocks in the export would use the same folder.', 'lazy-blocks' ) );
 			}
-			$files[ $folder . 'block.' . $method ] = $legacy_source( $item['code']['frontend_html'] ?? '' );
-			$editor_source                         = $legacy_source( $item['code']['editor_html'] ?? '' );
-			if ( ! $single || '' !== $editor_source ) {
-				$files[ $folder . 'editor.' . $method ] = $editor_source;
-			}
-			foreach ( array(
-				'block.css'  => $item['style']['block'] ?? '',
-				'editor.css' => $item['style']['editor'] ?? '',
-				'view.js'    => $item['script']['view'] ?? '',
-			) as $file => $source ) {
-				$source = $legacy_source( $source );
-				if ( '' !== $source ) {
+			foreach ( LazyBlocks_Definition_Schema::source_files( $method ) as $key => $file ) {
+				list( $section, $name ) = explode( '_', $key, 2 );
+				$source                 = $legacy_source( $item[ $section ][ $name ] ?? '' );
+				if ( '' !== $source || 'code_frontend_html' === $key || ( 'code_editor_html' === $key && ! $single ) ) {
 					$files[ $folder . $file ] = $source;
 				}
 			}
@@ -206,17 +198,7 @@ class LazyBlocks_Block_Packages {
 				'show_preview'  => $item['code']['show_preview'] ?? 'always',
 			);
 			if ( is_array( $definition['supports'] ?? null ) ) {
-				if ( isset( $item['supports']['customClassName'] ) ) {
-					$definition['supports']['classname'] = $item['supports']['customClassName'];
-					unset( $definition['supports']['customClassName'] );
-				}
-				foreach ( array( 'effects', 'position', 'spacings', 'frame', 'transform', 'customCSS', 'display', 'attributes' ) as $key ) {
-					if ( isset( $item['supports']['ghostkit'][ $key ] ) ) {
-						$manifest_key                            = 'ghostkit_' . ( 'customCSS' === $key ? 'custom_css' : $key );
-						$definition['supports'][ $manifest_key ] = $item['supports']['ghostkit'][ $key ];
-					}
-				}
-				unset( $definition['supports']['ghostkit'] );
+				$definition['supports'] = LazyBlocks_Definition_Schema::supports_from_block_data( $item['supports'] );
 			}
 			$definition['condition_post_types'] = $item['condition'] ?? array();
 			unset( $definition['id'], $definition['edit_url'], $definition['style'], $definition['script'], $definition['condition'], $definition['file_backed'] );

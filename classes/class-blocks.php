@@ -189,6 +189,8 @@ class LazyBlocks_Blocks {
 	 * LazyBlocks_Blocks constructor.
 	 */
 	public function __construct() {
+		$this->block_defaults = LazyBlocks_Definition_Schema::defaults();
+
 		add_action( 'init', array( $this, 'register_post_type' ) );
 
 		add_action( 'init', array( $this, 'remove_custom_fields_support' ), 150 );
@@ -736,63 +738,7 @@ class LazyBlocks_Blocks {
 	 *
 	 * @var array
 	 */
-	private $block_defaults = array(
-		'lazyblocks_controls'                        => array(),
-
-		'lazyblocks_slug'                            => '',
-		'lazyblocks_icon'                            => '',
-		'lazyblocks_description'                     => '',
-		'lazyblocks_keywords'                        => '',
-		'lazyblocks_category'                        => 'text',
-
-		'lazyblocks_code_show_preview'               => 'always',
-		'lazyblocks_code_single_output'              => 'false',
-		'lazyblocks_code_output_method'              => 'html',
-
-		'lazyblocks_code_editor_html'                => '',
-		'lazyblocks_code_editor_callback'            => '',
-		'lazyblocks_code_frontend_html'              => '',
-		'lazyblocks_code_frontend_callback'          => '',
-
-		'lazyblocks_style_block'                     => '',
-		'lazyblocks_style_editor'                    => '',
-
-		'lazyblocks_script_view'                     => '',
-
-		'lazyblocks_styles'                          => array(),
-
-		'lazyblocks_supports_color'                  => 'false',
-		'lazyblocks_supports_typography'             => 'false',
-		'lazyblocks_supports_spacing'                => 'false',
-		'lazyblocks_supports_dimensions'             => 'false',
-		'lazyblocks_supports_shadow'                 => 'false',
-		'lazyblocks_supports_border'                 => 'false',
-		'lazyblocks_supports_background'             => 'false',
-		'lazyblocks_supports_filter'                 => 'false',
-		'lazyblocks_supports_position'               => 'false',
-		'lazyblocks_supports_interactivity'          => 'false',
-		'lazyblocks_supports_layout'                 => 'false',
-		'lazyblocks_supports_align'                  => array( 'wide', 'full' ),
-		'lazyblocks_supports_anchor'                 => 'false',
-		'lazyblocks_supports_classname'              => 'true',
-		'lazyblocks_supports_multiple'               => 'true',
-		'lazyblocks_supports_inserter'               => 'true',
-		'lazyblocks_supports_reusable'               => 'true',
-		'lazyblocks_supports_lock'                   => 'true',
-		'lazyblocks_supports_html'                   => 'false',
-
-		// Ghost Kit Extensions.
-		'lazyblocks_supports_ghostkit_effects'       => 'false',
-		'lazyblocks_supports_ghostkit_position'      => 'false',
-		'lazyblocks_supports_ghostkit_spacings'      => 'false',
-		'lazyblocks_supports_ghostkit_frame'         => 'false',
-		'lazyblocks_supports_ghostkit_transform'     => 'false',
-		'lazyblocks_supports_ghostkit_custom_css'    => 'false',
-		'lazyblocks_supports_ghostkit_display'       => 'false',
-		'lazyblocks_supports_ghostkit_attributes'    => 'false',
-
-		'lazyblocks_condition_post_types'            => '',
-	);
+	private $block_defaults;
 
 	/**
 	 * Return default block data.
@@ -1363,60 +1309,36 @@ class LazyBlocks_Blocks {
 
 		$styles = (array) $get_meta_value( 'lazyblocks_styles' );
 
+		$sections = LazyBlocks_Definition_Schema::block_data_sections( $get_meta_value );
+
+		// Source code of a block registered in PHP can come from callbacks. Saved blocks have none.
+		$sections['code']['editor_callback']   = '';
+		$sections['code']['frontend_callback'] = '';
+
 		// Prepare supports.
-		$supports = array(
-			'customClassName' => $get_meta_value( 'lazyblocks_supports_classname' ),
-			'anchor'          => $get_meta_value( 'lazyblocks_supports_anchor' ),
-			'html'            => $get_meta_value( 'lazyblocks_supports_html' ),
-			'multiple'        => $get_meta_value( 'lazyblocks_supports_multiple' ),
-			'inserter'        => $get_meta_value( 'lazyblocks_supports_inserter' ),
-			'reusable'        => $get_meta_value( 'lazyblocks_supports_reusable' ),
-			'color'           => $get_meta_value( 'lazyblocks_supports_color' ),
-			'layout'          => $get_meta_value( 'lazyblocks_supports_layout' ),
-			'shadow'          => $get_meta_value( 'lazyblocks_supports_shadow' ),
-			'spacing'         => $get_meta_value( 'lazyblocks_supports_spacing' ),
-			'dimensions'      => $get_meta_value( 'lazyblocks_supports_dimensions' ),
-			'border'          => $get_meta_value( 'lazyblocks_supports_border' ),
-			'background'      => $get_meta_value( 'lazyblocks_supports_background' ),
-			'filter'          => $get_meta_value( 'lazyblocks_supports_filter' ),
-			'position'        => $get_meta_value( 'lazyblocks_supports_position' ),
-			'interactivity'   => $get_meta_value( 'lazyblocks_supports_interactivity' ),
-			'typography'      => ( function () use ( $get_meta_value ) {
-				$typography = $get_meta_value( 'lazyblocks_supports_typography' );
+		$supports          = $sections['supports'];
+		$supports['align'] = $align;
 
-				if ( is_array( $typography ) ) {
-					$experimental_map = array(
-						'fontFamily'     => '__experimentalFontFamily',
-						'textDecoration' => '__experimentalTextDecoration',
-						'fontStyle'      => '__experimentalFontStyle',
-						'fontWeight'     => '__experimentalFontWeight',
-						'letterSpacing'  => '__experimentalLetterSpacing',
-						'textTransform'  => '__experimentalTextTransform',
-						'writingMode'    => '__experimentalWritingMode',
-					);
+		if ( is_array( $supports['typography'] ) ) {
+			$experimental_map = array(
+				'fontFamily'     => '__experimentalFontFamily',
+				'textDecoration' => '__experimentalTextDecoration',
+				'fontStyle'      => '__experimentalFontStyle',
+				'fontWeight'     => '__experimentalFontWeight',
+				'letterSpacing'  => '__experimentalLetterSpacing',
+				'textTransform'  => '__experimentalTextTransform',
+				'writingMode'    => '__experimentalWritingMode',
+			);
 
-					foreach ( $experimental_map as $old_key => $new_key ) {
-						if ( isset( $typography[ $old_key ] ) ) {
-							$typography[ $new_key ] = $typography[ $old_key ];
-						}
-					}
+			foreach ( $experimental_map as $old_key => $new_key ) {
+				if ( isset( $supports['typography'][ $old_key ] ) ) {
+					$supports['typography'][ $new_key ] = $supports['typography'][ $old_key ];
 				}
+			}
+		}
 
-				return $typography;
-			} )(),
-			'lock'            => $get_meta_value( 'lazyblocks_supports_lock' ),
-			'align'           => $align,
-			'ghostkit'        => array(
-				'effects'    => $get_meta_value( 'lazyblocks_supports_ghostkit_effects' ) || $get_meta_value( 'lazyblocks_supports_ghostkit_scroll_reveal' ) || false,
-				'position'   => $get_meta_value( 'lazyblocks_supports_ghostkit_position' ) || false,
-				'spacings'   => $get_meta_value( 'lazyblocks_supports_ghostkit_spacings' ) || false,
-				'frame'      => $get_meta_value( 'lazyblocks_supports_ghostkit_frame' ) || false,
-				'transform'  => $get_meta_value( 'lazyblocks_supports_ghostkit_transform' ) || false,
-				'customCSS'  => $get_meta_value( 'lazyblocks_supports_ghostkit_custom_css' ) || false,
-				'display'    => $get_meta_value( 'lazyblocks_supports_ghostkit_display' ) || false,
-				'attributes' => $get_meta_value( 'lazyblocks_supports_ghostkit_attributes' ) || false,
-			),
-		);
+		$supports['ghostkit']            = array_map( static fn( $value ) => (bool) $value, $supports['ghostkit'] );
+		$supports['ghostkit']['effects'] = $supports['ghostkit']['effects'] || $get_meta_value( 'lazyblocks_supports_ghostkit_scroll_reveal' );
 
 		// Core reads border support only from this experimental key. `border` stays for export/import round trips.
 		$supports['__experimentalBorder'] = $supports['border'];
@@ -1439,22 +1361,9 @@ class LazyBlocks_Blocks {
 				'category_label' => esc_html( $get_meta_value( 'lazyblocks_category' ) ),
 				'supports'       => $supports,
 				'controls'       => $controls,
-				'code'           => array(
-					'output_method'     => $get_meta_value( 'lazyblocks_code_output_method' ),
-					'editor_html'       => $get_meta_value( 'lazyblocks_code_editor_html' ),
-					'editor_callback'   => '',
-					'frontend_html'     => $get_meta_value( 'lazyblocks_code_frontend_html' ),
-					'frontend_callback' => '',
-					'show_preview'      => $get_meta_value( 'lazyblocks_code_show_preview' ),
-					'single_output'     => $get_meta_value( 'lazyblocks_code_single_output' ),
-				),
-				'style'          => array(
-					'block'  => $get_meta_value( 'lazyblocks_style_block' ),
-					'editor' => $get_meta_value( 'lazyblocks_style_editor' ),
-				),
-				'script'         => array(
-					'view' => $get_meta_value( 'lazyblocks_script_view' ),
-				),
+				'code'           => $sections['code'],
+				'style'          => $sections['style'],
+				'script'         => $sections['script'],
 				'styles'         => $styles,
 				'condition'      => $get_meta_value( 'lazyblocks_condition_post_types' ) ? $get_meta_value( 'lazyblocks_condition_post_types' ) : array(),
 				'edit_url'       => get_edit_post_link( $id ),

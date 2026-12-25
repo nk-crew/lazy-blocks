@@ -143,7 +143,7 @@ class BlockSettingsTest extends WP_UnitTestCase {
 		$defaults = lazyblocks()->blocks()->get_block_defaults();
 
 		$this->assertSame( 'by a filter', $defaults['lazyblocks_added'] ?? null );
-		$this->assertSame(
+		$this->assert_same_settings(
 			array(
 				'lazyblocks_controls'                     => array(),
 				'lazyblocks_slug'                         => '',
