@@ -1020,18 +1020,29 @@ class LazyBlocks_Blocks {
 	/**
 	 * Save Format metabox
 	 *
+	 * A setting missing from the submitted data keeps its stored value, and an empty value clears
+	 * it. A setting that the `lzb/block_data_before_write` filter removes is cleared too.
+	 *
 	 * @param int         $post_id The post ID.
 	 * @param array       $data    Metaboxes data for save.
-	 * @param string|null $source  Write source, or null if the data was already filtered.
+	 * @param string|null $source  Write source, or null if the data is complete and already filtered.
 	 * @return array The filtered proposal.
 	 */
 	public function save_meta_boxes( $post_id, $data, $source = 'direct' ) {
+		$submitted = $data;
+
 		if ( null !== $source ) {
 			$data = $this->filter_block_data_before_write( $post_id, $this->sanitize_submitted_block_data( $data ), $source );
 		}
-		$defaults = $this->get_block_defaults();
 
-		foreach ( $defaults as $meta => $default ) {
+		foreach ( $this->get_block_defaults() as $meta => $default ) {
+			if ( null !== $source && ! array_key_exists( $meta, $submitted ) && ! array_key_exists( $meta, $data ) ) {
+				// A block without a slug gets one from its title.
+				if ( 'lazyblocks_slug' !== $meta || '' !== get_post_meta( $post_id, $meta, true ) ) {
+					continue;
+				}
+			}
+
 			$new_meta_value = $this->prepare_block_meta_value( $post_id, $meta, $data[ $meta ] ?? null );
 			if ( null === $new_meta_value ) {
 				continue;
@@ -1041,7 +1052,7 @@ class LazyBlocks_Blocks {
 			$meta_value = get_post_meta( $post_id, $meta, true );
 
 			$meta_value_to_check     = $meta_value;
-			$new_meta_value_to_check = $new_meta_value;
+			$new_meta_value_to_check = wp_unslash( $new_meta_value );
 
 			if ( is_array( $meta_value_to_check ) ) {
 				$meta_value_to_check = wp_json_encode( $meta_value_to_check );
@@ -1050,17 +1061,13 @@ class LazyBlocks_Blocks {
 				$new_meta_value_to_check = wp_json_encode( $new_meta_value_to_check );
 			}
 
-			/* If a new meta value was added and there was no previous value, add it. */
-			if ( $new_meta_value_to_check && '' === $meta_value_to_check ) {
-				add_post_meta( $post_id, $meta, $new_meta_value, true );
-
-				/* If the new meta value does not match the old value, update it. */
-			} elseif ( $new_meta_value_to_check && $new_meta_value_to_check !== $meta_value_to_check ) {
+			/* If the new meta value does not match the old value, update it. */
+			if ( '' !== $new_meta_value_to_check && $new_meta_value_to_check !== $meta_value_to_check ) {
 				update_post_meta( $post_id, $meta, $new_meta_value );
 
 				/* If there is no new meta value but an old value exists, delete it. */
-			} elseif ( '' === $new_meta_value_to_check && $meta_value_to_check ) {
-				delete_post_meta( $post_id, $meta, $meta_value );
+			} elseif ( '' === $new_meta_value_to_check && '' !== $meta_value_to_check ) {
+				delete_post_meta( $post_id, $meta );
 			}
 		}
 
