@@ -400,6 +400,17 @@ class BlockSettingsTest extends WP_UnitTestCase {
 		$this->assert_same_settings( $this->with_prefix( $this->exported_settings() ), $this->read( $id ) );
 	}
 
+	public function test_json_import_keeps_a_ghost_kit_option_of_an_extension() {
+		add_filter( 'lzb/block_defaults', static fn( $defaults ) => $defaults + array( 'lazyblocks_supports_ghostkit_added' => 'false' ) );
+		$block                                  = $this->export();
+		$block['supports']['ghostkit']['added'] = true;
+
+		$id = lazyblocks()->tools()->import_block( $block );
+		$this->assertTrue( $this->read( $id )['lazyblocks_supports_ghostkit_added'] );
+		$packages = ( new LazyBlocks_Block_Packages() )->from_legacy_json( array( $block ) );
+		$this->assertTrue( $this->read_package( $packages )['supports_ghostkit_added'] );
+	}
+
 	public function test_json_import_to_a_theme_keeps_every_setting() {
 		$packages = ( new LazyBlocks_Block_Packages() )->from_legacy_json( array( $this->export() ) );
 		$this->assert_same_settings( $this->exported_settings(), $this->read_package( $packages ) );
