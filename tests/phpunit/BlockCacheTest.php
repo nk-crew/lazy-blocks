@@ -75,10 +75,22 @@ class BlockCacheTest extends WP_UnitTestCase {
 	 * @return string
 	 */
 	private function cache_key() {
-		$method = new ReflectionMethod( 'LazyBlocks_Blocks', 'get_cache_key' );
+		$method = new ReflectionMethod( 'LazyBlocks_Block_Registry', 'get_cache_key' );
 		$method->setAccessible( true );
 
-		return $method->invoke( lazyblocks()->blocks() );
+		return $method->invoke( $this->registry() );
+	}
+
+	/**
+	 * The object that holds the list of blocks and its cache.
+	 *
+	 * @return LazyBlocks_Block_Registry
+	 */
+	private function registry() {
+		$property = new ReflectionProperty( 'LazyBlocks_Blocks', 'registry' );
+		$property->setAccessible( true );
+
+		return $property->getValue( lazyblocks()->blocks() );
 	}
 
 	/**
@@ -87,16 +99,14 @@ class BlockCacheTest extends WP_UnitTestCase {
 	 * @param bool $cache_hash also forget the cache key hash.
 	 */
 	private function forget_request_state( $cache_hash = false ) {
-		$blocks = lazyblocks()->blocks();
-
 		foreach ( array( 'blocks' => null, 'blocks_result_cache' => array() ) as $name => $value ) {
-			$property = new ReflectionProperty( 'LazyBlocks_Blocks', $name );
+			$property = new ReflectionProperty( 'LazyBlocks_Block_Registry', $name );
 			$property->setAccessible( true );
-			$property->setValue( $blocks, $value );
+			$property->setValue( $this->registry(), $value );
 		}
 
 		if ( $cache_hash ) {
-			$property = new ReflectionProperty( 'LazyBlocks_Blocks', 'cache_hash' );
+			$property = new ReflectionProperty( 'LazyBlocks_Block_Registry', 'cache_hash' );
 			$property->setAccessible( true );
 			$property->setValue( null, null );
 		}

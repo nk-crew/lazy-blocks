@@ -25,28 +25,16 @@ parameters:
 			path: classes/class-blocks.php
 
 		-
-			message: '#^Parameter \#2 \$object_id of method LazyBlocks_Blocks\:\:guard_unfiltered_block_meta\(\) expects int, string given\.$#'
+			message: '#^Parameter \#2 \$object_id of method LazyBlocks_Block_Storage\:\:guard_unfiltered_block_meta\(\) expects int, string given\.$#'
 			identifier: argument.type
 			count: 1
-			path: classes/class-blocks.php
-
-		-
-			message: '#^Property LazyBlocks_Blocks\:\:\$user_blocks \(null\) does not accept array\.$#'
-			identifier: assign.propertyType
-			count: 1
-			path: classes/class-blocks.php
-
-		-
-			message: '#^Property LazyBlocks_Blocks\:\:\$user_blocks \(null\) does not accept array\<int, mixed\>\.$#'
-			identifier: assign.propertyType
-			count: 1
-			path: classes/class-blocks.php
+			path: classes/class-block-storage.php
 
 		-
 			message: '#^Ternary operator condition is always true\.$#'
 			identifier: ternary.alwaysTrue
 			count: 1
-			path: classes/class-blocks.php
+			path: classes/class-block-render.php
 
 		-
 			message: '#^Call to new LazyBlocks_Dummy\(\) on a separate line has no effect\.$#'

@@ -288,6 +288,20 @@ class FileBlocksTest extends WP_UnitTestCase {
 		);
 	}
 
+	public function test_this_in_block_code_is_the_blocks_object() {
+		$source = '<?php echo $this === lazyblocks()->blocks() ? "same" : "other";';
+		$this->assertSame( 'same', lazyblocks()->blocks()->php_eval( $source, array(), array() ) );
+
+		$definition = json_decode( file_get_contents( $this->folder . '/lazy-block.json' ), true );
+		$definition['code'] = array( 'output_method' => 'php', 'single_output' => true );
+		file_put_contents( $this->folder . '/lazy-block.json', wp_json_encode( $definition ) );
+		file_put_contents( $this->folder . '/block.php', $source );
+		lazyblocks()->file_blocks()->invalidate_discovery();
+		lazyblocks()->blocks()->clear_blocks_cache();
+		lazyblocks()->blocks()->register_block_render();
+		$this->assertStringContainsString( 'same', do_blocks( '<!-- wp:lazyblock/file-backed-testimonial /-->' ) );
+	}
+
 	public function test_php_file_error_is_shown_to_administrators_only() {
 		file_put_contents(
 			$this->folder . '/lazy-block.json',
