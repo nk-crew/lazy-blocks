@@ -108,6 +108,15 @@ html {
 	}
 }
 
+.lzb-block-builder-canvas {
+	max-width: none !important;
+	margin: 0 !important;
+
+	&:focus {
+		outline: none;
+	}
+}
+
 .lzb-block-builder-loading {
 	text-align: center;
 

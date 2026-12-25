@@ -84,6 +84,9 @@ html .editor-styles-wrapper {
 	}
 }
 
+.lzb-block-builder-wizard [role="group"]:focus {
+	outline: none;
+}
 
 .lzb-block-builder-wizard-step-templates {
 	display: flex;

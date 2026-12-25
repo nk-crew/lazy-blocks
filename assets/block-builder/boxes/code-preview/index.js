@@ -95,6 +95,7 @@ function PreviewFrame({ html, styles }) {
 
 	return (
 		<iframe
+			tabIndex={-1}
 			srcDoc={source}
 			title={__('Block preview', 'lazy-blocks')}
 			onLoad={({ currentTarget: frame }) => {

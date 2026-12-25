@@ -9,7 +9,7 @@ import { useDispatch, useSelect, select as wpSelect } from '@wordpress/data';
 /**
  * WordPress dependencies.
  */
-import { useState } from '@wordpress/element';
+import { useEffect, useRef, useState } from '@wordpress/element';
 import { applyFilters } from '@wordpress/hooks';
 import { __, sprintf } from '@wordpress/i18n';
 /**
@@ -74,6 +74,15 @@ export default function Wizard({ onClose }) {
 	const [, setPostTitle] = useEntityProp('postType', postType, 'title');
 
 	const isLastStep = step === 3;
+
+	const stepContent = useRef(null);
+	const shownStep = useRef(step);
+	useEffect(() => {
+		if (shownStep.current !== step) {
+			shownStep.current = step;
+			stepContent.current.focus();
+		}
+	}, [step]);
 
 	function generateSlug(val) {
 		const newSlug = slugify(val, {
@@ -238,7 +247,13 @@ ${finalStyles}
 			</div>
 
 			{step === 1 && (
-				<div className="lzb-block-builder-wizard-step-templates">
+				<div
+					ref={stepContent}
+					className="lzb-block-builder-wizard-step-templates"
+					role="group"
+					aria-label={__('Choose Template', 'lazy-blocks')}
+					tabIndex={-1}
+				>
 					{Object.keys(wizardTemplates).map((k) => (
 						<Button
 							key={k}
@@ -273,7 +288,13 @@ ${finalStyles}
 			)}
 
 			{step === 2 && (
-				<div className="lzb-block-builder-wizard-step-title">
+				<div
+					ref={stepContent}
+					className="lzb-block-builder-wizard-step-title"
+					role="group"
+					aria-label={__('Set Block Title', 'lazy-blocks')}
+					tabIndex={-1}
+				>
 					<IconPicker
 						value={icon}
 						onChange={(value) => setIcon(value)}
@@ -293,7 +314,13 @@ ${finalStyles}
 			)}
 
 			{step === 3 && (
-				<div className="lzb-block-builder-wizard-step-additional">
+				<div
+					ref={stepContent}
+					className="lzb-block-builder-wizard-step-additional"
+					role="group"
+					aria-label={__('Set Additional Options', 'lazy-blocks')}
+					tabIndex={-1}
+				>
 					<CategorySettingsControl
 						value={category}
 						onChange={setCategory}
