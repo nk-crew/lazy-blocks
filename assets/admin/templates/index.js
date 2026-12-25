@@ -75,7 +75,8 @@ function UpdateEditor() {
 	const templateBlocks = meta._lzb_template_blocks || '';
 
 	function updateMeta(name, val) {
-		setMeta({ ...meta, [name]: val });
+		// The editor merges this into the other changes. `updateBlocksMeta` runs with the meta the screen opened with.
+		setMeta({ [name]: val });
 	}
 
 	/**

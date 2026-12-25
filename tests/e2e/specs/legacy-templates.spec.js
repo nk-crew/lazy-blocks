@@ -89,6 +89,58 @@ test('keeps existing templates editable and hides admin creation', async ({
 	}
 });
 
+test('keeps a setting changed before the content', async ({
+	admin,
+	editor,
+	page,
+	requestUtils,
+}) => {
+	const path = '/wp/v2/lazyblocks_templates';
+	const template = await requestUtils.rest({
+		path,
+		method: 'POST',
+		data: {
+			title: 'Locked starter',
+			status: 'draft',
+			content:
+				'<!-- wp:paragraph --><p>Starter</p><!-- /wp:paragraph -->',
+			meta: { _lzb_template_lock: 'all' },
+		},
+	});
+
+	try {
+		await admin.visitAdminPage(
+			'post.php',
+			`post=${template.id}&action=edit`
+		);
+		await editor.setPreferences('core/edit-post', { welcomeGuide: false });
+		await editor.openDocumentSettingsSidebar();
+		await page.getByRole('button', { name: 'Template Settings' }).click();
+		await page.getByLabel('Template Lock').selectOption('insert');
+		await editor.canvas
+			.getByText('Starter', { exact: true })
+			.fill('Changed starter');
+		// The editor copies the blocks to the meta half a second after a change.
+		await page.waitForTimeout(700);
+		await editor.saveDraft();
+
+		const { meta } = await requestUtils.rest({
+			path: `${path}/${template.id}`,
+			params: { context: 'edit' },
+		});
+		expect(meta._lzb_template_lock).toBe('insert');
+		expect(decodeURIComponent(meta._lzb_template_blocks)).toContain(
+			'Changed starter'
+		);
+	} finally {
+		await requestUtils.rest({
+			path: `${path}/${template.id}`,
+			method: 'DELETE',
+			params: { force: true },
+		});
+	}
+});
+
 test('keeps blocks of a template that has them in the meta only', async ({
 	admin,
 	editor,
