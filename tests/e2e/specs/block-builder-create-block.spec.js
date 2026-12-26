@@ -43,15 +43,23 @@ test.describe('block builder create block', () => {
 			status: 'publish',
 		});
 
-		await editor.canvas.getByRole('button', { name: 'Continue' }).click();
-
 		await editor.canvas
 			.getByLabel('Title', { exact: true })
 			.fill('Test Block');
+		await editor.canvas
+			.getByRole('button', { name: 'Hero', exact: true })
+			.click();
+		await editor.canvas
+			.getByRole('button', { name: 'Create block', exact: true })
+			.click();
+		await expect(
+			page.getByRole('heading', { name: 'Test Block' })
+		).toBeVisible();
 
-		await editor.canvas.getByRole('button', { name: 'Continue' }).click();
-
-		await editor.canvas.getByRole('button', { name: 'Finish' }).click();
+		// The block starts with the template, there is nothing to undo yet.
+		await expect(
+			page.getByRole('button', { name: 'Undo', exact: true })
+		).toBeDisabled();
 
 		await publishBlockBuilder({ page });
 
@@ -87,21 +95,12 @@ test.describe('block builder create block', () => {
 			}).toPass({ intervals: [10] });
 			await page.keyboard.press('Enter');
 		};
-		const step = (name) => editor.canvas.getByRole('group', { name });
 
-		await page
-			.getByRole('region', { name: 'Editor top bar' })
-			.getByRole('button', { name: 'Options', exact: true })
-			.focus();
+		await expect(
+			editor.canvas.getByRole('textbox', { name: 'Title', exact: true })
+		).toBeFocused();
 		await press('Alert');
-		await press('Continue');
-		await expect(step('Set Block Title')).toBeFocused();
-		await press('Previous Step');
-		await expect(step('Choose Template')).toBeFocused();
-		await press('Continue');
-		await press('Continue');
-		await expect(step('Set Additional Options')).toBeFocused();
-		await press('Finish');
+		await press('Create block');
 
 		await expect(
 			page.getByRole('heading', { name: 'Alert Block' })
@@ -127,13 +126,7 @@ test.describe('block builder create block', () => {
 			.getByRole('button', { name: 'Testimonials', exact: true })
 			.click();
 		await editor.canvas
-			.getByRole('button', { name: 'Continue', exact: true })
-			.click();
-		await editor.canvas
-			.getByRole('button', { name: 'Continue', exact: true })
-			.click();
-		await editor.canvas
-			.getByRole('button', { name: 'Finish', exact: true })
+			.getByRole('button', { name: 'Create block', exact: true })
 			.click();
 		await expect
 			.poll(() =>

@@ -168,7 +168,8 @@ function CodeEditor(props) {
 			<AceEditor
 				theme="github_light_default"
 				onLoad={(editor) => {
-					editor.renderer.setScrollMargin(16, 16, 16, 16);
+					// The padding is the gap on the left. A margin there would shift the code after a scroll.
+					editor.renderer.setScrollMargin(16, 16, 0, 16);
 					editor.renderer.setPadding(16);
 				}}
 				fontSize={12}

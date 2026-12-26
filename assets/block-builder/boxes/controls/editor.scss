@@ -279,6 +279,11 @@ $items_gap: 8px;
 
 // control type picker, shown in a popover. The block inserter classes give
 // the width, search field and items, these rules add the groups.
+.lzb-control-type-picker-popover .components-popover__content {
+	width: 350px;
+	max-width: calc(100vw - 16px);
+}
+
 .lzb-control-type-picker__list {
 	max-height: 320px;
 	padding: 0 16px 16px;

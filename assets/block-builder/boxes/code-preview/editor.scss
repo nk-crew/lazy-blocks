@@ -6,7 +6,20 @@
 	}
 }
 
-.lzb-block-builder-preview-toolbar {
+// The toolbar of a selected block in WordPress: the same frame, place and gap.
+.lzb-block-builder .lzb-block-builder-preview-toolbar {
+	position: sticky;
+	z-index: 5;
+	top: 8px;
 	width: fit-content;
 	margin-bottom: 8px;
+	background: #fff;
+	border: 1px solid #1e1e1e;
+	border-radius: 2px;
+	font-size: 13px;
+
+	.components-toolbar-group {
+		margin-block: -1px;
+		background: none;
+	}
 }

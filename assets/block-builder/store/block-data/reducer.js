@@ -3,7 +3,7 @@
  * WordPress dependencies.
  */
 // eslint-disable-next-line import/no-extraneous-dependencies
-import { merge, omit } from 'lodash';
+import { merge, omitBy } from 'lodash';
 
 /**
  * Internal dependencies.
@@ -137,7 +137,11 @@ function reducer(state = { data: false }, action = {}) {
 					...state,
 					data: {
 						...state.data,
-						controls: omit(state.data.controls, [action.id]),
+						controls: omitBy(
+							state.data.controls,
+							({ child_of: childOf }, id) =>
+								action.id === id || action.id === childOf
+						),
 					},
 				};
 			}

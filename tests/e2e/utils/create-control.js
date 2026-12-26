@@ -1,5 +1,5 @@
 import { expect } from '@wordpress/e2e-test-utils-playwright';
-import { openSetting } from './block-builder';
+import { openSetting, selectSidebarTab } from './block-builder';
 
 export async function createControl({
 	editor,
@@ -12,8 +12,11 @@ export async function createControl({
 	isChild = false,
 }) {
 	const inspector = page.locator('.lzb-block-builder-inspector');
-	const back = inspector.getByRole('button', { name: 'Block', exact: true });
+	const back = inspector.getByRole('button', {
+		name: /^(Block|Inspector)$/,
+	});
 	if (await back.isVisible()) await back.click();
+	await selectSidebarTab(page, 'Inspector');
 
 	if (isChild) {
 		await inspector
@@ -68,12 +71,12 @@ export async function createControl({
 
 	if (placement === 'content' || placement === 'both') {
 		const layout = await openSetting(page, 'Placement');
-		await layout
-			.getByRole('radio', {
-				name: placement === 'both' ? 'Both' : 'Content',
-				exact: true,
-			})
-			.check();
+		await layout.getByRole('radio', { name: 'Content controls' }).check();
+		if (placement === 'both') {
+			await layout
+				.getByRole('checkbox', { name: 'Also show in the inspector' })
+				.check();
+		}
 		await page.keyboard.press('Escape');
 	}
 }

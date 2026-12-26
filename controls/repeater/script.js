@@ -258,12 +258,16 @@ function ControlsRepeaterItem(props) {
 addFilter(
 	'lzb.constructor.controls.repeater.item',
 	'lzb.constructor',
-	(render, props) => (
-		<>
-			{render}
-			<ControlsRepeaterItem {...props} />
-		</>
-	)
+	(render, props) =>
+		// The list of controls shows the children as rows of its own.
+		props.isListRow ? (
+			render
+		) : (
+			<>
+				{render}
+				<ControlsRepeaterItem {...props} />
+			</>
+		)
 );
 
 /**

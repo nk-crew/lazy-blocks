@@ -9,7 +9,6 @@ import { applyFilters } from '@wordpress/hooks';
 import getControlTypeData from '../../../../utils/get-control-type-data';
 import ControlSpecificRows from './control-specific-rows';
 import DefaultRow from './default';
-import GroupRow from './group';
 import HelpRow from './help';
 import HideIfNotSelectedRow from './hide-if-not-selected';
 import LabelRow from './label';
@@ -25,7 +24,7 @@ import WidthRow from './width';
 // set `settingsGroup` to 'header' to render in a strip above the control card,
 // to 'summary' to join the rows under the card, or to 'panel' to render its own
 // panel. Any other row goes to the Settings group.
-const LAYOUT_ROWS = ['placement', 'width', 'group'];
+const LAYOUT_ROWS = ['placement', 'width'];
 const BEHAVIOR_ROWS = [
 	'required',
 	'hide_if_not_selected',
@@ -56,7 +55,6 @@ export default function getSettingsRows(props) {
 			default: DefaultRow,
 			help: HelpRow,
 			placement: PlacementRow,
-			group: GroupRow,
 			width: WidthRow,
 			required: RequiredRow,
 			hide_if_not_selected: HideIfNotSelectedRow,
@@ -83,7 +81,6 @@ export default function getSettingsRows(props) {
 			[
 				'placement',
 				'width',
-				'group',
 				'hide_if_not_selected',
 				'translate',
 				'save_in_meta',
@@ -115,14 +112,6 @@ export default function getSettingsRows(props) {
 					(i === 'width' || !data.child_of) &&
 					(!data.placement ||
 						data.placement === 'content' ||
-						data.placement === 'both');
-				break;
-			case 'group':
-				allow =
-					allow &&
-					!data.child_of &&
-					(!data.placement ||
-						data.placement === 'inspector' ||
 						data.placement === 'both');
 				break;
 			// no default

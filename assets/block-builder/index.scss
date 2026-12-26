@@ -20,6 +20,33 @@ html {
 		}
 	}
 
+	// The builder has buttons for its own history.
+	.post-type-lazyblocks {
+		.editor-history__undo,
+		.editor-history__redo {
+			display: none !important;
+		}
+
+		// Notices stand above the tabs, not between them and the tools of the code.
+		.lzb-workspace-header,
+		.editor-visual-editor,
+		.edit-post-visual-editor,
+		.edit-post-visual-editor ~ * {
+			order: 1;
+		}
+
+		// WordPress 6.4 shows the toolbar of the block above the canvas on a phone.
+		.edit-post-visual-editor > .block-editor-block-contextual-toolbar {
+			display: none;
+		}
+	}
+
+	// The width of the screen changes the preview, not the code.
+	.lzb-is-code .editor-preview-dropdown__toggle,
+	.lzb-is-setup .interface-interface-skeleton__sidebar {
+		display: none;
+	}
+
 	// hide post title.
 	.edit-post-visual-editor__post-title-wrapper,
 	.editor-post-title {
@@ -135,19 +162,10 @@ html {
 	display: block;
 	max-width: 100% !important;
 	margin-top: 0 !important;
-	padding: 0 30px;
 
 	&,
 	* {
 		box-sizing: border-box;
-	}
-
-	// Inner blocks max width.
-	> * {
-		max-width: 800px;
-		margin-right: auto;
-		margin-bottom: 30px;
-		margin-left: auto;
 	}
 
 	.description svg {
@@ -211,6 +229,40 @@ html {
 	.components-base-control__label {
 		font-size: 11px;
 		font-weight: 500;
+	}
+}
+
+// Every tab takes the whole canvas.
+.editor-styles-wrapper:has(.lzb-block-builder),
+.is-root-container:has(.lzb-block-builder) {
+	padding: 0 !important;
+}
+
+.lzb-block-builder .lzb-block-builder-output-code-toolbar,
+.lzb-block-builder .lzb-block-builder-theme-template-toolbar {
+	display: flex;
+	align-items: center;
+	box-sizing: border-box;
+	height: 44px;
+	padding-inline: 8px 16px;
+	background: #fff;
+	border: 0;
+	border-bottom: 1px solid #ddd;
+	border-radius: 0;
+}
+
+.lzb-block-builder {
+	.lzb-block-builder-output-code-toolbar,
+	.lzb-block-builder-theme-template-toolbar {
+		position: sticky;
+		z-index: 5;
+		top: 0;
+	}
+
+	.lazyblocks-component-code-editor.ace_editor {
+		min-height: calc(100vh - 44px);
+		border: 0;
+		border-radius: 0;
 	}
 }
 
@@ -280,25 +332,22 @@ html {
 	box-shadow: inset 0 -1px #ddd;
 }
 
-.lzb-workspace-toolbar {
+.lzb-workspace-header {
 	position: sticky;
 	z-index: 3;
 	top: 0;
 	flex: 0 0 auto;
-	padding: 0 30px;
-	background: #fff;
+}
 
-	@media (max-width: 782px) {
-		padding-inline: 12px;
-	}
+.lzb-workspace-toolbar {
+	padding: 0 16px;
+	background: #fff;
 }
 
 .lzb-workspace-tools {
 	display: flex;
 	align-items: center;
 	gap: 8px;
-	max-width: 800px;
-	margin-inline: auto;
 
 	.lzb-workspace-tabs {
 		min-width: 0;
@@ -349,6 +398,29 @@ html {
 				position: relative;
 			}
 		}
+	}
+}
+
+// The size of a device changes the preview, not the code.
+.lzb-is-code {
+	.editor-visual-editor {
+		padding: 0 !important;
+		transition: none !important;
+	}
+
+	.editor-resizable-editor,
+	// WordPress 6.4.
+	.edit-post-visual-editor__content-area > .is-tablet-preview,
+	.edit-post-visual-editor__content-area > .is-mobile-preview {
+		width: 100% !important;
+		height: 100% !important;
+		margin: 0 !important;
+		border: 0 !important;
+		transition: none !important;
+	}
+
+	.editor-resizable-editor__resize-handle {
+		display: none;
 	}
 }
 
@@ -427,7 +499,13 @@ html {
 }
 
 .lzb-workspace-panel {
-	padding-top: 20px;
+	display: flow-root;
+
+	> .lzb-block-builder-controls,
+	> .lzb-block-builder-code-preview {
+		width: min(800px, 100% - 64px);
+		margin: 24px auto;
+	}
 }
 
 .lzb-block-builder-inspector {
@@ -483,22 +561,6 @@ html {
 		p {
 			margin: 0;
 			line-height: 1.5;
-		}
-
-		.lzb-block-builder-edit-toggle {
-			justify-content: center;
-			width: 100%;
-			height: 40px;
-			margin-top: 8px;
-
-			&:hover:not(:disabled) {
-				background: rgba(var(--wp-admin-theme-color--rgb), 0.04);
-			}
-
-			&:focus:not(:focus-visible) {
-				box-shadow: inset 0 0 0 1px currentColor;
-				outline: none;
-			}
 		}
 	}
 

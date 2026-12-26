@@ -15,6 +15,7 @@ import SortableList from '../../../components/sortable-list';
 import AddControl, { ControlsEmptyState } from './add-control';
 import Control from './control';
 import DeselectActiveControlOnClickOutside from './deselect-active-on-click-outside';
+import { getInspectorGroup } from './groups';
 
 export function isControlInPlacement(control, placement) {
 	const current = control.placement || 'content';
@@ -22,12 +23,6 @@ export function isControlInPlacement(control, placement) {
 		current === placement ||
 		(current === 'both' && ['content', 'inspector'].includes(placement))
 	);
-}
-
-export function getInspectorGroup(control) {
-	return !control.group || control.group === 'default'
-		? 'settings'
-		: control.group;
 }
 
 export default function ControlsSettings({
@@ -73,25 +68,7 @@ export default function ControlsSettings({
 					addControl(newControlData, resortId);
 				},
 				removeControl(optionalId = false) {
-					const controlIdToRemove = optionalId || id;
-
-					// Find all child controls that need to be removed
-					const childControlsToRemove = [];
-					Object.keys(controls).forEach((controlId) => {
-						if (
-							controls[controlId].child_of === controlIdToRemove
-						) {
-							childControlsToRemove.push(controlId);
-						}
-					});
-
-					// Remove child controls first (call the actual removeControl dispatch function)
-					childControlsToRemove.forEach((childId) => {
-						removeControl(childId);
-					});
-
-					// Then remove the parent control
-					removeControl(controlIdToRemove);
+					removeControl(optionalId || id);
 				},
 				updateData(newData, optionalId = false) {
 					updateControlData(optionalId || id, newData);

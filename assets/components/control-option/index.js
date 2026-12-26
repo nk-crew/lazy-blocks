@@ -52,6 +52,8 @@ export default function OptionalSetting({
 	data,
 	updateData,
 	enabled = true,
+	isShownByDefault = false,
+	onSelect,
 	children,
 }) {
 	const latest = useRef({ data, initial });
@@ -65,6 +67,8 @@ export default function OptionalSetting({
 	return (
 		<ToolsPanelItem
 			label={label}
+			isShownByDefault={isShownByDefault}
+			onSelect={onSelect}
 			hasValue={hasValue}
 			onDeselect={() => {
 				if (hasValue()) updateData(initial);

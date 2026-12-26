@@ -149,6 +149,7 @@ test.describe('block builder tabs', () => {
 						list.getBoundingClientRect().left +
 							parseFloat(line.left) +
 							new DOMMatrix(line.transform).m41 -
+							list.scrollLeft -
 							selected.getBoundingClientRect().left
 					);
 				})
@@ -243,6 +244,111 @@ test.describe('block builder tabs', () => {
 		).toBeVisible();
 	});
 
+	test('keeps the tabs in place on every tab', async ({
+		page,
+		editor,
+		admin,
+		requestUtils,
+	}) => {
+		await page.setViewportSize({ width: 1920, height: 1080 });
+		const blockID = await createBlock({
+			requestUtils,
+			title: 'Test Workspace Rows',
+			slug: 'test-workspace-rows',
+			code: '<p>Workspace sample</p>',
+			codeSingleOutput: true,
+			controls: {
+				control_note: {
+					type: 'text',
+					name: 'note',
+					label: 'Note',
+					placement: 'content',
+					child_of: '',
+				},
+			},
+		});
+		await openBlockBuilder({ page, editor, admin, blockID });
+		const workspace = page.getByRole('tablist', { name: 'Workspace' });
+		const tab = (name) => workspace.getByRole('tab', { name });
+		const { canvas } = editor;
+		const frame = canvas.locator('iframe[title="Block preview"]');
+		const place = async (locator) => {
+			const { x, y, width, height } = await locator.boundingBox();
+			return [x, y, width, height].map(Math.round);
+		};
+		await expect(frame).toBeVisible();
+		const tabs = await place(tab('Preview'));
+		const area = await place(page.locator('iframe[name="editor-canvas"]'));
+		const [previewX, previewY, previewWidth] = await place(frame);
+		expect(previewWidth).toBe(800);
+		// The preview is in the middle of the canvas.
+		expect(
+			Math.abs(previewX - area[0] - (area[2] - previewWidth) / 2)
+		).toBeLessThanOrEqual(1);
+		// The toolbar stands above the block, as in the WordPress editor.
+		const [toolbarX, toolbarY, , toolbarHeight] = await place(
+			canvas.getByRole('toolbar', { name: 'Block preview toolbar' })
+		);
+		expect([toolbarX, toolbarY + toolbarHeight + 8]).toEqual([
+			previewX,
+			previewY,
+		]);
+
+		await tab('block.html').click();
+		expect(await place(tab('Preview'))).toEqual(tabs);
+		const codeTools = canvas.locator(
+			'.lzb-block-builder-output-code-toolbar'
+		);
+		const tools = await place(codeTools);
+		expect(tools.slice(0, 3)).toEqual(area.slice(0, 3));
+		expect((await place(canvas.locator('.ace_editor')))[2]).toBe(area[2]);
+
+		await tab('Content controls').click();
+		expect(await place(tab('Preview'))).toEqual(tabs);
+		const [contentX, , contentWidth] = await place(
+			canvas.locator('.lzb-block-builder-controls')
+		);
+		expect([contentX, contentWidth]).toEqual([previewX, previewWidth]);
+
+		// The last output shows at once, before the block is rendered again.
+		await page.route(/block-builder-preview/, () => {});
+		await tab('Preview').click();
+		await expect(frame.contentFrame().locator('p')).toHaveText(
+			'Workspace sample'
+		);
+
+		// A notice stands above the tabs, not between them and the tools of the code.
+		await tab('block.html').click();
+		await page.evaluate(() =>
+			window.wp.data
+				.dispatch('core/notices')
+				.createErrorNotice('Could not save', { id: 'test-notice' })
+		);
+		await expect
+			.poll(async () => (await place(tab('Preview')))[1])
+			.toBeGreaterThan(tabs[1]);
+		expect((await place(codeTools))[1] - tools[1]).toBe(
+			(await place(tab('Preview')))[1] - tabs[1]
+		);
+		await page.evaluate(() =>
+			window.wp.data.dispatch('core/notices').removeNotice('test-notice')
+		);
+		await expect.poll(() => place(codeTools)).toEqual(tools);
+
+		// The size of a device changes the preview, not the code.
+		await tab('Preview').click();
+		await page.evaluate(() =>
+			window.wp.data.dispatch('core/editor').setDeviceType('Mobile')
+		);
+		await expect
+			.poll(async () => (await place(frame))[2])
+			.toBeLessThan(480);
+		expect(await place(tab('Preview'))).toEqual(tabs);
+		await tab('block.html').click();
+		expect(await place(codeTools)).toEqual(tools);
+		expect((await place(canvas.locator('.ace_editor')))[2]).toBe(area[2]);
+	});
+
 	test('starts Preview with the published template and follows the editor file once selected', async ({
 		page,
 		editor,
@@ -323,15 +429,8 @@ test.describe('block builder tabs', () => {
 			.getByRole('heading');
 		await expect(output).toHaveText('Default message');
 		const inspector = page.locator('.lzb-block-builder-inspector');
-		await expect(
-			editor.canvas.getByRole('button', {
-				name: 'Test values',
-				exact: true,
-			})
-		).toHaveCount(0);
-		await inspector.getByRole('button', { name: 'Block options' }).click();
-		await page
-			.getByRole('menuitem', { name: 'Test values', exact: true })
+		await editor.canvas
+			.getByRole('button', { name: 'Test values', exact: true })
 			.click();
 		await inspector
 			.getByRole('textbox', { name: 'Message', exact: true })
@@ -344,7 +443,7 @@ test.describe('block builder tabs', () => {
 			page.getByRole('button', { name: 'Save', exact: true })
 		).toBeDisabled();
 		const back = inspector.getByRole('button', {
-			name: 'Block',
+			name: 'Inspector',
 			exact: true,
 		});
 		await back.click();
@@ -361,9 +460,8 @@ test.describe('block builder tabs', () => {
 				.getByText('Second changed', { exact: true })
 		).toBeVisible();
 		await expect(output).toHaveText('Sample message');
-		await inspector.getByRole('button', { name: 'Block options' }).click();
-		await page
-			.getByRole('menuitem', { name: 'Test values', exact: true })
+		await editor.canvas
+			.getByRole('button', { name: 'Test values', exact: true })
 			.click();
 		await inspector
 			.getByRole('button', { name: 'Reset', exact: true })
@@ -428,9 +526,8 @@ test.describe('block builder tabs', () => {
 		await expect(output.locator('li')).toHaveText(['red', 'blue']);
 
 		const inspector = page.locator('.lzb-block-builder-inspector');
-		await inspector.getByRole('button', { name: 'Block options' }).click();
-		await page
-			.getByRole('menuitem', { name: 'Test values', exact: true })
+		await editor.canvas
+			.getByRole('button', { name: 'Test values', exact: true })
 			.click();
 		const flag = inspector.getByRole('checkbox', { name: 'Enable flag' });
 		await expect(flag).toBeChecked();
@@ -502,7 +599,7 @@ test.describe('block builder tabs', () => {
 		).toBeVisible();
 
 		await inspector
-			.getByRole('button', { name: 'Block', exact: true })
+			.getByRole('button', { name: 'Inspector', exact: true })
 			.click();
 		await editFlag.click();
 		await expect(checked).not.toBeChecked();
@@ -541,15 +638,12 @@ test.describe('block builder tabs', () => {
 		await openBlockBuilder({ page, editor, admin, blockID });
 		const inspector = page.locator('.lzb-block-builder-inspector');
 		const openTestValues = async () => {
-			await inspector
-				.getByRole('button', { name: 'Block options' })
-				.click();
-			await page
-				.getByRole('menuitem', { name: 'Test values', exact: true })
+			await editor.canvas
+				.getByRole('button', { name: 'Test values', exact: true })
 				.click();
 		};
 		const back = inspector.getByRole('button', {
-			name: 'Block',
+			name: 'Inspector',
 			exact: true,
 		});
 		const flag = inspector.getByRole('checkbox', { name: 'Enable flag' });
@@ -620,16 +714,13 @@ test.describe('block builder tabs', () => {
 			'iframe[title="Block preview"]'
 		);
 		const openTestValues = async () => {
-			await inspector
-				.getByRole('button', { name: 'Block options' })
-				.click();
-			await page
-				.getByRole('menuitem', { name: 'Test values', exact: true })
+			await editor.canvas
+				.getByRole('button', { name: 'Test values', exact: true })
 				.click();
 		};
 		const addRow = inspector.getByRole('button', { name: 'Add row' });
 		const back = inspector.getByRole('button', {
-			name: 'Block',
+			name: 'Inspector',
 			exact: true,
 		});
 		const flag = inspector.getByRole('checkbox', { name: 'Enable flag' });
@@ -804,7 +895,7 @@ test.describe('block builder tabs', () => {
 			'Nested field'
 		);
 		await inspector
-			.getByRole('button', { name: 'Block', exact: true })
+			.getByRole('button', { name: 'Inspector', exact: true })
 			.click();
 		await expect(child).toBeFocused();
 	});
@@ -919,7 +1010,7 @@ test.describe('block builder tabs', () => {
 			.getByRole('textbox', { name: 'Label', exact: true })
 			.fill('Second style');
 		await inspector
-			.getByRole('button', { name: 'Block', exact: true })
+			.getByRole('button', { name: 'Inspector', exact: true })
 			.click();
 		await expect(
 			inspector.getByRole('button', { name: 'Edit Second style' })
@@ -942,7 +1033,7 @@ test.describe('block builder tabs', () => {
 		await expect(field).toBeVisible();
 		await field.click();
 		await inspector
-			.getByRole('button', { name: 'Block', exact: true })
+			.getByRole('button', { name: 'Inspector', exact: true })
 			.click();
 		await expect(field).toBeFocused();
 	});

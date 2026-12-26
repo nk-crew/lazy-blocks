@@ -15,7 +15,7 @@ import {
 	SVG,
 } from '@wordpress/components';
 import { useSelect } from '@wordpress/data';
-import { useEffect, useState } from '@wordpress/element';
+import { useEffect, useLayoutEffect, useState } from '@wordpress/element';
 import { applyFilters } from '@wordpress/hooks';
 /**
  * WordPress dependencies.
@@ -306,7 +306,7 @@ export default function CustomCodeSettings(props) {
 	}, []);
 
 	// On tab change callback.
-	useEffect(() => {
+	useLayoutEffect(() => {
 		if (onTabChange) {
 			onTabChange(tab);
 		}
@@ -519,7 +519,10 @@ export default function CustomCodeSettings(props) {
 			open={showInfo}
 			onToggle={() => setShowInfo(!showInfo)}
 			renderToggle={({ onToggle: toggle }) => (
-				<Button onClick={() => toggle()}>
+				<Button
+					label={__('Help', 'lazy-blocks')}
+					onClick={() => toggle()}
+				>
 					<svg
 						xmlns="http://www.w3.org/2000/svg"
 						width="17"

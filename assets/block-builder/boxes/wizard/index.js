@@ -3,13 +3,13 @@
  */
 import './editor.scss';
 
-import { Button, TextareaControl, TextControl } from '@wordpress/components';
+import { Button, TextControl } from '@wordpress/components';
 import { useEntityProp } from '@wordpress/core-data';
 import { useDispatch, useSelect, select as wpSelect } from '@wordpress/data';
 /**
  * WordPress dependencies.
  */
-import { useEffect, useRef, useState } from '@wordpress/element';
+import { useState } from '@wordpress/element';
 import { applyFilters } from '@wordpress/hooks';
 import { __, sprintf } from '@wordpress/i18n';
 /**
@@ -21,8 +21,7 @@ import slugify from 'slugify';
 /**
  * Internal dependencies.
  */
-import IconPicker from '../../../components/icon-picker';
-import { CategorySettingsControl, KeywordsSettingsControl } from '../general';
+import IconSetting from '../../block/icon-setting';
 import { templates } from './templates';
 
 const { is_pro: isPro } = window.lazyblocksBlockBuilderData;
@@ -40,7 +39,6 @@ export default function Wizard({ onClose }) {
 	const firstTemplate = Object.keys(wizardTemplates)[0] || '';
 	const firstTemplateData = wizardTemplates[firstTemplate] || {};
 
-	const [step, setStep] = useState(1);
 	const [template, setTemplate] = useState(firstTemplate);
 	const [icon, setIcon] = useState(firstTemplateData.blockIcon);
 	/* translators: %s: Block preset name. */
@@ -51,17 +49,13 @@ export default function Wizard({ onClose }) {
 	const [slug, setSlug] = useState(
 		firstTemplate ? `${firstTemplate}-block` : ''
 	);
-	const [category, setCategory] = useState(
-		firstTemplateData.category || 'text'
-	);
-	const [styles, setStyles] = useState([]);
-	const [keywords, setKeywords] = useState(firstTemplateData.keywords);
-	const [description, setDescription] = useState(
-		firstTemplateData.description
-	);
-	const { updateBlockData, addControl } = useDispatch(
-		'lazy-blocks/block-data'
-	);
+	const {
+		updateBlockData,
+		addControl,
+		clearSelectedControl,
+		updateTitle,
+		resetHistory,
+	} = useDispatch('lazy-blocks/block-data');
 
 	const { postType } = useSelect((select) => {
 		const { getCurrentPostType } = select('core/editor');
@@ -72,17 +66,6 @@ export default function Wizard({ onClose }) {
 	}, []);
 
 	const [, setPostTitle] = useEntityProp('postType', postType, 'title');
-
-	const isLastStep = step === 3;
-
-	const stepContent = useRef(null);
-	const shownStep = useRef(step);
-	useEffect(() => {
-		if (shownStep.current !== step) {
-			shownStep.current = step;
-			stepContent.current.focus();
-		}
-	}, [step]);
 
 	function generateSlug(val) {
 		const newSlug = slugify(val, {
@@ -165,41 +148,48 @@ export default function Wizard({ onClose }) {
 			code_single_output: true,
 			code_output_method: 'php',
 		});
-
+		resetHistory();
 		onClose();
 	}
 
-	async function finishSetup() {
-		const templateData = wizardTemplates[template];
+	function selectTemplate(name) {
+		const { blockIcon, title: templateTitle } = wizardTemplates[name];
 
-		// Every preset may be filtered out, and then there is nothing to set up.
-		if (!templateData) {
-			onClose();
-			return;
+		// A title that is typed by hand stays.
+		if (title === sprintf(presetTitle, wizardTemplates[template]?.title)) {
+			setTitle(sprintf(presetTitle, templateTitle));
+			setSlug(`${name}-block`);
 		}
+		setTemplate(name);
+		setIcon(blockIcon);
+	}
 
-		setPostTitle(title);
-
+	async function finishSetup() {
+		// Every preset may be filtered out, and then only the block is set up.
+		const templateData = wizardTemplates[template];
 		const newData = {
 			icon,
 			slug,
-			category,
-			keywords,
-			description,
-			styles,
+			category: templateData?.category || 'text',
+			keywords: templateData?.keywords,
+			description: templateData?.description,
+			styles: templateData?.styles || [],
 			code_single_output: true,
 		};
 
-		const finalStyles = templateData.style.replace(
-			/__BLOCK_CLASSNAME__/g,
-			`.wp-block-lazyblock-${slug}`
-		);
+		setPostTitle(title);
 
-		if (isPro) {
-			newData.code_frontend_html = templateData.template;
-			newData.style_block = finalStyles;
-		} else {
-			newData.code_frontend_html = `${templateData.template}
+		if (templateData) {
+			const finalStyles = templateData.style.replace(
+				/__BLOCK_CLASSNAME__/g,
+				`.wp-block-lazyblock-${slug}`
+			);
+
+			if (isPro) {
+				newData.code_frontend_html = templateData.template;
+				newData.style_block = finalStyles;
+			} else {
+				newData.code_frontend_html = `${templateData.template}
 
 {{!
 	These inline styles created for example only.
@@ -209,160 +199,79 @@ export default function Wizard({ onClose }) {
 <style>
 ${finalStyles}
 </style>`;
+			}
+
+			await processControls(templateData.controls);
+			clearSelectedControl();
 		}
 
-		await processControls(templateData.controls);
-
 		updateBlockData(newData);
+		// The block starts here, so undo does not take its setup apart.
+		updateTitle(title);
+		resetHistory();
 		onClose();
 	}
 
 	return (
-		<div className="lzb-block-builder-wizard">
-			<div className="lzb-block-builder-wizard__steps">
-				<div
-					className={classnames(
-						step === 1 && 'lzb-block-builder-wizard__step-active'
-					)}
-				>
-					<span>1</span>
-					<div>{__('Choose Template', 'lazy-blocks')}</div>
-				</div>
-				<div
-					className={classnames(
-						step === 2 && 'lzb-block-builder-wizard__step-active'
-					)}
-				>
-					<span>2</span>
-					<div>{__('Set Block Title', 'lazy-blocks')}</div>
-				</div>
-				<div
-					className={classnames(
-						step === 3 && 'lzb-block-builder-wizard__step-active'
-					)}
-				>
-					<span>3</span>
-					<div>{__('Set Additional Options', 'lazy-blocks')}</div>
+		<form
+			className="lzb-block-builder-wizard"
+			onSubmit={(event) => {
+				event.preventDefault();
+				finishSetup();
+			}}
+		>
+			<div className="lzb-block-builder-wizard-step-title">
+				<IconSetting value={icon} onChange={setIcon} toolbar />
+				<div>
+					<TextControl
+						label={__('Title', 'lazy-blocks')}
+						value={title}
+						onChange={(val) => {
+							setTitle(val);
+							generateSlug(val);
+						}}
+						autoFocus
+						onFocus={(event) => event.target.select()}
+					/>
+					<span>{slug ? `lazyblock/${slug}` : ''}</span>
 				</div>
 			</div>
 
-			{step === 1 && (
+			{firstTemplate ? (
 				<div
-					ref={stepContent}
 					className="lzb-block-builder-wizard-step-templates"
 					role="group"
-					aria-label={__('Choose Template', 'lazy-blocks')}
-					tabIndex={-1}
+					aria-labelledby="lzb-block-builder-wizard-templates"
 				>
-					{Object.keys(wizardTemplates).map((k) => (
+					<div id="lzb-block-builder-wizard-templates">
+						{__('Start from', 'lazy-blocks')}
+					</div>
+					{Object.keys(wizardTemplates).map((name) => (
 						<Button
-							key={k}
-							onClick={(e) => {
-								e.preventDefault();
-
-								setTemplate(k);
-
-								setIcon(wizardTemplates[k].blockIcon);
-								setCategory(wizardTemplates[k].category);
-								const nextTitle = sprintf(
-									presetTitle,
-									wizardTemplates[k].title
-								);
-								setTitle(nextTitle);
-								setKeywords(wizardTemplates[k].keywords);
-								setDescription(wizardTemplates[k].description);
-								setSlug(`${k}-block`);
-								setStyles(wizardTemplates[k].styles || []);
-							}}
+							key={name}
+							aria-pressed={template === name}
+							onClick={() => selectTemplate(name)}
 							className={classnames(
 								'lzb-block-builder-wizard-template',
-								template === k &&
+								template === name &&
 									'lzb-block-builder-wizard-template-active'
 							)}
 						>
-							{wizardTemplates[k].icon}
-							<span>{wizardTemplates[k].title}</span>
+							{wizardTemplates[name].icon}
+							<span>{wizardTemplates[name].title}</span>
 						</Button>
 					))}
 				</div>
-			)}
-
-			{step === 2 && (
-				<div
-					ref={stepContent}
-					className="lzb-block-builder-wizard-step-title"
-					role="group"
-					aria-label={__('Set Block Title', 'lazy-blocks')}
-					tabIndex={-1}
-				>
-					<IconPicker
-						value={icon}
-						onChange={(value) => setIcon(value)}
-					/>
-					<div>
-						<TextControl
-							label={__('Title', 'lazy-blocks')}
-							value={title}
-							onChange={(val) => {
-								setTitle(val);
-								generateSlug(val);
-							}}
-						/>
-						<span>{slug ? `lazyblock/${slug}` : ''}</span>
-					</div>
-				</div>
-			)}
-
-			{step === 3 && (
-				<div
-					ref={stepContent}
-					className="lzb-block-builder-wizard-step-additional"
-					role="group"
-					aria-label={__('Set Additional Options', 'lazy-blocks')}
-					tabIndex={-1}
-				>
-					<CategorySettingsControl
-						value={category}
-						onChange={setCategory}
-					/>
-					<KeywordsSettingsControl
-						value={keywords}
-						onChange={setKeywords}
-					/>
-					<TextareaControl
-						label={__('Description', 'lazy-blocks')}
-						value={description}
-						onChange={(value) => setDescription(value)}
-					/>
-				</div>
-			)}
+			) : null}
 
 			<div className="lzb-block-builder-wizard__actions">
-				{step !== 1 && (
-					<Button variant="link" onClick={() => setStep(step - 1)}>
-						{__('Previous Step', 'lazy-blocks')}
-					</Button>
-				)}
-				{step === 1 && (
-					<Button variant="link" onClick={skipSetup}>
-						{__('Skip Setup Wizard', 'lazy-blocks')}
-					</Button>
-				)}
-				<Button
-					variant="primary"
-					onClick={() => {
-						if (isLastStep) {
-							finishSetup();
-						} else {
-							setStep(step + 1);
-						}
-					}}
-				>
-					{isLastStep
-						? __('Finish', 'lazy-blocks')
-						: __('Continue', 'lazy-blocks')}
+				<Button variant="primary" type="submit" __next40pxDefaultSize>
+					{__('Create block', 'lazy-blocks')}
+				</Button>
+				<Button variant="link" onClick={skipSetup}>
+					{__('Skip Setup Wizard', 'lazy-blocks')}
 				</Button>
 			</div>
-		</div>
+		</form>
 	);
 }
