@@ -40,6 +40,7 @@ export default function PreviewToolbar({
 	const ref = useRefEffect((node) => {
 		function onKeyDown(event) {
 			if (!['ArrowLeft', 'ArrowRight'].includes(event.key)) return;
+			if (event.altKey || event.ctrlKey || event.metaKey) return;
 			event.preventDefault();
 			const buttons = [...node.querySelectorAll('button')];
 			const step = (event.key === 'ArrowRight') === isRTL() ? -1 : 1;
