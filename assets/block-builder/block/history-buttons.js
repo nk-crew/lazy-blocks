@@ -12,8 +12,8 @@ import useSlot, { HEADER_TOOLS } from './use-slot';
 
 const FIELDS =
 	'input:not([type="checkbox"], [type="radio"]), textarea, [contenteditable="true"]';
-const SETTINGS =
-	'.lzb-block-builder-inspector, .lzb-hybrid-popover, .lzb-inspector-popover';
+const SEARCH = '[type="search"], [role="combobox"]';
+const SETTINGS = '.lzb-block-builder-inspector, .components-popover';
 
 /**
  * Whether a field keeps its text to itself, such as a search or a label that is being renamed. The
@@ -25,10 +25,10 @@ const SETTINGS =
  * @return {boolean} True when the text is not in the block.
  */
 function hasOwnUndo(target, testing) {
-	if (testing && target.closest('.lzb-block-builder-inspector')) return true;
+	if (testing && target.closest(SETTINGS)) return true;
 	return (
 		target.matches(FIELDS) &&
-		(target.type === 'search' || !target.closest(SETTINGS))
+		(target.matches(SEARCH) || !target.closest(SETTINGS))
 	);
 }
 

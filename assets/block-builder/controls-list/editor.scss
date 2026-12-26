@@ -153,12 +153,13 @@ $row_indent: 24px;
 
 		.lzb-block-builder-controls-item-name {
 			flex-shrink: 3;
+			min-width: 36px;
 			max-width: none;
 			overflow: hidden;
-		}
 
-		&:hover .lzb-block-builder-controls-item-name {
-			color: #6c6c6c;
+			&:not(:hover) {
+				color: #666;
+			}
 		}
 
 		.lzb-block-builder-controls-item-buttons {

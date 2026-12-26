@@ -268,6 +268,17 @@ test.describe('block builder list of controls', () => {
 			})
 		).toBeFocused();
 
+		await page
+			.locator('.lzb-controls-list')
+			.getByRole('button', { name: 'Test List Undo', exact: true })
+			.click();
+		const keywords = await openSetting(page, 'Keywords');
+		await keywords.getByRole('combobox').fill('photo');
+		await page.keyboard.press('ControlOrMeta+z');
+		expect(await getPlaces(page)).toContain('note inspector styles');
+		await page.keyboard.press('Escape');
+		await page.keyboard.press('Escape');
+
 		// A repeater goes and comes back with its controls, without a question.
 		await listRow(page, 'rows').hover();
 		await listRow(page, 'rows')

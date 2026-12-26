@@ -96,9 +96,9 @@ function Panel({
 			<Button
 				className="lzb-controls-list-block"
 				aria-current={data.controls[selected] ? undefined : 'true'}
-				onClick={() => {
+				onClick={(event) => {
 					clearSelectedControl();
-					onSelectBlock();
+					onSelectBlock(event.currentTarget);
 				}}
 			>
 				<BlockIcon value={data.icon} />

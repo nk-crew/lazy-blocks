@@ -76,6 +76,10 @@ html .editor-styles-wrapper {
 			border-color: var(--wp-components-color-accent, var(--wp-admin-theme-color, #3858e9));
 			outline: 1px solid var(--wp-components-color-accent, var(--wp-admin-theme-color, #3858e9));
 
+			&:hover:not(:disabled) {
+				background: transparent;
+			}
+
 			svg {
 				opacity: 1;
 			}

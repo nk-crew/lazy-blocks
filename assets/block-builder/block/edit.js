@@ -359,7 +359,8 @@ function BlockBuilder({ clientId, canvas }) {
 					selectionOrigin.current = target;
 					if (id === selected) showControlSettings();
 				}}
-				onSelectBlock={() => {
+				onSelectBlock={(target) => {
+					if (isNarrow) selectionOrigin.current = target;
 					setTesting(false);
 					selectSidebarTab('block');
 					showControlSettings();

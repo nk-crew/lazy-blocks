@@ -130,13 +130,12 @@ export function moveControl(controls, id, panelContent, target) {
 		place = { child_of: '', ...group.data };
 	}
 
-	// A control of a panel that also shows in the content stays there.
-	const getPlace = (key) =>
-		key !== id &&
-		controls[key].placement === 'both' &&
-		place.placement === 'inspector'
-			? { group: place.group }
-			: place;
+	// A control of a panel that shows in both places keeps both.
+	const getPlace = (key) => {
+		if (key === id || controls[key].placement !== 'both') return place;
+		if (place.placement === 'inspector') return { group: place.group };
+		return place.placement === 'content' ? {} : place;
+	};
 
 	const order = [...rest.slice(0, index), ...moved, ...rest.slice(index)];
 	return Object.fromEntries(

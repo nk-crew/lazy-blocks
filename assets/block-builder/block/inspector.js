@@ -142,8 +142,12 @@ export default function BuilderInspector({
 			target?.focus({ preventScroll: true });
 			returningControl.current = null;
 			selectionOrigin.current = null;
+		} else if (!isControl && original && !testing) {
+			// The settings of the block took the place of the list.
+			root.current?.querySelector('[role="tab"]')?.focus();
+			selectionOrigin.current = null;
 		} else if (
-			testing ||
+			(testing && !isControl) ||
 			// The settings can replace the row they were opened from.
 			(originId === selected &&
 				(!original.isConnected || original.matches(':focus-visible')))
