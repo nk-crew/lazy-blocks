@@ -33,7 +33,6 @@ import CodePreview, {
 	getPreviewValues,
 	retainPreviewSamples,
 } from '../boxes/code-preview';
-import PreviewToolbar from '../boxes/code-preview/toolbar';
 import ConditionSettings from '../boxes/condition';
 import ControlsSettings, { isControlInPlacement } from '../boxes/controls';
 import StyleVariationsSettings from '../boxes/style-variations';
@@ -410,23 +409,6 @@ function BlockBuilder({ clientId, canvas }) {
 								/>
 							) : null
 						}
-						previewTools={
-							<PreviewToolbar
-								data={blockData}
-								updateData={updateBlockData}
-								testing={testing}
-								testButton={testButton}
-								onTest={
-									Object.keys(controls).length
-										? () => {
-												clearSelectedControl();
-												setTesting(!testing);
-												showControlSettings();
-											}
-										: undefined
-								}
-							/>
-						}
 						preview={
 							<PreviewErrorBoundary>
 								<CodePreview
@@ -437,8 +419,20 @@ function BlockBuilder({ clientId, canvas }) {
 									fileBacked={Boolean(
 										fileEditor && !fileEditor.themes?.length
 									)}
+									updateData={updateBlockData}
+									testing={testing}
+									testButton={testButton}
 									output={previewOutput}
 									setOutput={setPreviewOutput}
+									onTest={
+										Object.keys(controls).length
+											? () => {
+													clearSelectedControl();
+													setTesting(!testing);
+													showControlSettings();
+												}
+											: undefined
+									}
 								/>
 							</PreviewErrorBoundary>
 						}

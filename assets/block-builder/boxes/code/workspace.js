@@ -111,7 +111,6 @@ export default function Workspace({
 	active,
 	onSelect,
 	additions,
-	tools,
 	children,
 }) {
 	const [host, setHost] = useState(null);
@@ -162,7 +161,6 @@ export default function Workspace({
 					/>
 				</div>
 			</div>
-			{tools}
 		</div>
 	);
 

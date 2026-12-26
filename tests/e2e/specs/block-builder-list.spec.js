@@ -232,7 +232,7 @@ test.describe('block builder list of controls', () => {
 		await expect(undo).toBeDisabled();
 
 		// The settings of the new control take the place of the test values.
-		await page
+		await editor.canvas
 			.getByRole('button', { name: 'Test values', exact: true })
 			.click();
 		await page

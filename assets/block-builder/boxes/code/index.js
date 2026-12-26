@@ -207,7 +207,6 @@ export default function CustomCodeSettings(props) {
 		updateData,
 		onTabChange,
 		preview,
-		previewTools,
 		content,
 		fileBacked = false,
 	} = props;
@@ -748,7 +747,6 @@ export default function CustomCodeSettings(props) {
 				active={tab}
 				onSelect={setTab}
 				additions={additions}
-				tools={tab === 'preview' ? previewTools : null}
 			>
 				{tab === 'preview' ? (
 					preview

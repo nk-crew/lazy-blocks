@@ -8,7 +8,8 @@ import {
 	ToolbarDropdownMenu,
 	ToolbarGroup,
 } from '@wordpress/components';
-import { __ } from '@wordpress/i18n';
+import { useRefEffect } from '@wordpress/compose';
+import { __, isRTL } from '@wordpress/i18n';
 import { checkIcon } from '../../block/icons';
 import { renderBlockIconSetting } from '../general';
 import { alignOptions, isEnabled } from '../supports/options';
@@ -35,8 +36,24 @@ export default function PreviewToolbar({
 		</SVG>
 	);
 
+	// The canvas takes the arrow keys before React gets the event, so the toolbar moves the focus itself.
+	const ref = useRefEffect((node) => {
+		function onKeyDown(event) {
+			if (!['ArrowLeft', 'ArrowRight'].includes(event.key)) return;
+			event.preventDefault();
+			const buttons = [...node.querySelectorAll('button')];
+			const step = (event.key === 'ArrowRight') === isRTL() ? -1 : 1;
+			const index = buttons.indexOf(event.target) + step;
+			buttons.at(index % buttons.length).focus();
+		}
+
+		node.addEventListener('keydown', onKeyDown);
+		return () => node.removeEventListener('keydown', onKeyDown);
+	}, []);
+
 	return (
 		<Toolbar
+			ref={ref}
 			label={__('Block preview toolbar', 'lazy-blocks')}
 			className="lzb-block-builder-preview-toolbar"
 		>

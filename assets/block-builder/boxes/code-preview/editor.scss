@@ -6,30 +6,20 @@
 	}
 }
 
-.lzb-workspace-header .lzb-block-builder-preview-toolbar {
-	gap: 4px;
-	// The first icon stands under the text of the code tools.
-	padding-inline-start: 12px;
+// The toolbar of a selected block in WordPress: the same frame, place and gap.
+.lzb-block-builder .lzb-block-builder-preview-toolbar {
+	position: sticky;
+	z-index: 5;
+	top: 8px;
+	width: fit-content;
+	margin-bottom: 8px;
+	background: #fff;
+	border: 1px solid #1e1e1e;
+	border-radius: 2px;
+	font-size: 13px;
 
 	.components-toolbar-group {
-		min-height: 0;
-		padding: 0;
-		margin: 0;
-		border: 0;
-	}
-
-	.components-button.components-button {
-		min-width: 32px;
-		height: 32px;
-		padding: 4px;
-
-		&::before {
-			inset: 0;
-			height: auto;
-		}
-
-		&:not(:has(svg)) {
-			padding-inline: 8px;
-		}
+		margin-block: -1px;
+		background: none;
 	}
 }

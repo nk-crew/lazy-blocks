@@ -8,6 +8,7 @@ import { useEffect, useMemo, useRef, useState } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
 import { cloneDeep } from 'lodash';
 import getCheckedDefault from '../../../utils/get-checked-default';
+import PreviewToolbar from './toolbar';
 
 function getPreviewDefault(control) {
 	const { type, default: value } = control;
@@ -153,6 +154,10 @@ export default function CodePreview({
 	context,
 	styleVariation,
 	fileBacked = false,
+	updateData,
+	testing,
+	testButton,
+	onTest,
 	output,
 	setOutput,
 }) {
@@ -233,10 +238,14 @@ export default function CodePreview({
 
 	return (
 		<div className="lzb-block-builder-code-preview">
-			<div
-				className="lzb-block-builder-preview-output"
-				aria-busy={Boolean(output.loading)}
-			>
+			<PreviewToolbar
+				data={data}
+				updateData={updateData}
+				testing={testing}
+				testButton={testButton}
+				onTest={onTest}
+			/>
+			<div aria-busy={Boolean(output.loading)}>
 				{output.html ? (
 					<PreviewFrame html={output.html} styles={canvasStyles} />
 				) : null}

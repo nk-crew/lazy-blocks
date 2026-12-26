@@ -73,16 +73,14 @@ test.describe('block builder interface', () => {
 			exact: true,
 		});
 
-		// The preview has its tools above the canvas and nothing to focus in it.
-		await page.getByRole('button', { name: 'Add to workspace' }).focus();
-		await page.keyboard.press('Tab');
-		await expect(
-			page
-				.getByRole('toolbar', { name: 'Block preview toolbar' })
-				.getByRole('button', { name: 'Change icon' })
-		).toBeFocused();
-		await page.keyboard.press('Tab');
-		await expect(canvas).toBeFocused();
+		// The arrow keys move between the tools of the preview, and Tab leaves them.
+		await enterCanvas();
+		await expect(inCanvas('Change icon')).toBeFocused();
+		await page.keyboard.press('ArrowRight');
+		await expect(inCanvas('Alignment')).toBeFocused();
+		await page.keyboard.press('ArrowLeft');
+		await page.keyboard.press('ArrowLeft');
+		await expect(inCanvas('Test values')).toBeFocused();
 		await page.keyboard.press('Tab');
 		await expect(sidebarTab).toBeFocused();
 
@@ -981,7 +979,7 @@ test.describe('block builder interface', () => {
 			code: '<p>Block tools</p>',
 		});
 		await openBlockBuilder({ page, editor, admin, blockID });
-		const toolbar = page.getByRole('toolbar', {
+		const toolbar = editor.canvas.getByRole('toolbar', {
 			name: 'Block preview toolbar',
 		});
 		await page.evaluate(() =>

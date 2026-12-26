@@ -232,13 +232,12 @@ html {
 	}
 }
 
-// Every tab takes the whole canvas. The tools of a tab stand in one row at its top.
+// Every tab takes the whole canvas.
 .editor-styles-wrapper:has(.lzb-block-builder),
 .is-root-container:has(.lzb-block-builder) {
 	padding: 0 !important;
 }
 
-.lzb-workspace-header .lzb-block-builder-preview-toolbar,
 .lzb-block-builder .lzb-block-builder-output-code-toolbar,
 .lzb-block-builder .lzb-block-builder-theme-template-toolbar {
 	display: flex;
@@ -503,7 +502,7 @@ html {
 	display: flow-root;
 
 	> .lzb-block-builder-controls,
-	.lzb-block-builder-preview-output {
+	> .lzb-block-builder-code-preview {
 		width: min(800px, 100% - 64px);
 		margin: 24px auto;
 	}
