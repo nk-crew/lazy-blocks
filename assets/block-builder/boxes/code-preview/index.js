@@ -155,6 +155,9 @@ export default function CodePreview({
 	styleVariation,
 	fileBacked = false,
 	updateData,
+	testing,
+	testButton,
+	onTest,
 }) {
 	const [output, setOutput] = useState({ loading: true });
 	const [retry, setRetry] = useState(0);
@@ -226,7 +229,13 @@ export default function CodePreview({
 
 	return (
 		<div className="lzb-block-builder-code-preview">
-			<PreviewToolbar data={data} updateData={updateData} />
+			<PreviewToolbar
+				data={data}
+				updateData={updateData}
+				testing={testing}
+				testButton={testButton}
+				onTest={onTest}
+			/>
 			<div aria-busy={Boolean(output.loading)}>
 				{output.html ? (
 					<PreviewFrame html={output.html} styles={canvasStyles} />

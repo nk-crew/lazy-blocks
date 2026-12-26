@@ -4,6 +4,7 @@ import {
 	Path,
 	SVG,
 	Toolbar,
+	ToolbarButton,
 	ToolbarDropdownMenu,
 	ToolbarGroup,
 } from '@wordpress/components';
@@ -12,7 +13,13 @@ import { checkIcon } from '../../block/icons';
 import { renderBlockIconSetting } from '../general';
 import { alignOptions, isEnabled } from '../supports/options';
 
-export default function PreviewToolbar({ data, updateData }) {
+export default function PreviewToolbar({
+	data,
+	updateData,
+	testing,
+	testButton,
+	onTest,
+}) {
 	const align = data.supports_align;
 	const icon = renderBlockIconSetting(data, updateData, true);
 	const allowed = Array.isArray(align)
@@ -82,6 +89,17 @@ export default function PreviewToolbar({ data, updateData }) {
 					)}
 				</ToolbarDropdownMenu>
 			</ToolbarGroup>
+			{onTest ? (
+				<ToolbarGroup>
+					<ToolbarButton
+						ref={testButton}
+						isPressed={testing}
+						onClick={onTest}
+					>
+						{__('Test values', 'lazy-blocks')}
+					</ToolbarButton>
+				</ToolbarGroup>
+			) : null}
 		</Toolbar>
 	);
 }

@@ -103,6 +103,7 @@ export function NumberSetting({ name, isOptional = true, data, updateData }) {
  * @param {string}   props.help       Help under the label.
  * @param {string}   props.initial    Value of a new control.
  * @param {boolean}  props.isOptional Whether the panel menu can hide it.
+ * @param {boolean}  props.isShownByDefault Whether it shows before it is turned on.
  * @param {Object}   props.data       Control data.
  * @param {Function} props.updateData Updates the control data.
  */
@@ -112,12 +113,17 @@ export function ToggleSetting({
 	help,
 	initial = 'false',
 	isOptional = true,
+	isShownByDefault = false,
 	data,
 	updateData,
 }) {
 	return (
 		<OptionalSetting
 			enabled={isOptional}
+			isShownByDefault={isShownByDefault}
+			onSelect={() =>
+				updateData({ [name]: initial === 'true' ? 'false' : 'true' })
+			}
 			data={data}
 			updateData={updateData}
 			label={label}

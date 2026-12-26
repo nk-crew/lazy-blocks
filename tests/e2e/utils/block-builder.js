@@ -16,8 +16,15 @@ import { expect } from '@wordpress/e2e-test-utils-playwright';
  * @param {Object} options.editor  Block editor utils.
  * @param {Object} options.admin   Admin utils.
  * @param {number} options.blockID ID of the block post to open.
+ * @param {string} options.tab     Sidebar tab to open.
  */
-export async function openBlockBuilder({ page, editor, admin, blockID }) {
+export async function openBlockBuilder({
+	page,
+	editor,
+	admin,
+	blockID,
+	tab = 'Inspector',
+}) {
 	// Straight to the editor. This used to load the block list and click the row
 	// title, which cost a full list-table render -- plus the `page.content()`
 	// serialisation `visitAdminPage` runs to scan for PHP errors -- just to
@@ -41,6 +48,24 @@ export async function openBlockBuilder({ page, editor, admin, blockID }) {
 		0
 	);
 	await expect(editor.canvas.locator('.lzb-block-builder')).toBeVisible();
+	await selectSidebarTab(page, tab);
+}
+
+export async function selectSidebarTab(page, name) {
+	await page
+		.locator('.lzb-block-builder-inspector')
+		.getByRole('tab', { name, exact: true })
+		.click();
+}
+
+/**
+ * Row of a control in the list on the left.
+ *
+ * @param {Object} page Playwright page.
+ * @param {string} name Name of the control.
+ */
+export function listRow(page, name) {
+	return page.locator(`.lzb-controls-list [data-control-name="${name}"]`);
 }
 
 /**

@@ -135,6 +135,7 @@ export default function Control(props) {
 	return (
 		<ControlItem
 			{...props}
+			canUndo
 			isSelected={isSelected}
 			selectControl={selectControl}
 		/>
@@ -178,7 +179,9 @@ export function ControlItem(props) {
 		isSelected,
 		selectControl,
 		renderMenu,
+		renderActions,
 		showName,
+		canUndo,
 	} = props;
 
 	const sortable = useSortable({ id });
@@ -205,6 +208,7 @@ export function ControlItem(props) {
 	function confirmRemoval(onClose) {
 		onClose();
 		if (
+			!canUndo &&
 			!window.confirm(
 				__('Do you really want to remove control?', 'lazy-blocks')
 			)
@@ -448,6 +452,7 @@ export function ControlItem(props) {
 			{controlName && !isRenaming && (!preview || showName) ? (
 				<CopyName name={controlName} />
 			) : null}
+			{renderActions?.()}
 			<div className="lzb-block-builder-controls-item-buttons">
 				<DropdownMenu
 					icon={moreVertical}

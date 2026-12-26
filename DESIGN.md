@@ -8,6 +8,14 @@ Use Gutenberg’s tab component for editor navigation. Keep its typography, colo
 
 Reuse the block inspector’s panel headers and style controls. Inspector options open beside the sidebar on desktop and remain visible in the viewport on narrow screens. Keep field gutters and vertical rhythm consistent inside and outside Advanced. Use a background change for row hover and reserve the focus ring for keyboard focus. Inspector setting rows have one full-width target. Hover and open popovers use the editor accent for both text columns on a transparent background.
 
+The builder has three columns: the list of controls, the workspace and the sidebar. The list is the List View of the block: it holds every control under the place where authors meet it, and it is where controls are found, added, sorted and moved. The sidebar has two tabs. Block holds the settings of the block. Inspector is the sidebar as an author sees it. A selected control replaces both tabs, and its back button carries the name of the tab the user came from. Opening or closing the list never changes the sidebar. Three columns need 1280 px, and below 960 px the list and the settings take turns.
+
+Name a place of a control the same everywhere: in the list, in Placement and in the workspace tabs. The inspector is the default place. Do not promote Content controls: they show in the list and in the workspace only when a block has them, and stay available under the "+" of the workspace.
+
+Code takes the whole canvas, without a frame or a content width.
+
+Undo covers everything stored with the block, so an action in the builder is undone instead of confirmed. Test values are not stored and are not a part of the history.
+
 Block and control cards share one header component. Edit their titles and descriptions directly in the card. Rows that can be sorted, such as controls, choices and conditions, share one layout: the light dotted `DragHandle` before the fields, joined fields with a visible focus indicator inside the active one, and the `RemoveButton` after them.
 
 Every editor that configures Lazy Blocks controls uses the Block Builder's appender, type picker, rendered control rows, and settings inspector. Share their styles and keyboard interactions. Pass each editor's allowed types, placements, and actions to those components.
@@ -20,7 +28,7 @@ Every place that holds panels ends with a dashed Add panel button, so adding a p
 
 A notice about the settings of a control or of the block is one full-width strip, the first line of the inspector above the card: 16 px padding and a bottom border, the same in both builders. Do not repeat it inside a panel or a popover, and never put it between two settings. A message about the value of one field stays with that field.
 
-A group of control settings that is longer than one row gets its own collapsible panel after Options & values. A setting with one value, like a code example, is a summary row under Placement. A setting that several control types have, such as Choices, Output format, Multiple or Placeholder, comes from `assets/components/control-settings` with one label and one help text, and Pro takes it from the components store. A setting that is off by default waits in the panel menu. The default value of a control whose value is not text, such as a color or a date, is picked with the control itself.
+A group of control settings that is longer than one row gets its own collapsible panel after Options & values. A setting with one value, like a code example, is a summary row under Placement. A setting that several control types have, such as Choices, Output format, Multiple or Placeholder, comes from `assets/components/control-settings` with one label and one help text, and Pro takes it from the components store. Required and Default value always show. Another setting that is off by default waits in the panel menu, and picking a switch there turns it on. The default value of a control whose value is not text, such as a color or a date, is picked with the control itself.
 
 The field group builder calls a control a field, in its buttons and its texts.
 

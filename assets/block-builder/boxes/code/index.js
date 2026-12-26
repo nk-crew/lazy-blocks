@@ -519,7 +519,10 @@ export default function CustomCodeSettings(props) {
 			open={showInfo}
 			onToggle={() => setShowInfo(!showInfo)}
 			renderToggle={({ onToggle: toggle }) => (
-				<Button onClick={() => toggle()}>
+				<Button
+					label={__('Help', 'lazy-blocks')}
+					onClick={() => toggle()}
+				>
 					<svg
 						xmlns="http://www.w3.org/2000/svg"
 						width="17"

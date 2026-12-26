@@ -127,13 +127,8 @@ export function ControlSettingsInspector(rowProps) {
 							onDeselect={() =>
 								rowProps.updateData({ [key]: 'false' })
 							}
-							onSelect={
-								key === 'save_in_meta'
-									? () =>
-											rowProps.updateData({
-												save_in_meta: 'true',
-											})
-									: undefined
+							onSelect={() =>
+								rowProps.updateData({ [key]: 'true' })
 							}
 						>
 							<Row

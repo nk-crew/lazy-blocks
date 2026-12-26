@@ -149,6 +149,7 @@ test.describe('block builder tabs', () => {
 						list.getBoundingClientRect().left +
 							parseFloat(line.left) +
 							new DOMMatrix(line.transform).m41 -
+							list.scrollLeft -
 							selected.getBoundingClientRect().left
 					);
 				})
@@ -323,15 +324,8 @@ test.describe('block builder tabs', () => {
 			.getByRole('heading');
 		await expect(output).toHaveText('Default message');
 		const inspector = page.locator('.lzb-block-builder-inspector');
-		await expect(
-			editor.canvas.getByRole('button', {
-				name: 'Test values',
-				exact: true,
-			})
-		).toHaveCount(0);
-		await inspector.getByRole('button', { name: 'Block options' }).click();
-		await page
-			.getByRole('menuitem', { name: 'Test values', exact: true })
+		await editor.canvas
+			.getByRole('button', { name: 'Test values', exact: true })
 			.click();
 		await inspector
 			.getByRole('textbox', { name: 'Message', exact: true })
@@ -344,7 +338,7 @@ test.describe('block builder tabs', () => {
 			page.getByRole('button', { name: 'Save', exact: true })
 		).toBeDisabled();
 		const back = inspector.getByRole('button', {
-			name: 'Block',
+			name: 'Inspector',
 			exact: true,
 		});
 		await back.click();
@@ -361,9 +355,8 @@ test.describe('block builder tabs', () => {
 				.getByText('Second changed', { exact: true })
 		).toBeVisible();
 		await expect(output).toHaveText('Sample message');
-		await inspector.getByRole('button', { name: 'Block options' }).click();
-		await page
-			.getByRole('menuitem', { name: 'Test values', exact: true })
+		await editor.canvas
+			.getByRole('button', { name: 'Test values', exact: true })
 			.click();
 		await inspector
 			.getByRole('button', { name: 'Reset', exact: true })
@@ -428,9 +421,8 @@ test.describe('block builder tabs', () => {
 		await expect(output.locator('li')).toHaveText(['red', 'blue']);
 
 		const inspector = page.locator('.lzb-block-builder-inspector');
-		await inspector.getByRole('button', { name: 'Block options' }).click();
-		await page
-			.getByRole('menuitem', { name: 'Test values', exact: true })
+		await editor.canvas
+			.getByRole('button', { name: 'Test values', exact: true })
 			.click();
 		const flag = inspector.getByRole('checkbox', { name: 'Enable flag' });
 		await expect(flag).toBeChecked();
@@ -502,7 +494,7 @@ test.describe('block builder tabs', () => {
 		).toBeVisible();
 
 		await inspector
-			.getByRole('button', { name: 'Block', exact: true })
+			.getByRole('button', { name: 'Inspector', exact: true })
 			.click();
 		await editFlag.click();
 		await expect(checked).not.toBeChecked();
@@ -541,15 +533,12 @@ test.describe('block builder tabs', () => {
 		await openBlockBuilder({ page, editor, admin, blockID });
 		const inspector = page.locator('.lzb-block-builder-inspector');
 		const openTestValues = async () => {
-			await inspector
-				.getByRole('button', { name: 'Block options' })
-				.click();
-			await page
-				.getByRole('menuitem', { name: 'Test values', exact: true })
+			await editor.canvas
+				.getByRole('button', { name: 'Test values', exact: true })
 				.click();
 		};
 		const back = inspector.getByRole('button', {
-			name: 'Block',
+			name: 'Inspector',
 			exact: true,
 		});
 		const flag = inspector.getByRole('checkbox', { name: 'Enable flag' });
@@ -620,16 +609,13 @@ test.describe('block builder tabs', () => {
 			'iframe[title="Block preview"]'
 		);
 		const openTestValues = async () => {
-			await inspector
-				.getByRole('button', { name: 'Block options' })
-				.click();
-			await page
-				.getByRole('menuitem', { name: 'Test values', exact: true })
+			await editor.canvas
+				.getByRole('button', { name: 'Test values', exact: true })
 				.click();
 		};
 		const addRow = inspector.getByRole('button', { name: 'Add row' });
 		const back = inspector.getByRole('button', {
-			name: 'Block',
+			name: 'Inspector',
 			exact: true,
 		});
 		const flag = inspector.getByRole('checkbox', { name: 'Enable flag' });
@@ -804,7 +790,7 @@ test.describe('block builder tabs', () => {
 			'Nested field'
 		);
 		await inspector
-			.getByRole('button', { name: 'Block', exact: true })
+			.getByRole('button', { name: 'Inspector', exact: true })
 			.click();
 		await expect(child).toBeFocused();
 	});
@@ -919,7 +905,7 @@ test.describe('block builder tabs', () => {
 			.getByRole('textbox', { name: 'Label', exact: true })
 			.fill('Second style');
 		await inspector
-			.getByRole('button', { name: 'Block', exact: true })
+			.getByRole('button', { name: 'Inspector', exact: true })
 			.click();
 		await expect(
 			inspector.getByRole('button', { name: 'Edit Second style' })
@@ -942,7 +928,7 @@ test.describe('block builder tabs', () => {
 		await expect(field).toBeVisible();
 		await field.click();
 		await inspector
-			.getByRole('button', { name: 'Block', exact: true })
+			.getByRole('button', { name: 'Inspector', exact: true })
 			.click();
 		await expect(field).toBeFocused();
 	});

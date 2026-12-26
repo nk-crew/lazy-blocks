@@ -1,0 +1,229 @@
+$header_height: 48px;
+$group_height: 36px;
+$row_indent: 24px;
+
+.lzb-history,
+.lzb-controls-list-toggle {
+	display: inline-flex;
+}
+
+.lzb-controls-list {
+	flex: 0 0 auto;
+	width: 320px;
+	overflow-y: auto;
+	background: #fff;
+
+	&,
+	* {
+		box-sizing: border-box;
+	}
+
+	@media (max-width: 781px) {
+		width: 100%;
+	}
+
+	.lzb-controls-list-header {
+		position: sticky;
+		z-index: 6;
+		top: 0;
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		height: $header_height;
+		padding-inline: 16px 8px;
+		background: #fff;
+		box-shadow: inset 0 -1px #ddd;
+
+		h2 {
+			margin: 0;
+			font-size: 13px;
+			font-weight: 500;
+		}
+	}
+
+	.lzb-controls-list-block {
+		gap: 8px;
+		width: 100%;
+		height: $group_height;
+		padding-inline: 12px 8px;
+		margin-top: 8px;
+
+		span,
+		svg {
+			display: block;
+			flex: 0 0 auto;
+			width: 24px;
+			height: 24px;
+		}
+
+		strong {
+			overflow: hidden;
+			font-weight: 500;
+			text-overflow: ellipsis;
+		}
+
+		&[aria-current] {
+			color: var(--wp-admin-theme-color);
+			background: rgba(var(--wp-admin-theme-color--rgb), 0.04);
+		}
+	}
+
+	.lzb-block-builder-controls {
+		padding: 8px 0 96px;
+		font-size: 13px;
+	}
+
+	section {
+		padding-bottom: 8px;
+	}
+
+	.lzb-controls-list-group {
+		position: sticky;
+		z-index: 4;
+		top: $header_height;
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		height: $group_height;
+		padding-inline: 16px 8px;
+		background: #fff;
+
+		h3 {
+			margin: 0;
+			font-size: 11px;
+			font-weight: 500;
+			line-height: 20px;
+			color: #757575;
+			text-transform: uppercase;
+		}
+	}
+
+	.lzb-controls-list-row {
+		position: relative;
+		width: 100%;
+		padding: 0;
+		margin: 0;
+		scroll-margin-block: $header_height + $group_height + 8px $row_indent;
+
+		&.is-inside {
+			padding-inline-start: $row_indent;
+
+			&::before {
+				position: absolute;
+				z-index: 2;
+				inset-block: 0;
+				inset-inline-start: 27px;
+				width: 1px;
+				background: #ddd;
+				content: "";
+			}
+		}
+	}
+
+	.lzb-block-builder-controls-item {
+		flex-wrap: nowrap;
+		min-height: $group_height;
+		padding: 0 8px 0 44px;
+		border: 0;
+		border-radius: 0;
+
+		&.lzb-block-builder-controls-item-dragging {
+			opacity: 0.4;
+			box-shadow: none;
+		}
+
+		.lzb-block-builder-controls-item-icon {
+			width: 44px;
+			padding-inline-start: 4px;
+
+			svg {
+				width: 20px;
+				height: 20px;
+			}
+		}
+
+		.lzb-block-builder-controls-item-name {
+			flex-shrink: 3;
+			max-width: none;
+		}
+
+		.lzb-block-builder-controls-item-buttons {
+			flex: 0 0 auto;
+			margin: 0;
+			margin-inline-start: auto;
+		}
+
+		.lzb-controls-list-actions + .lzb-block-builder-controls-item-buttons {
+			margin-inline-start: 0;
+		}
+	}
+
+	.lzb-controls-list-actions {
+		display: flex;
+		flex: 0 0 auto;
+		margin-inline-start: auto;
+	}
+
+	.lzb-controls-list-actions .components-button,
+	.lzb-controls-list-group .components-button {
+		width: 24px;
+		min-width: 24px;
+		height: 24px;
+		padding: 0;
+		justify-content: center;
+		color: #1e1e1e;
+
+		&:hover {
+			color: var(--wp-admin-theme-color);
+		}
+
+		@media (pointer: coarse) {
+			width: 36px;
+			height: 36px;
+		}
+	}
+
+	.lzb-controls-list-chevron[aria-expanded="false"] svg {
+		transform: rotate(-90deg);
+	}
+
+	.lzb-controls-list-add.is-wide {
+		display: block;
+		padding-inline: 16px;
+	}
+
+	.is-drop-after::after {
+		position: absolute;
+		z-index: 5;
+		inset-inline: 12px 0;
+		bottom: -1px;
+		height: 3px;
+		background: var(--wp-admin-theme-color);
+		border-radius: 2px;
+		content: "";
+	}
+
+	.is-drop-child::after {
+		inset-inline-start: 48px;
+	}
+
+	.lzb-controls-list-dragged {
+		display: inline-block;
+		max-width: 260px;
+		padding: 8px 12px;
+		margin-inline-start: 32px;
+		overflow: hidden;
+		font-weight: 500;
+		color: #fff;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+		cursor: grabbing;
+		background: #1e1e1e;
+		border-radius: 2px;
+	}
+}
+
+// The control under the pointer in the other panel.
+.lzb-block-builder-controls-item.is-linked {
+	background: rgba(var(--wp-admin-theme-color--rgb), 0.08);
+}

@@ -110,6 +110,24 @@ export const trash = (
 	</SVG>
 );
 
+export const listView = (
+	<SVG viewBox="0 0 24 24" fill="currentColor">
+		<Path d="M3 6h11v1.5H3V6Zm3.5 5.5h11V13h-11v-1.5ZM21 17H10v1.5h11V17Z" />
+	</SVG>
+);
+
+export const undo = (
+	<SVG viewBox="0 0 24 24" fill="currentColor">
+		<Path d="M18.3 11.7c-.6-.6-1.4-.9-2.3-.9H6.7l2.9-3.3-1.1-1-4.5 5L8.5 16l1-1-2.7-2.7H16c.5 0 .9.2 1.3.5 1 1 1 3.4 1 4.5v.3h1.5v-.2c0-1.5 0-4.3-1.5-5.7z" />
+	</SVG>
+);
+
+export const redo = (
+	<SVG viewBox="0 0 24 24" fill="currentColor">
+		<Path d="M15.6 6.5l-1.1 1 2.9 3.3H8c-.9 0-1.7.3-2.3.9-1.4 1.5-1.4 4.2-1.4 5.6v.2h1.5v-.3c0-1.1 0-3.5 1-4.5.3-.3.7-.5 1.3-.5h9.2L14.5 15l1.1 1.1 4.6-4.6-4.6-5z" />
+	</SVG>
+);
+
 // WordPress 7 draws its icons with a line. WordPress 6.2 fills a path, so a path names its fill.
 const line = (children) => (
 	<SVG

@@ -20,6 +20,20 @@ html {
 		}
 	}
 
+	// The builder has buttons for its own history.
+	.post-type-lazyblocks {
+		.editor-history__undo,
+		.editor-history__redo {
+			display: none !important;
+		}
+	}
+
+	// The width of the screen changes the preview, not the code.
+	.lzb-is-code .editor-preview-dropdown__toggle,
+	.lzb-is-setup .interface-interface-skeleton__sidebar {
+		display: none;
+	}
+
 	// hide post title.
 	.edit-post-visual-editor__post-title-wrapper,
 	.editor-post-title {
@@ -214,6 +228,51 @@ html {
 	}
 }
 
+// Code takes the whole canvas.
+.editor-styles-wrapper:has(.lzb-block-builder.is-code),
+.is-root-container:has(.lzb-block-builder.is-code) {
+	padding: 0 !important;
+}
+
+.lzb-block-builder.is-code {
+	padding: 0;
+
+	> * {
+		max-width: none;
+		margin: 0;
+	}
+
+	.lzb-workspace-panel {
+		padding-top: 0;
+	}
+
+	.lzb-block-builder-output-code-wrapper,
+	.lzb-block-builder-theme-template-wrapper {
+		padding: 0;
+		margin: 0;
+		border: 0;
+		border-radius: 0;
+	}
+
+	.lzb-block-builder-output-code-toolbar,
+	.lzb-block-builder-theme-template-toolbar {
+		position: sticky;
+		z-index: 5;
+		top: 0;
+		height: 44px;
+		padding-inline: 8px 16px;
+		margin: 0;
+		background: #fff;
+		border-bottom: 1px solid #ddd;
+	}
+
+	.lazyblocks-component-code-editor.ace_editor {
+		min-height: calc(100vh - 44px);
+		border: 0;
+		border-radius: 0;
+	}
+}
+
 .lzb-date-time-picker-mode-control {
 	width: 100%;
 
@@ -352,6 +411,14 @@ html {
 	}
 }
 
+.lzb-is-code .lzb-workspace-toolbar {
+	padding-inline: 16px;
+
+	.lzb-workspace-tools {
+		max-width: none;
+	}
+}
+
 .lzb-workspace-add-menu .components-menu-group {
 	min-width: 180px;
 	padding: 8px;
@@ -483,22 +550,6 @@ html {
 		p {
 			margin: 0;
 			line-height: 1.5;
-		}
-
-		.lzb-block-builder-edit-toggle {
-			justify-content: center;
-			width: 100%;
-			height: 40px;
-			margin-top: 8px;
-
-			&:hover:not(:disabled) {
-				background: rgba(var(--wp-admin-theme-color--rgb), 0.04);
-			}
-
-			&:focus:not(:focus-visible) {
-				box-shadow: inset 0 0 0 1px currentColor;
-				outline: none;
-			}
 		}
 	}
 
