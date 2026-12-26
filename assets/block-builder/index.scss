@@ -149,19 +149,10 @@ html {
 	display: block;
 	max-width: 100% !important;
 	margin-top: 0 !important;
-	padding: 0 30px;
 
 	&,
 	* {
 		box-sizing: border-box;
-	}
-
-	// Inner blocks max width.
-	> * {
-		max-width: 800px;
-		margin-right: auto;
-		margin-bottom: 30px;
-		margin-left: auto;
 	}
 
 	.description svg {
@@ -228,42 +219,27 @@ html {
 	}
 }
 
-// Code takes the whole canvas.
-.editor-styles-wrapper:has(.lzb-block-builder.is-code),
-.is-root-container:has(.lzb-block-builder.is-code) {
+// Every tab takes the whole canvas. The tools of a tab stand in one row at its top.
+.editor-styles-wrapper:has(.lzb-block-builder),
+.is-root-container:has(.lzb-block-builder) {
 	padding: 0 !important;
 }
 
-.lzb-block-builder.is-code {
-	padding: 0;
-
-	> * {
-		max-width: none;
-		margin: 0;
-	}
-
-	.lzb-workspace-panel {
-		padding-top: 0;
-	}
-
-	.lzb-block-builder-output-code-wrapper,
-	.lzb-block-builder-theme-template-wrapper {
-		padding: 0;
-		margin: 0;
-		border: 0;
-		border-radius: 0;
-	}
-
+.lzb-block-builder {
+	.lzb-block-builder-preview-toolbar,
 	.lzb-block-builder-output-code-toolbar,
 	.lzb-block-builder-theme-template-toolbar {
 		position: sticky;
 		z-index: 5;
 		top: 0;
+		display: flex;
+		align-items: center;
 		height: 44px;
 		padding-inline: 8px 16px;
-		margin: 0;
 		background: #fff;
+		border: 0;
 		border-bottom: 1px solid #ddd;
+		border-radius: 0;
 	}
 
 	.lazyblocks-component-code-editor.ace_editor {
@@ -344,20 +320,14 @@ html {
 	z-index: 3;
 	top: 0;
 	flex: 0 0 auto;
-	padding: 0 30px;
+	padding: 0 16px;
 	background: #fff;
-
-	@media (max-width: 782px) {
-		padding-inline: 12px;
-	}
 }
 
 .lzb-workspace-tools {
 	display: flex;
 	align-items: center;
 	gap: 8px;
-	max-width: 800px;
-	margin-inline: auto;
 
 	.lzb-workspace-tabs {
 		min-width: 0;
@@ -411,11 +381,21 @@ html {
 	}
 }
 
-.lzb-is-code .lzb-workspace-toolbar {
-	padding-inline: 16px;
+// The size of a device changes the preview, not the code.
+.lzb-is-code {
+	.editor-visual-editor {
+		padding: 0 !important;
+		transition: none !important;
+	}
 
-	.lzb-workspace-tools {
-		max-width: none;
+	.editor-resizable-editor {
+		width: 100% !important;
+		height: 100% !important;
+		transition: none !important;
+
+		.components-resizable-box__handle {
+			display: none !important;
+		}
 	}
 }
 
@@ -494,7 +474,13 @@ html {
 }
 
 .lzb-workspace-panel {
-	padding-top: 20px;
+	display: flow-root;
+
+	> .lzb-block-builder-controls,
+	.lzb-block-builder-preview-output {
+		width: min(800px, 100% - 64px);
+		margin: 24px auto;
+	}
 }
 
 .lzb-block-builder-inspector {

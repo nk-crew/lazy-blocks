@@ -244,6 +244,74 @@ test.describe('block builder tabs', () => {
 		).toBeVisible();
 	});
 
+	test('keeps the tabs and the tools in place on every tab', async ({
+		page,
+		editor,
+		admin,
+		requestUtils,
+	}) => {
+		await page.setViewportSize({ width: 1920, height: 1080 });
+		const blockID = await createBlock({
+			requestUtils,
+			title: 'Test Workspace Rows',
+			slug: 'test-workspace-rows',
+			code: '<p>Workspace sample</p>',
+			codeSingleOutput: true,
+			controls: {
+				control_note: {
+					type: 'text',
+					name: 'note',
+					label: 'Note',
+					placement: 'content',
+					child_of: '',
+				},
+			},
+		});
+		await openBlockBuilder({ page, editor, admin, blockID });
+		const workspace = page.getByRole('tablist', { name: 'Workspace' });
+		const tab = (name) => workspace.getByRole('tab', { name });
+		const { canvas } = editor;
+		const frame = canvas.locator('iframe[title="Block preview"]');
+		const place = async (locator) => {
+			const { x, y, width, height } = await locator.boundingBox();
+			return [x, y, width, height].map(Math.round);
+		};
+		await expect(frame).toBeVisible();
+		const tabs = await place(tab('Preview'));
+		const tools = await place(
+			canvas.getByRole('toolbar', { name: 'Block preview toolbar' })
+		);
+		const [previewX, , previewWidth] = await place(frame);
+		expect(previewWidth).toBe(800);
+		// The preview is in the middle of the canvas.
+		expect(
+			Math.abs(previewX - tools[0] - (tools[2] - previewWidth) / 2)
+		).toBeLessThanOrEqual(1);
+
+		await tab('block.html').click();
+		expect(await place(tab('Preview'))).toEqual(tabs);
+		expect(
+			await place(
+				canvas.locator('.lzb-block-builder-output-code-toolbar')
+			)
+		).toEqual(tools);
+		expect((await place(canvas.locator('.ace_editor')))[2]).toBe(tools[2]);
+
+		await tab('Content controls').click();
+		expect(await place(tab('Preview'))).toEqual(tabs);
+		const [contentX, , contentWidth] = await place(
+			canvas.locator('.lzb-block-builder-controls')
+		);
+		expect([contentX, contentWidth]).toEqual([previewX, previewWidth]);
+
+		// The last output shows at once, before the block is rendered again.
+		await page.route(/block-builder-preview/, () => {});
+		await tab('Preview').click();
+		await expect(frame.contentFrame().locator('p')).toHaveText(
+			'Workspace sample'
+		);
+	});
+
 	test('starts Preview with the published template and follows the editor file once selected', async ({
 		page,
 		editor,

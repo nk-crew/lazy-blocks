@@ -15,6 +15,7 @@ import { focus } from '@wordpress/dom';
 import {
 	useCallback,
 	useEffect,
+	useLayoutEffect,
 	useMemo,
 	useRef,
 	useState,
@@ -105,6 +106,8 @@ function BlockBuilder({ clientId, canvas }) {
 	const [isTestOpen, setTesting] = useState(false);
 	const [styleSelection, setStyleSelection] = useState('');
 	const [sampleValues, setSampleValues] = useState({});
+	// The preview comes back from another tab with its last output.
+	const [previewOutput, setPreviewOutput] = useState({ loading: true });
 	const selectionOrigin = useRef(null);
 	const returningControl = useRef(null);
 	const testButton = useRef(null);
@@ -247,7 +250,7 @@ function BlockBuilder({ clientId, canvas }) {
 		!blockData.keywords &&
 		!Object.keys(blockData.controls).length;
 
-	useEffect(() => {
+	useLayoutEffect(() => {
 		const { classList } = document.body;
 		classList.toggle('lzb-is-setup', isSetupWizard);
 		classList.toggle('lzb-is-code', isCode);
@@ -388,13 +391,7 @@ function BlockBuilder({ clientId, canvas }) {
 				/>
 			</InspectorControls>
 			<StyleProviderWrapper>
-				<div
-					className={
-						isCode
-							? 'lzb-block-builder is-code'
-							: 'lzb-block-builder'
-					}
-				>
+				<div className="lzb-block-builder">
 					<CustomCodeSettings
 						data={blockData}
 						updateData={updateBlockData}
@@ -425,6 +422,8 @@ function BlockBuilder({ clientId, canvas }) {
 									updateData={updateBlockData}
 									testing={testing}
 									testButton={testButton}
+									output={previewOutput}
+									setOutput={setPreviewOutput}
 									onTest={
 										Object.keys(controls).length
 											? () => {

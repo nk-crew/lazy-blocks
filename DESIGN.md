@@ -12,7 +12,7 @@ The builder has three columns: the list of controls, the workspace and the sideb
 
 Name a place of a control the same everywhere: in the list, in Placement and in the workspace tabs. The inspector is the default place. Do not promote Content controls: they show in the list and in the workspace only when a block has them, and stay available under the "+" of the workspace.
 
-Code takes the whole canvas, without a frame or a content width.
+The workspace has two rows that stand in the same place on every tab: the tabs from the left edge, and under them a 44 px row with the tools of the open tab, which is left out when the tab has none. Only the content below them changes. Code takes the whole canvas without a frame. The preview and Content controls stand in a centered column of at most 800 px on the same white ground. The size of a device changes the preview, never the code.
 
 Undo covers everything stored with the block, so an action in the builder is undone instead of confirmed. Test values are not stored and are not a part of the history.
 

@@ -15,7 +15,7 @@ import {
 	SVG,
 } from '@wordpress/components';
 import { useSelect } from '@wordpress/data';
-import { useEffect, useState } from '@wordpress/element';
+import { useEffect, useLayoutEffect, useState } from '@wordpress/element';
 import { applyFilters } from '@wordpress/hooks';
 /**
  * WordPress dependencies.
@@ -306,7 +306,7 @@ export default function CustomCodeSettings(props) {
 	}, []);
 
 	// On tab change callback.
-	useEffect(() => {
+	useLayoutEffect(() => {
 		if (onTabChange) {
 			onTabChange(tab);
 		}

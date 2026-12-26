@@ -24,7 +24,6 @@
 .lzb-block-builder-theme-template-toolbar {
 	display: flex;
 	align-items: center;
-	margin-bottom: 4px;
 
 	> div:first-of-type + * {
 		margin-left: auto;
@@ -36,11 +35,7 @@
 
 .lzb-block-builder-output-code-wrapper,
 .lzb-block-builder-theme-template-wrapper {
-	padding: 4px;
-	border: 1px solid #ddd;
-	border-radius: 4px;
 	background-color: #fff;
-	margin-bottom: 8px;
 
 	.components-custom-select-control {
 		display: inline-flex;
