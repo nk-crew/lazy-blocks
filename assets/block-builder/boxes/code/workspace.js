@@ -129,7 +129,13 @@ export default function Workspace({
 	}, []);
 
 	const header = (
-		<>
+		<div
+			role="presentation"
+			onKeyDown={(event) => {
+				// WordPress 6.4 would clear the selection of the block and close its settings.
+				if (event.key === 'Escape') event.stopPropagation();
+			}}
+		>
 			<div className="lzb-workspace-toolbar">
 				<div className="lzb-workspace-tools">
 					<BuilderTabs
@@ -157,7 +163,7 @@ export default function Workspace({
 				</div>
 			</div>
 			{tools}
-		</>
+		</div>
 	);
 
 	return (

@@ -311,6 +311,31 @@ test.describe('block builder tabs', () => {
 			'Workspace sample'
 		);
 
+		// A notice moves the tools of every tab alike.
+		await page.evaluate(() =>
+			window.wp.data
+				.dispatch('core/notices')
+				.createErrorNotice('Could not save', { id: 'test-notice' })
+		);
+		const previewTools = page.getByRole('toolbar', {
+			name: 'Block preview toolbar',
+		});
+		await expect
+			.poll(async () => (await place(previewTools))[1])
+			.toBeGreaterThan(tools[1]);
+		const lowered = await place(previewTools);
+		await tab('block.html').click();
+		expect(
+			await place(
+				canvas.locator('.lzb-block-builder-output-code-toolbar')
+			)
+		).toEqual(lowered);
+		await tab('Preview').click();
+		await page.evaluate(() =>
+			window.wp.data.dispatch('core/notices').removeNotice('test-notice')
+		);
+		await expect.poll(() => place(previewTools)).toEqual(tools);
+
 		// The size of a device changes the preview, not the tools and the code.
 		await page.evaluate(() =>
 			window.wp.data.dispatch('core/editor').setDeviceType('Mobile')

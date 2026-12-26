@@ -27,6 +27,14 @@ html {
 			display: none !important;
 		}
 
+		// Notices stand above the tabs, not between them and the tools of the code.
+		.lzb-workspace-header,
+		.editor-visual-editor,
+		.edit-post-visual-editor,
+		.edit-post-visual-editor ~ * {
+			order: 1;
+		}
+
 		// WordPress 6.4 shows the toolbar of the block above the canvas on a phone.
 		.edit-post-visual-editor > .block-editor-block-contextual-toolbar {
 			display: none;
