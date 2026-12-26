@@ -25,7 +25,7 @@ const SETTINGS = '.lzb-block-builder-inspector, .components-popover';
  * @return {boolean} True when the text is not in the block.
  */
 function hasOwnUndo(target, testing) {
-	if (testing && target.closest(SETTINGS)) return true;
+	if (testing && target.closest(`${SETTINGS}, [role="dialog"]`)) return true;
 	return (
 		target.matches(FIELDS) &&
 		(target.matches(SEARCH) || !target.closest(SETTINGS))

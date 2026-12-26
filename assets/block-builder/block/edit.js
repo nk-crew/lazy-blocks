@@ -102,7 +102,7 @@ function BlockBuilder({ clientId, canvas }) {
 	const [codeContext, setCodeContext] = useState('frontend');
 	const [workspaceTab, setWorkspaceTab] = useState('preview');
 	const [setupWizardClosed, setSetupWizardClosed] = useState(false);
-	const [testing, setTesting] = useState(false);
+	const [isTestOpen, setTesting] = useState(false);
 	const [styleSelection, setStyleSelection] = useState('');
 	const [sampleValues, setSampleValues] = useState({});
 	const selectionOrigin = useRef(null);
@@ -160,6 +160,8 @@ function BlockBuilder({ clientId, canvas }) {
 		? styleSelection
 		: '';
 	const selectedExists = Boolean(controls?.[selected]);
+	// The settings of a new control show at once, so that its label can take the focus.
+	const testing = isTestOpen && !selectedExists;
 	const isListShown = isNarrow
 		? isNarrowListOpen && !isSidebarOpen
 		: isListOpen;

@@ -227,13 +227,20 @@ test.describe('block builder list of controls', () => {
 		const redo = page.getByRole('button', { name: 'Redo', exact: true });
 		await expect(undo).toBeDisabled();
 
+		// The settings of the new control take the place of the test values.
+		await editor.canvas
+			.getByRole('button', { name: 'Test values', exact: true })
+			.click();
 		await page
 			.getByRole('button', { name: 'Add control to Styles' })
 			.click();
 		await page
 			.getByRole('searchbox', { name: 'Search control types' })
 			.fill('Text');
-		await page.getByRole('button', { name: 'Text', exact: true }).click();
+		await expect(
+			page.getByRole('button', { name: 'Text', exact: true })
+		).toBeVisible();
+		await page.keyboard.press('Enter');
 		await expect(
 			page.locator('#lazyblocks-settings-row-label')
 		).toBeFocused();
@@ -261,12 +268,17 @@ test.describe('block builder list of controls', () => {
 		expect(await getPlaces(page)).toHaveLength(3);
 		expect(await getPlaces(page)).toContain('note inspector styles');
 		await page.keyboard.press('Escape');
+		const inner = listRow(page, 'inner').getByRole('button', {
+			name: 'inner',
+			exact: true,
+		});
+		await expect(inner).toBeFocused();
+		// The next Escape closes the settings and leaves the focus in the list.
+		await page.keyboard.press('Escape');
 		await expect(
-			listRow(page, 'inner').getByRole('button', {
-				name: 'inner',
-				exact: true,
-			})
-		).toBeFocused();
+			inspector.getByRole('tab', { name: 'Block', exact: true })
+		).toBeVisible();
+		await expect(inner).toBeFocused();
 
 		await page
 			.locator('.lzb-controls-list')
