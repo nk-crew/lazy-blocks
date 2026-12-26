@@ -80,8 +80,11 @@ function Panel({
 					event.key === 'Escape' &&
 					!event.defaultPrevented &&
 					event.currentTarget.contains(event.target)
-				)
+				) {
+					// WordPress 6.4 would also clear the selection of the block.
+					event.stopPropagation();
 					clearSelectedControl();
+				}
 			}}
 		>
 			<div className="lzb-controls-list-header">

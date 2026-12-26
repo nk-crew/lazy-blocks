@@ -279,7 +279,7 @@ test.describe('block builder tabs', () => {
 		await expect(frame).toBeVisible();
 		const tabs = await place(tab('Preview'));
 		const tools = await place(
-			canvas.getByRole('toolbar', { name: 'Block preview toolbar' })
+			page.getByRole('toolbar', { name: 'Block preview toolbar' })
 		);
 		const [previewX, , previewWidth] = await place(frame);
 		expect(previewWidth).toBe(800);
@@ -310,6 +310,26 @@ test.describe('block builder tabs', () => {
 		await expect(frame.contentFrame().locator('p')).toHaveText(
 			'Workspace sample'
 		);
+
+		// The size of a device changes the preview, not the tools and the code.
+		await page.evaluate(() =>
+			window.wp.data.dispatch('core/editor').setDeviceType('Mobile')
+		);
+		await expect
+			.poll(async () => (await place(frame))[2])
+			.toBeLessThan(480);
+		expect(
+			await place(
+				page.getByRole('toolbar', { name: 'Block preview toolbar' })
+			)
+		).toEqual(tools);
+		await tab('block.html').click();
+		expect(
+			await place(
+				canvas.locator('.lzb-block-builder-output-code-toolbar')
+			)
+		).toEqual(tools);
+		expect((await place(canvas.locator('.ace_editor')))[2]).toBe(tools[2]);
 	});
 
 	test('starts Preview with the published template and follows the editor file once selected', async ({
@@ -392,7 +412,7 @@ test.describe('block builder tabs', () => {
 			.getByRole('heading');
 		await expect(output).toHaveText('Default message');
 		const inspector = page.locator('.lzb-block-builder-inspector');
-		await editor.canvas
+		await page
 			.getByRole('button', { name: 'Test values', exact: true })
 			.click();
 		await inspector
@@ -423,7 +443,7 @@ test.describe('block builder tabs', () => {
 				.getByText('Second changed', { exact: true })
 		).toBeVisible();
 		await expect(output).toHaveText('Sample message');
-		await editor.canvas
+		await page
 			.getByRole('button', { name: 'Test values', exact: true })
 			.click();
 		await inspector
@@ -489,7 +509,7 @@ test.describe('block builder tabs', () => {
 		await expect(output.locator('li')).toHaveText(['red', 'blue']);
 
 		const inspector = page.locator('.lzb-block-builder-inspector');
-		await editor.canvas
+		await page
 			.getByRole('button', { name: 'Test values', exact: true })
 			.click();
 		const flag = inspector.getByRole('checkbox', { name: 'Enable flag' });
@@ -601,7 +621,7 @@ test.describe('block builder tabs', () => {
 		await openBlockBuilder({ page, editor, admin, blockID });
 		const inspector = page.locator('.lzb-block-builder-inspector');
 		const openTestValues = async () => {
-			await editor.canvas
+			await page
 				.getByRole('button', { name: 'Test values', exact: true })
 				.click();
 		};
@@ -677,7 +697,7 @@ test.describe('block builder tabs', () => {
 			'iframe[title="Block preview"]'
 		);
 		const openTestValues = async () => {
-			await editor.canvas
+			await page
 				.getByRole('button', { name: 'Test values', exact: true })
 				.click();
 		};

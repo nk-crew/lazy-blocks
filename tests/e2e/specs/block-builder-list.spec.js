@@ -161,6 +161,8 @@ test.describe('block builder list of controls', () => {
 		await handle.focus();
 		await page.keyboard.press('Space');
 		await expect(handle).toHaveAttribute('aria-pressed', 'true');
+		// dnd-kit listens to the arrows a moment after it picks up the row.
+		await page.waitForTimeout(100);
 		await page.keyboard.press('ArrowDown');
 		await page.keyboard.press('ArrowDown');
 		await expect(list.locator('.is-drop-child')).toHaveCount(1);
@@ -197,6 +199,8 @@ test.describe('block builder list of controls', () => {
 		await handle.focus();
 		await page.keyboard.press('Space');
 		await expect(handle).toHaveAttribute('aria-pressed', 'true');
+		// dnd-kit listens to the arrows a moment after it picks up the row.
+		await page.waitForTimeout(100);
 		await page.keyboard.press('ArrowDown');
 		await expect(page.locator('.is-drop-child')).toHaveCount(1);
 		await page.keyboard.press('Space');
@@ -228,7 +232,7 @@ test.describe('block builder list of controls', () => {
 		await expect(undo).toBeDisabled();
 
 		// The settings of the new control take the place of the test values.
-		await editor.canvas
+		await page
 			.getByRole('button', { name: 'Test values', exact: true })
 			.click();
 		await page
@@ -244,6 +248,8 @@ test.describe('block builder list of controls', () => {
 		await expect(
 			page.locator('#lazyblocks-settings-row-label')
 		).toBeFocused();
+		// Changes made at once are one step.
+		await page.waitForTimeout(100);
 		await page.keyboard.type('Note');
 		await expect
 			.poll(() => getPlaces(page))

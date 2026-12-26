@@ -111,6 +111,7 @@ export default function Workspace({
 	active,
 	onSelect,
 	additions,
+	tools,
 	children,
 }) {
 	const [host, setHost] = useState(null);
@@ -120,43 +121,48 @@ export default function Workspace({
 			'.interface-interface-skeleton__content, .block-editor-editor-skeleton__content'
 		);
 		if (!canvas) return;
-		const toolbar = document.createElement('div');
-		toolbar.className = 'lzb-workspace-toolbar';
-		canvas.prepend(toolbar);
-		setHost(toolbar);
-		return () => toolbar.remove();
+		const header = document.createElement('div');
+		header.className = 'lzb-workspace-header';
+		canvas.prepend(header);
+		setHost(header);
+		return () => header.remove();
 	}, []);
 
-	const toolbar = (
-		<div className="lzb-workspace-tools">
-			<BuilderTabs
-				className="lzb-workspace-tabs"
-				synchronize
-				label={__('Workspace', 'lazy-blocks')}
-				active={active}
-				onSelect={onSelect}
-				tabs={tabs.map(({ name, label, icon }) => ({
-					name,
-					title: (
-						<span className="lzb-workspace-tab-label">
-							{icon}
-							{label}
-						</span>
-					),
-				}))}
-			>
-				{() => null}
-			</BuilderTabs>
-			<WorkspaceAppender
-				additions={additions}
-				onAddContent={() => onSelect('content')}
-			/>
-		</div>
+	const header = (
+		<>
+			<div className="lzb-workspace-toolbar">
+				<div className="lzb-workspace-tools">
+					<BuilderTabs
+						className="lzb-workspace-tabs"
+						synchronize
+						label={__('Workspace', 'lazy-blocks')}
+						active={active}
+						onSelect={onSelect}
+						tabs={tabs.map(({ name, label, icon }) => ({
+							name,
+							title: (
+								<span className="lzb-workspace-tab-label">
+									{icon}
+									{label}
+								</span>
+							),
+						}))}
+					>
+						{() => null}
+					</BuilderTabs>
+					<WorkspaceAppender
+						additions={additions}
+						onAddContent={() => onSelect('content')}
+					/>
+				</div>
+			</div>
+			{tools}
+		</>
 	);
 
 	return (
 		<>
-			{host ? createPortal(toolbar, host) : toolbar}
+			{host ? createPortal(header, host) : header}
 			<div
 				className="lzb-workspace-panel"
 				role="tabpanel"
