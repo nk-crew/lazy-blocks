@@ -2,7 +2,7 @@ import './editor.scss';
 
 import { Button } from '@wordpress/components';
 import { useDispatch, useSelect } from '@wordpress/data';
-import { createPortal, useEffect } from '@wordpress/element';
+import { createPortal, useEffect, useRef } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
 import { closeSmall, listView } from '../../components/wordpress-icons';
 import { BlockIcon } from '../block/icon-setting';
@@ -48,7 +48,15 @@ function useLinkedHover(canvas) {
 	}, [canvas]);
 }
 
-function Panel({ canvas, data, title, onSelect, onSelectBlock, onClose }) {
+function Panel({
+	canvas,
+	data,
+	title,
+	returningControl,
+	onSelect,
+	onSelectBlock,
+	onClose,
+}) {
 	const selected = useSelect(
 		(select) => select('lazy-blocks/block-data').getSelectedControlId(),
 		[]
@@ -96,7 +104,11 @@ function Panel({ canvas, data, title, onSelect, onSelectBlock, onClose }) {
 				<BlockIcon value={data.icon} />
 				<strong>{title || __('(no title)', 'lazy-blocks')}</strong>
 			</Button>
-			<ControlRows data={data} onSelect={onSelect} />
+			<ControlRows
+				data={data}
+				returningControl={returningControl}
+				onSelect={onSelect}
+			/>
 		</div>,
 		slot
 	);
@@ -111,17 +123,20 @@ function Panel({ canvas, data, title, onSelect, onSelectBlock, onClose }) {
  * @param {Object}   props.canvas        Ref of the canvas.
  * @param {Object}   props.data          Block data.
  * @param {string}   props.title         Title of the block.
+ * @param {Object}   props.returningControl Ref with the control whose settings gave way to the list.
  * @param {Function} props.onSelect      Called after a control is selected.
  * @param {Function} props.onSelectBlock Called after the block is selected.
  */
 export default function ControlsList({ isOpen, onToggle, ...props }) {
 	const slot = useSlot(HEADER_TOOLS, 'lzb-controls-list-toggle');
+	const toggle = useRef(null);
 
 	return (
 		<>
 			{slot
 				? createPortal(
 						<Button
+							ref={toggle}
 							icon={listView}
 							size="compact"
 							isPressed={isOpen}
@@ -131,7 +146,15 @@ export default function ControlsList({ isOpen, onToggle, ...props }) {
 						slot
 					)
 				: null}
-			{isOpen ? <Panel {...props} onClose={onToggle} /> : null}
+			{isOpen ? (
+				<Panel
+					{...props}
+					onClose={() => {
+						onToggle();
+						toggle.current?.focus();
+					}}
+				/>
+			) : null}
 		</>
 	);
 }

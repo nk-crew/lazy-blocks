@@ -106,21 +106,29 @@ function BlockBuilder({ clientId, canvas }) {
 	const [styleSelection, setStyleSelection] = useState('');
 	const [sampleValues, setSampleValues] = useState({});
 	const selectionOrigin = useRef(null);
+	const returningControl = useRef(null);
 	const testButton = useRef(null);
 
-	const { blockData, selected, postType, isListPreferred, savedTab } =
-		useSelect((select) => {
-			const { get } = select('core/preferences');
-			return {
-				blockData: select('lazy-blocks/block-data').getBlockData(),
-				selected: select(
-					'lazy-blocks/block-data'
-				).getSelectedControlId(),
-				postType: select('core/editor').getCurrentPostType(),
-				isListPreferred: get('lazy-blocks', 'controlsList') ?? true,
-				savedTab: get('lazy-blocks', 'inspectorTab'),
-			};
-		}, []);
+	const {
+		blockData,
+		selected,
+		postType,
+		isListPreferred,
+		savedTab,
+		isSidebarOpen,
+	} = useSelect((select) => {
+		const { get } = select('core/preferences');
+		return {
+			isSidebarOpen: Boolean(
+				select('core/edit-post').getActiveGeneralSidebarName()
+			),
+			blockData: select('lazy-blocks/block-data').getBlockData(),
+			selected: select('lazy-blocks/block-data').getSelectedControlId(),
+			postType: select('core/editor').getCurrentPostType(),
+			isListPreferred: get('lazy-blocks', 'controlsList') ?? true,
+			savedTab: get('lazy-blocks', 'inspectorTab'),
+		};
+	}, []);
 	const { set: setPreference } = useDispatch('core/preferences');
 	const { clearSelectedControl, updateBlockData, updateTitle } = useDispatch(
 		'lazy-blocks/block-data'
@@ -136,6 +144,7 @@ function BlockBuilder({ clientId, canvas }) {
 	const isWide = useViewportMatch('wide');
 	const isNarrow = useViewportMatch('large', '<');
 	const [isListOpen, setIsListOpen] = useState(isWide && isListPreferred);
+	const [isNarrowListOpen, setIsNarrowListOpen] = useState(false);
 	// Without the list, the inspector is the place to add controls. A new block of a theme asks
 	// for the theme first.
 	const [sidebarTab, setSidebarTab] = useState(() =>
@@ -151,7 +160,9 @@ function BlockBuilder({ clientId, canvas }) {
 		? styleSelection
 		: '';
 	const selectedExists = Boolean(controls?.[selected]);
-	const isListShown = isListOpen && !(isNarrow && selectedExists);
+	const isListShown = isNarrow
+		? isNarrowListOpen && !isSidebarOpen
+		: isListOpen;
 	const defaults = useMemo(() => getPreviewValues(controls), [controls]);
 	const values = useMemo(
 		() => getPreviewValues(controls, sampleValues),
@@ -178,13 +189,29 @@ function BlockBuilder({ clientId, canvas }) {
 	}, [selected, selectedExists, showControlSettings]);
 
 	useEffect(() => {
-		if (isNarrow) setIsListOpen(false);
-	}, [isNarrow]);
+		// The settings of a control return to the list they were opened from.
+		if (!isNarrow || (isSidebarOpen && !selectedExists))
+			setIsNarrowListOpen(false);
+	}, [isNarrow, isSidebarOpen, selectedExists]);
 
-	useEffect(() => {
-		if (isNarrow && isListShown)
-			(closeEditorSidebar || closeGeneralSidebar)?.();
-	}, [closeEditorSidebar, closeGeneralSidebar, isListShown, isNarrow]);
+	function toggleList() {
+		if (!isNarrow) {
+			setIsListOpen(!isListOpen);
+			setPreference('lazy-blocks', 'controlsList', !isListOpen);
+			return;
+		}
+		setIsNarrowListOpen(!isListShown);
+		if (isListShown) return;
+		(closeEditorSidebar || closeGeneralSidebar)?.();
+		clearSelectedControl();
+	}
+
+	function returnToNarrowList(id) {
+		if (!isNarrow || !isNarrowListOpen) return false;
+		returningControl.current = id;
+		toggleList();
+		return true;
+	}
 
 	const isCode = !['preview', 'content'].includes(workspaceTab);
 	const setWorkspace = useCallback((view) => {
@@ -323,14 +350,8 @@ function BlockBuilder({ clientId, canvas }) {
 			<HistoryButtons canvas={canvas} testing={testing} />
 			<ControlsList
 				isOpen={isListShown}
-				onToggle={() => {
-					if (isListOpen && !isListShown) {
-						clearSelectedControl();
-						return;
-					}
-					setIsListOpen(!isListOpen);
-					setPreference('lazy-blocks', 'controlsList', !isListOpen);
-				}}
+				onToggle={toggleList}
+				returningControl={returningControl}
 				canvas={canvas}
 				data={blockData}
 				title={postTitle}
@@ -341,7 +362,6 @@ function BlockBuilder({ clientId, canvas }) {
 				onSelectBlock={() => {
 					setTesting(false);
 					selectSidebarTab('block');
-					if (isNarrow) setIsListOpen(false);
 					showControlSettings();
 				}}
 			/>
@@ -353,6 +373,7 @@ function BlockBuilder({ clientId, canvas }) {
 					tab={sidebarTab}
 					onSelectTab={selectSidebarTab}
 					selectionOrigin={selectionOrigin}
+					onBack={returnToNarrowList}
 					testing={testing}
 					onExitTesting={exitTesting}
 					values={testing ? values : defaults}

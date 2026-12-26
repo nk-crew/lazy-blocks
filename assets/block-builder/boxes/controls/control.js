@@ -107,8 +107,9 @@ function CopyName({ name }) {
  *
  * @param {HTMLElement} label     Focused control label.
  * @param {number}      direction 1 for the next control, -1 for the previous.
+ * @param {boolean}     focusOnly Whether to leave the selection as it is.
  */
-function focusSiblingControl(label, direction) {
+function focusSiblingControl(label, direction, focusOnly) {
 	const labels = [
 		...label
 			.closest('.lzb-block-builder-controls')
@@ -116,7 +117,9 @@ function focusSiblingControl(label, direction) {
 	];
 	const next = labels[labels.indexOf(label) + direction];
 
-	if (next) {
+	if (focusOnly) {
+		next?.focus();
+	} else if (next) {
 		next.click();
 		setTimeout(() => {
 			if (label === label.ownerDocument.activeElement) next.focus();
@@ -182,6 +185,7 @@ export function ControlItem(props) {
 		renderActions,
 		showName,
 		canUndo,
+		isListRow,
 	} = props;
 
 	const sortable = useSortable({ id });
@@ -402,7 +406,17 @@ export function ControlItem(props) {
 						}
 						if (e.key === 'Enter' || e.key === 'Escape') {
 							e.preventDefault();
+							const item = e.target.closest(
+								'.lzb-block-builder-controls-item'
+							);
 							e.target.blur();
+							requestAnimationFrame(() =>
+								item
+									.querySelector(
+										'.lzb-block-builder-controls-item-label'
+									)
+									?.focus()
+							);
 						}
 					}}
 				/>
@@ -423,7 +437,8 @@ export function ControlItem(props) {
 							e.preventDefault();
 							focusSiblingControl(
 								e.currentTarget,
-								e.key === 'ArrowDown' ? 1 : -1
+								e.key === 'ArrowDown' ? 1 : -1,
+								isListRow
 							);
 						}
 					}}

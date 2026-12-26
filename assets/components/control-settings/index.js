@@ -121,8 +121,10 @@ export function ToggleSetting({
 		<OptionalSetting
 			enabled={isOptional}
 			isShownByDefault={isShownByDefault}
-			onSelect={() =>
-				updateData({ [name]: initial === 'true' ? 'false' : 'true' })
+			onSelect={
+				initial === 'true'
+					? undefined
+					: () => updateData({ [name]: 'true' })
 			}
 			data={data}
 			updateData={updateData}

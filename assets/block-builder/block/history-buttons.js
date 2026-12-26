@@ -1,5 +1,6 @@
 import { Button } from '@wordpress/components';
 import { useDispatch, useSelect } from '@wordpress/data';
+import { placeCaretAtHorizontalEdge } from '@wordpress/dom';
 import { createPortal, useEffect } from '@wordpress/element';
 import { __, isRTL } from '@wordpress/i18n';
 import { displayShortcut } from '@wordpress/keycodes';
@@ -8,6 +9,28 @@ import {
 	undo as undoIcon,
 } from '../../components/wordpress-icons';
 import useSlot, { HEADER_TOOLS } from './use-slot';
+
+const FIELDS =
+	'input:not([type="checkbox"], [type="radio"]), textarea, [contenteditable="true"]';
+const SETTINGS =
+	'.lzb-block-builder-inspector, .lzb-hybrid-popover, .lzb-inspector-popover';
+
+/**
+ * Whether a field keeps its text to itself, such as a search or a label that is being renamed. The
+ * browser undoes the typing there.
+ *
+ * @param {Element} target  Focused element.
+ * @param {boolean} testing Whether the sidebar holds test values.
+ *
+ * @return {boolean} True when the text is not in the block.
+ */
+function hasOwnUndo(target, testing) {
+	if (testing && target.closest('.lzb-block-builder-inspector')) return true;
+	return (
+		target.matches(FIELDS) &&
+		(target.type === 'search' || !target.closest(SETTINGS))
+	);
+}
 
 /**
  * Undo and redo of the builder in the place of the WordPress buttons, which know only the title.
@@ -35,14 +58,16 @@ export default function HistoryButtons({ canvas, testing }) {
 			if (event.target.closest?.('.ace_editor')) return;
 
 			event.stopImmediatePropagation();
-			if (
-				testing &&
-				event.target.closest?.('.lzb-block-builder-inspector')
-			)
-				return;
+			if (hasOwnUndo(event.target, testing)) return;
 			event.preventDefault();
 			if (key === 'y' || event.shiftKey) redo();
 			else undo();
+
+			const { target } = event;
+			requestAnimationFrame(() => {
+				if (target.isContentEditable && target.isConnected)
+					placeCaretAtHorizontalEdge(target, true);
+			});
 		}
 
 		for (const item of documents)

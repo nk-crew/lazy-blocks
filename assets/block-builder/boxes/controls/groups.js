@@ -11,7 +11,7 @@ export const CONTROL_GROUPS = [
 		key: 'content-controls',
 		title: __('Content controls', 'lazy-blocks'),
 		help: __('Authors fill it in inside the block.', 'lazy-blocks'),
-		data: { placement: 'content' },
+		data: { placement: 'content', group: 'default' },
 		isRare: true,
 	},
 	{

@@ -1,4 +1,5 @@
 import getControlTypeData from '../../utils/get-control-type-data';
+import { isTypeDisabled } from '../boxes/controls/control-types';
 
 const INDENT = 24;
 
@@ -54,7 +55,8 @@ export function getDropTarget(
 		// The keys choose a row, the pointer also chooses the level.
 		const isNested =
 			activatorEvent.type === 'keydown'
-				? controls[over.id]?.child_of === repeater
+				? over.id === repeater ||
+					controls[over.id]?.child_of === repeater
 				: delta.x * (isRTL ? -1 : 1) + (own ? INDENT : 0) > INDENT / 2;
 		if (repeater && (isBetweenChildren || isNested)) parent = repeater;
 	} else {
@@ -63,8 +65,15 @@ export function getDropTarget(
 
 	const { id: after, group } = rest[index - 1];
 	const fromGroup = own ? null : rows[from].group;
-	if (!parent && group !== fromGroup && !isAllowed(active.id, group))
-		return null;
+	const isRefused = parent
+		? parent !== own &&
+			isTypeDisabled(
+				getControlTypeData(dragged.type),
+				{ child_of: parent, placement: controls[parent].placement },
+				{ controls: { [parent]: controls[parent] } }
+			)
+		: group !== fromGroup && !isAllowed(active.id, group);
+	if (isRefused) return null;
 
 	return {
 		after,
@@ -121,12 +130,20 @@ export function moveControl(controls, id, panelContent, target) {
 		place = { child_of: '', ...group.data };
 	}
 
+	// A control of a panel that also shows in the content stays there.
+	const getPlace = (key) =>
+		key !== id &&
+		controls[key].placement === 'both' &&
+		place.placement === 'inspector'
+			? { group: place.group }
+			: place;
+
 	const order = [...rest.slice(0, index), ...moved, ...rest.slice(index)];
 	return Object.fromEntries(
 		order.map((key) => [
 			key,
 			moved.includes(key)
-				? { ...controls[key], ...place }
+				? { ...controls[key], ...getPlace(key) }
 				: controls[key],
 		])
 	);

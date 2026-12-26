@@ -52,6 +52,8 @@ async function dragRow(page, from, to) {
 	await page.mouse.down();
 	await page.mouse.move(x, target.y + target.height / 2 + 4, { steps: 12 });
 	await page.mouse.up();
+	// dnd-kit ignores a click right after a drag.
+	await page.waitForTimeout(100);
 }
 
 test.describe('block builder list of controls', () => {
@@ -139,6 +141,19 @@ test.describe('block builder list of controls', () => {
 		await dragRow(page, 'blocks', listRow(page, 'second'));
 		expect(await getPlaces(page)).toEqual(start);
 
+		// A control released outside the list stays where it was.
+		await listRow(page, 'first').hover();
+		const grip = await listRow(page, 'first')
+			.getByRole('button', { name: 'Reorder first' })
+			.boundingBox();
+		const accent = await listRow(page, 'accent').boundingBox();
+		await page.mouse.move(grip.x + 5, grip.y + 5);
+		await page.mouse.down();
+		await page.mouse.move(700, accent.y, { steps: 12 });
+		await page.mouse.up();
+		await expect(page.locator('.lzb-controls-list-dragged')).toHaveCount(0);
+		expect(await getPlaces(page)).toEqual(start);
+
 		// The keys move a control into a repeater, and the focus stays on it.
 		const handle = listRow(page, 'second').getByRole('button', {
 			name: 'Reorder second',
@@ -156,6 +171,38 @@ test.describe('block builder list of controls', () => {
 		await expect(handle).toBeFocused();
 		await undo.click();
 		expect(await getPlaces(page)).toEqual(start);
+	});
+
+	test('moves a control into an empty repeater with the keyboard', async ({
+		page,
+		editor,
+		admin,
+		requestUtils,
+	}) => {
+		const blockID = await createBlock({
+			requestUtils,
+			title: 'Test List Empty Repeater',
+			slug: 'test-list-empty-repeater',
+			code: '<p>List</p>',
+			controls: {
+				control_a: control('text', 'first'),
+				control_b: control('repeater', 'rows'),
+				control_c: control('text', 'last'),
+			},
+		});
+		await openBlockBuilder({ page, editor, admin, blockID });
+		const handle = listRow(page, 'first').getByRole('button', {
+			name: 'Reorder first',
+		});
+		await handle.focus();
+		await page.keyboard.press('Space');
+		await expect(handle).toHaveAttribute('aria-pressed', 'true');
+		await page.keyboard.press('ArrowDown');
+		await expect(page.locator('.is-drop-child')).toHaveCount(1);
+		await page.keyboard.press('Space');
+		await expect
+			.poll(() => getPlaces(page))
+			.toContain('first rows inspector default');
 	});
 
 	test('adds, removes and restores a control with the title and the settings', async ({
@@ -203,6 +250,23 @@ test.describe('block builder list of controls', () => {
 		await redo.click();
 		await redo.click();
 		expect(await getPlaces(page)).toContain('note inspector styles');
+
+		// Typing that is not in the block yet has the undo of the browser.
+		await listRow(page, 'inner').getByText('inner').first().dblclick();
+		await page.keyboard.type('Renamed');
+		await page.keyboard.press('ControlOrMeta+z');
+		await expect(
+			page.getByRole('textbox', { name: 'Control label' })
+		).not.toHaveValue('Renamed');
+		expect(await getPlaces(page)).toHaveLength(3);
+		expect(await getPlaces(page)).toContain('note inspector styles');
+		await page.keyboard.press('Escape');
+		await expect(
+			listRow(page, 'inner').getByRole('button', {
+				name: 'inner',
+				exact: true,
+			})
+		).toBeFocused();
 
 		// A repeater goes and comes back with its controls, without a question.
 		await listRow(page, 'rows').hover();
@@ -268,18 +332,18 @@ test.describe('block builder list of controls', () => {
 		await placement
 			.getByRole('radio', { name: 'Content controls' })
 			.check();
-		expect(await getPlaces(page)).toEqual(['note content styles']);
+		expect(await getPlaces(page)).toEqual(['note content default']);
 		await expect(
 			page.getByRole('tab', { name: 'Content controls' })
 		).toBeVisible();
 		await both.check();
-		expect(await getPlaces(page)).toEqual(['note both styles']);
+		expect(await getPlaces(page)).toEqual(['note both default']);
 		await expect(
 			list.getByRole('region', { name: 'Content controls' })
 		).toContainText('note');
 
 		await placement.getByRole('radio', { name: 'Hidden' }).check();
-		expect(await getPlaces(page)).toEqual(['note nowhere styles']);
+		expect(await getPlaces(page)).toEqual(['note nowhere default']);
 		await expect(
 			list.getByRole('region', { name: 'Hidden' })
 		).toContainText('note');
@@ -399,5 +463,25 @@ test.describe('block builder list of controls', () => {
 			.click();
 		await expect(list).toBeVisible();
 		await expect(inspector).toHaveCount(0);
+
+		// The keyboard keeps its place on the way there and back.
+		const note = listRow(page, 'note').getByRole('button', {
+			name: 'note',
+			exact: true,
+		});
+		await expect(note).toBeFocused();
+		await page.keyboard.press('Enter');
+		await expect(
+			inspector.getByRole('button', { name: 'Inspector', exact: true })
+		).toBeFocused();
+		await page.keyboard.press('Escape');
+		await expect(note).toBeFocused();
+
+		await page
+			.getByRole('region', { name: 'Editor top bar' })
+			.getByRole('button', { name: 'Settings', exact: true })
+			.click();
+		await expect(inspector).toBeVisible();
+		await expect(list).toHaveCount(0);
 	});
 });

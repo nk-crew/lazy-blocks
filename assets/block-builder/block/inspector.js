@@ -78,6 +78,7 @@ export default function BuilderInspector({
 	tab,
 	onSelectTab,
 	selectionOrigin,
+	onBack,
 	testing,
 	onExitTesting,
 	values,
@@ -126,10 +127,14 @@ export default function BuilderInspector({
 	}, [selected, selectedGroup]);
 
 	useLayoutEffect(() => {
+		const original = selectionOrigin.current;
+		const originId =
+			original?.closest('[data-control-id]')?.dataset.controlId;
 		if (!isControl && returningControl.current) {
-			const original = selectionOrigin.current;
 			const label = `[data-control-id="${CSS.escape(returningControl.current)}"] .lzb-block-builder-controls-item-label`;
-			const target = original?.isConnected
+			const isOriginal =
+				original?.isConnected && originId === returningControl.current;
+			const target = isOriginal
 				? original
 				: root.current?.querySelector(label) ||
 					document.querySelector(label);
@@ -139,7 +144,9 @@ export default function BuilderInspector({
 			selectionOrigin.current = null;
 		} else if (
 			testing ||
-			(isControl && selectionOrigin.current?.matches(':focus-visible'))
+			// The settings can replace the row they were opened from.
+			(originId === selected &&
+				(!original.isConnected || original.matches(':focus-visible')))
 		) {
 			backButton.current?.focus();
 		}
@@ -150,6 +157,7 @@ export default function BuilderInspector({
 			onExitTesting();
 			return;
 		}
+		if (onBack(selected)) return;
 		returningControl.current = selected;
 		clearSelectedControl();
 	}

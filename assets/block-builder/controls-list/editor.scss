@@ -7,6 +7,15 @@ $row_indent: 24px;
 	display: inline-flex;
 }
 
+// The header covers the list in the distraction free mode, as it does with the list of blocks.
+.is-distraction-free :is(.lzb-controls-list, .lzb-controls-list-toggle) {
+	display: none;
+}
+
+.lzb-is-dragging iframe {
+	pointer-events: none;
+}
+
 .lzb-controls-list {
 	flex: 0 0 auto;
 	width: 320px;
@@ -145,6 +154,11 @@ $row_indent: 24px;
 		.lzb-block-builder-controls-item-name {
 			flex-shrink: 3;
 			max-width: none;
+			overflow: hidden;
+		}
+
+		&:hover .lzb-block-builder-controls-item-name {
+			color: #6c6c6c;
 		}
 
 		.lzb-block-builder-controls-item-buttons {
@@ -155,6 +169,24 @@ $row_indent: 24px;
 
 		.lzb-controls-list-actions + .lzb-block-builder-controls-item-buttons {
 			margin-inline-start: 0;
+		}
+
+		@media (hover: none) {
+			.lzb-block-builder-controls-item-buttons {
+				opacity: 1;
+			}
+
+			.lzb-block-builder-controls-item-icon {
+				> span {
+					opacity: 0;
+				}
+
+				> button {
+					touch-action: none;
+					opacity: 1;
+					transform: none;
+				}
+			}
 		}
 	}
 
@@ -177,14 +209,24 @@ $row_indent: 24px;
 			color: var(--wp-admin-theme-color);
 		}
 
-		@media (pointer: coarse) {
+	}
+
+	@media (pointer: coarse) {
+		.lzb-controls-list-actions .components-button,
+		.lzb-controls-list-group .components-button,
+		.lzb-block-builder-controls-item-buttons .components-button {
 			width: 36px;
+			min-width: 36px;
 			height: 36px;
 		}
 	}
 
 	.lzb-controls-list-chevron[aria-expanded="false"] svg {
 		transform: rotate(-90deg);
+	}
+
+	.lzb-controls-list-add {
+		display: flex;
 	}
 
 	.lzb-controls-list-add.is-wide {

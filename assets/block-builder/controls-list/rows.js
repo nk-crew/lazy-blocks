@@ -15,13 +15,24 @@ import { ControlItem } from '../boxes/controls/control';
 import {
 	CONTROL_GROUPS,
 	getControlGroup,
+	getInspectorGroup,
 	isGroupAllowed,
 } from '../boxes/controls/groups';
 import ControlTypePicker from '../boxes/controls/type-picker';
 import { getDropTarget, isPanelStart, moveControl } from './move';
 
-// The rows differ in width, and the label that is dragged is smaller than a row.
-function closestRow({ collisionRect, droppableRects, droppableContainers }) {
+// The rows differ in width, and the label that is dragged is smaller than a row. A pointer outside
+// the list drops nothing.
+function closestRow(
+	{ collisionRect, droppableRects, droppableContainers, pointerCoordinates },
+	list
+) {
+	if (pointerCoordinates) {
+		const { x, y } = pointerCoordinates;
+		const { left, right, top, bottom } = list.getBoundingClientRect();
+		if (x < left || x > right || y < top || y > bottom) return [];
+	}
+
 	const middle = ({ top, height }) => top + height / 2;
 	return droppableContainers
 		.filter(({ id }) => droppableRects.has(id))
@@ -124,9 +135,10 @@ function Row({ isSelected, className, children }) {
  *
  * @param {Object}   props          Component props.
  * @param {Object}   props.data     Block data.
+ * @param {Object}   props.returningControl Ref with the control that gets the focus.
  * @param {Function} props.onSelect Called with the id and the row of the selected control.
  */
-export default function ControlRows({ data, onSelect }) {
+export default function ControlRows({ data, returningControl, onSelect }) {
 	const { controls } = data;
 	const root = useRef(null);
 	const [closed, setClosed] = useState({});
@@ -142,6 +154,26 @@ export default function ControlRows({ data, onSelect }) {
 		updateBlockData,
 		selectControl,
 	} = useDispatch('lazy-blocks/block-data');
+
+	// The canvas is a document of its own and would take the pointer away.
+	const isDragging = Boolean(drag);
+	useEffect(() => {
+		document.body.classList.toggle('lzb-is-dragging', isDragging);
+		return () => document.body.classList.remove('lzb-is-dragging');
+	}, [isDragging]);
+
+	useEffect(() => {
+		const id = returningControl.current;
+		// React in the debug mode of WordPress first renders into a panel that it throws away.
+		if (!root.current.isConnected) return;
+		returningControl.current = null;
+		if (id)
+			root.current
+				.querySelector(
+					`[data-control-id="${CSS.escape(id)}"] .lzb-block-builder-controls-item-label`
+				)
+				?.focus();
+	}, [returningControl]);
 
 	const parentOfSelected = controls[selected]?.child_of;
 	useEffect(() => {
@@ -177,14 +209,24 @@ export default function ControlRows({ data, onSelect }) {
 	// A panel moves with its controls and the control that ends it.
 	function getPanelContent(id) {
 		if (!isPanelStart(controls[id])) return [];
-		const { rows } = groups.find((group) =>
-			group.rows.some((row) => row.id === id)
+		const group = getControlGroup(controls[id]);
+		// Authors also see a control of both places in the panel.
+		const after = ids
+			.slice(ids.indexOf(id) + 1)
+			.filter(
+				(key) =>
+					!controls[key].child_of &&
+					(getControlGroup(controls[key]) === group ||
+						(controls[key].placement === 'both' &&
+							group.data.placement === 'inspector' &&
+							getInspectorGroup(controls[key]) === group.key))
+			);
+		const end = after.findIndex((key) => controls[key].type === 'panel');
+		if (end === -1) return after;
+		return after.slice(
+			0,
+			isPanelStart(controls[after[end]]) ? end : end + 1
 		);
-		const start = rows.findIndex((row) => row.id === id) + 1;
-		let end = start;
-		while (rows[end]?.isInPanel) end++;
-		if (controls[rows[end]?.id]?.endpoint === 'true') end++;
-		return rows.slice(start, end).map((row) => row.id);
 	}
 
 	const panelContent =
@@ -367,7 +409,9 @@ export default function ControlRows({ data, onSelect }) {
 		<div ref={root} className="lzb-block-builder-controls">
 			<DndContext
 				sensors={sensors}
-				collisionDetection={closestRow}
+				collisionDetection={(args) =>
+					closestRow(args, root.current.closest('.lzb-controls-list'))
+				}
 				autoScroll={{ threshold: { x: 0, y: 0.08 } }}
 				measuring={{
 					droppable: { strategy: MeasuringStrategy.Always },
