@@ -174,7 +174,9 @@ class RepeaterControlTest extends WP_UnitTestCase {
 	 * @return array Sent and stored values.
 	 */
 	private function save_encoded_values( $role, $text ) {
-		$encode = static fn( $value ) => str_replace( '%3A', ':', rawurlencode( wp_json_encode( $value ) ) );
+		// The same as `encodeURI( JSON.stringify( value ) )` in the editor.
+		$readable = str_split( ';,/?:@&=+$!*\'()#' );
+		$encode   = static fn( $value ) => str_replace( array_map( 'rawurlencode', $readable ), $readable, rawurlencode( wp_json_encode( $value, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE ) ) );
 		$image  = $encode( array( 'caption' => $text ) );
 		$rows   = $encode(
 			array(
@@ -236,7 +238,7 @@ class RepeaterControlTest extends WP_UnitTestCase {
 	 */
 	public function test_encoded_values_without_disallowed_markup_are_kept() {
 		$this->register_encoded_values_block();
-		foreach ( array( "Привет 😀, it's 5 < 10 > 2 & <= 3 [gallery id=\"1\"]", '<p style="color:red">Text <strong>bold</strong></p>' ) as $text ) {
+		foreach ( array( "Привет 😀, it's 5 < 10 > 2 <= 3 [gallery id=\"1\"]", '<p style="color:red">Text <strong>bold</strong></p>' ) as $text ) {
 			list( $sent, $stored ) = $this->save_encoded_values( 'author', $text );
 
 			$this->assertSame( $sent, $stored );
@@ -260,13 +262,30 @@ class RepeaterControlTest extends WP_UnitTestCase {
 
 	public function unusual_encoded_values() {
 		return array(
-			'markup in the key of a control' => array( '[{"photo<lzb-probe>":"{\"caption\":\"<lzb-probe>a\"}"}]', '[{"photo":"%7B%22caption%22:%22a%22%7D"}]' ),
-			'the same key twice'             => array( '[{"photo":"{\"a\":\"<lzb-probe>\",\"a\":\"b\"}"}]', '[{"photo":"%7B%22a%22:%22b%22%7D"}]' ),
+			'markup in the key of a control' => array( '[{"photo<lzb-probe>":"{\"caption\":\"<lzb-probe>a\"}"}]', '[{"photo":"{\"caption\":\"a\"}"}]' ),
+			'the same key twice'             => array( '[{"photo":"{\"a\":\"<lzb-probe>\",\"a\":\"b\"}"}]', '[{"photo":"{\"a\":\"b\"}"}]' ),
+			'allowed markup'                 => array( '[{"text":"<strong>a</strong> 100%"}]', '[{"text":"<strong>a</strong> 100%"}]' ),
 			'half of an emoji'               => array( '[{"text":"\ud83d<lzb-probe>a \\\\ud83d"}]', '[{"text":"�a \\\\ud83d"}]' ),
 			'number out of range'            => array( '[{"text":"<lzb-probe>a","n":1e999}]', '[{"text":"a","n":0}]' ),
 			'too many levels'                => array( '[{"text":"<lzb-probe>a","n":' . str_repeat( '[', 600 ) . str_repeat( ']', 600 ) . '}]', '' ),
 			'empty row'                      => array( '[{"text":"<lzb-probe>a"},{}]', '[{"text":"a"},{}]' ),
 		);
+	}
+
+	/**
+	 * The editor leaves `%3D` encoded in a value with `:`, and PHP reads it as `=`. Both have to see allowed markup.
+	 */
+	public function test_values_read_in_two_ways_are_filtered() {
+		$this->register_encoded_values_block();
+		$post_id = $this->factory->post->create();
+		wp_set_current_user( $this->factory->user->create( array( 'role' => 'author' ) ) );
+
+		update_post_meta( $post_id, 'meta_rows', '%5B%7B%22text%22:%22%3Cp%20title%3D%5C%22x%20data=1%20y%5C%22%3Ehi%3C/p%3E%22%7D%5D' );
+		$this->assertSame( '%5B%7B%22text%22:%22%3Cp%20title=%5C%22x%20data=1%20y%5C%22%3Ehi%3C/p%3E%22%7D%5D', get_post_meta( $post_id, 'meta_rows', true ) );
+
+		$address = '%7B%22url%22:%22https://example.com/?a%3Db%22%7D';
+		update_post_meta( $post_id, 'meta_rows', $address );
+		$this->assertSame( $address, get_post_meta( $post_id, 'meta_rows', true ) );
 	}
 
 	/**

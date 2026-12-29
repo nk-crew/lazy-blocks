@@ -102,34 +102,64 @@ class LazyBlocks_Controls {
 			return $value;
 		}
 
-		// WordPress and browsers open a tag after `<` only here. In text such as `5 < 10` or `<= 5` kses
-		// would replace characters with entities.
+		// Browsers open a tag after `<` only here, also when a template puts the next value after its end. In text
+		// such as `5 < 10` or `<= 5` kses would replace characters with entities.
 		$tag = '/<(?:[a-z!\/?\0]|\z)/i';
 
 		if ( $is_encoded ) {
-			// A half of an emoji, which JavaScript reads and PHP does not. The first part skips whole ones.
-			$json    = preg_replace( '/\\\\(?:[^u]|ud[89ab][0-9a-f]{2}\\\\ud[c-f][0-9a-f]{2})(*SKIP)(*FAIL)|\\\\ud[89a-f][0-9a-f]{2}/i', '\\ufffd', rawurldecode( $value ) );
-			$decoded = json_decode( (string) $json );
-			// No control writes such a value, and the editor could still read it.
-			if ( null === $json || in_array( json_last_error(), array( JSON_ERROR_DEPTH, JSON_ERROR_INVALID_PROPERTY_NAME ), true ) ) {
-				return '';
+			$json                 = rawurldecode( $value );
+			list( $clean, $kept ) = $this->sanitize_json( $json, $names );
+
+			// In a value with `:` the editor uses decodeURI(), which leaves these characters encoded.
+			$editor_value = str_contains( $value, ':' ) ? preg_replace( '/%(?=2[346BCF]|3[ABDF]|40)/i', '%25', $value ) : $value;
+			if ( $editor_value !== $value ) {
+				$kept = $kept && $this->sanitize_json( rawurldecode( (string) $editor_value ), $names )[1];
 			}
 
-			if ( null !== $decoded ) {
-				$flags = JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_PARTIAL_OUTPUT_ON_ERROR;
-				$clean = wp_json_encode( $this->sanitize_encoded_value( $decoded, $names, false ), $flags );
+			if ( null !== $clean ) {
 				// The editor never leaves `<` as it is, and PHP does not see the first of two equal keys.
-				if ( wp_json_encode( $decoded, $flags ) === $clean && ! preg_match( $tag, $value ) ) {
+				if ( $kept && ! preg_match( $tag, $value ) ) {
 					return $value;
+				}
+				// The value was plain JSON, which other code can read.
+				if ( $json === $value ) {
+					return rawurldecode( $clean ) === $clean ? $clean : str_replace( '%', '\u0025', $clean );
 				}
 
 				// The same characters stay readable as after `encodeURI()` in the editor, which looks for `:` to choose how to decode.
 				$readable = str_split( ';,/?:@&=+$!*\'()#' );
-				return str_replace( array_map( 'rawurlencode', $readable ), $readable, rawurlencode( (string) $clean ) );
+				return str_replace( array_map( 'rawurlencode', $readable ), $readable, rawurlencode( $clean ) );
 			}
 		}
 
 		return preg_match( $tag, $value ) ? wp_kses_post( $value ) : $value;
+	}
+
+	/**
+	 * Keep the markup inside JSON to what post content allows.
+	 *
+	 * @param string $json - decoded value of a control.
+	 * @param array  $names - names of the controls with encoded values as keys.
+	 *
+	 * @return array Clean JSON, or null when the value is not JSON, and whether nothing had to change.
+	 */
+	private function sanitize_json( $json, $names ) {
+		// A half of an emoji, which JavaScript reads and PHP does not. The first part skips whole ones.
+		$readable = preg_replace( '/\\\\(?:[^u]|ud[89ab][0-9a-f]{2}\\\\ud[c-f][0-9a-f]{2})(*SKIP)(*FAIL)|\\\\ud[89a-f][0-9a-f]{2}/i', '\\ufffd', $json );
+		$decoded  = json_decode( (string) $readable );
+
+		// No control writes such a value, and the editor could still read it.
+		if ( null === $readable || in_array( json_last_error(), array( JSON_ERROR_DEPTH, JSON_ERROR_INVALID_PROPERTY_NAME ), true ) ) {
+			return array( '', false );
+		}
+		if ( null === $decoded ) {
+			return array( null, true );
+		}
+
+		$flags = JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_PARTIAL_OUTPUT_ON_ERROR;
+		$clean = (string) wp_json_encode( $this->sanitize_encoded_value( $decoded, $names, false ), $flags );
+
+		return array( $clean, $readable === $json && wp_json_encode( $decoded, $flags ) === $clean );
 	}
 
 	/**
