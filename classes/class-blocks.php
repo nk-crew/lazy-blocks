@@ -459,23 +459,21 @@ class LazyBlocks_Blocks {
 	}
 
 	/**
-	 * Sanitize a control value stored in post meta that a template prints as HTML. When a signed-in
-	 * user who may not post unfiltered HTML saves the value, it keeps only the markup that post
-	 * content allows for that user, the same as a field group value and as WordPress does for post
-	 * content. A user allowed to post unfiltered HTML keeps their markup, and so do writes with no
-	 * current user, such as WP-CLI, cron, an importer or a duplicator, which carry data a site's own
-	 * code already trusts; so icons, embeds and intended HTML are not changed.
+	 * Keep the markup of a WYSIWYG value in post meta to what its author may use in post content.
 	 *
-	 * @param mixed $value - the submitted meta value.
+	 * It checks the WordPress capability and not `is_allowed_unfiltered_html()`, which is about block
+	 * code. A write without a current user comes from the code of the site and stays as it is.
+	 *
+	 * @param mixed $value - meta value. Custom fields can hold an array.
 	 *
 	 * @return mixed
 	 */
 	public function sanitize_meta_html_value( $value ) {
-		if ( is_string( $value ) && is_user_logged_in() && ! $this->is_allowed_unfiltered_html() ) {
-			return wp_kses_post( $value );
+		if ( ! is_user_logged_in() || current_user_can( 'unfiltered_html' ) ) {
+			return $value;
 		}
 
-		return $value;
+		return map_deep( $value, static fn( $item ) => is_string( $item ) ? wp_kses_post( $item ) : $item );
 	}
 
 	/**
@@ -1114,14 +1112,14 @@ class LazyBlocks_Blocks {
 					$meta_controls[ $control['name'] ] = $control;
 				}
 
-				// Controls whose value is printed as HTML keep the same meta sanitizing as field groups.
 				if (
+					isset( $meta_attributes[ $control['name'] ] ) &&
 					empty( $control['child_of'] ) &&
-					'true' === ( $control['save_in_meta'] ?? '' ) &&
 					in_array( $control['type'] ?? '', array( 'rich_text', 'classic_editor' ), true )
 				) {
-					$meta_key                    = ! empty( $control['save_in_meta_name'] ) ? $control['save_in_meta_name'] : $control['name'];
-					$html_meta_keys[ $meta_key ] = true;
+					// A filter can register another key than the one the block reads.
+					$html_meta_keys[ ! empty( $control['save_in_meta_name'] ) ? $control['save_in_meta_name'] : $control['name'] ] = true;
+					$html_meta_keys[ $meta_attributes[ $control['name'] ]['meta'] ?? '' ] = true;
 				}
 			}
 
@@ -1170,10 +1168,11 @@ class LazyBlocks_Blocks {
 				$rest['schema']['context'] = array( 'edit' );
 				$meta_args['show_in_rest'] = $rest;
 			}
-			if ( isset( $html_meta_keys[ $key ] ) ) {
-				$meta_args['sanitize_callback'] = array( $this, 'sanitize_meta_html_value' );
-			}
 			register_meta( 'post', $key, $meta_args );
+		}
+
+		foreach ( array_filter( array_keys( $html_meta_keys ) ) as $key ) {
+			add_filter( "sanitize_post_meta_{$key}", array( $this, 'sanitize_meta_html_value' ) );
 		}
 
 		if ( $multiple_keys ) {

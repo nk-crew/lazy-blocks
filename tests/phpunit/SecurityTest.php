@@ -443,7 +443,28 @@ class SecurityTest extends WP_UnitTestCase {
 		$this->assertStringContainsString( 'Intro text', $result );
 		// A tag post content does not allow is dropped, the same as the post content of this user.
 		$this->assertStringNotContainsString( '<lzb-probe>', $result );
-		$this->assertSame( wp_kses_post( '<p>Intro text</p><lzb-probe>probe</lzb-probe>' ), get_post_meta( $post_id, 'content', true ) );
+		$this->assertSame( '<p>Intro text</p>probe', get_post_meta( $post_id, 'content', true ) );
+
+		// Custom fields can hold an array.
+		update_post_meta( $post_id, 'content', array( 'content' => array( '<p>Intro text</p><lzb-probe>probe</lzb-probe>', 5 ) ) );
+		$this->assertSame( array( 'content' => array( '<p>Intro text</p>probe', 5 ) ), get_post_meta( $post_id, 'content', true ) );
+	}
+
+	/**
+	 * The `lzb/prepare_block_attribute` filter can register another key than the block reads.
+	 */
+	public function test_meta_wysiwyg_value_is_filtered_under_a_changed_key() {
+		$change_key = static fn( $data ) => array_merge( $data, isset( $data['meta'] ) ? array( 'meta' => 'moved_content' ) : array() );
+		add_filter( 'lzb/prepare_block_attribute', $change_key );
+		$this->add_meta_wysiwyg_block( 'lazyblock/test-meta-wysiwyg-key' );
+		remove_filter( 'lzb/prepare_block_attribute', $change_key );
+
+		$post_id = $this->factory->post->create();
+		wp_set_current_user( $this->factory->user->create( array( 'role' => 'author' ) ) );
+		foreach ( array( 'content', 'moved_content' ) as $key ) {
+			update_post_meta( $post_id, $key, '<p>Intro text</p><lzb-probe>probe</lzb-probe>' );
+			$this->assertSame( '<p>Intro text</p>probe', get_post_meta( $post_id, $key, true ), $key );
+		}
 	}
 
 	/**
@@ -469,11 +490,17 @@ class SecurityTest extends WP_UnitTestCase {
 		$markup = '<p>Intro text</p><iframe src="https://example.com/embed"></iframe>';
 		update_post_meta( $post_id, 'content', $markup );
 		$this->assertSame( $markup, get_post_meta( $post_id, 'content', true ) );
+
+		// This filter is about the right to block code.
+		add_filter( 'lzb/allow_unfiltered_html', '__return_false' );
+		$markup .= '<svg><path d="M0 0"/></svg>';
+		update_post_meta( $post_id, 'content', $markup );
+		remove_filter( 'lzb/allow_unfiltered_html', '__return_false' );
+		$this->assertSame( $markup, get_post_meta( $post_id, 'content', true ) );
 	}
 
 	/**
-	 * A write with no current user, such as WP-CLI, cron, an importer or a duplicator, keeps the
-	 * stored markup, the same as WordPress leaves post content alone outside a request.
+	 * A write without a current user, such as cron or WP-CLI, keeps the markup.
 	 */
 	public function test_meta_wysiwyg_value_is_kept_on_a_write_without_a_current_user() {
 		$block_slug = 'lazyblock/test-meta-wysiwyg-nouser';
