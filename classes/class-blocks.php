@@ -459,6 +459,27 @@ class LazyBlocks_Blocks {
 	}
 
 	/**
+	 * Keep the markup of a WYSIWYG value in post meta to what its author may use in post content.
+	 *
+	 * It checks the WordPress capability and not `is_allowed_unfiltered_html()`, which is about block
+	 * code. A write without a current user comes from the code of the site and stays as it is.
+	 *
+	 * The editor sends back every meta field, so an untouched default stays as it is too.
+	 *
+	 * @param mixed  $value - meta value. Custom fields can hold an array.
+	 * @param string $key - meta key.
+	 *
+	 * @return mixed
+	 */
+	public function sanitize_meta_html_value( $value, $key ) {
+		if ( ! is_user_logged_in() || current_user_can( 'unfiltered_html' ) || get_metadata_default( 'post', 0, $key, true ) === $value ) {
+			return $value;
+		}
+
+		return map_deep( $value, static fn( $item ) => is_string( $item ) ? wp_kses_post( $item ) : $item );
+	}
+
+	/**
 	 * Block meta keys that only users allowed to post unfiltered HTML may write.
 	 *
 	 * @return array
@@ -1033,6 +1054,7 @@ class LazyBlocks_Blocks {
 		$meta_registrations = array();
 		$password_keys      = array();
 		$multiple_keys      = array();
+		$html_meta_keys     = array();
 		$control_types      = lazyblocks()->controls()->get_controls();
 
 		foreach ( $blocks as $block ) {
@@ -1092,6 +1114,16 @@ class LazyBlocks_Blocks {
 				if ( empty( $control['child_of'] ) && isset( $control_types[ $control['type'] ?? '' ]['attributes']['multiple'] ) ) {
 					$meta_controls[ $control['name'] ] = $control;
 				}
+
+				if (
+					isset( $meta_attributes[ $control['name'] ] ) &&
+					empty( $control['child_of'] ) &&
+					in_array( $control['type'] ?? '', array( 'rich_text', 'classic_editor' ), true )
+				) {
+					// A filter can register another key than the one the block reads.
+					$html_meta_keys[ ! empty( $control['save_in_meta_name'] ) ? $control['save_in_meta_name'] : $control['name'] ] = true;
+					$html_meta_keys[ $meta_attributes[ $control['name'] ]['meta'] ?? '' ] = true;
+				}
 			}
 
 			foreach ( $meta_attributes as $name => $attribute ) {
@@ -1140,6 +1172,10 @@ class LazyBlocks_Blocks {
 				$meta_args['show_in_rest'] = $rest;
 			}
 			register_meta( 'post', $key, $meta_args );
+		}
+
+		foreach ( array_filter( array_keys( $html_meta_keys ) ) as $key ) {
+			add_filter( "sanitize_post_meta_{$key}", array( $this, 'sanitize_meta_html_value' ), 10, 2 );
 		}
 
 		if ( $multiple_keys ) {

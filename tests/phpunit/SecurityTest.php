@@ -409,4 +409,165 @@ class SecurityTest extends WP_UnitTestCase {
 
 		$this->assertSame( 'php', get_post_meta( $id, 'lazyblocks_code_output_method', true ) );
 	}
+
+	/**
+	 * Build a block whose template prints a WYSIWYG control value saved in post meta.
+	 *
+	 * @param string $slug Block slug.
+	 */
+	private function add_meta_wysiwyg_block( $slug ) {
+		$this->add_test_block(
+			$slug,
+			array(
+				'controls' => array(
+					'control_1' => array(
+						'type'         => 'rich_text',
+						'name'         => 'content',
+						'save_in_meta' => 'true',
+					),
+				),
+				'code'     => array( 'frontend_html' => '<div class="lzb-content">{{{content}}}</div>' ),
+			)
+		);
+	}
+
+	/**
+	 * A WYSIWYG control value saved in post meta by a signed-in user without the right to
+	 * unfiltered HTML keeps only the markup that post content allows when the template prints it.
+	 */
+	public function test_meta_wysiwyg_value_is_filtered_for_users_without_unfiltered_html() {
+		$block_slug = 'lazyblock/test-meta-wysiwyg';
+		$this->add_meta_wysiwyg_block( $block_slug );
+
+		$author_id = $this->factory->user->create( array( 'role' => 'author' ) );
+		$post_id   = $this->factory->post->create(
+			array(
+				'post_author' => $author_id,
+				'post_status' => 'publish',
+			)
+		);
+
+		wp_set_current_user( $author_id );
+		$this->assertFalse( current_user_can( 'unfiltered_html' ) );
+
+		// Safe formatting next to a tag that post content does not allow.
+		update_post_meta( $post_id, 'content', '<p>Intro text</p><lzb-probe>probe</lzb-probe>' );
+
+		$GLOBALS['post'] = get_post( $post_id );
+		setup_postdata( $GLOBALS['post'] );
+		$this->prepare_block_supports( $block_slug );
+		$result = lazyblocks()->blocks()->render_callback(
+			array( 'lazyblock' => array( 'slug' => $block_slug ) ),
+			null,
+			null,
+			'frontend'
+		);
+		wp_reset_postdata();
+
+		$this->assertNotInstanceOf( 'WP_Error', $result );
+		// Safe formatting stays.
+		$this->assertStringContainsString( 'Intro text', $result );
+		// A tag post content does not allow is dropped, the same as the post content of this user.
+		$this->assertStringNotContainsString( '<lzb-probe>', $result );
+		$this->assertSame( '<p>Intro text</p>probe', get_post_meta( $post_id, 'content', true ) );
+
+		// Custom fields can hold an array.
+		update_post_meta( $post_id, 'content', array( 'content' => array( '<p>Intro text</p><lzb-probe>probe</lzb-probe>', 5 ) ) );
+		$this->assertSame( array( 'content' => array( '<p>Intro text</p>probe', 5 ) ), get_post_meta( $post_id, 'content', true ) );
+	}
+
+	/**
+	 * The `lzb/prepare_block_attribute` filter can register another key than the block reads.
+	 */
+	public function test_meta_wysiwyg_value_is_filtered_under_a_changed_key() {
+		$change_key = static fn( $data ) => array_merge( $data, isset( $data['meta'] ) ? array( 'meta' => 'moved_content' ) : array() );
+		add_filter( 'lzb/prepare_block_attribute', $change_key );
+		$this->add_meta_wysiwyg_block( 'lazyblock/test-meta-wysiwyg-key' );
+		remove_filter( 'lzb/prepare_block_attribute', $change_key );
+
+		$post_id = $this->factory->post->create();
+		wp_set_current_user( $this->factory->user->create( array( 'role' => 'author' ) ) );
+		foreach ( array( 'content', 'moved_content' ) as $key ) {
+			update_post_meta( $post_id, $key, '<p>Intro text</p><lzb-probe>probe</lzb-probe>' );
+			$this->assertSame( '<p>Intro text</p>probe', get_post_meta( $post_id, $key, true ), $key );
+		}
+	}
+
+	/**
+	 * A user allowed to post unfiltered HTML keeps their markup in a WYSIWYG meta value.
+	 */
+	public function test_meta_wysiwyg_value_is_kept_for_users_with_unfiltered_html() {
+		$block_slug = 'lazyblock/test-meta-wysiwyg-admin';
+		$this->add_meta_wysiwyg_block( $block_slug );
+
+		$admin_id = $this->factory->user->create( array( 'role' => 'administrator' ) );
+		$post_id  = $this->factory->post->create(
+			array(
+				'post_author' => $admin_id,
+				'post_status' => 'publish',
+			)
+		);
+
+		wp_set_current_user( $admin_id );
+		if ( ! current_user_can( 'unfiltered_html' ) ) {
+			$this->markTestSkipped( 'Multisite withholds unfiltered_html from a single-site administrator.' );
+		}
+
+		$markup = '<p>Intro text</p><iframe src="https://example.com/embed"></iframe>';
+		update_post_meta( $post_id, 'content', $markup );
+		$this->assertSame( $markup, get_post_meta( $post_id, 'content', true ) );
+
+		// This filter is about the right to block code.
+		add_filter( 'lzb/allow_unfiltered_html', '__return_false' );
+		$markup .= '<svg><path d="M0 0"/></svg>';
+		update_post_meta( $post_id, 'content', $markup );
+		remove_filter( 'lzb/allow_unfiltered_html', '__return_false' );
+		$this->assertSame( $markup, get_post_meta( $post_id, 'content', true ) );
+	}
+
+	/**
+	 * The editor sends back every meta field, also the default a user did not touch.
+	 */
+	public function test_meta_wysiwyg_default_is_kept_for_users_without_unfiltered_html() {
+		$default = '<p>Intro text</p><iframe src="https://example.com/embed"></iframe>';
+		$this->add_test_block(
+			'lazyblock/test-meta-wysiwyg-default',
+			array(
+				'controls' => array(
+					'control_1' => array(
+						'type'         => 'rich_text',
+						'name'         => 'content',
+						'save_in_meta' => 'true',
+						'default'      => $default,
+					),
+				),
+			)
+		);
+
+		$post_id = $this->factory->post->create();
+		wp_set_current_user( $this->factory->user->create( array( 'role' => 'author' ) ) );
+
+		update_post_meta( $post_id, 'content', $default );
+		$this->assertSame( $default, get_post_meta( $post_id, 'content', true ) );
+
+		update_post_meta( $post_id, 'content', $default . '<p>New</p>' );
+		$this->assertSame( '<p>Intro text</p><p>New</p>', get_post_meta( $post_id, 'content', true ) );
+	}
+
+	/**
+	 * A write without a current user, such as cron or WP-CLI, keeps the markup.
+	 */
+	public function test_meta_wysiwyg_value_is_kept_on_a_write_without_a_current_user() {
+		$block_slug = 'lazyblock/test-meta-wysiwyg-nouser';
+		$this->add_meta_wysiwyg_block( $block_slug );
+
+		$post_id = $this->factory->post->create( array( 'post_status' => 'publish' ) );
+
+		wp_set_current_user( 0 );
+		$this->assertFalse( is_user_logged_in() );
+
+		$markup = '<p>Intro text</p><iframe src="https://example.com/embed"></iframe><svg><path d="M0 0"/></svg>';
+		update_post_meta( $post_id, 'content', $markup );
+		$this->assertSame( $markup, get_post_meta( $post_id, 'content', true ) );
+	}
 }
