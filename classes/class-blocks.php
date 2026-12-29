@@ -114,6 +114,8 @@ class LazyBlocks_Blocks {
 
 		// WordPress filters post content at 10.
 		add_filter( 'content_save_pre', array( $this, 'sanitize_encoded_content' ), 11 );
+		add_filter( 'widget_update_callback', array( $this, 'sanitize_encoded_widget' ), 10, 4 );
+		add_filter( 'widget_customizer_setting_args', array( $this, 'sanitize_encoded_customizer_widget' ), 10, 2 );
 
 		// Disabled the display of statuses in the list of blocks and replaced the Draft title in the submenu to Inactive.
 		add_filter( 'views_edit-lazyblocks', array( $this, 'change_activation_views_labels' ) );
@@ -1104,6 +1106,54 @@ class LazyBlocks_Blocks {
 		$clean  = $this->sanitize_encoded_blocks( $blocks );
 
 		return $clean === $blocks ? $content : wp_slash( serialize_blocks( $clean ) );
+	}
+
+	/**
+	 * Apply the same rule to the content of a block widget, which WordPress filters by itself.
+	 *
+	 * @param array|false $instance - settings of the widget to save.
+	 * @param array       $_new_instance - sent settings.
+	 * @param array       $_old_instance - stored settings.
+	 * @param WP_Widget   $widget - widget.
+	 *
+	 * @return array|false
+	 */
+	public function sanitize_encoded_widget( $instance, $_new_instance, $_old_instance, $widget ) {
+		return 'block' === $widget->id_base ? $this->sanitize_encoded_instance( $instance ) : $instance;
+	}
+
+	/**
+	 * Apply the same rule in the Customizer, which saves a block widget without `widget_update_callback`.
+	 *
+	 * @param array  $args - arguments of the setting.
+	 * @param string $id - ID of the setting, such as `widget_block[2]`.
+	 *
+	 * @return array
+	 */
+	public function sanitize_encoded_customizer_widget( $args, $id ) {
+		if ( str_starts_with( $id, 'widget_block[' ) ) {
+			$sanitize                  = $args['sanitize_callback'];
+			$args['sanitize_callback'] = function ( $value ) use ( $sanitize ) {
+				return $this->sanitize_encoded_instance( $sanitize( $value ) );
+			};
+		}
+
+		return $args;
+	}
+
+	/**
+	 * Clean encoded control values in the settings of a block widget.
+	 *
+	 * @param mixed $instance - settings of the widget.
+	 *
+	 * @return mixed
+	 */
+	private function sanitize_encoded_instance( $instance ) {
+		if ( is_string( $instance['content'] ?? null ) ) {
+			$instance['content'] = wp_unslash( $this->sanitize_encoded_content( wp_slash( $instance['content'] ) ) );
+		}
+
+		return $instance;
 	}
 
 	/**
