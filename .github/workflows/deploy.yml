@@ -26,7 +26,7 @@ jobs:
       - uses: actions/checkout@v7
 
       - name: Disable xDebug - fixes PHP Fatal Error for `i18n make-pot`
-        uses: shivammathur/setup-php@v2
+        uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # 2.41.0
         with:
           php-version: "8.3"
           coverage: none
@@ -43,7 +43,7 @@ jobs:
           sudo apt-get install subversion
 
       - name: WordPress Plugin Deploy
-        uses: 10up/action-wordpress-plugin-deploy@stable
+        uses: 10up/action-wordpress-plugin-deploy@54bd289b8525fd23a5c365ec369185f2966529c2 # 2.3.0
         env:
           SVN_PASSWORD: ${{ secrets.SVN_PASSWORD }}
           SVN_USERNAME: ${{ secrets.SVN_USERNAME }}
