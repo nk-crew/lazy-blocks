@@ -801,6 +801,7 @@ class LazyBlocks_Field_Groups {
 	public function register_values() {
 		foreach ( array_keys( $this->applicable ) as $type ) {
 			remove_filter( 'rest_pre_insert_' . $type, array( $this, 'validate_publication' ), 10 );
+			remove_filter( 'rest_prepare_' . $type, array( $this, 'hide_protected_values' ), 10 );
 		}
 		foreach ( $this->registered_meta as $type => $fields ) {
 			$current = get_registered_meta_keys( 'post', $type );
@@ -872,7 +873,22 @@ class LazyBlocks_Field_Groups {
 
 		foreach ( array_keys( $this->applicable ) as $type ) {
 			add_filter( 'rest_pre_insert_' . $type, array( $this, 'validate_publication' ), 10, 2 );
+			add_filter( 'rest_prepare_' . $type, array( $this, 'hide_protected_values' ), 10, 3 );
 		}
+	}
+
+	/**
+	 * Remove the values from the REST response of a post until its password is entered.
+	 *
+	 * @param WP_REST_Response $response Response.
+	 * @param WP_Post          $post     Post.
+	 * @param WP_REST_Request  $request  Request.
+	 * @return WP_REST_Response
+	 */
+	public function hide_protected_values( $response, $post, $request ) {
+		return LazyBlocks_Rest::needs_post_password( $post, $request )
+			? LazyBlocks_Rest::remove_meta( $response, $this->registered_meta[ $post->post_type ] ?? array() )
+			: $response;
 	}
 
 	/**

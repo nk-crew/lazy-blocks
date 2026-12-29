@@ -220,4 +220,102 @@ class PasswordMetaRestTest extends WP_UnitTestCase {
 		$this->assertSame( 'own-fixture', $posts[ $own_post ][ self::KEY ] );
 		$this->assertArrayNotHasKey( self::KEY, $posts[ $other ] ?? array() );
 	}
+
+	public function test_values_of_a_password_protected_post_need_its_password() {
+		$post_id = self::factory()->post->create( array( 'post_password' => 'open-fixture' ) );
+		update_post_meta( $post_id, self::KEY, 'stored-fixture' );
+		update_post_meta( $post_id, self::PUBLIC_KEY, 'public-fixture' );
+		$read = static function ( $params ) use ( $post_id ) {
+			$request = new WP_REST_Request( 'GET', rest_get_route_for_post( $post_id ) );
+			$request->set_query_params( $params );
+			return rest_do_request( $request )->get_data()['meta'];
+		};
+
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'contributor' ) ) );
+		$this->assertArrayNotHasKey( self::PUBLIC_KEY, $read( array() ) );
+		wp_set_current_user( 0 );
+		$this->assertArrayNotHasKey( self::PUBLIC_KEY, $read( array() ) );
+		$this->assertArrayNotHasKey( self::PUBLIC_KEY, rest_do_request( '/wp/v2/posts' )->get_data()[0]['meta'] );
+
+		$meta = $read( array( 'password' => 'open-fixture' ) );
+		$this->assertSame( 'public-fixture', $meta[ self::PUBLIC_KEY ] );
+		$this->assertArrayNotHasKey( self::KEY, $meta );
+
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'editor' ) ) );
+		$this->assertSame( 'public-fixture', $read( array() )[ self::PUBLIC_KEY ] );
+		$this->assertSame( 'stored-fixture', $read( array( 'context' => 'edit' ) )[ self::KEY ] );
+	}
+
+	public function test_values_stay_hidden_when_the_rest_api_starts_before_the_blocks() {
+		$slug    = 'lazyblock/late-meta-test';
+		$key     = 'lzb_test_late_meta';
+		$post_id = self::factory()->post->create( array( 'post_password' => 'open-fixture' ) );
+		update_post_meta( $post_id, $key, 'late-fixture' );
+		rest_get_server();
+		lazyblocks()->add_block(
+			array(
+				'slug'     => $slug,
+				'controls' => array(
+					array(
+						'name'              => 'late',
+						'type'              => 'text',
+						'save_in_meta'      => 'true',
+						'save_in_meta_name' => $key,
+					),
+				),
+			)
+		);
+		unregister_block_type( self::SLUG );
+		$read = static fn() => rest_do_request( "/wp/v2/posts/$post_id" )->get_data()['meta'];
+
+		try {
+			lazyblocks()->blocks()->register_block_render();
+			wp_set_current_user( 0 );
+			$this->assertArrayNotHasKey( $key, $read() );
+			wp_set_current_user( self::factory()->user->create( array( 'role' => 'editor' ) ) );
+			$this->assertSame( 'late-fixture', $read()[ $key ] );
+		} finally {
+			unregister_meta_key( 'post', $key );
+			unregister_block_type( $slug );
+			lazyblocks()->blocks()->remove_block( $slug );
+		}
+	}
+
+	public function test_block_outside_the_content_shows_values_after_the_post_password() {
+		$block   = array(
+			'slug'     => self::SLUG,
+			'controls' => array(
+				array(
+					'name'              => 'public',
+					'type'              => 'text',
+					'save_in_meta'      => 'true',
+					'save_in_meta_name' => self::PUBLIC_KEY,
+				),
+			),
+			'code'     => array(
+				'frontend_html' => 'value: {{public}}',
+				'output_method' => 'html',
+				'single_output' => true,
+			),
+		);
+		$post_id = self::factory()->post->create( array( 'post_password' => 'open-fixture' ) );
+		update_post_meta( $post_id, self::PUBLIC_KEY, 'public-fixture' );
+		$GLOBALS['post'] = get_post( $post_id );
+		$print           = static fn( $location ) => lazyblocks()->blocks()->render_callback( array( 'lazyblock' => array( 'slug' => self::SLUG ) ), null, null, $location, $block );
+
+		try {
+			wp_set_current_user( 0 );
+			$this->assertStringNotContainsString( 'public-fixture', $print( 'frontend' ) );
+
+			add_filter( 'post_password_required', '__return_false' );
+			$this->assertStringContainsString( 'public-fixture', $print( 'frontend' ) );
+			remove_filter( 'post_password_required', '__return_false' );
+
+			wp_set_current_user( self::factory()->user->create( array( 'role' => 'editor' ) ) );
+			$this->assertStringContainsString( 'public-fixture', $print( 'editor' ) );
+		} finally {
+			remove_filter( 'post_password_required', '__return_false' );
+			unset( $GLOBALS['post'] );
+		}
+	}
 }
