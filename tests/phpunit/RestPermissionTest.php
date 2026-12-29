@@ -453,6 +453,48 @@ class RestPermissionTest extends WP_UnitTestCase {
 		}
 	}
 
+	public function test_preview_gives_a_block_only_a_context_post_the_user_can_read() {
+		$slug = 'lazyblock/context-preview-test';
+		lazyblocks()->add_block(
+			array(
+				'slug' => $slug,
+				'code' => array(
+					'output_method'     => 'php',
+					'single_output'     => true,
+					'frontend_callback' => static function () {},
+				),
+			)
+		);
+		$seen    = null;
+		$capture = static function ( $attributes, $content, $block, $location, $context ) use ( &$seen ) {
+			$seen = $context;
+			return $attributes;
+		};
+		add_filter( 'lzb/block_render/attributes', $capture, 10, 5 );
+
+		$author = self::factory()->user->create( array( 'role' => 'author' ) );
+		$draft  = static fn( $user ) => self::factory()->post->create( array( 'post_status' => 'draft', 'post_author' => $user ) );
+		$own    = $draft( $author );
+		$other  = $draft( $this->editor_user );
+		$read   = static function ( $user, $id ) use ( &$seen, $slug ) {
+			wp_set_current_user( $user );
+			LazyBlocks_Rest::render_block( $slug, array( 'lazyblock' => array( 'slug' => $slug ) ), 0, 'frontend', array( 'postId' => $id, 'postType' => 'post', 'fixture' => 'kept' ) );
+			return $seen;
+		};
+
+		try {
+			foreach ( array( $this->post_id, $own, 'theme//single' ) as $id ) {
+				$this->assertSame( array( 'postId' => $id, 'postType' => 'post', 'fixture' => 'kept' ), $read( $author, $id ) );
+			}
+			$this->assertSame( array( 'fixture' => 'kept' ), $read( $author, $other ) );
+			$this->assertSame( array( 'fixture' => 'kept' ), $read( $author, $other . 'a' ) );
+			$this->assertSame( $other, $read( $this->editor_user, $other )['postId'] );
+		} finally {
+			remove_filter( 'lzb/block_render/attributes', $capture, 10 );
+			lazyblocks()->blocks()->remove_block( $slug );
+		}
+	}
+
 	public function test_block_builder_preview_refuses_php_without_unfiltered_html() {
 		wp_set_current_user( $this->admin_user );
 

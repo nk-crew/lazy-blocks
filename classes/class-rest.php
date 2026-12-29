@@ -379,6 +379,14 @@ class LazyBlocks_Rest extends WP_REST_Controller {
 			}
 		}
 
+		// A block can load the post of its context, so the caller has to be able to read it. The Site Editor sends
+		// the name of a template here, which is not a post.
+		$context_post_id = is_array( $context ) ? absint( $context['postId'] ?? 0 ) : 0;
+		$context_post    = $context_post_id ? get_post( $context_post_id ) : null;
+		if ( $context_post && ! is_post_publicly_viewable( $context_post ) && ! current_user_can( 'read_post', $context_post_id ) ) {
+			unset( $context['postId'], $context['postType'] );
+		}
+
 		$GLOBALS['lzb_preview_block_data'] = array(
 			'post_id'          => $post_id,
 			'render_location'  => $render_location,
