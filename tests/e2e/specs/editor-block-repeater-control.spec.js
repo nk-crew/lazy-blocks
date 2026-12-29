@@ -256,7 +256,7 @@ test.describe('editor block with Repeater control', () => {
 				rows: encodeURI(
 					JSON.stringify([
 						{
-							title: '<b style="color: red">Bold</b> 5 < 10 <svg viewBox="0 0 1 1"><path d="M0 0"></path></svg><lzb-probe>text</lzb-probe>',
+							title: '<b style="color: red">Bold</b> 5 < 10 <svg viewBox="0 0 1 1"><path d="M0 0"></path></svg><lzb-probe>text</lzb-probe> <math><msup><mi>x</mi><mn>2</mn></msup></math><svg><style>path{fill:none}</style><path class="styled" d="M0 0"></path></svg><img name="body">',
 							photo: {
 								url: '/wp-includes/images/w-logo-blue.png',
 							},
@@ -269,11 +269,18 @@ test.describe('editor block with Repeater control', () => {
 		const title = editor.canvas.locator(
 			'.lzb-gutenberg-repeater-btn-title'
 		);
-		await expect(title).toHaveText('1 Bold 5 < 10 text');
+		await expect(title).toHaveText('1 Bold 5 < 10 text x2');
 		await expect(title.locator('em')).toHaveText('1');
 		await expect(title.locator('b')).toHaveAttribute('style', 'color: red');
 		await expect(title.locator('svg[viewBox] path')).toHaveCount(1);
-		await expect(title.locator('img')).toHaveAttribute(
+		await expect(title.locator('math msup')).toHaveCount(1);
+		// The styles of an icon must not reach the page.
+		await expect(title.locator('style, .styled')).toHaveCount(0);
+		await expect(title.locator('img[src^="data:image/svg"]')).toHaveCount(
+			1
+		);
+		await expect(title.locator('img[name]')).toHaveCount(0);
+		await expect(title.locator('img[src$=".png"]')).toHaveAttribute(
 			'src',
 			'/wp-includes/images/w-logo-blue.png'
 		);

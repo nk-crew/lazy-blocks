@@ -5,50 +5,108 @@ const TAGS = {
 		)
 	),
 	'http://www.w3.org/2000/svg': new Set(
-		'svg g defs clipPath mask path rect circle ellipse line polygon polyline linearGradient radialGradient stop'.split(
+		'svg g defs title desc clipPath mask path rect circle ellipse line polygon polyline linearGradient radialGradient stop'.split(
+			' '
+		)
+	),
+	'http://www.w3.org/1998/Math/MathML': new Set(
+		'math semantics annotation menclose merror mfrac mi mmultiscripts mn mo mover mpadded mphantom mprescripts mroot mrow ms mspace msqrt mstyle msub msubsup msup mtable mtd mtext mtr munder munderover'.split(
 			' '
 		)
 	),
 };
 
+const isAllowed = ({ namespaceURI, localName }) =>
+	!!TAGS[namespaceURI]?.has(localName);
+
 /**
- * Keep text formatting, images and icons of a value that the editor shows as HTML.
+ * Check whether an address in an attribute can stay.
+ *
+ * @param {Element} element Element.
+ * @param {string}  value   Address.
+ *
+ * @return {boolean} Whether it leads to a part of the page, or is a usual link.
+ */
+function isAllowedHref(element, value) {
+	const link = document.createElement('a');
+	link.href = value;
+
+	return (
+		value.startsWith('#') ||
+		(element.localName === 'a' &&
+			['http:', 'https:', 'mailto:', 'tel:'].includes(link.protocol))
+	);
+}
+
+/**
+ * Turn an icon into an image, where its styles and scripts cannot reach the page.
+ *
+ * @param {Element} svg Icon.
+ *
+ * @return {Element} Image.
+ */
+function getIconImage(svg) {
+	const image = svg.ownerDocument.createElement('img');
+	const xml = new XMLSerializer()
+		.serializeToString(svg)
+		// encodeURIComponent() throws on a half of an emoji.
+		.replace(/[\ud800-\udfff]/gu, '�');
+
+	image.alt = '';
+	image.src = `data:image/svg+xml,${encodeURIComponent(xml)}`;
+	return image;
+}
+
+/**
+ * Keep text formatting, images, icons and formulas of a value that the editor shows as HTML.
+ *
+ * Insert the result as nodes. Browsers can read other elements in it when it becomes a string again.
  *
  * @param {string} html Value.
  *
- * @return {string} HTML.
+ * @return {DocumentFragment} Content.
  */
 export default function cleanHtml(html) {
-	const doc = new DOMParser().parseFromString(html, 'text/html');
-	const range = doc.createRange();
+	// A field named `body` or `createRange` can replace that property of a document, and not of a template.
+	const { content } = Object.assign(document.createElement('template'), {
+		innerHTML: html,
+	});
+	const range = new Range();
 
-	doc.body.querySelectorAll('*').forEach((element) => {
-		if (!TAGS[element.namespaceURI]?.has(element.localName)) {
-			// A form gives its fields as its own properties, so its content is taken through a range.
-			range.selectNodeContents(element);
-			const content = range.extractContents();
+	content.querySelectorAll('*').forEach((element) => {
+		if (
+			element.localName === 'svg' &&
+			![element, ...element.querySelectorAll('*')].every(isAllowed)
+		) {
 			range.selectNode(element);
 			range.deleteContents();
-			// The title of an icon would become visible text.
-			if (element.namespaceURI !== 'http://www.w3.org/2000/svg') {
-				range.insertNode(content);
+			range.insertNode(getIconImage(element));
+			return;
+		}
+
+		if (!isAllowed(element)) {
+			// A form gives its fields as its own properties, so its content is taken through a range.
+			range.selectNodeContents(element);
+			const children = range.extractContents();
+			range.selectNode(element);
+			range.deleteContents();
+			// Other elements leave their text, and this one is not for people.
+			if (!['script', 'style'].includes(element.localName)) {
+				range.insertNode(children);
 			}
 			return;
 		}
 
-		for (const { name } of [...element.attributes]) {
-			if (/^on/i.test(name)) {
+		for (const { name, value } of [...element.attributes]) {
+			if (
+				// A named image replaces a property of the page with the same name.
+				/^(on|name$)/i.test(name) ||
+				(/(^|:)href$/i.test(name) && !isAllowedHref(element, value))
+			) {
 				element.removeAttribute(name);
 			}
 		}
-
-		if (
-			element.localName === 'a' &&
-			!['http:', 'https:', 'mailto:', 'tel:'].includes(element.protocol)
-		) {
-			element.removeAttribute('href');
-		}
 	});
 
-	return doc.body.innerHTML;
+	return content;
 }
