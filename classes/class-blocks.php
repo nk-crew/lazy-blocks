@@ -1130,8 +1130,6 @@ class LazyBlocks_Blocks {
 	 * @return array
 	 */
 	public function sanitize_encoded_post( $data, $postarr = array(), $unsanitized_postarr = array() ) {
-		global $wpdb;
-
 		$stored_id = (int) ( 'revision' === $data['post_type'] ? $data['post_parent'] : $postarr['ID'] ?? 0 );
 		$stored    = $stored_id ? get_post( $stored_id ) : null;
 		$sent      = wp_unslash( wp_parse_args( $unsanitized_postarr )['post_content'] ?? '' );
@@ -1141,12 +1139,7 @@ class LazyBlocks_Blocks {
 			return $data;
 		}
 
-		$content = $this->sanitize_encoded_content( $data['post_content'] );
-		if ( $content !== $data['post_content'] ) {
-			// WordPress encodes emoji for old tables before this filter, and a cleaned value has its emoji as characters.
-			$old_table            = in_array( $wpdb->get_col_charset( $wpdb->posts, 'post_content' ), array( 'utf8', 'utf8mb3' ), true );
-			$data['post_content'] = $old_table ? wp_encode_emoji( $content ) : $content;
-		}
+		$data['post_content'] = $this->sanitize_encoded_content( $data['post_content'] );
 
 		return $data;
 	}

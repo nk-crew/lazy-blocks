@@ -513,21 +513,23 @@ class RepeaterControlTest extends WP_UnitTestCase {
 	}
 
 	/**
-	 * Tables without support for emoji refuse a post that has them as characters.
+	 * Tables without support for characters of four bytes refuse a value that has them outside JSON escapes.
 	 */
-	public function test_emoji_in_a_filtered_value_are_encoded_for_old_tables() {
+	public function test_four_byte_characters_of_plain_json_are_saved_in_old_tables() {
 		$this->register_encoded_values_block();
 		wp_set_current_user( $this->factory->user->create( array( 'role' => 'author' ) ) );
-		add_filter( 'pre_get_col_charset', static fn( $charset, $_table, $column ) => 'post_content' === $column ? 'utf8mb3' : $charset, 10, 3 );
+		add_filter( 'pre_get_col_charset', static fn( $charset, $_table, $column ) => in_array( $column, array( 'post_content', 'meta_value' ), true ) ? 'utf8mb3' : $charset, 10, 3 );
 
 		$block   = array(
 			'blockName'    => 'lazyblock/test',
-			'attrs'        => array( 'cover' => '{"caption":"\ud83d\ude00 \u003Clzb-probe\u003Ea"}' ),
+			'attrs'        => array( 'cover' => '{"caption":"\ud83d\ude00\ud842\udfb7 \u003Clzb-probe\u003Ea"}' ),
 			'innerContent' => array(),
 		);
 		$post_id = wp_insert_post( wp_slash( array( 'post_title' => 'Emoji', 'post_content' => serialize_block( $block ) ) ) );
 		$cover   = parse_blocks( get_post( $post_id )->post_content )[0]['attrs']['cover'];
+		$this->assertSame( array( 'caption' => '😀𠮷 a' ), json_decode( $cover, true ) );
 
-		$this->assertSame( array( 'caption' => '&#x1f600; a' ), json_decode( $cover, true ) );
+		update_post_meta( $post_id, 'meta_rows', wp_slash( '[{"text":"\ud83d\ude00\ud842\udfb7 \u003Clzb-probe\u003Ea"}]' ) );
+		$this->assertSame( array( array( 'text' => '😀𠮷 a' ) ), json_decode( get_post_meta( $post_id, 'meta_rows', true ), true ) );
 	}
 }

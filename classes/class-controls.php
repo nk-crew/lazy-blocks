@@ -150,7 +150,9 @@ class LazyBlocks_Controls {
 				}
 				// The value was plain JSON, which other code can read. The editor cannot decode a bare `%`.
 				if ( preg_match( '/^\s*[\[{]/', $value ) ) {
-					return str_replace( '%', '\u0025', $clean );
+					// Old `utf8mb3` tables refuse characters of four bytes, such as emoji, unless they are JSON escapes.
+					$clean = preg_replace_callback( '/[\x{10000}-\x{10FFFF}]/u', static fn( $character ) => trim( (string) wp_json_encode( $character[0] ), '"' ), $clean );
+					return str_replace( '%', '\u0025', (string) $clean );
 				}
 
 				// The same characters stay readable as after `encodeURI()` in the editor, which looks for `:` to choose how to decode.
