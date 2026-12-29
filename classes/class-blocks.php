@@ -97,6 +97,7 @@ class LazyBlocks_Blocks {
 		add_filter( 'add_post_metadata', array( $this, 'guard_unfiltered_block_meta' ), 10, 5 );
 		add_filter( 'update_post_metadata', array( $this, 'guard_unfiltered_block_meta' ), 10, 5 );
 		add_filter( 'update_post_metadata_by_mid', array( $this, 'guard_unfiltered_block_meta_by_id' ), 10, 4 );
+		add_action( 'init', array( $this, 'sanitize_block_meta' ) );
 
 		// Disabled the display of statuses in the list of blocks and replaced the Draft title in the submenu to Inactive.
 		add_filter( 'views_edit-lazyblocks', array( $this, 'change_activation_views_labels' ) );
@@ -495,6 +496,18 @@ class LazyBlocks_Blocks {
 	 */
 	public function guard_unfiltered_block_meta( $check, $object_id, $meta_key, $meta_value, $_meta_arg ) {
 		return $this->storage->guard_unfiltered_block_meta( $check, $object_id, $meta_key, $meta_value, $_meta_arg );
+	}
+
+	/**
+	 * Sanitize block settings in every write of post meta.
+	 */
+	public function sanitize_block_meta() {
+		foreach ( array_keys( $this->storage->get_block_defaults() ) as $meta ) {
+			// The guard above decides about code.
+			if ( ! in_array( $meta, $this->storage->get_unfiltered_block_meta_keys(), true ) ) {
+				add_filter( "sanitize_post_meta_{$meta}_for_lazyblocks", array( $this->storage, 'sanitize_block_meta' ), 10, 2 );
+			}
+		}
 	}
 
 	/**
