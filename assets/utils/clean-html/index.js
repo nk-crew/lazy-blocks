@@ -10,7 +10,7 @@ const TAGS = {
 		)
 	),
 	'http://www.w3.org/1998/Math/MathML': new Set(
-		'math semantics annotation menclose merror mfrac mi mmultiscripts mn mo mover mpadded mphantom mprescripts mroot mrow ms mspace msqrt mstyle msub msubsup msup mtable mtd mtext mtr munder munderover'.split(
+		'math semantics annotation menclose merror mfrac mi mmultiscripts mn mo mover mpadded mphantom mprescripts mroot mrow ms mspace msqrt mstyle msub msubsup msup mtable mtd mtext mtr munder munderover none'.split(
 			' '
 		)
 	),
@@ -46,14 +46,32 @@ function isAllowedHref(element, value) {
  * @return {Element} Image.
  */
 function getIconImage(svg) {
-	const image = svg.ownerDocument.createElement('img');
+	// An image is XML, which refuses some of what HTML allows, such as names that design tools add.
+	const isXmlName = (name) =>
+		/^[a-z_][\w.-]*$/i.test(name) && name !== 'xmlns';
+	// A form gives its fields as its own properties, `attributes` too.
+	[svg, ...svg.querySelectorAll(':not(form)')].forEach((element) => {
+		if (!isXmlName(element.localName)) {
+			element.remove();
+		}
+		for (const { name, namespaceURI } of [...element.attributes]) {
+			if (!namespaceURI && !isXmlName(name)) {
+				element.removeAttribute(name);
+			}
+		}
+	});
 	const xml = new XMLSerializer()
 		.serializeToString(svg)
-		// encodeURIComponent() throws on a half of an emoji.
-		.replace(/[\ud800-\udfff]/gu, '�');
+		.replace(/<!--[\s\S]*?-->/g, '')
+		// Control characters and halves of an emoji.
+		.replace(/(?![\t\n\r])[\p{Cc}\p{Cs}]/gu, '');
 
+	const image = svg.ownerDocument.createElement('img');
 	image.alt = '';
 	image.src = `data:image/svg+xml,${encodeURIComponent(xml)}`;
+	if (svg.hasAttribute('style')) {
+		image.setAttribute('style', svg.getAttribute('style'));
+	}
 	return image;
 }
 
@@ -67,13 +85,21 @@ function getIconImage(svg) {
  * @return {DocumentFragment} Content.
  */
 export default function cleanHtml(html) {
-	// A field named `body` or `createRange` can replace that property of a document, and not of a template.
-	const { content } = Object.assign(document.createElement('template'), {
-		innerHTML: html,
-	});
+	// Nothing loads or runs in the document of a template. The value is parsed in a `span`, as in the title.
+	const content = document
+		.createElement('template')
+		.content.ownerDocument.createElement('span');
+	content.innerHTML = html;
+
+	// Not `document.createRange()`: in Firefox an image with this name replaces it.
 	const range = new Range();
 
 	content.querySelectorAll('*').forEach((element) => {
+		// It was inside an icon that is an image now.
+		if (!content.contains(element)) {
+			return;
+		}
+
 		if (
 			element.localName === 'svg' &&
 			![element, ...element.querySelectorAll('*')].every(isAllowed)
@@ -108,5 +134,6 @@ export default function cleanHtml(html) {
 		}
 	});
 
-	return content;
+	range.selectNodeContents(content);
+	return range.extractContents();
 }

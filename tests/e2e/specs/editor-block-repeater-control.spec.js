@@ -256,7 +256,7 @@ test.describe('editor block with Repeater control', () => {
 				rows: encodeURI(
 					JSON.stringify([
 						{
-							title: '<b style="color: red">Bold</b> 5 < 10 <svg viewBox="0 0 1 1"><path d="M0 0"></path></svg><lzb-probe>text</lzb-probe> <math><msup><mi>x</mi><mn>2</mn></msup></math><svg><style>path{fill:none}</style><path class="styled" d="M0 0"></path></svg><img name="body">',
+							title: '<b style="color: red">Bold</b> 5 < 10 <svg viewBox="0 0 1 1"><path d="M0 0"></path></svg><lzb-probe>text</lzb-probe><td> <math><msup><mi>x</mi><mn>2</mn></msup></math><svg viewBox="0 0 1 1" data-x:y="1"><!-- icon -- outline --><style>path{fill:none}</style><path class="styled" d="M0 0"></path></svg><img name="body">',
 							photo: {
 								url: '/wp-includes/images/w-logo-blue.png',
 							},
