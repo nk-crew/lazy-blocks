@@ -248,6 +248,57 @@ class RepeaterControlTest extends WP_UnitTestCase {
 	}
 
 	/**
+	 * The content of a block widget follows the same rules as post content.
+	 */
+	public function test_encoded_values_in_block_widgets_are_filtered() {
+		if ( is_multisite() ) {
+			$this->markTestSkipped( 'Multisite withholds unfiltered_html from a single-site administrator.' );
+		}
+		$this->register_encoded_values_block();
+		$admin = $this->factory->user->create_and_get( array( 'role' => 'administrator' ) );
+		$save  = static function ( $caption, $customizer_id = 0 ) {
+			$block   = array(
+				'blockName'    => 'lazyblock/test',
+				'attrs'        => array( 'cover' => rawurlencode( wp_json_encode( array( 'caption' => $caption ) ) ) ),
+				'innerContent' => array(),
+			);
+			$content = serialize_block( $block );
+			if ( $customizer_id ) {
+				require_once ABSPATH . WPINC . '/class-wp-customize-manager.php';
+				$manager                 = new WP_Customize_Manager( array( 'settings_previewed' => false ) );
+				$GLOBALS['wp_customize'] = $manager; // Publishing reads it.
+				$manager->set_post_value( "widget_block[$customizer_id]", array( 'raw_instance' => array( 'content' => $content ) ) );
+				$manager->widgets->register_settings();
+				$manager->save_changeset_post( array( 'status' => 'publish' ) );
+				unset( $GLOBALS['wp_customize'] );
+				$stored = parse_blocks( get_option( 'widget_block' )[ $customizer_id ]['content'] );
+				return json_decode( rawurldecode( $stored[0]['attrs']['cover'] ), true )['caption'];
+			}
+			$request = new WP_REST_Request( 'POST', '/wp/v2/widgets' );
+			$request->set_body_params(
+				array(
+					'id_base'  => 'block',
+					'sidebar'  => 'wp_inactive_widgets',
+					'instance' => array( 'raw' => array( 'content' => $content ) ),
+				)
+			);
+			$widget = rest_do_request( $request )->get_data();
+			$stored = parse_blocks( get_option( 'widget_block' )[ (int) substr( $widget['id'], 6 ) ]['content'] );
+			return json_decode( rawurldecode( $stored[0]['attrs']['cover'] ), true )['caption'];
+		};
+
+		wp_set_current_user( $admin->ID );
+		$this->assertSame( 'C:\\a <lzb-probe>b', $save( 'C:\\a <lzb-probe>b' ) );
+		$this->assertSame( 'C:\\a <lzb-probe>b', $save( 'C:\\a <lzb-probe>b', 90 ) );
+
+		$admin->add_cap( 'unfiltered_html', false );
+		wp_set_current_user( 0 );
+		wp_set_current_user( $admin->ID );
+		$this->assertSame( 'C:\\a b', $save( 'C:\\a <lzb-probe>b' ) );
+		$this->assertSame( 'C:\\a b', $save( 'C:\\a <lzb-probe>b', 91 ) );
+	}
+
+	/**
 	 * Encoded values without markup to remove keep their bytes.
 	 */
 	public function test_encoded_values_without_disallowed_markup_are_kept() {
