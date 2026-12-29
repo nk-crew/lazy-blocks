@@ -489,6 +489,14 @@ class RepeaterControlTest extends WP_UnitTestCase {
 			$this->assertSame( $post->post_content, get_post( _wp_put_post_revision( $post->ID ) )->post_content );
 		}
 
+		// The classic edit form sends the stored content with other line ends.
+		$content = "<!-- wp:paragraph -->\n<p>Text</p>\n<!-- /wp:paragraph -->\n\n" . $post->post_content;
+		wp_set_current_user( $post->post_author );
+		wp_update_post( wp_slash( array( 'ID' => $post->ID, 'post_content' => $content ) ) );
+		wp_set_current_user( $author );
+		wp_update_post( wp_slash( array( 'ID' => $post->ID, 'post_content' => str_replace( "\n", "\r\n", $content ) ) ) );
+		$this->assertStringContainsString( 'iframe', get_post( $post->ID )->post_content );
+
 		// New content follows the rules, and so does a copy in another post.
 		wp_update_post(
 			wp_slash(
@@ -502,5 +510,24 @@ class RepeaterControlTest extends WP_UnitTestCase {
 		foreach ( array( $post->ID, $copy ) as $id ) {
 			$this->assertStringNotContainsString( 'iframe', get_post( $id )->post_content );
 		}
+	}
+
+	/**
+	 * Tables without support for emoji refuse a post that has them as characters.
+	 */
+	public function test_emoji_in_a_filtered_value_are_encoded_for_old_tables() {
+		$this->register_encoded_values_block();
+		wp_set_current_user( $this->factory->user->create( array( 'role' => 'author' ) ) );
+		add_filter( 'pre_get_col_charset', static fn( $charset, $_table, $column ) => 'post_content' === $column ? 'utf8mb3' : $charset, 10, 3 );
+
+		$block   = array(
+			'blockName'    => 'lazyblock/test',
+			'attrs'        => array( 'cover' => '{"caption":"\ud83d\ude00 \u003Clzb-probe\u003Ea"}' ),
+			'innerContent' => array(),
+		);
+		$post_id = wp_insert_post( wp_slash( array( 'post_title' => 'Emoji', 'post_content' => serialize_block( $block ) ) ) );
+		$cover   = parse_blocks( get_post( $post_id )->post_content )[0]['attrs']['cover'];
+
+		$this->assertSame( array( 'caption' => '&#x1f600; a' ), json_decode( $cover, true ) );
 	}
 }
