@@ -1203,26 +1203,28 @@ class LazyBlocks_Blocks {
 		}
 
 		if ( $meta_registrations ) {
-			$meta_keys = $password_keys + array_fill_keys( array_column( $meta_registrations, 0 ), true );
-			add_action(
-				'rest_api_init',
-				static function () use ( $password_keys, $meta_keys ) {
-					foreach ( get_post_types( array( 'show_in_rest' => true ) ) as $post_type ) {
-						add_filter(
-							'rest_prepare_' . $post_type,
-							static function ( $response, $post, $request ) use ( $password_keys, $meta_keys ) {
-								// Older WordPress versions can return posts the caller cannot edit in edit-context collections.
-								if ( current_user_can( 'edit_post', $post->ID ) ) {
-									return $response;
-								}
-								return LazyBlocks_Rest::remove_meta( $response, LazyBlocks_Rest::needs_post_password( $post, $request ) ? $meta_keys : $password_keys );
-							},
-							10,
-							3
-						);
-					}
+			$meta_keys     = $password_keys + array_fill_keys( array_column( $meta_registrations, 0 ), true );
+			$hide_in_posts = static function () use ( $password_keys, $meta_keys ) {
+				foreach ( get_post_types( array( 'show_in_rest' => true ) ) as $post_type ) {
+					add_filter(
+						'rest_prepare_' . $post_type,
+						static function ( $response, $post, $request ) use ( $password_keys, $meta_keys ) {
+							// Older WordPress versions can return posts the caller cannot edit in edit-context collections.
+							if ( current_user_can( 'edit_post', $post->ID ) ) {
+								return $response;
+							}
+							return LazyBlocks_Rest::remove_meta( $response, LazyBlocks_Rest::needs_post_password( $post, $request ) ? $meta_keys : $password_keys );
+						},
+						10,
+						3
+					);
 				}
-			);
+			};
+			add_action( 'rest_api_init', $hide_in_posts );
+			// Another plugin can start the REST API before the blocks are registered.
+			if ( did_action( 'rest_api_init' ) ) {
+				$hide_in_posts();
+			}
 		}
 	}
 

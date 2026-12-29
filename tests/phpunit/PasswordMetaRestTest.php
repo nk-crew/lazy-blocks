@@ -246,6 +246,41 @@ class PasswordMetaRestTest extends WP_UnitTestCase {
 		$this->assertSame( 'stored-fixture', $read( array( 'context' => 'edit' ) )[ self::KEY ] );
 	}
 
+	public function test_values_stay_hidden_when_the_rest_api_starts_before_the_blocks() {
+		$slug    = 'lazyblock/late-meta-test';
+		$key     = 'lzb_test_late_meta';
+		$post_id = self::factory()->post->create( array( 'post_password' => 'open-fixture' ) );
+		update_post_meta( $post_id, $key, 'late-fixture' );
+		rest_get_server();
+		lazyblocks()->add_block(
+			array(
+				'slug'     => $slug,
+				'controls' => array(
+					array(
+						'name'              => 'late',
+						'type'              => 'text',
+						'save_in_meta'      => 'true',
+						'save_in_meta_name' => $key,
+					),
+				),
+			)
+		);
+		unregister_block_type( self::SLUG );
+		$read = static fn() => rest_do_request( "/wp/v2/posts/$post_id" )->get_data()['meta'];
+
+		try {
+			lazyblocks()->blocks()->register_block_render();
+			wp_set_current_user( 0 );
+			$this->assertArrayNotHasKey( $key, $read() );
+			wp_set_current_user( self::factory()->user->create( array( 'role' => 'editor' ) ) );
+			$this->assertSame( 'late-fixture', $read()[ $key ] );
+		} finally {
+			unregister_meta_key( 'post', $key );
+			unregister_block_type( $slug );
+			lazyblocks()->blocks()->remove_block( $slug );
+		}
+	}
+
 	public function test_block_outside_the_content_shows_values_after_the_post_password() {
 		$block   = array(
 			'slug'     => self::SLUG,
