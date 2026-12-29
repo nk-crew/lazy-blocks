@@ -212,6 +212,29 @@ class BlockRevisionsTest extends WP_UnitTestCase {
 		$this->assertSame( 'heading', get_post_meta( $id, 'lazyblocks_controls', true )['control_a']['name'] );
 	}
 
+	public function test_revisions_keep_the_code_without_the_right_to_block_code() {
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
+		$id = $this->create_block();
+
+		add_filter( 'lzb/allow_unfiltered_html', '__return_false' );
+		$this->save( $id, array( 'lazyblocks_controls' => array() ) );
+		$revisions = $this->revisions( $id );
+		$latest    = end( $revisions );
+		$expected  = array( 'lazyblocks_controls' => array() ) + $this->first_state();
+		$this->assertEquals( $expected, $this->read( $latest ), 'A new revision holds the code of the block.' );
+
+		foreach ( has_meta( $latest ) as $meta ) {
+			if ( ! in_array( $meta['meta_key'], array( 'lazyblocks_controls', 'lazyblocks_code_single_output', 'lazyblocks_style_block', 'lazyblocks_style_editor' ), true ) ) {
+				update_metadata_by_mid( 'post', (int) $meta['meta_id'], 'Changed' );
+			}
+		}
+		$this->assertEquals( $expected, $this->read( $latest ) );
+
+		$controls = array_search( 'lazyblocks_controls', array_column( has_meta( $latest ), 'meta_key', 'meta_id' ), true );
+		update_metadata_by_mid( 'post', $controls, array( 'one' => array( 'label' => 'Title<lzb-probe>' ) ) );
+		$this->assertSame( 'Title', get_metadata( 'post', $latest, 'lazyblocks_controls', true )['one']['label'] );
+	}
+
 	public function test_revisions_screen_compares_code_and_controls() {
 		require_once ABSPATH . 'wp-admin/includes/revision.php';
 		$id = $this->create_block();

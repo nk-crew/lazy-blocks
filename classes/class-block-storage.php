@@ -25,6 +25,16 @@ class LazyBlocks_Block_Storage {
 	);
 
 	/**
+	 * Block meta that turns PHP output on, with the value that does it. The 2.1.0 upgrade reads the second one.
+	 *
+	 * @var array
+	 */
+	const PHP_OUTPUT_META_VALUES = array(
+		'lazyblocks_code_output_method' => 'php',
+		'lazyblocks_code_use_php'       => 'true',
+	);
+
+	/**
 	 * Default block data.
 	 *
 	 * @var array
@@ -181,7 +191,9 @@ class LazyBlocks_Block_Storage {
 	 * @return bool
 	 */
 	public function is_php_output_switch( $meta, $stored, $value ) {
-		return 'lazyblocks_code_output_method' === $meta && ( 'php' === $stored ) !== ( 'php' === $value );
+		$php = self::PHP_OUTPUT_META_VALUES[ $meta ] ?? null;
+
+		return null !== $php && ( $php === $stored ) !== ( $php === $value );
 	}
 
 	/**
@@ -202,11 +214,12 @@ class LazyBlocks_Block_Storage {
 		unset( $_meta_arg );
 
 		$is_code = in_array( $meta_key, $this->get_unfiltered_block_meta_keys(), true );
-		if ( ! $is_code && 'lazyblocks_code_output_method' !== $meta_key ) {
+		if ( ! $is_code && ! isset( self::PHP_OUTPUT_META_VALUES[ $meta_key ] ) ) {
 			return $check;
 		}
 
-		if ( 'lazyblocks' !== get_post_type( $object_id ) ) {
+		$revision_of = wp_is_post_revision( $object_id );
+		if ( 'lazyblocks' !== get_post_type( $revision_of ? $revision_of : $object_id ) ) {
 			return $check;
 		}
 
@@ -235,6 +248,20 @@ class LazyBlocks_Block_Storage {
 		$meta = get_metadata_by_mid( 'post', $meta_id );
 
 		return $meta ? $this->guard_unfiltered_block_meta( $check, $meta->post_id, false === $meta_key ? $meta->meta_key : $meta_key, $meta_value, null ) : $check;
+	}
+
+	/**
+	 * Whether a user may remove or rename a custom field with block code.
+	 *
+	 * WordPress asks this for requests only, so deleting a block still deletes its settings.
+	 *
+	 * @param bool   $allowed  Whether the user may change the field.
+	 * @param string $meta_key Meta key.
+	 * @param int    $post_id  Post ID.
+	 * @return bool
+	 */
+	public function can_change_block_code_field( $allowed, $meta_key, $post_id ) {
+		return $allowed && null === $this->guard_unfiltered_block_meta( null, $post_id, $meta_key, '', null );
 	}
 
 	/**

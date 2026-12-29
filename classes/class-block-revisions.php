@@ -106,6 +106,10 @@ class LazyBlocks_Block_Revisions {
 			return;
 		}
 
+		// A copy keeps the settings as they are, also for users without the right to block code.
+		$allow = static fn() => true;
+		add_filter( 'lzb/allow_unfiltered_html', $allow, PHP_INT_MAX );
+
 		foreach ( self::META_KEYS as $key ) {
 			// Every revision has controls, even empty. A revision without them restores the title only.
 			if ( 'lazyblocks_controls' === $key || metadata_exists( 'post', $post_id, $key ) ) {
@@ -113,6 +117,8 @@ class LazyBlocks_Block_Revisions {
 				add_metadata( 'post', $revision_id, $key, wp_slash( get_post_meta( $post_id, $key, true ) ) );
 			}
 		}
+
+		remove_filter( 'lzb/allow_unfiltered_html', $allow, PHP_INT_MAX );
 	}
 
 	/**

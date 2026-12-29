@@ -398,9 +398,104 @@ class SecurityTest extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Custom fields can also be removed, renamed, and changed in a revision.
+	 */
+	public function test_custom_fields_keep_block_code_in_every_request() {
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
+		wp_get_current_user()->add_cap( 'edit_lazyblock' );
+		$method   = 'lazyblocks_code_output_method';
+		$code     = 'lazyblocks_code_frontend_html';
+		$blocks   = lazyblocks()->blocks();
+		$meta_id  = static fn( $id, $key ) => array_key_first( array_filter( array_column( has_meta( $id ), 'meta_key', 'meta_id' ), static fn( $name ) => $name === $key ) );
+		$requests = array(
+			'delete' => static fn( $id, $key ) => edit_post(
+				array(
+					'post_ID'    => $id,
+					'deletemeta' => array( $meta_id( $id, $key ) => 1 ),
+				)
+			),
+			'rename' => static fn( $id, $key ) => edit_post(
+				array(
+					'post_ID' => $id,
+					'meta'    => array(
+						$meta_id( $id, $key ) => array(
+							'key'   => 'renamed',
+							'value' => 'x',
+						),
+					),
+				)
+			),
+			'xmlrpc' => static fn( $id, $key ) => ( new wp_xmlrpc_server() )->set_custom_fields( $id, array( array( 'id' => $meta_id( $id, $key ) ) ) ),
+		);
+		$create   = static function ( $method_value ) use ( $blocks, $method, $code ) {
+			$id = self::factory()->post->create( array( 'post_type' => 'lazyblocks' ) );
+			$blocks->save_meta_boxes(
+				$id,
+				array(
+					'lazyblocks_slug'        => 'removal',
+					'lazyblocks_description' => 'Text',
+					$method                  => $method_value,
+					$code                    => '<p>Code</p>',
+				),
+				'rest'
+			);
+			return $id;
+		};
+
+		foreach ( $requests as $name => $request ) {
+			foreach (
+				array(
+					array( 'php', $method, false ),
+					array( 'php', $code, false ),
+					array( 'template', $method, true ),
+					array( 'php', 'lazyblocks_description', true ),
+				) as list( $method_value, $key, $allowed )
+			) {
+				$id = $create( $method_value );
+
+				add_filter( 'lzb/allow_unfiltered_html', '__return_false' );
+				$request( $id, $key );
+				remove_filter( 'lzb/allow_unfiltered_html', '__return_false' );
+				$this->assertSame( ! $allowed, metadata_exists( 'post', $id, $key ), "$name: $key" );
+
+				$id = $create( $method_value );
+				$request( $id, $key );
+				$this->assertFalse( metadata_exists( 'post', $id, $key ), "$name: $key, with the right" );
+			}
+		}
+
+		// Such a user still deletes the whole block.
+		$id = $create( 'php' );
+		add_filter( 'lzb/allow_unfiltered_html', '__return_false' );
+		wp_delete_post( $id, true );
+		$this->assertSame( array(), has_meta( $id ) );
+	}
+
+	/**
+	 * An update turns the old setting of PHP output into the new one.
+	 */
+	public function test_old_php_setting_changes_only_with_the_right_to_block_code() {
+		$id  = self::factory()->post->create( array( 'post_type' => 'lazyblocks' ) );
+		$key = 'lazyblocks_code_use_php';
+		add_post_meta( $id, $key, 'false' );
+
+		add_filter( 'lzb/allow_unfiltered_html', '__return_false' );
+		update_post_meta( $id, $key, 'true' );
+		$this->assertSame( 'false', get_post_meta( $id, $key, true ) );
+		update_post_meta( $id, $key, 'deprecated' );
+		$this->assertSame( 'deprecated', get_post_meta( $id, $key, true ) );
+
+		remove_filter( 'lzb/allow_unfiltered_html', '__return_false' );
+		add_filter( 'lzb/allow_unfiltered_html', '__return_true' );
+		update_post_meta( $id, $key, 'true' );
+		$this->assertSame( 'true', get_post_meta( $id, $key, true ) );
+	}
+
+	/**
 	 * The upgrade runs on the first page view, so nobody may be signed in.
 	 */
 	public function test_php_blocks_from_old_versions_are_migrated_for_a_visitor() {
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
 		$id = $this->factory->post->create( array( 'post_type' => 'lazyblocks' ) );
 		update_post_meta( $id, 'lazyblocks_code_use_php', 'true' );
 		wp_set_current_user( 0 );
