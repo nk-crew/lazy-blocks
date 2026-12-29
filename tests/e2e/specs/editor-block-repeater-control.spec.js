@@ -276,9 +276,9 @@ test.describe('editor block with Repeater control', () => {
 		await expect(title.locator('math msup')).toHaveCount(1);
 		// The styles of an icon must not reach the page.
 		await expect(title.locator('style, .styled')).toHaveCount(0);
-		await expect(title.locator('img[src^="data:image/svg"]')).toHaveCount(
-			1
-		);
+		const icon = title.locator('img[src^="data:image/svg"]');
+		await expect(icon).toHaveCount(1);
+		await icon.evaluate((image) => image.decode());
 		await expect(title.locator('img[name]')).toHaveCount(0);
 		await expect(title.locator('img[src$=".png"]')).toHaveAttribute(
 			'src',
