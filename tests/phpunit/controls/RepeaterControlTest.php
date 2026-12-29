@@ -449,6 +449,42 @@ class RepeaterControlTest extends WP_UnitTestCase {
 	}
 
 	/**
+	 * A block with attributes that are not valid JSON does not stop the save. WordPress before 6.9 makes such JSON itself
+	 * when an attribute of any block ends with a backslash.
+	 */
+	public function test_a_block_with_unreadable_attributes_is_saved() {
+		$this->register_encoded_values_block();
+		wp_set_current_user( $this->factory->user->create( array( 'role' => 'author' ) ) );
+
+		$post_id = wp_insert_post( wp_slash( array( 'post_title' => 'Backslash', 'post_content' => '<!-- wp:paragraph {"placeholder":"C:\\\\"} --><p>Text</p><!-- /wp:paragraph -->' ) ) );
+		$this->assertStringContainsString( '<p>Text</p>', get_post( $post_id )->post_content );
+
+		$broken = '<!-- wp:paragraph {"placeholder":"C:\\"} --><p>Text</p><!-- /wp:paragraph -->';
+		$cover  = static fn( $caption ) => '<!-- wp:lazyblock/test {"cover":"' . str_replace( '%3A', ':', rawurlencode( wp_json_encode( array( 'caption' => $caption ) ) ) ) . '"} /-->';
+		$save   = static fn( $content ) => wp_unslash( lazyblocks()->blocks()->sanitize_encoded_content( wp_slash( $content ) ) );
+		$this->assertNull( parse_blocks( $broken )[0]['attrs'] );
+		$this->assertSame( $broken . $cover( 'a' ), $save( $broken . $cover( 'a' ) ) );
+
+		$this->assertSame( $broken . $cover( 'a' ), $save( $broken . $cover( '<lzb-probe>a' ) ) );
+	}
+
+	/**
+	 * Only the values change, also in a post with blocks that are not closed.
+	 */
+	public function test_the_rest_of_the_content_is_kept_when_a_value_is_filtered() {
+		$this->register_encoded_values_block();
+		wp_set_current_user( $this->factory->user->create( array( 'role' => 'author' ) ) );
+
+		$group   = '<!-- wp:group  {"tagName":"div", "align":"wide"}  -->';
+		$content = static fn( $caption ) => $group . $group . $group . "\n<p>100% \\ 😀</p><!-- wp:lazyblock/test {\"cover\":\"" . str_replace( '%3A', ':', rawurlencode( wp_json_encode( array( 'caption' => $caption ) ) ) ) . '"} --><p>Inner</p><!-- /wp:lazyblock/test --><!-- /wp:group -->tail';
+		$this->assertSame( $content( 'a' ), wp_unslash( lazyblocks()->blocks()->sanitize_encoded_content( wp_slash( $content( '<lzb-probe>a' ) ) ) ) );
+
+		$post_id = wp_insert_post( wp_slash( array( 'post_title' => 'Unclosed', 'post_content' => $content( '<lzb-probe>a' ) ) ) );
+		$this->assertStringNotContainsString( 'lzb-probe', rawurldecode( get_post( $post_id )->post_content ) );
+		$this->assertStringContainsString( 'lazyblock/test', get_post( $post_id )->post_content );
+	}
+
+	/**
 	 * Encoded values of a user allowed to post unfiltered HTML keep their bytes.
 	 */
 	public function test_encoded_values_are_kept_for_users_with_unfiltered_html() {

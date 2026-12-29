@@ -1152,14 +1152,40 @@ class LazyBlocks_Blocks {
 	 * @return string
 	 */
 	public function sanitize_encoded_content( $content ) {
-		if ( ! $this->encoded_controls || false === has_filter( 'content_save_pre', 'wp_filter_post_kses' ) || ! has_blocks( $content ) ) {
+		if ( ! $this->encoded_controls || false === has_filter( 'content_save_pre', 'wp_filter_post_kses' ) ) {
 			return $content;
 		}
 
-		$blocks = parse_blocks( wp_unslash( $content ) );
-		$clean  = $this->sanitize_encoded_blocks( $blocks );
+		// Block comments are replaced in place. WordPress before 7.2 repeats parts of a post with unclosed blocks
+		// when it is parsed and written again.
+		$parser           = new WP_Block_Parser();
+		$parser->document = wp_unslash( $content );
+		$parser->offset   = 0;
+		$result           = '';
+		$end              = 0;
 
-		return $clean === $blocks ? $content : wp_slash( serialize_blocks( $clean ) );
+		while ( true ) {
+			list( $type, $block_name, $attrs, $start, $length ) = $parser->next_token();
+			if ( 'no-more-tokens' === $type ) {
+				break;
+			}
+			$parser->offset = $start + $length;
+
+			// Attributes that are not valid JSON are null.
+			$clean = $attrs ?? array();
+			$names = $this->encoded_controls[ $block_name ] ?? array();
+			foreach ( array_intersect_key( $clean, $names ) as $name => $value ) {
+				$clean[ $name ] = lazyblocks()->controls()->sanitize_encoded_value( $value, $names[ $name ] );
+			}
+
+			if ( $attrs && $clean !== $attrs ) {
+				$result .= substr( $parser->document, $end, $start - $end );
+				$result .= "<!-- wp:$block_name " . serialize_block_attributes( $clean ) . ( 'void-block' === $type ? ' /-->' : ' -->' );
+				$end     = $parser->offset;
+			}
+		}
+
+		return $end ? wp_slash( $result . substr( $parser->document, $end ) ) : $content;
 	}
 
 	/**
@@ -1208,25 +1234,6 @@ class LazyBlocks_Blocks {
 		}
 
 		return $instance;
-	}
-
-	/**
-	 * Clean encoded control values in parsed blocks and their inner blocks.
-	 *
-	 * @param array $blocks - parsed blocks.
-	 *
-	 * @return array
-	 */
-	private function sanitize_encoded_blocks( $blocks ) {
-		foreach ( $blocks as $i => $block ) {
-			$names = $this->encoded_controls[ $block['blockName'] ?? '' ] ?? array();
-			foreach ( array_intersect_key( $block['attrs'], $names ) as $name => $value ) {
-				$blocks[ $i ]['attrs'][ $name ] = lazyblocks()->controls()->sanitize_encoded_value( $value, $names[ $name ] );
-			}
-			$blocks[ $i ]['innerBlocks'] = $this->sanitize_encoded_blocks( $block['innerBlocks'] );
-		}
-
-		return $blocks;
 	}
 
 	/**
