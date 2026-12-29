@@ -12,7 +12,7 @@ import {
 	MenuGroup,
 	MenuItem,
 } from '@wordpress/components';
-import { useEffect, useReducer, useRef } from '@wordpress/element';
+import { useCallback, useEffect, useReducer, useRef } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
 
 /**
@@ -28,6 +28,7 @@ import {
 	chevronDown,
 	moreVertical,
 } from '../../assets/components/wordpress-icons';
+import cleanHtml from '../../assets/utils/clean-html';
 import updateRowExpansion, { isRowExpanded } from './row-expansion';
 
 function RowMenu({ index, count, controlData, onDuplicate, onMove, onRemove }) {
@@ -85,12 +86,14 @@ function RowMenu({ index, count, controlData, onDuplicate, onMove, onRemove }) {
 }
 
 function RepeaterItem({ title, active, onToggle, renderContent, ...menu }) {
+	const showTitle = useCallback(
+		(element) => {
+			element?.replaceChildren(cleanHtml(title));
+		},
+		[title]
+	);
 	const text = (
-		<span
-			className="lzb-gutenberg-repeater-btn-title"
-			// eslint-disable-next-line react/no-danger
-			dangerouslySetInnerHTML={{ __html: title }}
-		/>
+		<span ref={showTitle} className="lzb-gutenberg-repeater-btn-title" />
 	);
 
 	return (
