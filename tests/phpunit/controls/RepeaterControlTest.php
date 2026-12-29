@@ -449,7 +449,7 @@ class RepeaterControlTest extends WP_UnitTestCase {
 	}
 
 	/**
-	 * A block with attributes that are not valid JSON does not stop the save. WordPress before 7.1 makes such JSON itself
+	 * A block with attributes that are not valid JSON does not stop the save. WordPress before 6.9 makes such JSON itself
 	 * when an attribute of any block ends with a backslash.
 	 */
 	public function test_a_block_with_unreadable_attributes_is_saved() {
