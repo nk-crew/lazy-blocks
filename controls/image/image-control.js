@@ -17,7 +17,8 @@ export default function ImageControl({
 	onChange,
 }) {
 	const items = value && Object.keys(value).length ? [value] : [];
-	const id = items[0]?.id;
+	// WordPress 6.4 puts the ID into the address of its request as it is.
+	const id = Number(items[0]?.id) || 0;
 
 	const { record, isLoading } = useSelect(
 		(select) => {

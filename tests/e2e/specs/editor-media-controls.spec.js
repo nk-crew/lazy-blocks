@@ -137,6 +137,51 @@ test('a file of a wrong type leaves the value and says why', async ({
 	await expect(value).toBeVisible();
 });
 
+test('an image asks for its own record only', async ({
+	admin,
+	editor,
+	page,
+	requestUtils,
+}) => {
+	const { id, source_url: url } = await requestUtils.rest({
+		method: 'POST',
+		path: '/wp/v2/media',
+		headers: { 'content-disposition': 'attachment; filename="four.png"' },
+		data: picture('four.png').buffer,
+	});
+	const fields = await insertFields(
+		{ admin, editor, page, requestUtils },
+		{
+			photo: {
+				type: 'image',
+				name: 'photo',
+				label: 'Photo',
+				placement: 'inspector',
+			},
+		}
+	);
+	const requests = [];
+	page.on('request', (request) => requests.push(request.url()));
+	const setImage = (value) =>
+		page.evaluate((image) => {
+			const { select, dispatch } = window.wp.data;
+			const [block] = select('core/block-editor').getBlocks();
+			dispatch('core/block-editor').updateBlockAttributes(
+				block.clientId,
+				{ photo: encodeURI(JSON.stringify(image)) }
+			);
+		}, value);
+	const shown = fields.locator('img');
+
+	await setImage({ id: `${id}/../../types/page`, url: `${url}?changed` });
+	await expect(shown).toBeVisible();
+	// Imported content can hold the ID as a string.
+	await setImage({ id: String(id), url });
+	await expect(shown).toHaveAttribute('src', url);
+
+	expect(requests.filter((item) => item.includes('types/page'))).toEqual([]);
+});
+
 test('several picked choices are saved in the order of the choices', async ({
 	admin,
 	editor,
