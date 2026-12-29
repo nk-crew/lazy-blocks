@@ -1065,6 +1065,7 @@ class LazyBlocks_Blocks {
 
 	/**
 	 * Get the controls with encoded values by name. The value of a name has the same for the controls inside it.
+	 * An empty name marks a value with addresses, which is any but the rows of a Repeater.
 	 *
 	 * @param array  $controls - controls of a block.
 	 * @param string $child_of - ID of the outer control.
@@ -1078,6 +1079,9 @@ class LazyBlocks_Blocks {
 			if ( is_scalar( $parent ) && (string) $parent === $child_of && in_array( $control['type'] ?? '', LazyBlocks_Controls::ENCODED_TYPES, true ) ) {
 				// The builder allows two controls with one name.
 				$result[ $control['name'] ] = array_replace_recursive( $result[ $control['name'] ] ?? array(), $this->get_encoded_controls( $controls, (string) $id ) );
+				if ( 'repeater' !== $control['type'] ) {
+					$result[ $control['name'] ][''] = array();
+				}
 			}
 		}
 

@@ -14,9 +14,9 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 class LazyBlocks_Controls {
 	/**
-	 * Types of controls that save their value as an encoded JSON string.
+	 * Types of controls whose value WordPress does not check as post content: encoded JSON and an address.
 	 */
-	const ENCODED_TYPES = array( 'repeater', 'image', 'gallery', 'file', 'link' );
+	const ENCODED_TYPES = array( 'repeater', 'image', 'gallery', 'file', 'link', 'url' );
 
 	/**
 	 * LazyBlocks_Controls constructor.
@@ -114,14 +114,22 @@ class LazyBlocks_Controls {
 			foreach ( $value as $key => $item ) {
 				$key = is_string( $key ) ? $this->sanitize_value( $key, $names, false, $reader ) : $key;
 				// The key of a row can have the name of a control, so a row keeps the controls of its Repeater.
-				$inner          = is_string( $item ) ? $names[ $key ] ?? array() : array_replace_recursive( $names, $names[ $key ] ?? array() );
-				$result[ $key ] = $this->sanitize_value( $item, $inner, isset( $names[ $key ] ), $reader );
+				$inner = is_string( $item ) ? $names[ $key ] ?? array() : array_replace_recursive( $names, $names[ $key ] ?? array() );
+
+				$item = $this->sanitize_value( $item, $inner, isset( $names[ $key ] ), $reader );
+				// In a row of a Repeater these keys are names of controls, such as a text.
+				$is_address     = isset( $names[''] ) && in_array( $key, array( 'url', 'link' ), true );
+				$result[ $key ] = $is_address && $this->is_script_address( $item ) ? '' : $item;
 			}
 			return is_array( $value ) ? $result : (object) $result;
 		}
 
 		if ( ! is_string( $value ) ) {
 			return $value;
+		}
+
+		if ( $is_encoded && $this->is_script_address( $value ) ) {
+			return '';
 		}
 
 		// Browsers open a tag after `<` only here, also when a template puts the next value after its end. In text
@@ -157,8 +165,35 @@ class LazyBlocks_Controls {
 
 		$clean = wp_kses_post( $value );
 
-		// Without the removed tag the rest can be JSON, whose values were not checked. No control writes such a value.
-		return $is_encoded && null !== $this->sanitize_json( rawurldecode( $clean ), $names, $reader )[0] ? '' : $clean;
+		// Without the removed tag the rest can be an address that runs as a script, or JSON, whose values were
+		// not checked. No control writes such a value.
+		return $is_encoded && ( $this->is_script_address( $clean ) || null !== $this->sanitize_json( rawurldecode( $clean ), $names, $reader )[0] ) ? '' : $clean;
+	}
+
+	/**
+	 * Check whether a value runs as a script when a template prints it as the address of a link.
+	 *
+	 * Other schemes that WordPress does not know, such as `whatsapp:`, are left alone.
+	 *
+	 * @param mixed $value - value of a field.
+	 *
+	 * @return bool
+	 */
+	private function is_script_address( $value ) {
+		if ( ! is_string( $value ) || ! str_contains( $value, ':' ) && ! str_contains( $value, '&' ) ) {
+			return false;
+		}
+
+		// A template can print entities as they are, and browsers skip spaces and control characters.
+		$text = preg_replace( '/&(?:amp;)+/i', '&', $value );
+		$text = preg_replace_callback(
+			'/&#(?:x([0-9a-f]+)|([0-9]+));?/i',
+			static fn( $code ) => (string) mb_chr( (int) ( isset( $code[2] ) ? $code[2] : hexdec( $code[1] ) ), 'UTF-8' ),
+			(string) $text
+		);
+		$text = html_entity_decode( (string) $text, ENT_QUOTES | ENT_HTML5, 'UTF-8' );
+
+		return 0 === stripos( (string) preg_replace( '/[\x00-\x20]+/', '', $text ), 'javascript:' );
 	}
 
 	/**
