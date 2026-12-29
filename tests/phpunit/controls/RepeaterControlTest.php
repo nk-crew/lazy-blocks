@@ -236,11 +236,37 @@ class RepeaterControlTest extends WP_UnitTestCase {
 	 */
 	public function test_encoded_values_without_disallowed_markup_are_kept() {
 		$this->register_encoded_values_block();
-		foreach ( array( "Привет, it's 5 < 10 > 2 [gallery id=\"1\"]", '<p style="color:red">Text <strong>bold</strong></p>' ) as $text ) {
+		foreach ( array( "Привет 😀, it's 5 < 10 > 2 & <= 3 [gallery id=\"1\"]", '<p style="color:red">Text <strong>bold</strong></p>' ) as $text ) {
 			list( $sent, $stored ) = $this->save_encoded_values( 'author', $text );
 
 			$this->assertSame( $sent, $stored );
 		}
+	}
+
+	/**
+	 * Values the editor does not write itself follow the same rules, and rows keep their shape.
+	 *
+	 * @dataProvider unusual_encoded_values
+	 */
+	public function test_unusual_encoded_values_are_filtered( $json, $expected ) {
+		$this->register_encoded_values_block();
+		$post_id = $this->factory->post->create();
+		wp_set_current_user( $this->factory->user->create( array( 'role' => 'author' ) ) );
+		foreach ( array( $json, rawurlencode( $json ) ) as $value ) {
+			update_post_meta( $post_id, 'meta_rows', wp_slash( $value ) );
+			$this->assertSame( $expected, rawurldecode( get_post_meta( $post_id, 'meta_rows', true ) ) );
+		}
+	}
+
+	public function unusual_encoded_values() {
+		return array(
+			'markup in the key of a control' => array( '[{"photo<lzb-probe>":"{\"caption\":\"<lzb-probe>a\"}"}]', '[{"photo":"%7B%22caption%22:%22a%22%7D"}]' ),
+			'the same key twice'             => array( '[{"photo":"{\"a\":\"<lzb-probe>\",\"a\":\"b\"}"}]', '[{"photo":"%7B%22a%22:%22b%22%7D"}]' ),
+			'half of an emoji'               => array( '[{"text":"\ud83d<lzb-probe>a \\\\ud83d"}]', '[{"text":"�a \\\\ud83d"}]' ),
+			'number out of range'            => array( '[{"text":"<lzb-probe>a","n":1e999}]', '[{"text":"a","n":0}]' ),
+			'too many levels'                => array( '[{"text":"<lzb-probe>a","n":' . str_repeat( '[', 600 ) . str_repeat( ']', 600 ) . '}]', '' ),
+			'empty row'                      => array( '[{"text":"<lzb-probe>a"},{}]', '[{"text":"a"},{}]' ),
+		);
 	}
 
 	/**

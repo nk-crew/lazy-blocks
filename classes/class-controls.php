@@ -89,33 +89,47 @@ class LazyBlocks_Controls {
 	 * @return mixed
 	 */
 	public function sanitize_encoded_value( $value, $names, $is_encoded = true ) {
-		if ( is_array( $value ) ) {
+		if ( is_array( $value ) || $value instanceof stdClass ) {
 			$result = array();
 			foreach ( $value as $key => $item ) {
-				$clean_key            = is_string( $key ) ? $this->sanitize_encoded_value( $key, $names, false ) : $key;
-				$result[ $clean_key ] = $this->sanitize_encoded_value( $item, $names, isset( $names[ $key ] ) );
+				$key            = is_string( $key ) ? $this->sanitize_encoded_value( $key, $names, false ) : $key;
+				$result[ $key ] = $this->sanitize_encoded_value( $item, $names, isset( $names[ $key ] ) );
 			}
-			return $result;
+			return is_array( $value ) ? $result : (object) $result;
 		}
 
 		if ( ! is_string( $value ) ) {
 			return $value;
 		}
 
-		$decoded = $is_encoded ? json_decode( rawurldecode( $value ), true ) : null;
-		if ( null !== $decoded ) {
-			$clean = $this->sanitize_encoded_value( $decoded, $names, false );
-			if ( $clean === $decoded ) {
-				return $value;
+		// WordPress and browsers open a tag after `<` only here. In text such as `5 < 10` or `<= 5` kses
+		// would replace characters with entities.
+		$tag = '/<(?:[a-z!\/?\0]|\z)/i';
+
+		if ( $is_encoded ) {
+			// A half of an emoji, which JavaScript reads and PHP does not. The first part skips whole ones.
+			$json    = preg_replace( '/\\\\(?:[^u]|ud[89ab][0-9a-f]{2}\\\\ud[c-f][0-9a-f]{2})(*SKIP)(*FAIL)|\\\\ud[89a-f][0-9a-f]{2}/i', '\\ufffd', rawurldecode( $value ) );
+			$decoded = json_decode( (string) $json );
+			// No control writes such a value, and the editor could still read it.
+			if ( null === $json || in_array( json_last_error(), array( JSON_ERROR_DEPTH, JSON_ERROR_INVALID_PROPERTY_NAME ), true ) ) {
+				return '';
 			}
 
-			// The same characters stay readable as after `encodeURI()` in the editor, which looks for `:` to choose how to decode.
-			$readable = str_split( ';,/?:@&=+$!*\'()#' );
-			return str_replace( array_map( 'rawurlencode', $readable ), $readable, rawurlencode( wp_json_encode( $clean, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE ) ) );
+			if ( null !== $decoded ) {
+				$flags = JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_PARTIAL_OUTPUT_ON_ERROR;
+				$clean = wp_json_encode( $this->sanitize_encoded_value( $decoded, $names, false ), $flags );
+				// The editor never leaves `<` as it is, and PHP does not see the first of two equal keys.
+				if ( wp_json_encode( $decoded, $flags ) === $clean && ! preg_match( $tag, $value ) ) {
+					return $value;
+				}
+
+				// The same characters stay readable as after `encodeURI()` in the editor, which looks for `:` to choose how to decode.
+				$readable = str_split( ';,/?:@&=+$!*\'()#' );
+				return str_replace( array_map( 'rawurlencode', $readable ), $readable, rawurlencode( (string) $clean ) );
+			}
 		}
 
-		// Text such as `5 < 10` has no tags, and kses would replace its characters with entities.
-		return preg_match( '/<(?![\s\d])/', $value ) ? wp_kses_post( $value ) : $value;
+		return preg_match( $tag, $value ) ? wp_kses_post( $value ) : $value;
 	}
 
 	/**
