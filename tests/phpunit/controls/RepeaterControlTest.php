@@ -160,6 +160,16 @@ class RepeaterControlTest extends WP_UnitTestCase {
 						'name'         => 'meta_rows',
 						'save_in_meta' => 'true',
 					),
+					'control_6' => array(
+						'type'     => 'image',
+						'name'     => 'photo',
+						'child_of' => 'control_5',
+					),
+					'control_7' => array(
+						'type'     => 'text',
+						'name'     => 'cover',
+						'child_of' => 'control_1',
+					),
 				),
 			)
 		);
@@ -246,6 +256,13 @@ class RepeaterControlTest extends WP_UnitTestCase {
 	}
 
 	/**
+	 * JSON of a changed value has `<`, `>` and `&` as escapes.
+	 */
+	private function with_readable_tags( $json ) {
+		return str_replace( array( '\u003C', '\u003E', '\u0026' ), array( '<', '>', '&' ), $json );
+	}
+
+	/**
 	 * Values the editor does not write itself follow the same rules, and rows keep their shape.
 	 *
 	 * @dataProvider unusual_encoded_values
@@ -255,11 +272,11 @@ class RepeaterControlTest extends WP_UnitTestCase {
 		$post_id = $this->factory->post->create();
 		wp_set_current_user( $this->factory->user->create( array( 'role' => 'author' ) ) );
 		update_post_meta( $post_id, 'meta_rows', wp_slash( rawurlencode( $json ) ) );
-		$this->assertSame( $expected, rawurldecode( get_post_meta( $post_id, 'meta_rows', true ) ) );
+		$this->assertSame( $expected, $this->with_readable_tags( rawurldecode( get_post_meta( $post_id, 'meta_rows', true ) ) ) );
 
 		// Plain JSON stays plain, without a `%` that the editor cannot decode.
 		update_post_meta( $post_id, 'meta_rows', wp_slash( $json ) );
-		$this->assertSame( str_replace( '%', '\u0025', $expected ), get_post_meta( $post_id, 'meta_rows', true ) );
+		$this->assertSame( str_replace( '%', '\u0025', $expected ), $this->with_readable_tags( get_post_meta( $post_id, 'meta_rows', true ) ) );
 	}
 
 	public function unusual_encoded_values() {
@@ -270,6 +287,7 @@ class RepeaterControlTest extends WP_UnitTestCase {
 			'half of an emoji'               => array( '[{"text":"\ud83d<lzb-probe>a \\\\ud83d"}]', '[{"text":"�a \\\\ud83d"}]' ),
 			'number out of range'            => array( '[{"text":"<lzb-probe>a","n":1e999}]', '[{"text":"a","n":0}]' ),
 			'too many levels'                => array( '[{"text":"<lzb-probe>a","n":' . str_repeat( '[', 600 ) . str_repeat( ']', 600 ) . '}]', '' ),
+			'rows as an object'              => array( '{"0":{"photo":"{\"caption\":\"\\\\u003clzb-probe>a\"}"},"x":{"photo":"{\"caption\":\"\\\\u003clzb-probe>b\"}"}}', '{"0":{"photo":"{\"caption\":\"a\"}"},"x":{"photo":"{\"caption\":\"b\"}"}}' ),
 			'empty row'                      => array( '[{"text":"<lzb-probe>a"},{}]', '[{"text":"a"},{}]' ),
 		);
 	}
@@ -283,7 +301,7 @@ class RepeaterControlTest extends WP_UnitTestCase {
 		wp_set_current_user( $this->factory->user->create( array( 'role' => 'author' ) ) );
 
 		update_post_meta( $post_id, 'meta_rows', '%5B%7B%22text%22:%22%3Cp%20title%3D%5C%22x%20data=1%20y%5C%22%3Ehi%3C/p%3E%22%7D%5D' );
-		$this->assertSame( '%5B%7B%22text%22:%22%3Cp%20title=%5C%22x%20data=1%20y%5C%22%3Ehi%3C/p%3E%22%7D%5D', get_post_meta( $post_id, 'meta_rows', true ) );
+		$this->assertSame( '%5B%7B%22text%22:%22%5Cu003Cp%20title=%5C%22x%20data=1%20y%5C%22%5Cu003Ehi%5Cu003C/p%5Cu003E%22%7D%5D', get_post_meta( $post_id, 'meta_rows', true ) );
 
 		$address = '%7B%22url%22:%22https://example.com/?a%3Db%22%7D';
 		update_post_meta( $post_id, 'meta_rows', $address );
@@ -295,7 +313,7 @@ class RepeaterControlTest extends WP_UnitTestCase {
 	 */
 	public function test_json_behind_a_removed_tag_is_dropped() {
 		$controls = lazyblocks()->controls();
-		$names    = array( 'photo' => true );
+		$names    = array( 'photo' => array() );
 
 		$this->assertSame( '', $controls->sanitize_encoded_value( '<i-x>[{"text":"%3Clzb-probe%3Ea"}]', $names ) );
 		$this->assertSame( '', $controls->sanitize_encoded_value( '[{"text":"\u003clzb-probe>a"}<i-x>]', $names ) );
@@ -304,16 +322,70 @@ class RepeaterControlTest extends WP_UnitTestCase {
 	}
 
 	/**
+	 * A text field can have the name of an Image outside its Repeater.
+	 */
+	public function test_text_named_as_an_outer_image_is_filtered_as_text() {
+		$this->register_encoded_values_block();
+		$post_id = $this->save_rows( rawurlencode( wp_json_encode( array( array( 'cover' => '<lzb-probe>2024' ), array( 'cover' => '["<a title=\\"x data=1 y\\">b</a>"]' ) ) ) ) );
+
+		$rows = json_decode( rawurldecode( $this->get_rows( $post_id ) ), true );
+		$this->assertSame( '2024', $rows[0]['cover'] );
+		$this->assertSame( wp_kses_post( '["<a title=\\"x data=1 y\\">b</a>"]' ), $rows[1]['cover'] );
+	}
+
+	/**
+	 * WordPress filters the stored value as text on every save.
+	 *
+	 * @dataProvider values_saved_again
+	 */
+	public function test_next_saves_do_not_change_a_filtered_value( $value, $expected ) {
+		$this->register_encoded_values_block();
+		$post_id = $this->save_rows( $value );
+		$stored  = $this->get_rows( $post_id );
+		$this->assertSame( $expected, json_decode( rawurldecode( $stored ), true )[0]['text'] );
+		$this->assertSame( $value[0], $stored[0], 'Plain JSON stays plain, and an encoded value stays encoded.' );
+
+		for ( $i = 0; $i < 2; $i++ ) {
+			wp_update_post( wp_slash( array( 'ID' => $post_id, 'post_content' => get_post( $post_id )->post_content ) ) );
+			$this->assertSame( $stored, $this->get_rows( $post_id ) );
+		}
+	}
+
+	public function values_saved_again() {
+		$link = '<a href="https://example.com/?a=1&amp;b=2">b</a>';
+		$json = wp_json_encode( array( array( 'text' => $link . ' R&D<lzb-probe>' ) ), JSON_HEX_TAG );
+		return array(
+			'plain JSON'            => array( $json, $link . ' R&amp;D' ),
+			'encoded'               => array( rawurlencode( $json ), $link . ' R&amp;D' ),
+			'plain JSON with a %20' => array( '[{"text":"\u003clzb-probe\u003ea%20b"}]', 'a b' ),
+		);
+	}
+
+	/**
+	 * Save the rows as an author.
+	 */
+	private function save_rows( $value ) {
+		wp_set_current_user( $this->factory->user->create( array( 'role' => 'author' ) ) );
+		return wp_insert_post( wp_slash( array( 'post_title' => 'Rows', 'post_content' => serialize_block( array( 'blockName' => 'lazyblock/test', 'attrs' => array( 'rows' => $value ), 'innerContent' => array() ) ) ) ) );
+	}
+
+	private function get_rows( $post_id ) {
+		return parse_blocks( get_post( $post_id )->post_content )[0]['attrs']['rows'];
+	}
+
+	/**
 	 * A value inside a value inside a value is read once per level.
 	 */
 	public function test_deeply_nested_values_are_filtered_in_reasonable_time() {
 		$value = '<lzb-probe>a';
+		$names = array();
 		for ( $level = 0; $level < 40; $level++ ) {
 			$json  = wp_json_encode( array( 'a' => 'x=y', 'photo' => $value ), JSON_UNESCAPED_SLASHES );
 			$value = str_replace( '%3A', ':', rawurlencode( $json ) );
+			$names = array( 'photo' => $names );
 		}
 
-		$value = lazyblocks()->controls()->sanitize_encoded_value( $value, array( 'photo' => true ) );
+		$value = lazyblocks()->controls()->sanitize_encoded_value( $value, $names );
 		for ( $level = 0; $level < 40; $level++ ) {
 			$value = json_decode( rawurldecode( $value ), true )['photo'];
 		}

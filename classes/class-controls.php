@@ -83,7 +83,7 @@ class LazyBlocks_Controls {
 	 * is keeps its bytes.
 	 *
 	 * @param mixed $value - saved value.
-	 * @param array $names - names of the controls with encoded values as keys.
+	 * @param array $names - controls with encoded values inside this one, see `LazyBlocks_Blocks::get_encoded_controls()`.
 	 *
 	 * @return mixed
 	 */
@@ -102,7 +102,7 @@ class LazyBlocks_Controls {
 	 * Keep the markup in a saved value, or in a part of it, to what post content allows.
 	 *
 	 * @param mixed       $value - saved value, or a part of it.
-	 * @param array       $names - names of the controls with encoded values as keys.
+	 * @param array       $names - controls with encoded values inside this one.
 	 * @param bool        $is_encoded - whether the control decodes this value.
 	 * @param string|null $reader - whose reading to check, `php` or `editor`. Without it the result reads the same in both.
 	 *
@@ -112,8 +112,9 @@ class LazyBlocks_Controls {
 		if ( is_array( $value ) || $value instanceof stdClass ) {
 			$result = array();
 			foreach ( $value as $key => $item ) {
-				$key            = is_string( $key ) ? $this->sanitize_value( $key, $names, false, $reader ) : $key;
-				$result[ $key ] = $this->sanitize_value( $item, $names, isset( $names[ $key ] ), $reader );
+				$key = is_string( $key ) ? $this->sanitize_value( $key, $names, false, $reader ) : $key;
+				// Any other key is one of a row, also when the rows are an object.
+				$result[ $key ] = $this->sanitize_value( $item, $names[ $key ] ?? $names, isset( $names[ $key ] ), $reader );
 			}
 			return is_array( $value ) ? $result : (object) $result;
 		}
@@ -139,7 +140,7 @@ class LazyBlocks_Controls {
 					return $value;
 				}
 				// The value was plain JSON, which other code can read. The editor cannot decode a bare `%`.
-				if ( $json === $value ) {
+				if ( preg_match( '/^\s*[\[{]/', $value ) ) {
 					return str_replace( '%', '\u0025', $clean );
 				}
 
@@ -163,7 +164,7 @@ class LazyBlocks_Controls {
 	 * Keep the markup inside JSON to what post content allows.
 	 *
 	 * @param string      $json - decoded value of a control.
-	 * @param array       $names - names of the controls with encoded values as keys.
+	 * @param array       $names - controls with encoded values inside this one.
 	 * @param string|null $reader - whose reading to check, see `sanitize_value()`.
 	 *
 	 * @return array Clean JSON, or null when the value is not JSON, and whether nothing had to change.
@@ -181,7 +182,8 @@ class LazyBlocks_Controls {
 			return array( null, true );
 		}
 
-		$flags = JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_PARTIAL_OUTPUT_ON_ERROR;
+		// On the next save WordPress would change `<`, `>` and `&` in the value as text.
+		$flags = JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_PARTIAL_OUTPUT_ON_ERROR | JSON_HEX_TAG | JSON_HEX_AMP;
 		$clean = (string) wp_json_encode( $this->sanitize_value( $decoded, $names, false, $reader ), $flags );
 
 		return array( $clean, $readable === $json && wp_json_encode( $decoded, $flags ) === $clean );
