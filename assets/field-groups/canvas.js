@@ -58,13 +58,13 @@ function pointAt(kind, frames = 20) {
 		'(prefers-reduced-motion: reduce)'
 	).matches;
 	const behavior = isCalm ? 'auto' : 'smooth';
-	if (kind === 'document') {
-		parts[0].scrollIntoView({ block: 'start', behavior });
+	const area = parts[0].closest('.interface-complementary-area');
+	if (kind === 'summary' || kind === 'document') {
+		const fits =
+			kind === 'summary' && parts[0].offsetHeight < area.clientHeight;
+		parts[0].scrollIntoView({ block: fits ? 'center' : 'start', behavior });
 	} else {
-		// The other places begin at the top of their sidebar.
-		parts[0]
-			.closest('.interface-complementary-area')
-			.scrollTo({ top: 0, behavior });
+		area.scrollTo({ top: 0, behavior });
 	}
 	const tint = 'rgba(var(--wp-admin-theme-color--rgb), 0.16)';
 	for (const old of tints) old.cancel();

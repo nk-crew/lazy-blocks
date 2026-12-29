@@ -133,16 +133,18 @@
 	border: 0;
 	border-radius: 2px;
 
-	&:hover .lzb-field-group-canvas__picture {
-		--place: 0.16;
+	// A tap would leave the hover on.
+	@media (hover: hover) {
+		&:hover { color: var(--wp-admin-theme-color); }
 
-		&::after { border-color: var(--wp-admin-theme-color); }
+		&:hover .lzb-field-group-canvas__picture {
+			--place: 0.16;
+
+			&::after { border-color: var(--wp-admin-theme-color); }
+		}
 	}
 
-	&:hover,
-	&[aria-current] {
-		color: var(--wp-admin-theme-color);
-	}
+	&[aria-current] { color: var(--wp-admin-theme-color); }
 
 	&[aria-current] .lzb-field-group-canvas__picture {
 		--place: 0.16;
@@ -309,7 +311,6 @@ html[dir="rtl"] .lzb-field-group-canvas__picture .is-tick {
 	}
 }
 
-// A tap would leave the tint on.
 @media (hover: hover) {
 	@include mark("summary");
 	@include mark("document");
@@ -322,10 +323,20 @@ html[dir="rtl"] .lzb-field-group-canvas__picture .is-tick {
 }
 
 .lzb-field-group-canvas__targets {
+	width: max-content;
 	min-width: 280px;
-	max-width: calc(100vw - 32px);
+	max-width: min(480px, calc(100vw - 32px));
+
+	.components-menu-item__button.components-button {
+		// Inline buttons would add up to the width of the menu.
+		display: flex;
+		height: auto;
+		min-height: 32px;
+		padding-block: 3px;
+	}
 
 	.components-menu-item__item {
+		text-align: start;
 		white-space: normal;
 		overflow-wrap: anywhere;
 	}
