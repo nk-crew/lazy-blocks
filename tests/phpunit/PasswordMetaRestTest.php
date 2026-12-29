@@ -181,6 +181,30 @@ class PasswordMetaRestTest extends WP_UnitTestCase {
 		}
 	}
 
+	public function test_block_bindings_show_a_password_only_to_users_who_can_edit_the_post() {
+		if ( ! is_wp_version_compatible( '6.7' ) ) {
+			$this->markTestSkipped( 'WordPress filters the values of block bindings since 6.7.' );
+		}
+
+		$post_id = self::factory()->post->create();
+		update_post_meta( $post_id, self::KEY, 'stored-fixture' );
+		update_post_meta( $post_id, self::PUBLIC_KEY, 'public-fixture' );
+		$print = static function ( $key ) use ( $post_id ) {
+			$binding = wp_json_encode( array( 'metadata' => array( 'bindings' => array( 'content' => array( 'source' => 'core/post-meta', 'args' => array( 'key' => $key ) ) ) ) ) );
+			$blocks  = parse_blocks( '<!-- wp:paragraph ' . $binding . ' --><p>Default</p><!-- /wp:paragraph -->' );
+			return ( new WP_Block( $blocks[0], array( 'postId' => $post_id, 'postType' => 'post' ) ) )->render();
+		};
+
+		foreach ( array( 0, self::factory()->user->create( array( 'role' => 'contributor' ) ) ) as $user ) {
+			wp_set_current_user( $user );
+			$this->assertStringNotContainsString( 'stored-fixture', $print( self::KEY ) );
+			$this->assertStringContainsString( 'public-fixture', $print( self::PUBLIC_KEY ) );
+		}
+
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'editor' ) ) );
+		$this->assertStringContainsString( 'stored-fixture', $print( self::KEY ) );
+	}
+
 	public function test_edit_context_keeps_default_and_can_save_a_password() {
 		wp_set_current_user( self::factory()->user->create( array( 'role' => 'editor' ) ) );
 		$post_id = self::factory()->post->create();
