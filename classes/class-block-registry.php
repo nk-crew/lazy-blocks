@@ -44,7 +44,7 @@ class LazyBlocks_Block_Registry {
 	 *
 	 * @var array
 	 */
-	private $kses_svg = array(
+	private static $kses_svg = array(
 		'svg'      => array(
 			'class'           => true,
 			'aria-hidden'     => true,
@@ -304,6 +304,17 @@ class LazyBlocks_Block_Registry {
 	}
 
 	/**
+	 * Keep only the elements and attributes of icons in markup.
+	 *
+	 * @param string $svg - icon markup.
+	 *
+	 * @return string
+	 */
+	public static function sanitize_svg( $svg ) {
+		return wp_kses( $svg, self::$kses_svg );
+	}
+
+	/**
 	 * Summary of prepare_block_icon
 	 *
 	 * @param string $icon - icon string.
@@ -325,7 +336,7 @@ class LazyBlocks_Block_Registry {
 		if ( $icon && strpos( $icon, 'dashicons' ) === 0 ) {
 			$icon = esc_attr( str_replace( 'dashicons-', 'dashicons dashicons-', $icon ) );
 		} elseif ( $icon ) {
-			$icon = wp_kses( $icon, $this->kses_svg );
+			$icon = self::sanitize_svg( $icon );
 		}
 
 		return $icon;

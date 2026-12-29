@@ -494,4 +494,73 @@ class BlockSettingsTest extends WP_UnitTestCase {
 		$expected['supports'] = $block['supports'];
 		$this->assert_same_settings( $expected, $data );
 	}
+
+	/**
+	 * Every way to write a setting keeps only the markup its user may save.
+	 */
+	public function test_settings_of_users_without_unfiltered_html_are_filtered_in_every_write() {
+		$icon     = '<svg viewBox="0 0 24 24"><path d="M0 0" /></svg>';
+		$settings = array(
+			'lazyblocks_icon'        => $icon,
+			'lazyblocks_description' => 'A <b>card</b>',
+			'lazyblocks_controls'    => array(
+				'one' => array(
+					'type'    => 'text',
+					'name'    => 'one',
+					'help'    => 'Read <a href="https://example.com/">more</a>',
+					'default' => '5 & 6',
+				),
+				'two' => array(
+					'type' => 'panel',
+					'icon' => esc_html( $icon ),
+				),
+			),
+		);
+		$probed   = $settings;
+
+		$probed['lazyblocks_icon']                   = str_replace( '<path', '<lzb-probe></lzb-probe><path data-probe="1"', $icon );
+		$probed['lazyblocks_description']           .= '<lzb-probe>';
+		$probed['lazyblocks_controls']['one']['help'] .= '<lzb-probe>';
+		$probed['lazyblocks_controls']['two']['icon']  = esc_html( $probed['lazyblocks_icon'] );
+
+		$expected = $settings;
+		$expected['lazyblocks_controls']['one']['default'] = '5 &amp; 6';
+
+		wp_get_current_user()->add_cap( 'unfiltered_html', false );
+		$block  = fn() => self::factory()->post->create( array( 'post_type' => 'lazyblocks' ) );
+		// A changed icon gets `viewbox`, which HTML reads the same.
+		$read   = static fn( $id ) => array_map( static fn( $key ) => map_deep( get_post_meta( $id, $key, true ), static fn( $text ) => str_replace( 'viewbox', 'viewBox', $text ) ), array_combine( array_keys( $settings ), array_keys( $settings ) ) );
+		$direct = static function ( $id, $values ) {
+			foreach ( $values as $key => $value ) {
+				update_post_meta( $id, $key, wp_slash( $value ) );
+			}
+		};
+
+		$id = $block();
+		lazyblocks()->blocks()->save_meta_boxes( $id, $probed, 'rest' );
+		$this->assertSame( $expected, $read( $id ), 'Block builder' );
+
+		$id = $block();
+		$direct( $id, $probed );
+		$this->assertSame( $expected, $read( $id ), 'Custom fields' );
+
+		$id = $block();
+		$direct( $id, $settings );
+		$this->assertSame( $icon, get_post_meta( $id, 'lazyblocks_icon', true ) );
+		$this->assertSame( $settings['lazyblocks_controls']['two'], get_post_meta( $id, 'lazyblocks_controls', true )['two'] );
+
+		// Lazy Blocks Pro reads only the entities of esc_html(), so other ones must not hide what it shows.
+		foreach ( array( '&#34;', '&#039;', '&#x27;', '&apos;' ) as $quote ) {
+			$id = $block();
+			$direct( $id, array( 'lazyblocks_controls' => array( 'two' => array( 'icon' => "&lt;svg class={$quote}a data-probe=1 {$quote}&gt;&lt;/svg&gt;" ) ) ) );
+			$stored = get_post_meta( $id, 'lazyblocks_controls', true )['two']['icon'];
+			$this->assertSame( html_entity_decode( $stored, ENT_QUOTES | ENT_HTML5 ), str_replace( array( '&lt;', '&gt;', '&quot;', '&#39;', '&amp;' ), array( '<', '>', '"', "'", '&' ), $stored ), $quote );
+		}
+
+		// The code of the site writes without a user.
+		$id = $block();
+		wp_set_current_user( 0 );
+		$direct( $id, $probed );
+		$this->assertSame( $probed, $read( $id ) );
+	}
 }

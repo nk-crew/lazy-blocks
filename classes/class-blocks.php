@@ -111,6 +111,7 @@ class LazyBlocks_Blocks {
 		add_filter( 'add_post_metadata', array( $this, 'guard_unfiltered_block_meta' ), 10, 5 );
 		add_filter( 'update_post_metadata', array( $this, 'guard_unfiltered_block_meta' ), 10, 5 );
 		add_filter( 'update_post_metadata_by_mid', array( $this, 'guard_unfiltered_block_meta_by_id' ), 10, 4 );
+		add_action( 'init', array( $this, 'sanitize_block_meta' ) );
 
 		// WordPress filters post content at 10.
 		add_filter( 'content_save_pre', array( $this, 'sanitize_encoded_content' ), 11 );
@@ -535,6 +536,20 @@ class LazyBlocks_Blocks {
 	 */
 	public function guard_unfiltered_block_meta( $check, $object_id, $meta_key, $meta_value, $_meta_arg ) {
 		return $this->storage->guard_unfiltered_block_meta( $check, $object_id, $meta_key, $meta_value, $_meta_arg );
+	}
+
+	/**
+	 * Sanitize block settings in every write of post meta.
+	 */
+	public function sanitize_block_meta() {
+		// The guard above decides about code. HTML rules would break it when a site lets such users write it.
+		$code = array_merge( self::UNFILTERED_BLOCK_META_KEYS, $this->storage->get_unfiltered_block_meta_keys() );
+
+		foreach ( array_keys( $this->storage->get_block_defaults() ) as $meta ) {
+			if ( ! in_array( $meta, $code, true ) ) {
+				add_filter( "sanitize_post_meta_{$meta}_for_lazyblocks", array( $this->storage, 'sanitize_block_meta' ), 10, 2 );
+			}
+		}
 	}
 
 	/**

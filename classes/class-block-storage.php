@@ -32,6 +32,13 @@ class LazyBlocks_Block_Storage {
 	private $block_defaults;
 
 	/**
+	 * Whether save_meta_boxes() is writing settings that are sanitized already.
+	 *
+	 * @var bool
+	 */
+	private $is_saving = false;
+
+	/**
 	 * Constructor.
 	 */
 	public function __construct() {
@@ -243,12 +250,73 @@ class LazyBlocks_Block_Storage {
 
 		$data = array_diff_key( $data, array_flip( self::UNFILTERED_BLOCK_META_KEYS ) );
 		foreach ( $data as $key => $value ) {
-			if ( ! in_array( $key, array( 'lazyblocks_icon', 'lazyblocks_style_editor', 'lazyblocks_style_block' ), true ) ) {
-				$data[ $key ] = map_deep( $value, static fn ( $item ) => is_string( $item ) ? wp_kses_post( $item ) : $item );
-			}
+			$data[ $key ] = $this->sanitize_block_setting( $value, $key );
 		}
 
 		return $data;
+	}
+
+	/**
+	 * Keep the markup of a block setting to what users without unfiltered HTML may save.
+	 *
+	 * @param mixed  $value Unslashed value.
+	 * @param string $meta  Meta key.
+	 * @return mixed
+	 */
+	private function sanitize_block_setting( $value, $meta ) {
+		if ( in_array( $meta, array( 'lazyblocks_style_editor', 'lazyblocks_style_block' ), true ) ) {
+			return $value;
+		}
+		if ( 'lazyblocks_icon' === $meta ) {
+			return is_string( $value ) ? $this->sanitize_icon( $value ) : $value;
+		}
+
+		$value = map_deep( $value, static fn ( $item ) => is_string( $item ) ? wp_kses_post( $item ) : $item );
+
+		if ( 'lazyblocks_controls' === $meta && is_array( $value ) ) {
+			foreach ( $value as $id => $control ) {
+				if ( ! is_array( $control ) || ! is_string( $control['icon'] ?? null ) ) {
+					continue;
+				}
+				// The icon of a panel is saved with entities, and the editor turns them into markup.
+				$icon  = html_entity_decode( $control['icon'], ENT_QUOTES | ENT_HTML5, 'UTF-8' );
+				$clean = $this->sanitize_icon( $icon );
+				// Lazy Blocks Pro reads these entities only, and has to get the same markup.
+				$pro = str_replace( array( '&lt;', '&gt;', '&quot;', '&#39;', '&amp;' ), array( '<', '>', '"', "'", '&' ), $control['icon'] );
+				if ( $clean !== $icon || $pro !== $icon ) {
+					$value[ $id ]['icon'] = htmlspecialchars( $clean, ENT_COMPAT, 'UTF-8' );
+				}
+			}
+		}
+
+		return $value;
+	}
+
+	/**
+	 * Keep only what icons need in the markup of an icon.
+	 *
+	 * @param string $icon Icon markup.
+	 * @return string
+	 */
+	private function sanitize_icon( $icon ) {
+		$clean = LazyBlocks_Block_Registry::sanitize_svg( $icon );
+
+		// kses writes `viewBox` in lower case, which HTML reads the same.
+		return 0 === strcasecmp( $clean, $icon ) ? $icon : $clean;
+	}
+
+	/**
+	 * Apply the same rules when WordPress writes a block setting directly, such as a custom field.
+	 *
+	 * Not for save_meta_boxes(): it can get markup that was stored before and that this user did not change.
+	 * A write without a current user comes from the code of the site and stays as it is.
+	 *
+	 * @param mixed  $value Meta value.
+	 * @param string $meta  Meta key.
+	 * @return mixed
+	 */
+	public function sanitize_block_meta( $value, $meta ) {
+		return $this->is_saving || ! is_user_logged_in() || $this->is_allowed_unfiltered_html() ? $value : $this->sanitize_block_setting( $value, $meta );
 	}
 
 	/**
@@ -348,7 +416,9 @@ class LazyBlocks_Block_Storage {
 
 			/* If the new meta value does not match the old value, update it. */
 			if ( '' !== $new_meta_value_to_check && $new_meta_value_to_check !== $meta_value_to_check ) {
+				$this->is_saving = true;
 				update_post_meta( $post_id, $meta, $new_meta_value );
+				$this->is_saving = false;
 
 				/* If there is no new meta value but an old value exists, delete it. */
 			} elseif ( '' === $new_meta_value_to_check && '' !== $meta_value_to_check ) {
