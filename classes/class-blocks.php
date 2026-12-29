@@ -123,8 +123,9 @@ class LazyBlocks_Blocks {
 		add_filter( 'update_post_metadata_by_mid', array( $this, 'guard_unfiltered_block_meta_by_id' ), 10, 4 );
 		add_action( 'init', array( $this, 'protect_block_meta' ) );
 
-		// WordPress filters post content at 10.
-		add_filter( 'content_save_pre', array( $this, 'sanitize_encoded_content' ), 11 );
+		// The Customizer puts its draft back at 5.
+		add_filter( 'wp_insert_post_data', array( $this, 'sanitize_encoded_post' ), 1, 3 );
+		add_filter( 'wp_insert_attachment_data', array( $this, 'sanitize_encoded_post' ), 1, 3 );
 		add_filter( 'widget_update_callback', array( $this, 'sanitize_encoded_widget' ), 10, 4 );
 		add_filter( 'widget_customizer_setting_args', array( $this, 'sanitize_encoded_customizer_widget' ), 10, 2 );
 
@@ -1116,6 +1117,28 @@ class LazyBlocks_Blocks {
 		}
 
 		return $result;
+	}
+
+	/**
+	 * Clean encoded control values in the content of a post to save. Content equal to the stored one adds nothing new and stays,
+	 * so a status change in cron does not touch it. A revision is compared with its post.
+	 *
+	 * @param array               $data - slashed post data, filtered by WordPress.
+	 * @param array               $postarr - slashed and sanitized arguments.
+	 * @param array|object|string $unsanitized_postarr - slashed arguments as `wp_insert_post()` got them.
+	 *
+	 * @return array
+	 */
+	public function sanitize_encoded_post( $data, $postarr, $unsanitized_postarr ) {
+		$stored_id = (int) ( 'revision' === $data['post_type'] ? $data['post_parent'] : $postarr['ID'] ?? 0 );
+		$stored    = $stored_id ? get_post( $stored_id ) : null;
+		$sent      = wp_parse_args( $unsanitized_postarr )['post_content'] ?? '';
+
+		if ( ! $stored || wp_unslash( $sent ) !== $stored->post_content ) {
+			$data['post_content'] = $this->sanitize_encoded_content( $data['post_content'] );
+		}
+
+		return $data;
 	}
 
 	/**

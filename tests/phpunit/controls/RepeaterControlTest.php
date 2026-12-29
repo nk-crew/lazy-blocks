@@ -461,4 +461,46 @@ class RepeaterControlTest extends WP_UnitTestCase {
 
 		$this->assertSame( $sent, $stored );
 	}
+
+	/**
+	 * An update that leaves the content alone, such as a status change in cron, keeps the encoded values a user with unfiltered HTML saved.
+	 */
+	public function test_encoded_values_are_kept_when_the_content_does_not_change() {
+		if ( is_multisite() ) {
+			$this->markTestSkipped( 'Multisite withholds unfiltered_html from a single-site administrator.' );
+		}
+
+		$this->register_encoded_values_block();
+		$this->save_encoded_values( 'administrator', 'C:\\a <iframe src="https://example.com/embed"></iframe>' );
+		$post   = get_posts( array( 'post_status' => 'any' ) )[0];
+		$author = $this->factory->user->create( array( 'role' => 'author' ) );
+
+		foreach ( array( 0, $author ) as $user_id ) {
+			wp_set_current_user( $user_id );
+			wp_update_post(
+				array(
+					'ID'          => $post->ID,
+					'post_title'  => "Changed by $user_id",
+					'post_status' => 'pending',
+				)
+			);
+			$this->assertSame( $post->post_content, get_post( $post->ID )->post_content );
+			// Another test defines `DOING_AUTOSAVE`, which turns automatic revisions off.
+			$this->assertSame( $post->post_content, get_post( _wp_put_post_revision( $post->ID ) )->post_content );
+		}
+
+		// New content follows the rules, and so does a copy in another post.
+		wp_update_post(
+			wp_slash(
+				array(
+					'ID'           => $post->ID,
+					'post_content' => $post->post_content . ' ',
+				)
+			)
+		);
+		$copy = wp_insert_post( (object) wp_slash( array( 'post_title' => 'Copy', 'post_content' => $post->post_content, 'post_parent' => $post->ID ) ) );
+		foreach ( array( $post->ID, $copy ) as $id ) {
+			$this->assertStringNotContainsString( 'iframe', get_post( $id )->post_content );
+		}
+	}
 }
