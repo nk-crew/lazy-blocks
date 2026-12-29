@@ -464,12 +464,15 @@ class LazyBlocks_Blocks {
 	 * It checks the WordPress capability and not `is_allowed_unfiltered_html()`, which is about block
 	 * code. A write without a current user comes from the code of the site and stays as it is.
 	 *
-	 * @param mixed $value - meta value. Custom fields can hold an array.
+	 * The editor sends back every meta field, so an untouched default stays as it is too.
+	 *
+	 * @param mixed  $value - meta value. Custom fields can hold an array.
+	 * @param string $key - meta key.
 	 *
 	 * @return mixed
 	 */
-	public function sanitize_meta_html_value( $value ) {
-		if ( ! is_user_logged_in() || current_user_can( 'unfiltered_html' ) ) {
+	public function sanitize_meta_html_value( $value, $key ) {
+		if ( ! is_user_logged_in() || current_user_can( 'unfiltered_html' ) || get_metadata_default( 'post', 0, $key, true ) === $value ) {
 			return $value;
 		}
 
@@ -1172,7 +1175,7 @@ class LazyBlocks_Blocks {
 		}
 
 		foreach ( array_filter( array_keys( $html_meta_keys ) ) as $key ) {
-			add_filter( "sanitize_post_meta_{$key}", array( $this, 'sanitize_meta_html_value' ) );
+			add_filter( "sanitize_post_meta_{$key}", array( $this, 'sanitize_meta_html_value' ), 10, 2 );
 		}
 
 		if ( $multiple_keys ) {

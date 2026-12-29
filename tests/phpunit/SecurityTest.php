@@ -500,6 +500,35 @@ class SecurityTest extends WP_UnitTestCase {
 	}
 
 	/**
+	 * The editor sends back every meta field, also the default a user did not touch.
+	 */
+	public function test_meta_wysiwyg_default_is_kept_for_users_without_unfiltered_html() {
+		$default = '<p>Intro text</p><iframe src="https://example.com/embed"></iframe>';
+		$this->add_test_block(
+			'lazyblock/test-meta-wysiwyg-default',
+			array(
+				'controls' => array(
+					'control_1' => array(
+						'type'         => 'rich_text',
+						'name'         => 'content',
+						'save_in_meta' => 'true',
+						'default'      => $default,
+					),
+				),
+			)
+		);
+
+		$post_id = $this->factory->post->create();
+		wp_set_current_user( $this->factory->user->create( array( 'role' => 'author' ) ) );
+
+		update_post_meta( $post_id, 'content', $default );
+		$this->assertSame( $default, get_post_meta( $post_id, 'content', true ) );
+
+		update_post_meta( $post_id, 'content', $default . '<p>New</p>' );
+		$this->assertSame( '<p>Intro text</p><p>New</p>', get_post_meta( $post_id, 'content', true ) );
+	}
+
+	/**
 	 * A write without a current user, such as cron or WP-CLI, keeps the markup.
 	 */
 	public function test_meta_wysiwyg_value_is_kept_on_a_write_without_a_current_user() {
