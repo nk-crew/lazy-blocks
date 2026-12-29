@@ -460,14 +460,28 @@ class RepeaterControlTest extends WP_UnitTestCase {
 		$this->assertStringContainsString( '<p>Text</p>', get_post( $post_id )->post_content );
 
 		$broken = '<!-- wp:paragraph {"placeholder":"C:\\"} --><p>Text</p><!-- /wp:paragraph -->';
-		$cover  = static fn( $caption ) => '<!-- wp:lazyblock/test {"cover":"' . rawurlencode( wp_json_encode( array( 'caption' => $caption ) ) ) . '"} /-->';
+		$cover  = static fn( $caption ) => '<!-- wp:lazyblock/test {"cover":"' . str_replace( '%3A', ':', rawurlencode( wp_json_encode( array( 'caption' => $caption ) ) ) ) . '"} /-->';
 		$save   = static fn( $content ) => wp_unslash( lazyblocks()->blocks()->sanitize_encoded_content( wp_slash( $content ) ) );
 		$this->assertNull( parse_blocks( $broken )[0]['attrs'] );
 		$this->assertSame( $broken . $cover( 'a' ), $save( $broken . $cover( 'a' ) ) );
 
-		$filtered = $save( $broken . $cover( '<lzb-probe>a' ) );
-		$this->assertStringContainsString( '<p>Text</p>', $filtered );
-		$this->assertStringNotContainsString( 'lzb-probe', rawurldecode( $filtered ) );
+		$this->assertSame( $broken . $cover( 'a' ), $save( $broken . $cover( '<lzb-probe>a' ) ) );
+	}
+
+	/**
+	 * Only the values change, also in a post with blocks that are not closed.
+	 */
+	public function test_the_rest_of_the_content_is_kept_when_a_value_is_filtered() {
+		$this->register_encoded_values_block();
+		wp_set_current_user( $this->factory->user->create( array( 'role' => 'author' ) ) );
+
+		$group   = '<!-- wp:group  {"tagName":"div", "align":"wide"}  -->';
+		$content = static fn( $caption ) => $group . $group . $group . "\n<p>100% \\ 😀</p><!-- wp:lazyblock/test {\"cover\":\"" . str_replace( '%3A', ':', rawurlencode( wp_json_encode( array( 'caption' => $caption ) ) ) ) . '"} --><p>Inner</p><!-- /wp:lazyblock/test --><!-- /wp:group -->tail';
+		$this->assertSame( $content( 'a' ), wp_unslash( lazyblocks()->blocks()->sanitize_encoded_content( wp_slash( $content( '<lzb-probe>a' ) ) ) ) );
+
+		$post_id = wp_insert_post( wp_slash( array( 'post_title' => 'Unclosed', 'post_content' => $content( '<lzb-probe>a' ) ) ) );
+		$this->assertStringNotContainsString( 'lzb-probe', rawurldecode( get_post( $post_id )->post_content ) );
+		$this->assertStringContainsString( 'lazyblock/test', get_post( $post_id )->post_content );
 	}
 
 	/**
