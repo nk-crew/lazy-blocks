@@ -467,17 +467,6 @@ test('builds configurable panels and publishes after completing a required field
 	const identifiersMenu = panelMenu(page, 'Identifiers');
 	await expect(identifiersMenu).toBeFocused();
 
-	await page.getByLabel('Author preview').check();
-	const sample = page.getByRole('textbox', { name: 'ISBN' });
-	await sample.fill('Sample ISBN');
-	await expect(sample).toHaveValue('Sample ISBN');
-	await expect(isbnPreview).toHaveCount(0);
-	await expect(identifiersMenu).toHaveCount(0);
-	await page.getByLabel('Author preview').uncheck();
-	await expect(
-		page.locator('[inert] [data-lazyblocks-control-name="isbn"] input')
-	).toHaveValue('');
-
 	await addPanel(
 		page,
 		page
@@ -491,9 +480,6 @@ test('builds configurable panels and publishes after completing a required field
 	await expect(
 		otherPanel.getByRole('button', { name: 'Add field' })
 	).toBeFocused();
-	await page.getByLabel('Author preview').check();
-	await expect(otherPanel).toHaveCount(0);
-	await page.getByLabel('Author preview').uncheck();
 	await otherPanel.getByRole('button', { name: 'Add field' }).click();
 	await pick(page, 'Text');
 	await label.fill('Shelf mark');
@@ -975,6 +961,31 @@ test('reorders plugin sidebars and adds panels after the last one', async ({
 
 		await openDocumentSettings(page);
 		await expect(place).not.toHaveAttribute('aria-current');
+		// Post settings and Summary share a sidebar, so the mark follows the work in it.
+		const current = page.locator(
+			'.lzb-field-group-canvas__place[aria-current]'
+		);
+		await page
+			.locator('.lzb-field-group-canvas__place', { hasText: 'Summary' })
+			.click();
+		await expect(current).toHaveText(/^Summary/);
+		await page
+			.locator('[data-location="document"]')
+			.getByRole('button', { name: 'Add field', exact: true })
+			.focus();
+		await expect(current).toHaveText(/^Post settings/);
+		// Pointing at a panel in the sidebar shows its place in the canvas.
+		await page
+			.locator('.lzb-field-group-canvas__place', { hasText: 'Summary' })
+			.click();
+		const picture = page.locator(
+			'[data-kind="document"] .lzb-field-group-canvas__picture'
+		);
+		await expect(picture).toHaveCSS('--place', '0.1');
+		await page
+			.locator('.lzb-field-group-document', { hasText: 'Notes' })
+			.hover();
+		await expect(picture).toHaveCSS('--place', '0.16');
 		// Summary rows keep the WordPress gap after the Add control button.
 		await expect(
 			page.locator('.lzb-field-group-summary .lzb-inspector-controls-add')

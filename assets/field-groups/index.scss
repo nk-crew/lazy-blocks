@@ -14,9 +14,11 @@
 
 .lzb-field-group-canvas {
 	box-sizing: border-box;
-	max-width: 720px;
+	max-width: 848px;
 	margin-inline: auto;
-	padding: clamp(24px, 6vw, 64px) clamp(16px, 5vw, 48px);
+	padding: 40px 24px 96px;
+	font-size: 13px;
+	line-height: 20px;
 	color: #1e1e1e;
 
 	.components-notice {
@@ -24,38 +26,16 @@
 	}
 }
 
-.lzb-field-group-canvas__bar {
-	display: flex;
-	flex-wrap: wrap;
-	align-items: center;
-	justify-content: space-between;
-	gap: 8px 16px;
-	margin-block-end: 16px;
-}
-
-.lzb-field-group-canvas__eyebrow {
-	font-size: 11px;
-	font-weight: 500;
-	line-height: 1.4;
-	color: #757575;
-	text-transform: uppercase;
-}
-
-.lzb-field-group-canvas__settings {
-	display: grid;
-	gap: 40px;
-}
-
 .lzb-field-group-canvas .lzb-field-group-canvas__title {
 	box-sizing: border-box;
 	min-height: 0;
 	width: 100%;
-	margin: 0;
+	margin: 0 0 32px;
 	padding: 0;
 	font-family: inherit;
-	font-size: clamp(28px, 4vw, 40px);
-	font-weight: 400;
-	line-height: 1.2;
+	font-size: 24px;
+	font-weight: 500;
+	line-height: 32px;
 	color: inherit;
 	background: transparent;
 	border: 0;
@@ -72,54 +52,79 @@
 	}
 }
 
-.lzb-field-group-canvas__heading {
-	margin: 0 0 4px;
-	padding: 0;
-	font-size: 13px;
-	font-weight: 600;
-	line-height: 1.4;
-}
-
-.lzb-field-group-canvas__help {
-	margin: 0 0 16px;
-	font-size: 13px;
-	line-height: 1.5;
-	color: #757575;
-}
-
-.lzb-field-group-canvas__types {
+.lzb-field-group-canvas__section {
 	min-inline-size: 0;
-	margin: 0;
+	margin: 0 0 32px;
 	padding: 0;
 	border: 0;
+}
+
+.lzb-field-group-canvas__heading {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	width: 100%;
+	height: 36px;
+	padding: 0;
+
+	&,
+	.lzb-field-group-canvas & h2 {
+		margin: 0;
+		font-family: inherit;
+		font-size: 11px;
+		font-weight: 500;
+		color: #757575;
+		text-transform: uppercase;
+	}
+
+	.lzb-field-group-canvas__add {
+		display: flex;
+		margin-inline-end: -4px;
+	}
+
+	.lzb-field-group-canvas__add .components-button {
+		width: 24px;
+		min-width: 24px;
+		height: 24px;
+		padding: 0;
+		color: #1e1e1e;
+
+		&:hover,
+		&[aria-expanded="true"] {
+			color: var(--wp-admin-theme-color);
+		}
+	}
 }
 
 .lzb-field-group-canvas__choices {
 	display: flex;
 	flex-wrap: wrap;
 	gap: 12px 24px;
+	padding-top: 4px;
 }
 
+// Grid of templates in the site editor.
 .lzb-field-group-canvas__list {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(min(200px, 100%), 1fr));
+	gap: 32px 24px;
 	margin: 0;
-	padding: 0;
+	padding: 4px 0 0;
 	list-style: none;
-	border-top: 1px solid #f0f0f0;
 
 	li {
+		min-width: 0;
 		margin: 0;
-		border-bottom: 1px solid #f0f0f0;
 	}
 }
 
 .lzb-field-group-canvas__place {
-	display: flex;
-	align-items: center;
-	gap: 16px;
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) auto;
+	column-gap: 12px;
 	width: 100%;
-	min-height: 64px;
 	margin: 0;
-	padding: 12px 16px;
+	padding: 0;
 	font: inherit;
 	color: #1e1e1e;
 	text-align: start;
@@ -127,50 +132,34 @@
 	background: transparent;
 	border: 0;
 	border-radius: 2px;
-	transition: background-color 0.1s ease-out;
 
-	&:hover {
-		background: #f8f8f8;
+	&:hover .lzb-field-group-canvas__picture {
+		--place: 0.16;
+
+		&::after { border-color: var(--wp-admin-theme-color); }
+	}
+
+	&:hover,
+	&[aria-current] {
+		color: var(--wp-admin-theme-color);
+	}
+
+	&[aria-current] .lzb-field-group-canvas__picture {
+		--place: 0.16;
+
+		box-shadow: 0 0 0 2px var(--wp-admin-theme-color);
+
+		&::after { content: none; }
 	}
 
 	&:focus-visible {
 		outline: 2px solid var(--wp-admin-theme-color);
-		outline-offset: -2px;
+		outline-offset: 4px;
 	}
-
-	&[aria-current="true"] {
-		color: var(--wp-admin-theme-color);
-		background: rgba(var(--wp-admin-theme-color--rgb), 0.04);
-
-		.lzb-field-group-canvas__place-arrow {
-			fill: currentColor;
-		}
-	}
-
-	@media (prefers-reduced-motion: reduce) {
-		transition: none;
-	}
-}
-
-.lzb-field-group-canvas__place-icon {
-	display: flex;
-	flex: none;
-	align-items: center;
-	justify-content: center;
-	width: 32px;
-	height: 32px;
-	border-radius: 4px;
-	background: #f0f0f0;
-}
-
-.lzb-field-group-canvas__place-text {
-	display: grid;
-	flex: 1;
-	gap: 2px;
-	min-width: 0;
 }
 
 .lzb-field-group-canvas__place-title {
+	overflow-wrap: anywhere;
 	font-weight: 500;
 }
 
@@ -181,6 +170,9 @@
 }
 
 .lzb-field-group-canvas__place-description {
+	grid-column: 1 / -1;
+	grid-row: 3;
+	min-width: 0;
 	overflow: hidden;
 	text-overflow: ellipsis;
 	white-space: nowrap;
@@ -190,34 +182,152 @@
 	flex: none;
 }
 
-.lzb-field-group-canvas__place-arrow {
-	flex: none;
-	fill: #757575;
+.lzb-field-group-canvas__add.is-wide {
+	display: block;
+	margin-top: 16px;
 }
 
-.lzb-field-group-canvas__add {
-	display: block;
-	margin-block-start: 16px;
+// Lines, corners and controls repeat the editor around the picture.
+.lzb-field-group-canvas__picture {
+	--place: 0.1;
+
+	position: relative;
+	grid-column: 1 / -1;
+	margin-bottom: 12px;
+	overflow: hidden;
+	background: #fff;
+	border-radius: 4px;
+
+	&::after {
+		position: absolute;
+		inset: 0;
+		content: "";
+		border: 1px solid #e0e0e0;
+		border-radius: inherit;
+	}
+
+	> svg {
+		display: block;
+		width: 100%;
+
+		html[dir="rtl"] & {
+			transform: scaleX(-1);
+		}
+	}
+
+	.is-light { fill: #e8e8e8; }
+	.is-gray { fill: #c6c6c6; }
+	.is-dark { fill: #1e1e1e; }
+	.is-white { fill: #fff; }
+	.is-accent { fill: var(--wp-admin-theme-color); }
+	.is-success { fill: #4ab866; }
+	.is-place { fill: rgba(var(--wp-admin-theme-color--rgb), var(--place)); }
+
+	.is-edge,
+	.is-outline,
+	.is-input,
+	.is-chevron,
+	.is-tick {
+		fill: none;
+		stroke: rgba(0, 0, 0, 0.12);
+		vector-effect: non-scaling-stroke;
+	}
+
+	.is-outline { stroke: #c6c6c6; }
+
+	.is-input {
+		fill: #fff;
+		stroke: rgba(var(--wp-admin-theme-color--rgb), 0.55);
+	}
+
+	.is-chevron,
+	.is-tick {
+		stroke: #b0b0b0;
+		stroke-width: 1.5;
+		stroke-linecap: round;
+		stroke-linejoin: round;
+	}
+
+	.is-open { stroke: var(--wp-admin-theme-color); }
+
+	.is-tick {
+		stroke: #fff;
+		stroke-width: 2;
+	}
+}
+
+// A check mark looks the same in both directions.
+html[dir="rtl"] .lzb-field-group-canvas__picture .is-tick {
+	transform: scaleX(-1);
+	transform-box: fill-box;
+	transform-origin: center;
+}
+
+.lzb-field-group-canvas__picture-icon {
+	position: absolute;
+	inset-block-start: 4%;
+	inset-inline-start: 77%;
+	width: 4.8%;
+	color: #fff;
+
+	svg {
+		display: block;
+		width: 100%;
+		height: auto;
+	}
+
+	// Some icons of the plugin have a dark fill of their own, and outline icons have none.
+	svg:not([fill="none"]),
+	[fill="#010101"] {
+		fill: currentColor;
+	}
+}
+
+// Pointing at a place in the canvas shows it in the right sidebar and the other way round. The
+// tint lies above the fields, which have a background of their own.
+.post-type-lzb_field_group :is(.lzb-field-group-summary, .lzb-field-group-document, .lzb-field-group-sidebar, .lzb-field-group-publication-sidebar) {
+	position: relative;
+
+	&::after {
+		position: absolute;
+		z-index: 1;
+		inset: 0;
+		content: "";
+		pointer-events: none;
+	}
+}
+
+@mixin mark($kind) {
+	.post-type-lzb_field_group:has(.lzb-field-group-canvas__place[data-kind="#{$kind}"]:hover) .lzb-field-group-#{$kind}::after {
+		background: rgba(var(--wp-admin-theme-color--rgb), 0.08);
+	}
+
+	.post-type-lzb_field_group:has(.lzb-field-group-#{$kind}:hover) .lzb-field-group-canvas__place[data-kind="#{$kind}"] .lzb-field-group-canvas__picture {
+		--place: 0.16;
+
+		&::after { border-color: var(--wp-admin-theme-color); }
+	}
+}
+
+// A tap would leave the tint on.
+@media (hover: hover) {
+	@include mark("summary");
+	@include mark("document");
+}
+
+// The row of WordPress ends 16 px before the edges of the sidebar.
+.post-type-lzb_field_group .lzb-field-group-summary {
+	margin-inline: -16px;
+	padding: 8px 16px 16px;
 }
 
 .lzb-field-group-canvas__targets {
 	min-width: 280px;
-}
+	max-width: calc(100vw - 32px);
 
-.lzb-field-group-sample {
-	padding-block: clamp(16px, 4vw, 48px);
-
-	h1 {
-		margin: 0 0 20px;
-		font-size: clamp(28px, 5vw, 52px);
-		line-height: 1.15;
-	}
-
-	p {
-		margin: 0;
-		max-width: 560px;
-		font-size: 17px;
-		line-height: 1.6;
+	.components-menu-item__item {
+		white-space: normal;
+		overflow-wrap: anywhere;
 	}
 }
 

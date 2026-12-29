@@ -24,7 +24,7 @@ A group of control settings that is longer than one row gets its own collapsible
 
 The field group builder calls a control a field, in its buttons and its texts.
 
-Field group settings fill the canvas: the title, the post types and a list of the places where fields appear, each opening its sidebar. Keep the sidebars for controls and panels. Lay the list out like a WordPress data view table: light row dividers, no outer frame, a muted hover, and the row whose sidebar is open marked as current. Icons keep their own fill.
+Field group settings fill the canvas: the title, the post types and the places where fields appear, each opening its sidebar. Keep the sidebars for controls and panels, which already show the fields as authors see them, so the canvas has no preview. Lay the places out like the template grid of the site editor. The picture of a place is a small copy of the post editor with the place in the accent color. Take its lines, corners and buttons from the editor, keep the same base in every picture, and add a shape only when it tells one place from another. The open place has a 2 px accent outline. Opening it tints that part of the sidebar for a moment, and pointing at Post settings or Summary on one side shows it on the other.
 
 Icon settings open the shared icon picker with the WordPress and Lazy Blocks sets. Store the chosen icon's sanitized SVG so it travels with exports.
 

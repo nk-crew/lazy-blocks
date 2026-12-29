@@ -72,12 +72,6 @@ export const plus = (
 	</SVG>
 );
 
-export const chevronRight = (
-	<SVG viewBox="0 0 24 24" fill="currentColor">
-		<Path d="M10.6 6L9.4 7l4.6 5-4.6 5 1.2 1 5.4-6z" />
-	</SVG>
-);
-
 export const drawerRight = (
 	<SVG viewBox="0 0 24 24" fill="currentColor">
 		<Path
