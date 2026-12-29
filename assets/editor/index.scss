@@ -490,6 +490,8 @@
 .lzb-gutenberg-repeater-btn-title {
 	flex: 1;
 	min-width: 0;
+	padding: 8px 4px; // Room for badges and large text, up to the edges of the button.
+	margin: -8px -4px;
 	contain: layout paint; // Values can hold markup with `position: fixed`.
 	overflow-wrap: anywhere;
 
