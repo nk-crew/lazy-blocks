@@ -73,6 +73,13 @@ class LazyBlocks_Blocks {
 	private $encoded_meta = array();
 
 	/**
+	 * Post meta keys with values of Password controls as array keys.
+	 *
+	 * @var array
+	 */
+	private $password_meta_keys = array();
+
+	/**
 	 * LazyBlocks_Blocks constructor.
 	 */
 	public function __construct() {
@@ -88,6 +95,9 @@ class LazyBlocks_Blocks {
 		// It is important to have priority higher than 10 to prevent possible conflicts.
 		// https://github.com/nk-crew/lazy-blocks/issues/247 .
 		add_filter( 'allowed_block_types_all', array( $this, 'allowed_block_types_all' ), 100, 2 );
+
+		// Values of Password controls in bindings of WordPress blocks.
+		add_filter( 'block_bindings_source_value', array( $this, 'hide_password_binding' ), 10, 4 );
 
 		// Additional elements in blocks list table.
 		add_filter( 'display_post_states', array( $this, 'display_post_states' ), 10, 2 );
@@ -1211,6 +1221,25 @@ class LazyBlocks_Blocks {
 	}
 
 	/**
+	 * Show the value of a Password control in a block binding only to users who can edit the post, as the REST API does.
+	 *
+	 * @param mixed    $value - value of the binding.
+	 * @param string   $source - name of the source.
+	 * @param array    $args - arguments of the source.
+	 * @param WP_Block $block - block with the binding.
+	 *
+	 * @return mixed
+	 */
+	public function hide_password_binding( $value, $source, $args, $block ) {
+		$key = $args['key'] ?? null;
+		if ( 'core/post-meta' !== $source || ! is_string( $key ) || ! isset( $this->password_meta_keys[ $key ] ) ) {
+			return $value;
+		}
+
+		return current_user_can( 'edit_post', $block->context['postId'] ?? 0 ) ? $value : null;
+	}
+
+	/**
 	 * Register block attributes, meta data, and custom frontend render callback if exists.
 	 */
 	public function register_block_render() {
@@ -1344,6 +1373,8 @@ class LazyBlocks_Blocks {
 
 		foreach ( $meta_registrations as list( $key, $meta_args ) ) {
 			if ( isset( $password_keys[ $key ] ) ) {
+				$this->password_meta_keys[ $key ] = true;
+
 				$rest = is_array( $meta_args['show_in_rest'] ) ? $meta_args['show_in_rest'] : array();
 				// WordPress includes schema defaults in public endpoint descriptions.
 				$rest['schema']['default'] = null;
