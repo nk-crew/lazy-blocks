@@ -549,6 +549,14 @@ class BlockSettingsTest extends WP_UnitTestCase {
 		$this->assertSame( $icon, get_post_meta( $id, 'lazyblocks_icon', true ) );
 		$this->assertSame( $settings['lazyblocks_controls']['two'], get_post_meta( $id, 'lazyblocks_controls', true )['two'] );
 
+		// Lazy Blocks Pro reads only the entities of esc_html(), so other ones must not hide what it shows.
+		foreach ( array( '&#34;', '&#039;', '&#x27;', '&apos;' ) as $quote ) {
+			$id = $block();
+			$direct( $id, array( 'lazyblocks_controls' => array( 'two' => array( 'icon' => "&lt;svg class={$quote}a data-probe=1 {$quote}&gt;&lt;/svg&gt;" ) ) ) );
+			$stored = get_post_meta( $id, 'lazyblocks_controls', true )['two']['icon'];
+			$this->assertSame( html_entity_decode( $stored, ENT_QUOTES | ENT_HTML5 ), str_replace( array( '&lt;', '&gt;', '&quot;', '&#39;', '&amp;' ), array( '<', '>', '"', "'", '&' ), $stored ), $quote );
+		}
+
 		// The code of the site writes without a user.
 		$id = $block();
 		wp_set_current_user( 0 );

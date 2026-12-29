@@ -502,9 +502,11 @@ class LazyBlocks_Blocks {
 	 * Sanitize block settings in every write of post meta.
 	 */
 	public function sanitize_block_meta() {
+		// The guard above decides about code. HTML rules would break it when a site lets such users write it.
+		$code = array_merge( self::UNFILTERED_BLOCK_META_KEYS, $this->storage->get_unfiltered_block_meta_keys() );
+
 		foreach ( array_keys( $this->storage->get_block_defaults() ) as $meta ) {
-			// The guard above decides about code.
-			if ( ! in_array( $meta, $this->storage->get_unfiltered_block_meta_keys(), true ) ) {
+			if ( ! in_array( $meta, $code, true ) ) {
 				add_filter( "sanitize_post_meta_{$meta}_for_lazyblocks", array( $this->storage, 'sanitize_block_meta' ), 10, 2 );
 			}
 		}

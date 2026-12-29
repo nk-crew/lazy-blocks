@@ -281,8 +281,10 @@ class LazyBlocks_Block_Storage {
 				// The icon of a panel is saved with entities, and the editor turns them into markup.
 				$icon  = html_entity_decode( $control['icon'], ENT_QUOTES | ENT_HTML5, 'UTF-8' );
 				$clean = $this->sanitize_icon( $icon );
-				if ( $clean !== $icon ) {
-					$value[ $id ]['icon'] = htmlspecialchars( $clean, ENT_QUOTES, 'UTF-8' );
+				// Lazy Blocks Pro reads these entities only, and has to get the same markup.
+				$pro = str_replace( array( '&lt;', '&gt;', '&quot;', '&#39;', '&amp;' ), array( '<', '>', '"', "'", '&' ), $control['icon'] );
+				if ( $clean !== $icon || $pro !== $icon ) {
+					$value[ $id ]['icon'] = htmlspecialchars( $clean, ENT_COMPAT, 'UTF-8' );
 				}
 			}
 		}
@@ -291,7 +293,7 @@ class LazyBlocks_Block_Storage {
 	}
 
 	/**
-	 * Keep only what icons need in the markup of an icon. One that needs no change keeps its bytes.
+	 * Keep only what icons need in the markup of an icon.
 	 *
 	 * @param string $icon Icon markup.
 	 * @return string
