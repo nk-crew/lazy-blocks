@@ -45,12 +45,8 @@ import {
 } from '../components/wordpress-icons';
 import getCheckedDefault from '../utils/get-checked-default';
 import getControlTypeData from '../utils/get-control-type-data';
-import GroupCanvas from './canvas';
-import GroupFields, {
-	FieldValue,
-	renderableFields,
-	visibleField,
-} from './fields';
+import GroupCanvas, { placeParts } from './canvas';
+import { FieldValue, renderableFields } from './fields';
 import {
 	AddPanel,
 	chosenIcon,
@@ -447,11 +443,10 @@ function AddSidebarButton({ onAdd }) {
 export default function Builder() {
 	const [groupId] = useState(() => definition?.id || uuid());
 	const [selection, setSelection] = useState(null);
-	const [preview, setPreview] = useState(false);
-	const [sample, setSample] = useState({});
 	const [publication, setPublication] = useState('pre_publish');
 	const [moveDialog, setMoveDialog] = useState(null);
-	const [openedPlace, setOpenedPlace] = useState(null);
+	// The post settings hold two places: the summary and the panels.
+	const [inSummary, setInSummary] = useState(false);
 	const activeArea = useSelect(
 		(select) =>
 			select('core/interface').getActiveComplementaryArea(sidebarScope),
@@ -723,7 +718,7 @@ export default function Builder() {
 	}
 
 	function openDocumentPanel(name) {
-		const panelName = `${plugin}/${name}`;
+		const panelName = name === 'post-status' ? name : `${plugin}/${name}`;
 		const settings = getPanelSettings();
 		if (settings.isEditorPanelEnabled?.(panelName) === false) {
 			(toggleEditorPanelEnabled || toggleLegacyPanelEnabled)(panelName);
@@ -734,6 +729,7 @@ export default function Builder() {
 	}
 
 	function showLocation(location, panelId) {
+		setInSummary(location === 'summary');
 		let area = 'edit-post/document';
 		if (location === 'sidebar') {
 			const panel = panelId && panelById(panelId);
@@ -745,6 +741,8 @@ export default function Builder() {
 			setPublication(location);
 		}
 		enableComplementaryArea(sidebarScope, area);
+		// Before WordPress 6.6 authors can collapse Summary.
+		if (location === 'summary') openDocumentPanel('post-status');
 		if (location === 'document') {
 			openDocumentPanel(
 				panelId
@@ -879,7 +877,6 @@ export default function Builder() {
 	}
 
 	function panelActions(panel) {
-		if (preview) return null;
 		const empty =
 			!fieldsAt(group, panel.location, panel.id).length &&
 			!(panel.id && childPanels(group, panel.id).length);
@@ -911,17 +908,14 @@ export default function Builder() {
 	}
 
 	function headerActions(panel, locate) {
-		const actions = panelActions(panel);
 		return (
-			actions && (
-				<HeaderActions
-					locate={locate}
-					location={panel.location}
-					panelId={panel.id}
-				>
-					{actions}
-				</HeaderActions>
-			)
+			<HeaderActions
+				locate={locate}
+				location={panel.location}
+				panelId={panel.id}
+			>
+				{panelActions(panel)}
+			</HeaderActions>
 		);
 	}
 
@@ -963,42 +957,8 @@ export default function Builder() {
 		createPanel({ location: 'sidebar' }, appendPanel);
 	}
 
-	const available = preview
-		? controls.filter((field) => catalog[field.type])
-		: [];
-	const previewGroup = { ...group, controls: available };
-	const previewValues = Object.fromEntries(
-		available.map((field) => [
-			field.name,
-			Object.hasOwn(sample, field.id)
-				? sample[field.id]
-				: previewDefault(field),
-		])
-	);
-
-	function hasFields(location, panelId = null) {
-		return fieldsAt(group, location, panelId).some(
-			(field) =>
-				!preview ||
-				(catalog[field.type] &&
-					(location !== 'sidebar' ||
-						visibleField(field, previewGroup, previewValues, {})))
-		);
-	}
-
-	function isVisible(panel) {
-		return (
-			!preview ||
-			hasFields(panel.location, panel.id || null) ||
-			(!!panel.id &&
-				childPanels(group, panel.id).some((child) =>
-					hasFields(child.location, child.id)
-				))
-		);
-	}
-
 	// Legacy controls without a panel keep their group-titled panel.
-	function hostsAt(location, keepHidden = false) {
+	function hostsAt(location) {
 		const legacy = fieldsAt(group, location).length
 			? [{ legacy: true, location, title: label }]
 			: [];
@@ -1010,9 +970,7 @@ export default function Builder() {
 				title: newPanelTitle(group, panelType.label),
 			});
 		}
-		return preview && !keepHidden
-			? hosts.filter((panel) => isVisible(panel))
-			: hosts;
+		return hosts;
 	}
 
 	function fieldCount(location, panel) {
@@ -1026,25 +984,6 @@ export default function Builder() {
 	function placementContent(location, panel = null) {
 		const panelId = panel?.id || null;
 		const fields = fieldsAt(group, location, panelId);
-
-		if (preview) {
-			return (
-				<GroupFields
-					group={previewGroup}
-					fields={fields.filter((field) => catalog[field.type])}
-					values={previewValues}
-					update={(key, value) => {
-						const field = fields.find(({ name }) => name === key);
-						setSample((values) => ({
-							...values,
-							[field.id]: value,
-						}));
-					}}
-					readOnly={location === 'post_publish'}
-					terms={{}}
-				/>
-			);
-		}
 
 		return (
 			<ControlList
@@ -1135,31 +1074,78 @@ export default function Builder() {
 		return options;
 	}
 
-	const sidebars = hostsAt('sidebar', true);
+	const sidebars = hostsAt('sidebar');
 	const sidebarOrder = sidebars.map((panel) => panel.id || 'legacy').join();
 	const publishHosts = Object.fromEntries(
 		publishTabs.map(({ name }) => [name, hostsAt(name)])
 	);
 	const documentHosts = hostsAt('document');
 
+	// The place that the right sidebar shows, or that holds the field with open settings.
+	function currentPlace() {
+		if (activeArea === `${plugin}/control`) {
+			const item = selected || selectedPanel;
+			if (item?.location !== 'sidebar') return item?.location;
+			const panel = selected
+				? panelById(selected.field_group_panel_id)
+				: selectedPanel;
+			return panel
+				? `panel-${panel.parent || panel.id}`
+				: 'custom-fields';
+		}
+		if (activeArea === `${plugin}/publish-panels`) return publication;
+		if (activeArea === 'edit-post/document')
+			return inSummary ? 'summary' : 'document';
+		const open = sidebars.find(
+			(panel) => activeArea === `${plugin}/${sidebarName(panel)}`
+		);
+		return open && sidebarName(open);
+	}
+
+	// Working in a place of the post settings also marks it in the canvas.
+	useEffect(() => {
+		function follow({ target }) {
+			for (const kind of ['summary', 'document']) {
+				if (target.closest?.(placeParts[kind]))
+					setInSummary(kind === 'summary');
+			}
+		}
+		document.addEventListener('pointerdown', follow, true);
+		document.addEventListener('focusin', follow);
+		return () => {
+			document.removeEventListener('pointerdown', follow, true);
+			document.removeEventListener('focusin', follow);
+		};
+	}, []);
+
+	// A field or a panel can change its place while its settings are open.
+	const editedLocation =
+		activeArea === `${plugin}/control` &&
+		(selected || selectedPanel)?.location;
+	useEffect(() => {
+		if (['summary', 'document'].includes(editedLocation))
+			setInSummary(editedLocation === 'summary');
+	}, [editedLocation]);
+
+	const openPlace = currentPlace();
 	const places = codeConflict
 		? []
 		: [
 				{
 					key: 'document',
 					title: placements.document,
-					hosts: hostsAt('document', true),
+					hosts: hostsAt('document'),
 				},
 				{ key: 'summary', title: placements.summary, hosts: [] },
 				...sidebars.map((panel) => ({
-					key: panel.id || 'custom-fields',
+					key: sidebarName(panel),
 					location: 'sidebar',
 					panel,
 				})),
 				...publishTabs.map(({ name, title: tabTitle }) => ({
 					key: name,
 					title: tabTitle,
-					hosts: hostsAt(name, true),
+					hosts: hostsAt(name),
 				})),
 			].map(
 				({ key, title: placeTitle, hosts, location = key, panel }) => {
@@ -1182,14 +1168,9 @@ export default function Builder() {
 								location,
 								panel.legacy ? null : panel
 							),
-							active:
-								openedPlace === key &&
-								activeArea === `${plugin}/${props.name}`,
-							open: () => {
-								setPreview(false);
-								setOpenedPlace(key);
-								showLocation(location, panel.id);
-							},
+							kind: 'sidebar',
+							current: key === openPlace,
+							open: () => showLocation(location, panel.id),
 						};
 					}
 					const stored = hosts.filter(
@@ -1211,29 +1192,20 @@ export default function Builder() {
 												? host.title
 												: decodeEntities(host.title)
 										)
-										.join(' · ') ||
-									__('No panels yet', 'lazy-blocks'),
+										.join(' · '),
 						count: controls.filter(
 							(field) => field.location === key
 						).length,
-						active:
-							openedPlace === key &&
-							(publishTabs.some(({ name }) => name === key)
-								? activeArea === `${plugin}/publish-panels` &&
-									publication === key
-								: activeArea === 'edit-post/document'),
-						open: () => {
-							setPreview(false);
-							setOpenedPlace(key);
-							showLocation(key, stored[0]?.id);
-						},
+						kind: key,
+						current: key === openPlace,
+						open: () => showLocation(key, stored[0]?.id),
 					};
 				}
 			);
 
 	// The inspector header returns to the place that holds the selection.
 	let back = null;
-	if (selected && !preview) {
+	if (selected) {
 		const panel = panelById(selected.field_group_panel_id);
 		back = {
 			label: panel
@@ -1241,7 +1213,7 @@ export default function Builder() {
 				: placeLabel(selected.location),
 			onClick: () => returnToField(selected),
 		};
-	} else if (selectedPanel && !preview) {
+	} else if (selectedPanel) {
 		const parent = panelById(selectedPanel.parent);
 		back = {
 			label: decodeEntities(
@@ -1255,7 +1227,6 @@ export default function Builder() {
 
 	// Opens a place and its type picker for a new field.
 	function addFieldTo(location, panel) {
-		setPreview(false);
 		showLocation(location, panel?.id);
 		const scope = panel?.id
 			? `[data-panel-id="${CSS.escape(panel.id)}"]`
@@ -1280,7 +1251,7 @@ export default function Builder() {
 	const addTargets = codeConflict
 		? []
 		: [
-				...hostsAt('document', true).map((host) => ({
+				...hostsAt('document').map((host) => ({
 					location: 'document',
 					host,
 					label: `${placements.document} · ${hostTitle(host)}`,
@@ -1313,7 +1284,7 @@ export default function Builder() {
 					];
 				}),
 				...publishTabs.flatMap(({ name, title: tabTitle }) =>
-					hostsAt(name, true).map((host) => ({
+					hostsAt(name).map((host) => ({
 						location: name,
 						host,
 						label: `${tabTitle} · ${hostTitle(host)}`,
@@ -1341,10 +1312,8 @@ export default function Builder() {
 							: group.post_types.filter((item) => item !== type),
 					})
 				}
-				preview={preview}
-				onPreview={setPreview}
 				places={places}
-				onAddSidebar={preview ? null : addSidebar}
+				onAddSidebar={addSidebar}
 				targets={addTargets}
 				readOnly={codeConflict}
 				error={error}
@@ -1375,7 +1344,7 @@ export default function Builder() {
 							)
 						}
 					>
-						{selected && !preview && (
+						{selected && (
 							<Settings
 								key={selected.id}
 								id={selected.id}
@@ -1389,7 +1358,7 @@ export default function Builder() {
 								backButton={backButton}
 							/>
 						)}
-						{selectedPanel && !preview && (
+						{selectedPanel && (
 							<PanelSettings
 								key={selectedPanel.id}
 								panel={selectedPanel}
@@ -1418,110 +1387,84 @@ export default function Builder() {
 							/>
 						)}
 					</PluginSidebar>
-					{(!preview ||
-						publishTabs.some(
-							({ name }) => publishHosts[name].length
-						)) && (
-						<>
-							<PluginSidebarMoreMenuItem
-								target="publish-panels"
-								icon={scheduled}
-							>
-								{publicationPanels}
-							</PluginSidebarMoreMenuItem>
-							<PluginSidebar
-								name="publish-panels"
-								title={publicationPanels}
-								icon={scheduled}
-								className="lzb-field-group-publication-sidebar"
-							>
-								<BuilderTabs
-									active={publication}
-									label={publicationPanels}
-									onSelect={setPublication}
-									tabs={publishTabs}
-								>
-									{({ name }) => (
-										<>
-											{publishHosts[name].map((panel) => (
-												<PanelBody
-													key={panel.id || 'new'}
-													initialOpen
-													title={panelTitle(panel)}
-													icon={panelIcon(
-														panel.legacy
-															? 'plugins'
-															: panel.icon
-													)}
-												>
-													{placementContent(
-														name,
-														panel
-													)}
-												</PanelBody>
-											))}
-											{!preview && (
-												<AddPanel
-													onAdd={() =>
-														appendNewPanel(name)
-													}
-												/>
+					<PluginSidebarMoreMenuItem
+						target="publish-panels"
+						icon={scheduled}
+					>
+						{publicationPanels}
+					</PluginSidebarMoreMenuItem>
+					<PluginSidebar
+						name="publish-panels"
+						title={publicationPanels}
+						icon={scheduled}
+						className="lzb-field-group-publication-sidebar"
+					>
+						<BuilderTabs
+							active={publication}
+							label={publicationPanels}
+							onSelect={setPublication}
+							tabs={publishTabs}
+						>
+							{({ name }) => (
+								<>
+									{publishHosts[name].map((panel) => (
+										<PanelBody
+											key={panel.id || 'new'}
+											initialOpen
+											title={panelTitle(panel)}
+											icon={panelIcon(
+												panel.legacy
+													? 'plugins'
+													: panel.icon
 											)}
-										</>
-									)}
-								</BuilderTabs>
-							</PluginSidebar>
-						</>
-					)}
-					{(!preview || hasFields('summary')) && (
-						<PluginPostStatusInfo className="lzb-field-group-summary">
-							{placementContent('summary')}
-						</PluginPostStatusInfo>
-					)}
+										>
+											{placementContent(name, panel)}
+										</PanelBody>
+									))}
+									<AddPanel
+										onAdd={() => appendNewPanel(name)}
+									/>
+								</>
+							)}
+						</BuilderTabs>
+					</PluginSidebar>
+					<PluginPostStatusInfo className="lzb-field-group-summary">
+						{placementContent('summary')}
+					</PluginPostStatusInfo>
 					{documentHosts.map((panel, index) => (
 						<PluginDocumentSettingPanel
 							// Positional keys keep a stored draft in its slot.
 							key={index}
 							name={documentPanelName(panel)}
+							className="lzb-field-group-document"
 							title={panelTitle(panel)}
 						>
 							{placementContent('document', panel)}
 						</PluginDocumentSettingPanel>
 					))}
-					{!preview && (
-						<PluginDocumentSettingPanel
-							// A new key after each added panel keeps this button last.
-							key={`add-${documentHosts.length}`}
-							name="add-panel"
-							className="lzb-field-group-add-panel-host"
-						>
-							<AddPanel
-								onAdd={() => appendNewPanel('document')}
-							/>
-						</PluginDocumentSettingPanel>
-					)}
+					<PluginDocumentSettingPanel
+						// A new key after each added panel keeps this button last.
+						key={`add-${documentHosts.length}`}
+						name="add-panel"
+						className="lzb-field-group-document lzb-field-group-add-panel-host"
+					>
+						<AddPanel onAdd={() => appendNewPanel('document')} />
+					</PluginDocumentSettingPanel>
 					{sidebars.map((panel, index) => {
 						const children = panel.id
 							? childPanels(group, panel.id)
 							: [];
-						const shown = preview
-							? children.filter((child) => isVisible(child))
-							: children;
 						return (
 							<ConditionalPluginSidebar
 								// Reordered sidebars remount to take their new toolbar slots.
 								key={`${sidebarOrder}:${index}`}
 								{...sidebarProps(panel)}
-								visible={isVisible(panel)}
 							>
 								{headerActions(panel, sidebarHeader)}
-								{(!preview ||
-									hasFields('sidebar', panel.id || null)) && (
-									<PanelBody>
-										{placementContent('sidebar', panel)}
-									</PanelBody>
-								)}
-								{shown.map((child) => (
+								<PanelBody>
+									{placementContent('sidebar', panel)}
+								</PanelBody>
+								{children.map((child) => (
 									<PanelBody
 										key={child.id}
 										initialOpen
@@ -1531,26 +1474,22 @@ export default function Builder() {
 										{placementContent('sidebar', child)}
 									</PanelBody>
 								))}
-								{!preview && (
-									<AddPanel
-										onAdd={() =>
-											appendNewPanel(
-												'sidebar',
-												storePanel(panel)
-											)
-										}
-									/>
-								)}
+								<AddPanel
+									onAdd={() =>
+										appendNewPanel(
+											'sidebar',
+											storePanel(panel)
+										)
+									}
+								/>
 							</ConditionalPluginSidebar>
 						);
 					})}
-					{!preview && (
+					<AddSidebarButton
 						// Registers again after the sidebars so it stays after them.
-						<AddSidebarButton
-							key={sidebarOrder}
-							onAdd={addSidebar}
-						/>
-					)}
+						key={sidebarOrder}
+						onAdd={addSidebar}
+					/>
 					{moveDialog && (
 						<MoveControl
 							fields={movableFields(moveDialog.panel)}

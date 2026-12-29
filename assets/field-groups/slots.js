@@ -19,7 +19,11 @@ export const PluginPrePublishPanel =
 export const PluginPostPublishPanel =
 	editor.PluginPostPublishPanel || editPost.PluginPostPublishPanel;
 
-export function ConditionalPluginSidebar({ visible, children, ...props }) {
+export function ConditionalPluginSidebar({
+	visible = true,
+	children,
+	...props
+}) {
 	const { name, title, icon } = props;
 	const identifier = `${pluginName}/${name}`;
 	const active = useSelect(

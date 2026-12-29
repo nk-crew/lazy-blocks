@@ -1,16 +1,16 @@
 import {
+	Button,
 	CheckboxControl,
 	Dropdown,
-	Icon,
 	MenuGroup,
 	MenuItem,
 	Notice,
-	ToggleControl,
 } from '@wordpress/components';
 import { createPortal, useEffect, useState } from '@wordpress/element';
 import { __, _n, sprintf } from '@wordpress/i18n';
 import AddButton from '../components/add-button';
-import { chevronRight, plus } from '../components/wordpress-icons';
+import { plus } from '../components/wordpress-icons';
+import PlacePicture from './place-picture';
 
 function useCanvas() {
 	const [canvas, setCanvas] = useState(null);
@@ -35,176 +35,155 @@ function useCanvas() {
 	return canvas;
 }
 
-function SampleArticle() {
-	return (
-		<article className="lzb-field-group-sample">
-			<h1>{__('A Field Guide to Tides', 'lazy-blocks')}</h1>
-			<p>
-				{__(
-					'A handbook for reading the shoreline, from the first exposed sandbank to the last pool at high tide.',
-					'lazy-blocks'
-				)}
-			</p>
-		</article>
+// Parts of the right sidebar that hold the fields of a place.
+export const placeParts = {
+	summary: '.lzb-field-group-summary',
+	document: '.lzb-field-group-document',
+	sidebar: '.lzb-field-group-sidebar',
+	pre_publish: '.lzb-field-group-publication-sidebar',
+	post_publish: '.lzb-field-group-publication-sidebar',
+};
+
+let tints = [];
+
+// Scrolls to a place and tints it for a moment, also when it is already on the screen. A sidebar
+// that was closed renders a few frames later.
+function pointAt(kind, frames = 20) {
+	const parts = [...document.querySelectorAll(placeParts[kind])];
+	if (!parts.length) {
+		if (frames) requestAnimationFrame(() => pointAt(kind, frames - 1));
+		return;
+	}
+	const isCalm = window.matchMedia(
+		'(prefers-reduced-motion: reduce)'
+	).matches;
+	const behavior = isCalm ? 'auto' : 'smooth';
+	const area = parts[0].closest('.interface-complementary-area');
+	if (kind === 'summary' || kind === 'document') {
+		const fits =
+			kind === 'summary' && parts[0].offsetHeight < area.clientHeight;
+		parts[0].scrollIntoView({ block: fits ? 'center' : 'start', behavior });
+	} else {
+		area.scrollTo({ top: 0, behavior });
+	}
+	const tint = 'rgba(var(--wp-admin-theme-color--rgb), 0.16)';
+	for (const old of tints) old.cancel();
+	tints = parts.map((part) =>
+		part.animate(
+			[
+				{ backgroundColor: tint },
+				// Fades to the color of the place, which a pointer over the card tints too.
+				{ backgroundColor: tint, offset: 0.4 },
+			],
+			{
+				duration: 1200,
+				easing: isCalm ? 'steps(1, end)' : 'ease-out',
+				// Above the fields, which have a background of their own.
+				pseudoElement: '::after',
+			}
+		)
 	);
 }
 
-function PostTypes({ postTypes, selected, onChange }) {
-	const types = [...new Set([...Object.keys(postTypes), ...selected])];
+function AddMenu({ targets, onAddSidebar, isWide }) {
 	return (
-		<fieldset className="lzb-field-group-canvas__types">
-			<legend className="lzb-field-group-canvas__heading">
-				{__('Post types', 'lazy-blocks')}
-			</legend>
-			<p className="lzb-field-group-canvas__help">
-				{__(
-					'Authors see these fields while editing the selected post types.',
-					'lazy-blocks'
-				)}
-			</p>
-			<div className="lzb-field-group-canvas__choices">
-				{types.map((type) => {
-					const { label, missing } = postTypes[type] || {
-						label: type,
-						missing: [__('Registered post type', 'lazy-blocks')],
-					};
-					return (
-						<CheckboxControl
-							key={type}
-							label={label}
-							__nextHasNoMarginBottom
-							checked={selected.includes(type)}
-							help={
-								missing.length
-									? sprintf(
-											// translators: %s: required post type capabilities.
-											__(
-												'Unavailable. Requires %s.',
-												'lazy-blocks'
-											),
-											missing.join(', ')
-										)
-									: undefined
-							}
-							onChange={(checked) => onChange(type, checked)}
-						/>
-					);
-				})}
-			</div>
-		</fieldset>
-	);
-}
-
-function Places({ places, targets, onAddSidebar }) {
-	return (
-		<section
-			className="lzb-field-group-canvas__places"
-			aria-labelledby="lzb-field-group-places"
-		>
-			<h2
-				id="lzb-field-group-places"
-				className="lzb-field-group-canvas__heading"
-			>
-				{__('Where fields appear', 'lazy-blocks')}
-			</h2>
-			<p className="lzb-field-group-canvas__help">
-				{__(
-					'Open a place to add fields and panels to it.',
-					'lazy-blocks'
-				)}
-			</p>
-			<ul className="lzb-field-group-canvas__list">
-				{places.map((place) => (
-					<li key={place.key}>
-						<button
-							type="button"
-							className="lzb-field-group-canvas__place"
-							aria-current={place.active ? 'true' : undefined}
-							onClick={place.open}
-						>
-							<span className="lzb-field-group-canvas__place-icon">
-								<Icon icon={place.icon} />
-							</span>
-							<span className="lzb-field-group-canvas__place-text">
-								<span className="lzb-field-group-canvas__place-title">
-									{place.title}
-								</span>
-								<span className="lzb-field-group-canvas__place-description">
-									{place.description}
-								</span>
-							</span>
-							<span className="lzb-field-group-canvas__place-count">
-								{place.count
-									? sprintf(
-											// translators: %d: number of fields.
-											_n(
-												'%d field',
-												'%d fields',
-												place.count,
-												'lazy-blocks'
-											),
-											place.count
-										)
-									: __('Empty', 'lazy-blocks')}
-							</span>
-							<Icon
-								icon={chevronRight}
-								className="lzb-field-group-canvas__place-arrow"
-							/>
-						</button>
-					</li>
-				))}
-			</ul>
-			{onAddSidebar && (
-				<Dropdown
-					className="lzb-block-builder-controls-inspector lzb-field-group-canvas__add"
-					popoverProps={{ placement: 'bottom-start' }}
-					renderToggle={({ isOpen, onToggle }) => (
-						<AddButton
-							className="lzb-block-builder-inspector-appender"
-							aria-expanded={isOpen}
-							aria-haspopup="true"
-							onClick={onToggle}
-						>
-							{__('Add field', 'lazy-blocks')}
-						</AddButton>
-					)}
-					renderContent={({ onClose }) => (
-						<div className="lzb-field-group-canvas__targets">
-							<MenuGroup
-								label={__('Add a field to', 'lazy-blocks')}
+		<Dropdown
+			className={
+				isWide
+					? 'lzb-field-group-canvas__add is-wide'
+					: 'lzb-field-group-canvas__add'
+			}
+			popoverProps={{ placement: isWide ? 'bottom' : 'bottom-end' }}
+			renderToggle={({ isOpen, onToggle }) => {
+				const props = {
+					'aria-expanded': isOpen,
+					'aria-haspopup': 'true',
+					onClick: onToggle,
+				};
+				return isWide ? (
+					<AddButton {...props}>
+						{__('Add field', 'lazy-blocks')}
+					</AddButton>
+				) : (
+					<Button
+						icon={plus}
+						label={__('Add field', 'lazy-blocks')}
+						{...props}
+					/>
+				);
+			}}
+			renderContent={({ onClose }) => (
+				<div className="lzb-field-group-canvas__targets">
+					<MenuGroup label={__('Add a field to', 'lazy-blocks')}>
+						{targets.map(({ key, icon, label, open }) => (
+							<MenuItem
+								key={key}
+								icon={icon}
+								iconPosition="left"
+								onClick={() => {
+									onClose();
+									open();
+								}}
 							>
-								{targets.map((target) => (
-									<MenuItem
-										key={target.key}
-										icon={target.icon}
-										iconPosition="left"
-										onClick={() => {
-											onClose();
-											target.open();
-										}}
-									>
-										{target.label}
-									</MenuItem>
-								))}
-							</MenuGroup>
-							<MenuGroup>
-								<MenuItem
-									icon={plus}
-									iconPosition="left"
-									onClick={() => {
-										onClose();
-										onAddSidebar();
-									}}
-								>
-									{__('New plugin sidebar', 'lazy-blocks')}
-								</MenuItem>
-							</MenuGroup>
-						</div>
-					)}
-				/>
+								{label}
+							</MenuItem>
+						))}
+					</MenuGroup>
+					<MenuGroup>
+						<MenuItem
+							icon={plus}
+							iconPosition="left"
+							onClick={() => {
+								onClose();
+								onAddSidebar();
+							}}
+						>
+							{__('New plugin sidebar', 'lazy-blocks')}
+						</MenuItem>
+					</MenuGroup>
+				</div>
 			)}
-		</section>
+		/>
+	);
+}
+
+function Place({ place }) {
+	const { icon, title, description, count, current, open, kind } = place;
+	return (
+		<li>
+			<button
+				type="button"
+				className="lzb-field-group-canvas__place"
+				data-kind={kind}
+				aria-current={current ? 'true' : undefined}
+				onClick={() => {
+					open();
+					requestAnimationFrame(() => pointAt(kind));
+				}}
+			>
+				<PlacePicture kind={kind} icon={icon} />
+				<span className="lzb-field-group-canvas__place-title">
+					{title}
+				</span>
+				<span className="lzb-field-group-canvas__place-description">
+					{description}
+				</span>
+				<span className="lzb-field-group-canvas__place-count">
+					{count
+						? sprintf(
+								// translators: %d: number of fields.
+								_n(
+									'%d field',
+									'%d fields',
+									count,
+									'lazy-blocks'
+								),
+								count
+							)
+						: __('Empty', 'lazy-blocks')}
+				</span>
+			</button>
+		</li>
 	);
 }
 
@@ -214,70 +193,98 @@ export default function GroupCanvas({
 	group,
 	postTypes,
 	onPostType,
-	preview,
-	onPreview,
 	places,
-	onAddSidebar,
 	targets,
+	onAddSidebar,
 	readOnly,
 	error,
 }) {
 	const canvas = useCanvas();
 	if (!canvas) return null;
 
+	const types = [
+		...new Set([...Object.keys(postTypes), ...group.post_types]),
+	];
+	const isEmpty = !places.some(({ count }) => count);
+	const addMenu = { targets, onAddSidebar };
+
 	return createPortal(
 		<div className="lzb-field-group-canvas">
-			<div className="lzb-field-group-canvas__bar">
-				<span className="lzb-field-group-canvas__eyebrow">
-					{__('Field group', 'lazy-blocks')}
-				</span>
-				{!readOnly && (
-					<ToggleControl
-						label={__('Author preview', 'lazy-blocks')}
-						checked={preview}
-						onChange={onPreview}
-						__nextHasNoMarginBottom
-					/>
-				)}
-			</div>
 			{error && (
 				<Notice status="warning" isDismissible={false}>
 					{error}
 				</Notice>
 			)}
-			{preview ? (
-				<SampleArticle />
+			{readOnly ? (
+				<h1 className="lzb-field-group-canvas__title">{title}</h1>
 			) : (
-				<div className="lzb-field-group-canvas__settings">
-					{readOnly ? (
-						<h1 className="lzb-field-group-canvas__title">
-							{title}
-						</h1>
-					) : (
-						<input
-							type="text"
-							className="lzb-field-group-canvas__title"
-							aria-label={__('Field group title', 'lazy-blocks')}
-							placeholder={__('Add title', 'lazy-blocks')}
-							value={title}
-							onChange={(event) => onTitle(event.target.value)}
-						/>
-					)}
-					{!readOnly && (
-						<PostTypes
-							postTypes={postTypes}
-							selected={group.post_types}
-							onChange={onPostType}
-						/>
-					)}
-					{places.length > 0 && (
-						<Places
-							places={places}
-							targets={targets}
-							onAddSidebar={onAddSidebar}
-						/>
-					)}
-				</div>
+				<input
+					type="text"
+					className="lzb-field-group-canvas__title"
+					aria-label={__('Field group title', 'lazy-blocks')}
+					placeholder={__('Add title', 'lazy-blocks')}
+					value={title}
+					onChange={(event) => onTitle(event.target.value)}
+				/>
+			)}
+			{!readOnly && (
+				<fieldset className="lzb-field-group-canvas__section">
+					<legend className="lzb-field-group-canvas__heading">
+						{__('Post types', 'lazy-blocks')}
+					</legend>
+					<div className="lzb-field-group-canvas__choices">
+						{types.map((type) => {
+							const { label, missing } = postTypes[type] || {
+								label: type,
+								missing: [
+									__('Registered post type', 'lazy-blocks'),
+								],
+							};
+							return (
+								<CheckboxControl
+									key={type}
+									label={label}
+									__nextHasNoMarginBottom
+									checked={group.post_types.includes(type)}
+									help={
+										missing.length
+											? sprintf(
+													// translators: %s: required post type capabilities.
+													__(
+														'Unavailable. Requires %s.',
+														'lazy-blocks'
+													),
+													missing.join(', ')
+												)
+											: undefined
+									}
+									onChange={(checked) =>
+										onPostType(type, checked)
+									}
+								/>
+							);
+						})}
+					</div>
+				</fieldset>
+			)}
+			{places.length > 0 && (
+				<section
+					className="lzb-field-group-canvas__section"
+					aria-labelledby="lzb-field-group-places"
+				>
+					<div className="lzb-field-group-canvas__heading">
+						<h2 id="lzb-field-group-places">
+							{__('Where fields appear', 'lazy-blocks')}
+						</h2>
+						{!isEmpty && <AddMenu {...addMenu} />}
+					</div>
+					<ul className="lzb-field-group-canvas__list">
+						{places.map((place) => (
+							<Place key={place.key} place={place} />
+						))}
+					</ul>
+					{isEmpty && <AddMenu {...addMenu} isWide />}
+				</section>
 			)}
 		</div>,
 		canvas
