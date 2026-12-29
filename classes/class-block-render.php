@@ -185,7 +185,10 @@ class LazyBlocks_Block_Render {
 
 						$use_saved_meta = $current_post && 'frontend' === $render_location && ! $is_builder_preview &&
 							null === $handlebars_error_handler && metadata_exists( 'post', $current_post->ID, $meta_key );
-						if ( $current_post && ( null === $control_val || $use_saved_meta ) ) {
+						// A list of posts or a template can print the block outside the content that the password hides.
+						if ( $current_post && post_password_required( $current_post ) && ! current_user_can( 'edit_post', $current_post->ID ) ) {
+							$control_val ??= get_metadata_default( 'post', $current_post->ID, $meta_key, true );
+						} elseif ( $current_post && ( null === $control_val || $use_saved_meta ) ) {
 							$control_val = get_post_meta( $current_post->ID, $meta_key, true );
 							if ( $use_saved_meta && is_scalar( $control_val ) ) {
 								$type = $all_controls[ $control['type'] ]['type'] ?? null;

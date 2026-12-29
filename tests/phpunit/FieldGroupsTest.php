@@ -104,6 +104,33 @@ class FieldGroupsTest extends WP_UnitTestCase {
 		}
 	}
 
+	public function test_values_of_a_password_protected_post_need_its_password() {
+		$group           = $this->definition();
+		$group['active'] = true;
+		$this->groups->add( $group );
+		$this->groups->register_values();
+		$post_id = self::factory()->post->create( array( 'post_password' => 'open-fixture' ) );
+		update_post_meta( $post_id, 'lzb_isbn', 'isbn-fixture' );
+		$read = static function ( $params ) use ( $post_id ) {
+			$request = new WP_REST_Request( 'GET', "/wp/v2/posts/$post_id" );
+			$request->set_query_params( $params );
+			return rest_do_request( $request )->get_data()['meta'];
+		};
+
+		$this->assertSame( 'isbn-fixture', $read( array() )['lzb_isbn'] );
+		wp_set_current_user( 0 );
+		$this->assertArrayNotHasKey( 'lzb_isbn', $read( array() ) );
+		$this->assertSame( 'isbn-fixture', $read( array( 'password' => 'open-fixture' ) )['lzb_isbn'] );
+
+		wp_update_post(
+			array(
+				'ID'            => $post_id,
+				'post_password' => '',
+			)
+		);
+		$this->assertSame( 'isbn-fixture', $read( array() )['lzb_isbn'] );
+	}
+
 	public function test_hidden_types_still_register_existing_field_group_values() {
 		$hide_text = static function ( $types ) {
 			$types['text']['restrictions']['hidden_from_select'] = true;

@@ -1202,26 +1202,23 @@ class LazyBlocks_Blocks {
 			);
 		}
 
-		if ( $password_keys ) {
+		if ( $meta_registrations ) {
+			$meta_keys = $password_keys + array_fill_keys( array_column( $meta_registrations, 0 ), true );
 			add_action(
 				'rest_api_init',
-				static function () use ( $password_keys ) {
+				static function () use ( $password_keys, $meta_keys ) {
 					foreach ( get_post_types( array( 'show_in_rest' => true ) ) as $post_type ) {
 						add_filter(
 							'rest_prepare_' . $post_type,
-							static function ( $response, $post ) use ( $password_keys ) {
-								$data = $response->get_data();
-								$meta = (array) ( $data['meta'] ?? array() );
+							static function ( $response, $post, $request ) use ( $password_keys, $meta_keys ) {
 								// Older WordPress versions can return posts the caller cannot edit in edit-context collections.
-								if ( array_intersect_key( $meta, $password_keys ) && ! current_user_can( 'edit_post', $post->ID ) ) {
-									$visible      = array_diff_key( $meta, $password_keys );
-									$data['meta'] = is_object( $data['meta'] ) ? (object) $visible : $visible;
-									$response->set_data( $data );
+								if ( current_user_can( 'edit_post', $post->ID ) ) {
+									return $response;
 								}
-								return $response;
+								return LazyBlocks_Rest::remove_meta( $response, LazyBlocks_Rest::needs_post_password( $post, $request ) ? $meta_keys : $password_keys );
 							},
 							10,
-							2
+							3
 						);
 					}
 				}

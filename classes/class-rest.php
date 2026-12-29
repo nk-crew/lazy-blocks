@@ -214,6 +214,42 @@ class LazyBlocks_Rest extends WP_REST_Controller {
 	}
 
 	/**
+	 * Check whether the reader of a post in the REST API still has to enter its password.
+	 *
+	 * WordPress hides the content of such a post in the response, and not its post meta.
+	 *
+	 * @param WP_Post         $post    Post.
+	 * @param WP_REST_Request $request Request.
+	 * @return bool
+	 */
+	public static function needs_post_password( $post, $request ) {
+		$password = $request['password'] ?? '';
+
+		return post_password_required( $post ) &&
+			! current_user_can( 'edit_post', $post->ID ) &&
+			! ( is_string( $password ) && hash_equals( $post->post_password, $password ) );
+	}
+
+	/**
+	 * Remove post meta from the REST response of a post.
+	 *
+	 * @param WP_REST_Response $response Response.
+	 * @param array            $keys     Meta keys as array keys.
+	 * @return WP_REST_Response
+	 */
+	public static function remove_meta( $response, $keys ) {
+		$data = $response->get_data();
+		$meta = (array) ( $data['meta'] ?? array() );
+		if ( array_intersect_key( $meta, $keys ) ) {
+			$visible      = array_diff_key( $meta, $keys );
+			$data['meta'] = is_object( $data['meta'] ) ? (object) $visible : $visible;
+			$response->set_data( $data );
+		}
+
+		return $response;
+	}
+
+	/**
 	 * Get read block data permissions.
 	 *
 	 * @param WP_REST_Request $request Request.
