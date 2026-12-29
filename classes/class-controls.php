@@ -82,18 +82,38 @@ class LazyBlocks_Controls {
 	 * WordPress filters block attributes as text and does not decode them. A value that kses leaves as it
 	 * is keeps its bytes.
 	 *
-	 * @param mixed $value - saved value, or a part of it.
+	 * @param mixed $value - saved value.
 	 * @param array $names - names of the controls with encoded values as keys.
-	 * @param bool  $is_encoded - whether the control decodes this value.
 	 *
 	 * @return mixed
 	 */
-	public function sanitize_encoded_value( $value, $names, $is_encoded = true ) {
+	public function sanitize_encoded_value( $value, $names ) {
+		// PHP and the editor can read different text in one value.
+		foreach ( array( 'php', 'editor' ) as $reader ) {
+			if ( $this->sanitize_value( $value, $names, true, $reader ) !== $value ) {
+				return $this->sanitize_value( $value, $names, true );
+			}
+		}
+
+		return $value;
+	}
+
+	/**
+	 * Keep the markup in a saved value, or in a part of it, to what post content allows.
+	 *
+	 * @param mixed       $value - saved value, or a part of it.
+	 * @param array       $names - names of the controls with encoded values as keys.
+	 * @param bool        $is_encoded - whether the control decodes this value.
+	 * @param string|null $reader - whose reading to check, `php` or `editor`. Without it the result reads the same in both.
+	 *
+	 * @return mixed
+	 */
+	private function sanitize_value( $value, $names, $is_encoded, $reader = null ) {
 		if ( is_array( $value ) || $value instanceof stdClass ) {
 			$result = array();
 			foreach ( $value as $key => $item ) {
-				$key            = is_string( $key ) ? $this->sanitize_encoded_value( $key, $names, false ) : $key;
-				$result[ $key ] = $this->sanitize_encoded_value( $item, $names, isset( $names[ $key ] ) );
+				$key            = is_string( $key ) ? $this->sanitize_value( $key, $names, false, $reader ) : $key;
+				$result[ $key ] = $this->sanitize_value( $item, $names, isset( $names[ $key ] ), $reader );
 			}
 			return is_array( $value ) ? $result : (object) $result;
 		}
@@ -104,26 +124,23 @@ class LazyBlocks_Controls {
 
 		// Browsers open a tag after `<` only here, also when a template puts the next value after its end. In text
 		// such as `5 < 10` or `<= 5` kses would replace characters with entities.
-		$tag = '/<(?:[a-z!\/?\0]|\z)/i';
+		$has_tag = (bool) preg_match( '/<(?:[a-z!\/?\0]|\z)/i', $value );
 
 		if ( $is_encoded ) {
-			$json                 = rawurldecode( $value );
-			list( $clean, $kept ) = $this->sanitize_json( $json, $names );
-
 			// In a value with `:` the editor uses decodeURI(), which leaves these characters encoded.
-			$editor_value = str_contains( $value, ':' ) ? preg_replace( '/%(?=2[346BCF]|3[ABDF]|40)/i', '%25', $value ) : $value;
-			if ( $editor_value !== $value ) {
-				$kept = $kept && $this->sanitize_json( rawurldecode( (string) $editor_value ), $names )[1];
-			}
+			$editor_value = str_contains( $value, ':' ) ? (string) preg_replace( '/%(?=2[346BCF]|3[ABDF]|40)/i', '%25', $value ) : $value;
+
+			$json                 = rawurldecode( 'editor' === $reader ? $editor_value : $value );
+			list( $clean, $kept ) = $this->sanitize_json( $json, $names, $reader );
 
 			if ( null !== $clean ) {
 				// The editor never leaves `<` as it is, and PHP does not see the first of two equal keys.
-				if ( $kept && ! preg_match( $tag, $value ) ) {
+				if ( $kept && ! $has_tag && ( $reader || $editor_value === $value ) ) {
 					return $value;
 				}
-				// The value was plain JSON, which other code can read.
+				// The value was plain JSON, which other code can read. The editor cannot decode a bare `%`.
 				if ( $json === $value ) {
-					return rawurldecode( $clean ) === $clean ? $clean : str_replace( '%', '\u0025', $clean );
+					return str_replace( '%', '\u0025', $clean );
 				}
 
 				// The same characters stay readable as after `encodeURI()` in the editor, which looks for `:` to choose how to decode.
@@ -132,18 +149,26 @@ class LazyBlocks_Controls {
 			}
 		}
 
-		return preg_match( $tag, $value ) ? wp_kses_post( $value ) : $value;
+		if ( ! $has_tag ) {
+			return $value;
+		}
+
+		$clean = wp_kses_post( $value );
+
+		// Without the removed tag the rest can be JSON, whose values were not checked. No control writes such a value.
+		return $is_encoded && null !== $this->sanitize_json( rawurldecode( $clean ), $names, $reader )[0] ? '' : $clean;
 	}
 
 	/**
 	 * Keep the markup inside JSON to what post content allows.
 	 *
-	 * @param string $json - decoded value of a control.
-	 * @param array  $names - names of the controls with encoded values as keys.
+	 * @param string      $json - decoded value of a control.
+	 * @param array       $names - names of the controls with encoded values as keys.
+	 * @param string|null $reader - whose reading to check, see `sanitize_value()`.
 	 *
 	 * @return array Clean JSON, or null when the value is not JSON, and whether nothing had to change.
 	 */
-	private function sanitize_json( $json, $names ) {
+	private function sanitize_json( $json, $names, $reader ) {
 		// A half of an emoji, which JavaScript reads and PHP does not. The first part skips whole ones.
 		$readable = preg_replace( '/\\\\(?:[^u]|ud[89ab][0-9a-f]{2}\\\\ud[c-f][0-9a-f]{2})(*SKIP)(*FAIL)|\\\\ud[89a-f][0-9a-f]{2}/i', '\\ufffd', $json );
 		$decoded  = json_decode( (string) $readable );
@@ -157,7 +182,7 @@ class LazyBlocks_Controls {
 		}
 
 		$flags = JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_PARTIAL_OUTPUT_ON_ERROR;
-		$clean = (string) wp_json_encode( $this->sanitize_encoded_value( $decoded, $names, false ), $flags );
+		$clean = (string) wp_json_encode( $this->sanitize_value( $decoded, $names, false, $reader ), $flags );
 
 		return array( $clean, $readable === $json && wp_json_encode( $decoded, $flags ) === $clean );
 	}

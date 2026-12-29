@@ -254,10 +254,12 @@ class RepeaterControlTest extends WP_UnitTestCase {
 		$this->register_encoded_values_block();
 		$post_id = $this->factory->post->create();
 		wp_set_current_user( $this->factory->user->create( array( 'role' => 'author' ) ) );
-		foreach ( array( $json, rawurlencode( $json ) ) as $value ) {
-			update_post_meta( $post_id, 'meta_rows', wp_slash( $value ) );
-			$this->assertSame( $expected, rawurldecode( get_post_meta( $post_id, 'meta_rows', true ) ) );
-		}
+		update_post_meta( $post_id, 'meta_rows', wp_slash( rawurlencode( $json ) ) );
+		$this->assertSame( $expected, rawurldecode( get_post_meta( $post_id, 'meta_rows', true ) ) );
+
+		// Plain JSON stays plain, without a `%` that the editor cannot decode.
+		update_post_meta( $post_id, 'meta_rows', wp_slash( $json ) );
+		$this->assertSame( str_replace( '%', '\u0025', $expected ), get_post_meta( $post_id, 'meta_rows', true ) );
 	}
 
 	public function unusual_encoded_values() {
@@ -286,6 +288,36 @@ class RepeaterControlTest extends WP_UnitTestCase {
 		$address = '%7B%22url%22:%22https://example.com/?a%3Db%22%7D';
 		update_post_meta( $post_id, 'meta_rows', $address );
 		$this->assertSame( $address, get_post_meta( $post_id, 'meta_rows', true ) );
+	}
+
+	/**
+	 * Removing a tag can leave JSON that was only text before.
+	 */
+	public function test_json_behind_a_removed_tag_is_dropped() {
+		$controls = lazyblocks()->controls();
+		$names    = array( 'photo' => true );
+
+		$this->assertSame( '', $controls->sanitize_encoded_value( '<i-x>[{"text":"%3Clzb-probe%3Ea"}]', $names ) );
+		$this->assertSame( '', $controls->sanitize_encoded_value( '[{"text":"\u003clzb-probe>a"}<i-x>]', $names ) );
+		$this->assertSame( '[{"photo":""}]', $controls->sanitize_encoded_value( '[{"photo":"<i-x>{\"caption\":\"\\\\u003clzb-probe>a\"}"}]', $names ) );
+		$this->assertSame( 'Text [1]', $controls->sanitize_encoded_value( '<i-x>Text [1]', $names ) );
+	}
+
+	/**
+	 * A value inside a value inside a value is read once per level.
+	 */
+	public function test_deeply_nested_values_are_filtered_in_reasonable_time() {
+		$value = '<lzb-probe>a';
+		for ( $level = 0; $level < 40; $level++ ) {
+			$json  = wp_json_encode( array( 'a' => 'x=y', 'photo' => $value ), JSON_UNESCAPED_SLASHES );
+			$value = str_replace( '%3A', ':', rawurlencode( $json ) );
+		}
+
+		$value = lazyblocks()->controls()->sanitize_encoded_value( $value, array( 'photo' => true ) );
+		for ( $level = 0; $level < 40; $level++ ) {
+			$value = json_decode( rawurldecode( $value ), true )['photo'];
+		}
+		$this->assertSame( 'a', $value );
 	}
 
 	/**
