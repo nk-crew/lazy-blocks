@@ -99,6 +99,8 @@ class BlockWrapperParsingTest extends WP_UnitTestCase {
 			'auto wrapper with block attrs' => array( '<p>Hi</p>', '{"anchor":"anc","className":"cc","align":"full"}', '', '<div class="alignfull cc wp-block-lazyblock-test" id="anc"><p>Hi</p></div>' ),
 			'entity in value'               => array( '<div useBlockProps title="Tom &amp; Jerry" class="a">Hi</div>', '', '', '<div class="a wp-block-lazyblock-test" title="Tom &amp; Jerry">Hi</div>' ),
 			'named entity in value'         => array( '<div useBlockProps title="a&nbsp;b">Hi</div>', '', '', "<div class=\"wp-block-lazyblock-test\" title=\"a\u{00A0}b\">Hi</div>" ), // Changed: the value is decoded and re-escaped, &nbsp; becomes U+00A0. 4.4.2 gave <div class="wp-block-lazyblock-test" title="a&nbsp;b">Hi</div>
+			'entity printed as text'        => array( '<a useBlockProps href="/a&amp;#58;b" title="&amp;copy;">Hi</a>', '', '', '<a class="wp-block-lazyblock-test" href="/a&#038;#58;b" title="&#038;copy;">Hi</a>' ), // Changed: 4.4.2 gave <a class="wp-block-lazyblock-test" href="/a&#058;b" title="&copy;">Hi</a>
+			'value saved by an author'      => array( '<a useBlockProps href="/?a=1&amp;amp;b=2" title="5 &amp;lt; 10">Hi</a>', '', '', '<a class="wp-block-lazyblock-test" href="/?a=1&amp;b=2" title="5 &lt; 10">Hi</a>' ),
 			'handlebars value in attribute' => array( '<div useBlockProps data-v="{{v}}">Hi</div>', '{"v":"a=b\'s"}', '', '<div class="wp-block-lazyblock-test" data-v="a=b&#039;s">Hi</div>' ), // Fixed: 4.4.2 gave <div class="wp-block-lazyblock-test" data-v="a=b">Hi</div>
 			'two marked tags'               => array( '<div useBlockProps class="a">1</div><div useBlockProps class="b">2</div>', '', '', '<div class="a wp-block-lazyblock-test">1</div><div class="b wp-block-lazyblock-test">2</div>' ), // Fixed: 4.4.2 gave <div class="a wp-block-lazyblock-test">1</div><div class="a wp-block-lazyblock-test">2</div>
 			'marker text inside a value'    => array( '<div title="no useBlockProps here">Hi</div>', '', '', '<div class="wp-block-lazyblock-test"><div title="no useBlockProps here">Hi</div></div>' ), // Fixed: 4.4.2 gave <div class="wp-block-lazyblock-test" title="no  here">Hi</div>
@@ -134,5 +136,15 @@ class BlockWrapperParsingTest extends WP_UnitTestCase {
 	 */
 	public function test_wrapper_output( $template, $attrs, $inner, $expected ) {
 		$this->assertSame( $expected, $this->render( $template, $attrs, $inner ) );
+	}
+
+	/**
+	 * Browsers read `&#150;` as a dash. WordPress before 6.6 leaves it in the value.
+	 */
+	public function test_old_number_of_a_dash_stays_readable() {
+		$this->assertSame(
+			"<div class=\"wp-block-lazyblock-test\" title=\"\u{2013} \u{2013} \u{2013}\">Hi</div>",
+			str_replace( array( '&#150;', '&#x96;' ), "\u{2013}", $this->render( '<div useBlockProps title="&#150; &#0150; &#x0096;">Hi</div>' ) )
+		);
 	}
 }
