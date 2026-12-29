@@ -137,4 +137,14 @@ class BlockWrapperParsingTest extends WP_UnitTestCase {
 	public function test_wrapper_output( $template, $attrs, $inner, $expected ) {
 		$this->assertSame( $expected, $this->render( $template, $attrs, $inner ) );
 	}
+
+	/**
+	 * Browsers read `&#150;` as a dash. WordPress before 6.6 leaves it in the value.
+	 */
+	public function test_old_number_of_a_dash_stays_readable() {
+		$this->assertSame(
+			"<div class=\"wp-block-lazyblock-test\" title=\"a \u{2013} b\">Hi</div>",
+			str_replace( '&#150;', "\u{2013}", $this->render( '<div useBlockProps title="a &#150; b">Hi</div>' ) )
+		);
+	}
 }
