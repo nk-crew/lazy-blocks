@@ -113,8 +113,9 @@ class LazyBlocks_Controls {
 			$result = array();
 			foreach ( $value as $key => $item ) {
 				$key = is_string( $key ) ? $this->sanitize_value( $key, $names, false, $reader ) : $key;
-				// Any other key is one of a row, also when the rows are an object.
-				$result[ $key ] = $this->sanitize_value( $item, $names[ $key ] ?? $names, isset( $names[ $key ] ), $reader );
+				// The key of a row can have the name of a control, so a row keeps the controls of its Repeater.
+				$inner          = is_string( $item ) ? $names[ $key ] ?? array() : array_replace_recursive( $names, $names[ $key ] ?? array() );
+				$result[ $key ] = $this->sanitize_value( $item, $inner, isset( $names[ $key ] ), $reader );
 			}
 			return is_array( $value ) ? $result : (object) $result;
 		}

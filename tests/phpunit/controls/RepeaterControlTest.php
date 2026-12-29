@@ -165,6 +165,10 @@ class RepeaterControlTest extends WP_UnitTestCase {
 						'name'     => 'photo',
 						'child_of' => 'control_5',
 					),
+					'control_8' => array(
+						'type' => 'repeater',
+						'name' => 'rows',
+					),
 					'control_7' => array(
 						'type'     => 'text',
 						'name'     => 'cover',
@@ -288,6 +292,7 @@ class RepeaterControlTest extends WP_UnitTestCase {
 			'number out of range'            => array( '[{"text":"<lzb-probe>a","n":1e999}]', '[{"text":"a","n":0}]' ),
 			'too many levels'                => array( '[{"text":"<lzb-probe>a","n":' . str_repeat( '[', 600 ) . str_repeat( ']', 600 ) . '}]', '' ),
 			'rows as an object'              => array( '{"0":{"photo":"{\"caption\":\"\\\\u003clzb-probe>a\"}"},"x":{"photo":"{\"caption\":\"\\\\u003clzb-probe>b\"}"}}', '{"0":{"photo":"{\"caption\":\"a\"}"},"x":{"photo":"{\"caption\":\"b\"}"}}' ),
+			'row named as a control'         => array( '{"0":{"photo":"{\"caption\":\"\\\\u003clzb-probe>a\"}"},"photo":{"photo":"{\"caption\":\"\\\\u003clzb-probe>b\"}"}}', '{"0":{"photo":"{\"caption\":\"a\"}"},"photo":{"photo":"{\"caption\":\"b\"}"}}' ),
 			'empty row'                      => array( '[{"text":"<lzb-probe>a"},{}]', '[{"text":"a"},{}]' ),
 		);
 	}

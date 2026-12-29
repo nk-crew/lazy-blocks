@@ -1055,7 +1055,8 @@ class LazyBlocks_Blocks {
 		foreach ( $controls as $id => $control ) {
 			$parent = $control['child_of'] ?? '';
 			if ( is_scalar( $parent ) && (string) $parent === $child_of && in_array( $control['type'] ?? '', LazyBlocks_Controls::ENCODED_TYPES, true ) ) {
-				$result[ $control['name'] ] = $this->get_encoded_controls( $controls, (string) $id );
+				// The builder allows two controls with one name.
+				$result[ $control['name'] ] = array_replace_recursive( $result[ $control['name'] ] ?? array(), $this->get_encoded_controls( $controls, (string) $id ) );
 			}
 		}
 
