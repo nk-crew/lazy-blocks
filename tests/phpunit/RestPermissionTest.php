@@ -489,9 +489,25 @@ class RestPermissionTest extends WP_UnitTestCase {
 			$this->assertSame( array( 'fixture' => 'kept' ), $read( $author, $other ) );
 			$this->assertSame( array( 'fixture' => 'kept' ), $read( $author, $other . 'a' ) );
 			$this->assertSame( $other, $read( $this->editor_user, $other )['postId'] );
+
+			// The capabilities of this type do not follow from each other, and its posts are not public.
+			register_post_type(
+				'lzb_test_book',
+				array(
+					'show_in_rest'    => true,
+					'capability_type' => 'lzb_test_book',
+				)
+			);
+			$book = self::factory()->post->create( array( 'post_type' => 'lzb_test_book' ) );
+			$this->assertSame( array( 'fixture' => 'kept' ), $read( $author, $book ) );
+			wp_get_current_user()->add_cap( 'edit_lzb_test_book' );
+			$this->assertSame( $book, $read( $author, $book )['postId'] ?? null );
 		} finally {
 			remove_filter( 'lzb/block_render/attributes', $capture, 10 );
 			lazyblocks()->blocks()->remove_block( $slug );
+			if ( post_type_exists( 'lzb_test_book' ) ) {
+				unregister_post_type( 'lzb_test_book' );
+			}
 		}
 	}
 
