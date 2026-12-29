@@ -490,6 +490,7 @@
 .lzb-gutenberg-repeater-btn-title {
 	flex: 1;
 	min-width: 0;
+	contain: layout paint; // Values can hold markup with `position: fixed`.
 	overflow-wrap: anywhere;
 
 	img {

@@ -261,14 +261,18 @@ test.describe('editor block with Repeater control', () => {
 								url: '/wp-includes/images/w-logo-blue.png',
 							},
 						},
+						{
+							title: '<i style="position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: 9">Cover</i>',
+						},
 					])
 				),
 			},
 		});
 
-		const title = editor.canvas.locator(
+		const titles = editor.canvas.locator(
 			'.lzb-gutenberg-repeater-btn-title'
 		);
+		const title = titles.first();
 		await expect(title).toHaveText('1 Bold 5 < 10 text x2');
 		await expect(title.locator('em')).toHaveText('1');
 		await expect(title.locator('b')).toHaveAttribute('style', 'color: red');
@@ -285,6 +289,18 @@ test.describe('editor block with Repeater control', () => {
 			'/wp-includes/images/w-logo-blue.png'
 		);
 		await expect(title.locator('lzb-probe')).toHaveCount(0);
+
+		// The styles of a value do not take the title out of its row.
+		await expect(titles.nth(1)).toHaveText(/Cover/);
+		expect(
+			await titles
+				.nth(1)
+				.evaluate((element) =>
+					element.contains(
+						element.ownerDocument.elementFromPoint(2, 2)
+					)
+				)
+		).toBe(false);
 	});
 
 	test('gives the arrow keys back when the row picked up is undone', async ({
