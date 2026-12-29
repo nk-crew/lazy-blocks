@@ -1194,7 +1194,7 @@ class LazyBlocks_Blocks {
 	private function sanitize_encoded_blocks( $blocks ) {
 		foreach ( $blocks as $i => $block ) {
 			$names = $this->encoded_controls[ $block['blockName'] ?? '' ] ?? array();
-			foreach ( array_intersect_key( $block['attrs'], $names ) as $name => $value ) {
+			foreach ( array_intersect_key( $block['attrs'] ?? array(), $names ) as $name => $value ) {
 				$blocks[ $i ]['attrs'][ $name ] = lazyblocks()->controls()->sanitize_encoded_value( $value, $names[ $name ] );
 			}
 			$blocks[ $i ]['innerBlocks'] = $this->sanitize_encoded_blocks( $block['innerBlocks'] );

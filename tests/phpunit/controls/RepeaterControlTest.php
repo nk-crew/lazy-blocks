@@ -449,6 +449,28 @@ class RepeaterControlTest extends WP_UnitTestCase {
 	}
 
 	/**
+	 * A block with attributes that are not valid JSON does not stop the save. WordPress before 7.1 makes such JSON itself
+	 * when an attribute of any block ends with a backslash.
+	 */
+	public function test_a_block_with_unreadable_attributes_is_saved() {
+		$this->register_encoded_values_block();
+		wp_set_current_user( $this->factory->user->create( array( 'role' => 'author' ) ) );
+
+		$post_id = wp_insert_post( wp_slash( array( 'post_title' => 'Backslash', 'post_content' => '<!-- wp:paragraph {"placeholder":"C:\\\\"} --><p>Text</p><!-- /wp:paragraph -->' ) ) );
+		$this->assertStringContainsString( '<p>Text</p>', get_post( $post_id )->post_content );
+
+		$broken = '<!-- wp:paragraph {"placeholder":"C:\\"} --><p>Text</p><!-- /wp:paragraph -->';
+		$cover  = static fn( $caption ) => '<!-- wp:lazyblock/test {"cover":"' . rawurlencode( wp_json_encode( array( 'caption' => $caption ) ) ) . '"} /-->';
+		$save   = static fn( $content ) => wp_unslash( lazyblocks()->blocks()->sanitize_encoded_content( wp_slash( $content ) ) );
+		$this->assertNull( parse_blocks( $broken )[0]['attrs'] );
+		$this->assertSame( $broken . $cover( 'a' ), $save( $broken . $cover( 'a' ) ) );
+
+		$filtered = $save( $broken . $cover( '<lzb-probe>a' ) );
+		$this->assertStringContainsString( '<p>Text</p>', $filtered );
+		$this->assertStringNotContainsString( 'lzb-probe', rawurldecode( $filtered ) );
+	}
+
+	/**
 	 * Encoded values of a user allowed to post unfiltered HTML keep their bytes.
 	 */
 	public function test_encoded_values_are_kept_for_users_with_unfiltered_html() {
