@@ -164,7 +164,7 @@ class LazyBlocks_Block_Admin {
 					sprintf(
 						// translators: %1$ - post title.
 						esc_attr__( 'Duplicate “%1$s”', 'lazy-blocks' ),
-						get_the_title( $post->ID )
+						esc_attr( get_the_title( $post->ID ) )
 					),
 					esc_html__( 'Duplicate', 'lazy-blocks' )
 				),
@@ -179,7 +179,7 @@ class LazyBlocks_Block_Admin {
 					sprintf(
 						// translators: %1$ - post title.
 						esc_attr__( 'Export “%1$s” as JSON', 'lazy-blocks' ),
-						get_the_title( $post->ID )
+						esc_attr( get_the_title( $post->ID ) )
 					),
 					esc_html__( 'Export JSON', 'lazy-blocks' )
 				),
@@ -194,7 +194,7 @@ class LazyBlocks_Block_Admin {
 					sprintf(
 						// translators: %1$ - post title.
 						'publish' === $post->post_status ? esc_attr__( 'Deactivate “%1$s”', 'lazy-blocks' ) : esc_attr__( 'Activate “%1$s”', 'lazy-blocks' ),
-						get_the_title( $post->ID )
+						esc_attr( get_the_title( $post->ID ) )
 					),
 					'publish' === $post->post_status ? 'lazyblocks-deactivate-block' : 'lazyblocks-activate-block',
 					'publish' === $post->post_status ? esc_html__( 'Deactivate', 'lazy-blocks' ) : esc_html__( 'Activate', 'lazy-blocks' )

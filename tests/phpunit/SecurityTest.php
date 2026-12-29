@@ -372,6 +372,32 @@ class SecurityTest extends WP_UnitTestCase {
 	}
 
 	/**
+	 * The title of a block can hold markup, and the labels of its actions keep it as text.
+	 */
+	public function test_block_title_stays_inside_the_labels_of_row_actions() {
+		$admin = self::factory()->user->create_and_get( array( 'role' => 'administrator' ) );
+		$admin->add_cap( 'unfiltered_html', false );
+		wp_set_current_user( $admin->ID );
+		kses_init();
+		$post = self::factory()->post->create_and_get(
+			array(
+				'post_type'  => 'lazyblocks',
+				'post_title' => 'Card <a title=" data-probe=1 ">one</a> & two',
+			)
+		);
+		kses_remove_filters();
+		$this->assertStringContainsString( 'data-probe', $post->post_title );
+
+		$actions = lazyblocks()->blocks()->post_row_actions( array( 'edit' => '' ), $post );
+		foreach ( array( 'duplicate', 'export', 'activate' ) as $action ) {
+			$tag = new WP_HTML_Tag_Processor( $actions[ $action ] );
+			$tag->next_tag( 'a' );
+			$this->assertNull( $tag->get_attribute( 'data-probe' ), $action );
+			$this->assertStringContainsString( html_entity_decode( get_the_title( $post ), ENT_QUOTES, 'UTF-8' ), $tag->get_attribute( 'aria-label' ) );
+		}
+	}
+
+	/**
 	 * The upgrade runs on the first page view, so nobody may be signed in.
 	 */
 	public function test_php_blocks_from_old_versions_are_migrated_for_a_visitor() {
