@@ -564,7 +564,11 @@ class LazyBlocks_Block_Render {
 				$value = $processor->get_attribute( $name );
 
 				// A boolean attribute (no value) is printed as name="".
-				$array_atts[ $name ] = true === $value ? '' : $value;
+				$value = true === $value ? '' : $value;
+
+				// WordPress does not escape an entity again, so one that the template printed as text would be read
+				// as its character. Values of authors have `&`, `<` and `>` as entities, and those keep their look.
+				$array_atts[ $name ] = 'style' === $name ? $value : preg_replace( '/&(?=#?\w+;)(?!(?:amp|lt|gt);)/', '&#038;', $value );
 			}
 
 			// Add block unique class.
