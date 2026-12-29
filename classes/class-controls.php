@@ -14,6 +14,11 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 class LazyBlocks_Controls {
 	/**
+	 * Types of controls that save their value as an encoded JSON string.
+	 */
+	const ENCODED_TYPES = array( 'repeater', 'image', 'gallery', 'file', 'link' );
+
+	/**
 	 * LazyBlocks_Controls constructor.
 	 */
 	public function __construct() {
@@ -69,6 +74,48 @@ class LazyBlocks_Controls {
 		}
 
 		return $value;
+	}
+
+	/**
+	 * Keep the markup inside an encoded JSON value to what post content allows.
+	 *
+	 * WordPress filters block attributes as text and does not decode them. A value that kses leaves as it
+	 * is keeps its bytes.
+	 *
+	 * @param mixed $value - saved value, or a part of it.
+	 * @param array $names - names of the controls with encoded values as keys.
+	 * @param bool  $is_encoded - whether the control decodes this value.
+	 *
+	 * @return mixed
+	 */
+	public function sanitize_encoded_value( $value, $names, $is_encoded = true ) {
+		if ( is_array( $value ) ) {
+			$result = array();
+			foreach ( $value as $key => $item ) {
+				$clean_key            = is_string( $key ) ? $this->sanitize_encoded_value( $key, $names, false ) : $key;
+				$result[ $clean_key ] = $this->sanitize_encoded_value( $item, $names, isset( $names[ $key ] ) );
+			}
+			return $result;
+		}
+
+		if ( ! is_string( $value ) ) {
+			return $value;
+		}
+
+		$decoded = $is_encoded ? json_decode( rawurldecode( $value ), true ) : null;
+		if ( null !== $decoded ) {
+			$clean = $this->sanitize_encoded_value( $decoded, $names, false );
+			if ( $clean === $decoded ) {
+				return $value;
+			}
+
+			// The same characters stay readable as after `encodeURI()` in the editor, which looks for `:` to choose how to decode.
+			$readable = str_split( ';,/?:@&=+$!*\'()#' );
+			return str_replace( array_map( 'rawurlencode', $readable ), $readable, rawurlencode( wp_json_encode( $clean, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE ) ) );
+		}
+
+		// Text such as `5 < 10` has no tags, and kses would replace its characters with entities.
+		return preg_match( '/<(?![\s\d])/', $value ) ? wp_kses_post( $value ) : $value;
 	}
 
 	/**

@@ -129,4 +129,131 @@ class RepeaterControlTest extends WP_UnitTestCase {
 
 		$this->assertSame( 'string', $meta_attributes['my_repeater']['type'] );
 	}
+
+	/**
+	 * Register a block with encoded values in the content and in post meta.
+	 */
+	private function register_encoded_values_block() {
+		$this->add_test_block(
+			array(
+				'controls' => array(
+					'control_1' => array(
+						'type' => 'repeater',
+						'name' => 'rows',
+					),
+					'control_2' => array(
+						'type'     => 'rich_text',
+						'name'     => 'text',
+						'child_of' => 'control_1',
+					),
+					'control_3' => array(
+						'type'     => 'image',
+						'name'     => 'photo',
+						'child_of' => 'control_1',
+					),
+					'control_4' => array(
+						'type' => 'image',
+						'name' => 'cover',
+					),
+					'control_5' => array(
+						'type'         => 'repeater',
+						'name'         => 'meta_rows',
+						'save_in_meta' => 'true',
+					),
+				),
+			)
+		);
+	}
+
+	/**
+	 * Save a post with a Repeater, an Image and a Repeater in post meta, and return the stored values.
+	 *
+	 * @param string $role Role of the author.
+	 * @param string $text Text of every field.
+	 *
+	 * @return array Sent and stored values.
+	 */
+	private function save_encoded_values( $role, $text ) {
+		$encode = static fn( $value ) => str_replace( '%3A', ':', rawurlencode( wp_json_encode( $value ) ) );
+		$image  = $encode( array( 'caption' => $text ) );
+		$rows   = $encode(
+			array(
+				array(
+					'text'  => $text,
+					'photo' => $image,
+				),
+			)
+		);
+		$sent   = array(
+			'rows'      => $rows,
+			'cover'     => $image,
+			'meta_rows' => $rows,
+		);
+
+		wp_set_current_user( $this->factory->user->create( array( 'role' => $role ) ) );
+		$block   = array(
+			'blockName'    => 'lazyblock/test',
+			'attrs'        => array_diff_key( $sent, array( 'meta_rows' => 1 ) ),
+			'innerBlocks'  => array(),
+			'innerContent' => array(),
+		);
+		$post_id = wp_insert_post(
+			wp_slash(
+				array(
+					'post_title'   => 'Encoded values',
+					'post_content' => '<!-- wp:group --><div class="wp-block-group">' . serialize_block( $block ) . '</div><!-- /wp:group -->',
+				)
+			)
+		);
+		update_post_meta( $post_id, 'meta_rows', wp_slash( $rows ) );
+
+		$stored              = parse_blocks( get_post( $post_id )->post_content )[0]['innerBlocks'][0]['attrs'];
+		$stored['meta_rows'] = get_post_meta( $post_id, 'meta_rows', true );
+
+		return array( $sent, $stored );
+	}
+
+	/**
+	 * Encoded values of a user without the right to unfiltered HTML keep only the markup post content allows.
+	 */
+	public function test_encoded_values_are_filtered_for_users_without_unfiltered_html() {
+		$this->register_encoded_values_block();
+		list( , $stored ) = $this->save_encoded_values( 'author', '<p>Intro: "text" 100%</p><lzb-probe>probe</lzb-probe>' );
+
+		$decode = static fn( $value ) => json_decode( rawurldecode( $value ), true );
+		$clean  = '<p>Intro: "text" 100%</p>probe';
+		foreach ( array( 'rows', 'meta_rows' ) as $name ) {
+			$row = $decode( $stored[ $name ] )[0];
+			$this->assertSame( $clean, $row['text'], $name );
+			$this->assertSame( $clean, $decode( $row['photo'] )['caption'], $name );
+			$this->assertStringContainsString( ':', $stored[ $name ], 'The editor looks for a colon to choose how to decode.' );
+		}
+		$this->assertSame( $clean, $decode( $stored['cover'] )['caption'] );
+	}
+
+	/**
+	 * Encoded values without markup to remove keep their bytes.
+	 */
+	public function test_encoded_values_without_disallowed_markup_are_kept() {
+		$this->register_encoded_values_block();
+		foreach ( array( "Привет, it's 5 < 10 > 2 [gallery id=\"1\"]", '<p style="color:red">Text <strong>bold</strong></p>' ) as $text ) {
+			list( $sent, $stored ) = $this->save_encoded_values( 'author', $text );
+
+			$this->assertSame( $sent, $stored );
+		}
+	}
+
+	/**
+	 * Encoded values of a user allowed to post unfiltered HTML keep their bytes.
+	 */
+	public function test_encoded_values_are_kept_for_users_with_unfiltered_html() {
+		if ( is_multisite() ) {
+			$this->markTestSkipped( 'Multisite withholds unfiltered_html from a single-site administrator.' );
+		}
+
+		$this->register_encoded_values_block();
+		list( $sent, $stored ) = $this->save_encoded_values( 'administrator', '<iframe src="https://example.com/embed"></iframe><svg><path d="M0 0"/></svg>' );
+
+		$this->assertSame( $sent, $stored );
+	}
 }
