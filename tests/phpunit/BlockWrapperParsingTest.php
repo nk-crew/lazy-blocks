@@ -143,8 +143,8 @@ class BlockWrapperParsingTest extends WP_UnitTestCase {
 	 */
 	public function test_old_number_of_a_dash_stays_readable() {
 		$this->assertSame(
-			"<div class=\"wp-block-lazyblock-test\" title=\"a \u{2013} b\">Hi</div>",
-			str_replace( '&#150;', "\u{2013}", $this->render( '<div useBlockProps title="a &#150; b">Hi</div>' ) )
+			"<div class=\"wp-block-lazyblock-test\" title=\"\u{2013} \u{2013} \u{2013}\">Hi</div>",
+			str_replace( array( '&#150;', '&#x96;' ), "\u{2013}", $this->render( '<div useBlockProps title="&#150; &#0150; &#x0096;">Hi</div>' ) )
 		);
 	}
 }

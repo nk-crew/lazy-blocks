@@ -569,7 +569,7 @@ class LazyBlocks_Block_Render {
 				// WordPress does not escape an entity again, so one that the template printed as text would be read
 				// as its character. Values of authors have `&`, `<` and `>` as entities, and those keep their look.
 				// WordPress before 6.6 does not read the numbers 128 to 159, such as the dash `&#150;`.
-				$array_atts[ $name ] = 'style' === $name ? $value : preg_replace( '/&(?=#?\w+;)(?!(?:amp|lt|gt|#1(?:2[89]|[34]\d|5\d)|#x[89][0-9a-f]);)/i', '&#038;', $value );
+				$array_atts[ $name ] = 'style' === $name ? $value : preg_replace( '/&(?=#?\w+;)(?!(?:amp|lt|gt|#0*1(?:2[89]|[34]\d|5\d)|#x0*[89][0-9a-f]);)/i', '&#038;', $value );
 			}
 
 			// Add block unique class.
