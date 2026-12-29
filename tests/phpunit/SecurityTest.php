@@ -383,4 +383,109 @@ class SecurityTest extends WP_UnitTestCase {
 
 		$this->assertSame( 'php', get_post_meta( $id, 'lazyblocks_code_output_method', true ) );
 	}
+
+	/**
+	 * Build a block whose template prints a WYSIWYG control value saved in post meta.
+	 *
+	 * @param string $slug Block slug.
+	 */
+	private function add_meta_wysiwyg_block( $slug ) {
+		$this->add_test_block(
+			$slug,
+			array(
+				'controls' => array(
+					'control_1' => array(
+						'type'         => 'rich_text',
+						'name'         => 'content',
+						'save_in_meta' => 'true',
+					),
+				),
+				'code'     => array( 'frontend_html' => '<div class="lzb-content">{{{content}}}</div>' ),
+			)
+		);
+	}
+
+	/**
+	 * A WYSIWYG control value saved in post meta by a signed-in user without the right to
+	 * unfiltered HTML keeps only the markup that post content allows when the template prints it.
+	 */
+	public function test_meta_wysiwyg_value_is_filtered_for_users_without_unfiltered_html() {
+		$block_slug = 'lazyblock/test-meta-wysiwyg';
+		$this->add_meta_wysiwyg_block( $block_slug );
+
+		$author_id = $this->factory->user->create( array( 'role' => 'author' ) );
+		$post_id   = $this->factory->post->create(
+			array(
+				'post_author' => $author_id,
+				'post_status' => 'publish',
+			)
+		);
+
+		wp_set_current_user( $author_id );
+		$this->assertFalse( current_user_can( 'unfiltered_html' ) );
+
+		// Safe formatting next to a tag that post content does not allow.
+		update_post_meta( $post_id, 'content', '<p>Intro text</p><lzb-probe>probe</lzb-probe>' );
+
+		$GLOBALS['post'] = get_post( $post_id );
+		setup_postdata( $GLOBALS['post'] );
+		$this->prepare_block_supports( $block_slug );
+		$result = lazyblocks()->blocks()->render_callback(
+			array( 'lazyblock' => array( 'slug' => $block_slug ) ),
+			null,
+			null,
+			'frontend'
+		);
+		wp_reset_postdata();
+
+		$this->assertNotInstanceOf( 'WP_Error', $result );
+		// Safe formatting stays.
+		$this->assertStringContainsString( 'Intro text', $result );
+		// A tag post content does not allow is dropped, the same as the post content of this user.
+		$this->assertStringNotContainsString( '<lzb-probe>', $result );
+		$this->assertSame( wp_kses_post( '<p>Intro text</p><lzb-probe>probe</lzb-probe>' ), get_post_meta( $post_id, 'content', true ) );
+	}
+
+	/**
+	 * A user allowed to post unfiltered HTML keeps their markup in a WYSIWYG meta value.
+	 */
+	public function test_meta_wysiwyg_value_is_kept_for_users_with_unfiltered_html() {
+		$block_slug = 'lazyblock/test-meta-wysiwyg-admin';
+		$this->add_meta_wysiwyg_block( $block_slug );
+
+		$admin_id = $this->factory->user->create( array( 'role' => 'administrator' ) );
+		$post_id  = $this->factory->post->create(
+			array(
+				'post_author' => $admin_id,
+				'post_status' => 'publish',
+			)
+		);
+
+		wp_set_current_user( $admin_id );
+		if ( ! current_user_can( 'unfiltered_html' ) ) {
+			$this->markTestSkipped( 'Multisite withholds unfiltered_html from a single-site administrator.' );
+		}
+
+		$markup = '<p>Intro text</p><iframe src="https://example.com/embed"></iframe>';
+		update_post_meta( $post_id, 'content', $markup );
+		$this->assertSame( $markup, get_post_meta( $post_id, 'content', true ) );
+	}
+
+	/**
+	 * A write with no current user, such as WP-CLI, cron, an importer or a duplicator, keeps the
+	 * stored markup, the same as WordPress leaves post content alone outside a request.
+	 */
+	public function test_meta_wysiwyg_value_is_kept_on_a_write_without_a_current_user() {
+		$block_slug = 'lazyblock/test-meta-wysiwyg-nouser';
+		$this->add_meta_wysiwyg_block( $block_slug );
+
+		$post_id = $this->factory->post->create( array( 'post_status' => 'publish' ) );
+
+		wp_set_current_user( 0 );
+		$this->assertFalse( is_user_logged_in() );
+
+		$markup = '<p>Intro text</p><iframe src="https://example.com/embed"></iframe><svg><path d="M0 0"/></svg>';
+		update_post_meta( $post_id, 'content', $markup );
+		$this->assertSame( $markup, get_post_meta( $post_id, 'content', true ) );
+	}
 }
