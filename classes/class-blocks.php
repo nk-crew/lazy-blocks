@@ -1120,8 +1120,8 @@ class LazyBlocks_Blocks {
 	}
 
 	/**
-	 * Clean encoded control values in the content of a post to save. Content equal to the stored one adds nothing new and stays,
-	 * so a status change in cron does not touch it. A revision is compared with its post.
+	 * Clean encoded control values in the content of a post to save. When the content is the stored one, the values its blocks
+	 * already have add nothing new and stay, so a status change in cron does not touch them. A revision is compared with its post.
 	 *
 	 * @param array               $data - slashed post data, filtered by WordPress.
 	 * @param array               $postarr - slashed and sanitized arguments.
@@ -1131,15 +1131,13 @@ class LazyBlocks_Blocks {
 	 */
 	public function sanitize_encoded_post( $data, $postarr = array(), $unsanitized_postarr = array() ) {
 		$stored_id = (int) ( 'revision' === $data['post_type'] ? $data['post_parent'] : $postarr['ID'] ?? 0 );
-		$stored    = $stored_id ? get_post( $stored_id ) : null;
+		$post      = $stored_id ? get_post( $stored_id ) : null;
+		$stored    = $post ? $post->post_content : '';
 		$sent      = wp_unslash( wp_parse_args( $unsanitized_postarr )['post_content'] ?? '' );
 
 		// The classic edit form sends line ends as CRLF.
-		if ( $stored && str_replace( "\r\n", "\n", $sent ) === str_replace( "\r\n", "\n", $stored->post_content ) ) {
-			return $data;
-		}
-
-		$data['post_content'] = $this->sanitize_encoded_content( $data['post_content'] );
+		$is_same              = str_replace( "\r\n", "\n", $sent ) === str_replace( "\r\n", "\n", $stored );
+		$data['post_content'] = $this->sanitize_encoded_content( $data['post_content'], $is_same ? $stored : '' );
 
 		return $data;
 	}
@@ -1148,44 +1146,73 @@ class LazyBlocks_Blocks {
 	 * Keep the markup inside encoded control values to what the author may use in post content.
 	 *
 	 * @param string $content - slashed post content.
+	 * @param string $stored - content whose values stay as they are.
 	 *
 	 * @return string
 	 */
-	public function sanitize_encoded_content( $content ) {
+	public function sanitize_encoded_content( $content, $stored = '' ) {
 		if ( ! $this->encoded_controls || false === has_filter( 'content_save_pre', 'wp_filter_post_kses' ) ) {
 			return $content;
 		}
 
-		// Block comments are replaced in place. WordPress before 7.2 repeats parts of a post with unclosed blocks
-		// when it is parsed and written again.
-		$parser           = new WP_Block_Parser();
-		$parser->document = wp_unslash( $content );
-		$parser->offset   = 0;
-		$result           = '';
-		$end              = 0;
-
-		while ( true ) {
-			list( $type, $block_name, $attrs, $start, $length ) = $parser->next_token();
-			if ( 'no-more-tokens' === $type ) {
-				break;
-			}
-			$parser->offset = $start + $length;
-
-			// Attributes that are not valid JSON are null.
-			$clean = $attrs ?? array();
-			$names = $this->encoded_controls[ $block_name ] ?? array();
-			foreach ( array_intersect_key( $clean, $names ) as $name => $value ) {
-				$clean[ $name ] = lazyblocks()->controls()->sanitize_encoded_value( $value, $names[ $name ] );
-			}
-
-			if ( $attrs && $clean !== $attrs ) {
-				$result .= substr( $parser->document, $end, $start - $end );
-				$result .= "<!-- wp:$block_name " . serialize_block_attributes( $clean ) . ( 'void-block' === $type ? ' /-->' : ' -->' );
-				$end     = $parser->offset;
+		// WordPress has already filtered the attributes as text. It can also make a block from a comment that was not one,
+		// so the content being the same is not enough.
+		$kept = array();
+		foreach ( $this->get_encoded_blocks( $stored ) as list( , $block_name, $attrs ) ) {
+			foreach ( $attrs ?? array() as $name => $value ) {
+				$kept[ $block_name ][ $name ][] = filter_block_kses_value( $value, 'post' );
 			}
 		}
 
-		return $end ? wp_slash( $result . substr( $parser->document, $end ) ) : $content;
+		// Block comments are replaced in place. WordPress before 7.2 repeats parts of a post with unclosed blocks
+		// when it is parsed and written again.
+		$text   = wp_unslash( $content );
+		$result = '';
+		$end    = 0;
+
+		foreach ( $this->get_encoded_blocks( $text ) as list( $type, $block_name, $attrs, $start, $length ) ) {
+			$names = $this->encoded_controls[ $block_name ];
+			$clean = $attrs ?? array();
+			foreach ( array_intersect_key( $clean, $names ) as $name => $value ) {
+				if ( ! in_array( $value, $kept[ $block_name ][ $name ] ?? array(), true ) ) {
+					$clean[ $name ] = lazyblocks()->controls()->sanitize_encoded_value( $value, $names[ $name ] );
+				}
+			}
+
+			// Attributes that PHP cannot read are null. The editor reads some of them, and WordPress drops them on the next save.
+			if ( $clean !== $attrs ) {
+				$result .= substr( $text, $end, $start - $end ) . "<!-- wp:$block_name ";
+				$result .= ( $clean ? serialize_block_attributes( $clean ) . ' ' : '' ) . ( 'void-block' === $type ? '/-->' : '-->' );
+				$end     = $start + $length;
+			}
+		}
+
+		return $end ? wp_slash( $result . substr( $text, $end ) ) : $content;
+	}
+
+	/**
+	 * Find the comments that open blocks with encoded control values, as `parse_blocks()` does.
+	 *
+	 * @param string $content - post content.
+	 *
+	 * @return Generator Type, block name, attributes, start and length of each comment.
+	 */
+	private function get_encoded_blocks( $content ) {
+		$parser           = new WP_Block_Parser();
+		$parser->document = $content;
+		$parser->offset   = 0;
+
+		while ( true ) {
+			$token = $parser->next_token();
+			if ( 'no-more-tokens' === $token[0] ) {
+				return;
+			}
+			$parser->offset = $token[3] + $token[4];
+
+			if ( 'block-closer' !== $token[0] && ! empty( $this->encoded_controls[ $token[1] ] ) ) {
+				yield $token;
+			}
+		}
 	}
 
 	/**

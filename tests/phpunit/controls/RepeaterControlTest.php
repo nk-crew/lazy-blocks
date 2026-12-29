@@ -507,7 +507,7 @@ class RepeaterControlTest extends WP_UnitTestCase {
 		}
 
 		$this->register_encoded_values_block();
-		$this->save_encoded_values( 'administrator', 'C:\\a <iframe src="https://example.com/embed"></iframe>' );
+		$this->save_encoded_values( 'administrator', 'C:\\a <iframe src="https://example.com/embed?a=1&b=2"></iframe>' );
 		$post   = get_posts( array( 'post_status' => 'any' ) )[0];
 		$author = $this->factory->user->create( array( 'role' => 'author' ) );
 
@@ -520,9 +520,11 @@ class RepeaterControlTest extends WP_UnitTestCase {
 					'post_status' => 'pending',
 				)
 			);
-			$this->assertSame( $post->post_content, get_post( $post->ID )->post_content );
+			// WordPress itself writes `&` as an entity.
+			$expected = str_replace( '\u0026b', '\u0026amp;b', $post->post_content );
+			$this->assertSame( $expected, get_post( $post->ID )->post_content );
 			// Another test defines `DOING_AUTOSAVE`, which turns automatic revisions off.
-			$this->assertSame( $post->post_content, get_post( _wp_put_post_revision( $post->ID ) )->post_content );
+			$this->assertSame( $expected, get_post( _wp_put_post_revision( $post->ID ) )->post_content );
 		}
 
 		// The classic edit form sends the stored content with other line ends.
@@ -546,6 +548,26 @@ class RepeaterControlTest extends WP_UnitTestCase {
 		foreach ( array( $post->ID, $copy ) as $id ) {
 			$this->assertStringNotContainsString( 'iframe', get_post( $id )->post_content );
 		}
+	}
+
+	/**
+	 * WordPress before 7.2 makes a block from a comment with an unusual end only when the same content is saved again.
+	 */
+	public function test_a_block_that_appears_on_the_next_save_is_filtered() {
+		$this->register_encoded_values_block();
+		wp_set_current_user( $this->factory->user->create( array( 'role' => 'author' ) ) );
+		$cover   = '"cover":"' . rawurlencode( wp_json_encode( array( 'caption' => '<lzb-probe>a' ) ) ) . '"';
+		$comment = static fn( $attrs ) => "<!-- wp:lazyblock/test {{$attrs}} -\n--->";
+		$post_id = wp_insert_post( wp_slash( array( 'post_title' => 'Comment', 'post_content' => $comment( $cover ) ) ) );
+		wp_update_post( array( 'ID' => $post_id, 'post_status' => 'pending' ) );
+		foreach ( parse_blocks( get_post( $post_id )->post_content ) as $block ) {
+			$this->assertStringNotContainsString( 'lzb-probe', rawurldecode( $block['attrs']['cover'] ?? '' ) );
+		}
+
+		// PHP cannot read half of an emoji, and the editor can.
+		$half    = '<!-- wp:lazyblock/test {' . $cover . ',"title":"\ud800"} /-->';
+		$content = lazyblocks()->blocks()->sanitize_encoded_content( wp_slash( "$half<p>Text</p>" ) );
+		$this->assertSame( '<!-- wp:lazyblock/test /--><p>Text</p>', wp_unslash( $content ) );
 	}
 
 	/**
