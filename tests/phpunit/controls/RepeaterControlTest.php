@@ -129,4 +129,285 @@ class RepeaterControlTest extends WP_UnitTestCase {
 
 		$this->assertSame( 'string', $meta_attributes['my_repeater']['type'] );
 	}
+
+	/**
+	 * Register a block with encoded values in the content and in post meta.
+	 */
+	private function register_encoded_values_block() {
+		$this->add_test_block(
+			array(
+				'controls' => array(
+					'control_1' => array(
+						'type' => 'repeater',
+						'name' => 'rows',
+					),
+					'control_2' => array(
+						'type'     => 'rich_text',
+						'name'     => 'text',
+						'child_of' => 'control_1',
+					),
+					'control_3' => array(
+						'type'     => 'image',
+						'name'     => 'photo',
+						'child_of' => 'control_1',
+					),
+					'control_4' => array(
+						'type' => 'image',
+						'name' => 'cover',
+					),
+					'control_5' => array(
+						'type'         => 'repeater',
+						'name'         => 'meta_rows',
+						'save_in_meta' => 'true',
+					),
+					'control_6' => array(
+						'type'     => 'image',
+						'name'     => 'photo',
+						'child_of' => 'control_5',
+					),
+					'control_8' => array(
+						'type' => 'repeater',
+						'name' => 'rows',
+					),
+					'control_7' => array(
+						'type'     => 'text',
+						'name'     => 'cover',
+						'child_of' => 'control_1',
+					),
+				),
+			)
+		);
+	}
+
+	/**
+	 * Save a post with a Repeater, an Image and a Repeater in post meta, and return the stored values.
+	 *
+	 * @param string $role Role of the author.
+	 * @param string $text Text of every field.
+	 *
+	 * @return array Sent and stored values.
+	 */
+	private function save_encoded_values( $role, $text ) {
+		// The same as `encodeURI( JSON.stringify( value ) )` in the editor.
+		$readable = str_split( ';,/?:@&=+$!*\'()#' );
+		$encode   = static fn( $value ) => str_replace( array_map( 'rawurlencode', $readable ), $readable, rawurlencode( wp_json_encode( $value, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE ) ) );
+		$image  = $encode( array( 'caption' => $text ) );
+		$rows   = $encode(
+			array(
+				array(
+					'text'  => $text,
+					'photo' => $image,
+				),
+			)
+		);
+		$sent   = array(
+			'rows'      => $rows,
+			'cover'     => $image,
+			'meta_rows' => $rows,
+		);
+
+		wp_set_current_user( $this->factory->user->create( array( 'role' => $role ) ) );
+		$block   = array(
+			'blockName'    => 'lazyblock/test',
+			'attrs'        => array_diff_key( $sent, array( 'meta_rows' => 1 ) ),
+			'innerBlocks'  => array(),
+			'innerContent' => array(),
+		);
+		$post_id = wp_insert_post(
+			wp_slash(
+				array(
+					'post_title'   => 'Encoded values',
+					'post_content' => '<!-- wp:group --><div class="wp-block-group">' . serialize_block( $block ) . '</div><!-- /wp:group -->',
+				)
+			)
+		);
+		update_post_meta( $post_id, 'meta_rows', wp_slash( $rows ) );
+
+		$stored              = parse_blocks( get_post( $post_id )->post_content )[0]['innerBlocks'][0]['attrs'];
+		$stored['meta_rows'] = get_post_meta( $post_id, 'meta_rows', true );
+
+		return array( $sent, $stored );
+	}
+
+	/**
+	 * Encoded values of a user without the right to unfiltered HTML keep only the markup post content allows.
+	 */
+	public function test_encoded_values_are_filtered_for_users_without_unfiltered_html() {
+		$this->register_encoded_values_block();
+		list( , $stored ) = $this->save_encoded_values( 'author', '<p>Intro: "text" 100%</p><lzb-probe>probe</lzb-probe>' );
+
+		$decode = static fn( $value ) => json_decode( rawurldecode( $value ), true );
+		$clean  = '<p>Intro: "text" 100%</p>probe';
+		foreach ( array( 'rows', 'meta_rows' ) as $name ) {
+			$row = $decode( $stored[ $name ] )[0];
+			$this->assertSame( $clean, $row['text'], $name );
+			$this->assertSame( $clean, $decode( $row['photo'] )['caption'], $name );
+			$this->assertStringContainsString( ':', $stored[ $name ], 'The editor looks for a colon to choose how to decode.' );
+		}
+		$this->assertSame( $clean, $decode( $stored['cover'] )['caption'] );
+	}
+
+	/**
+	 * Encoded values without markup to remove keep their bytes.
+	 */
+	public function test_encoded_values_without_disallowed_markup_are_kept() {
+		$this->register_encoded_values_block();
+		foreach ( array( "Привет 😀, it's 5 < 10 > 2 <= 3 [gallery id=\"1\"]", '<p style="color:red">Text <strong>bold</strong></p>' ) as $text ) {
+			list( $sent, $stored ) = $this->save_encoded_values( 'author', $text );
+
+			$this->assertSame( $sent, $stored );
+		}
+	}
+
+	/**
+	 * JSON of a changed value has `<`, `>` and `&` as escapes.
+	 */
+	private function with_readable_tags( $json ) {
+		return str_replace( array( '\u003C', '\u003E', '\u0026' ), array( '<', '>', '&' ), $json );
+	}
+
+	/**
+	 * Values the editor does not write itself follow the same rules, and rows keep their shape.
+	 *
+	 * @dataProvider unusual_encoded_values
+	 */
+	public function test_unusual_encoded_values_are_filtered( $json, $expected ) {
+		$this->register_encoded_values_block();
+		$post_id = $this->factory->post->create();
+		wp_set_current_user( $this->factory->user->create( array( 'role' => 'author' ) ) );
+		update_post_meta( $post_id, 'meta_rows', wp_slash( rawurlencode( $json ) ) );
+		$this->assertSame( $expected, $this->with_readable_tags( rawurldecode( get_post_meta( $post_id, 'meta_rows', true ) ) ) );
+
+		// Plain JSON stays plain, without a `%` that the editor cannot decode.
+		update_post_meta( $post_id, 'meta_rows', wp_slash( $json ) );
+		$this->assertSame( str_replace( '%', '\u0025', $expected ), $this->with_readable_tags( get_post_meta( $post_id, 'meta_rows', true ) ) );
+	}
+
+	public function unusual_encoded_values() {
+		return array(
+			'markup in the key of a control' => array( '[{"photo<lzb-probe>":"{\"caption\":\"<lzb-probe>a\"}"}]', '[{"photo":"{\"caption\":\"a\"}"}]' ),
+			'the same key twice'             => array( '[{"photo":"{\"a\":\"<lzb-probe>\",\"a\":\"b\"}"}]', '[{"photo":"{\"a\":\"b\"}"}]' ),
+			'allowed markup'                 => array( '[{"text":"<strong>a</strong> 100%"}]', '[{"text":"<strong>a</strong> 100%"}]' ),
+			'half of an emoji'               => array( '[{"text":"\ud83d<lzb-probe>a \\\\ud83d"}]', '[{"text":"�a \\\\ud83d"}]' ),
+			'number out of range'            => array( '[{"text":"<lzb-probe>a","n":1e999}]', '[{"text":"a","n":0}]' ),
+			'too many levels'                => array( '[{"text":"<lzb-probe>a","n":' . str_repeat( '[', 600 ) . str_repeat( ']', 600 ) . '}]', '' ),
+			'rows as an object'              => array( '{"0":{"photo":"{\"caption\":\"\\\\u003clzb-probe>a\"}"},"x":{"photo":"{\"caption\":\"\\\\u003clzb-probe>b\"}"}}', '{"0":{"photo":"{\"caption\":\"a\"}"},"x":{"photo":"{\"caption\":\"b\"}"}}' ),
+			'row named as a control'         => array( '{"0":{"photo":"{\"caption\":\"\\\\u003clzb-probe>a\"}"},"photo":{"photo":"{\"caption\":\"\\\\u003clzb-probe>b\"}"}}', '{"0":{"photo":"{\"caption\":\"a\"}"},"photo":{"photo":"{\"caption\":\"b\"}"}}' ),
+			'empty row'                      => array( '[{"text":"<lzb-probe>a"},{}]', '[{"text":"a"},{}]' ),
+		);
+	}
+
+	/**
+	 * The editor leaves `%3D` encoded in a value with `:`, and PHP reads it as `=`. Both have to see allowed markup.
+	 */
+	public function test_values_read_in_two_ways_are_filtered() {
+		$this->register_encoded_values_block();
+		$post_id = $this->factory->post->create();
+		wp_set_current_user( $this->factory->user->create( array( 'role' => 'author' ) ) );
+
+		update_post_meta( $post_id, 'meta_rows', '%5B%7B%22text%22:%22%3Cp%20title%3D%5C%22x%20data=1%20y%5C%22%3Ehi%3C/p%3E%22%7D%5D' );
+		$this->assertSame( '%5B%7B%22text%22:%22%5Cu003Cp%20title=%5C%22x%20data=1%20y%5C%22%5Cu003Ehi%5Cu003C/p%5Cu003E%22%7D%5D', get_post_meta( $post_id, 'meta_rows', true ) );
+
+		$address = '%7B%22url%22:%22https://example.com/?a%3Db%22%7D';
+		update_post_meta( $post_id, 'meta_rows', $address );
+		$this->assertSame( $address, get_post_meta( $post_id, 'meta_rows', true ) );
+	}
+
+	/**
+	 * Removing a tag can leave JSON that was only text before.
+	 */
+	public function test_json_behind_a_removed_tag_is_dropped() {
+		$controls = lazyblocks()->controls();
+		$names    = array( 'photo' => array() );
+
+		$this->assertSame( '', $controls->sanitize_encoded_value( '<i-x>[{"text":"%3Clzb-probe%3Ea"}]', $names ) );
+		$this->assertSame( '', $controls->sanitize_encoded_value( '[{"text":"\u003clzb-probe>a"}<i-x>]', $names ) );
+		$this->assertSame( '[{"photo":""}]', $controls->sanitize_encoded_value( '[{"photo":"<i-x>{\"caption\":\"\\\\u003clzb-probe>a\"}"}]', $names ) );
+		$this->assertSame( 'Text [1]', $controls->sanitize_encoded_value( '<i-x>Text [1]', $names ) );
+	}
+
+	/**
+	 * A text field can have the name of an Image outside its Repeater.
+	 */
+	public function test_text_named_as_an_outer_image_is_filtered_as_text() {
+		$this->register_encoded_values_block();
+		$post_id = $this->save_rows( rawurlencode( wp_json_encode( array( array( 'cover' => '<lzb-probe>2024' ), array( 'cover' => '["<a title=\\"x data=1 y\\">b</a>"]' ) ) ) ) );
+
+		$rows = json_decode( rawurldecode( $this->get_rows( $post_id ) ), true );
+		$this->assertSame( '2024', $rows[0]['cover'] );
+		$this->assertSame( wp_kses_post( '["<a title=\\"x data=1 y\\">b</a>"]' ), $rows[1]['cover'] );
+	}
+
+	/**
+	 * WordPress filters the stored value as text on every save.
+	 *
+	 * @dataProvider values_saved_again
+	 */
+	public function test_next_saves_do_not_change_a_filtered_value( $value, $expected ) {
+		$this->register_encoded_values_block();
+		$post_id = $this->save_rows( $value );
+		$stored  = $this->get_rows( $post_id );
+		$this->assertSame( $expected, json_decode( rawurldecode( $stored ), true )[0]['text'] );
+		$this->assertSame( $value[0], $stored[0], 'Plain JSON stays plain, and an encoded value stays encoded.' );
+
+		for ( $i = 0; $i < 2; $i++ ) {
+			wp_update_post( wp_slash( array( 'ID' => $post_id, 'post_content' => get_post( $post_id )->post_content ) ) );
+			$this->assertSame( $stored, $this->get_rows( $post_id ) );
+		}
+	}
+
+	public function values_saved_again() {
+		$link = '<a href="https://example.com/?a=1&amp;b=2">b</a>';
+		$json = wp_json_encode( array( array( 'text' => $link . ' R&D<lzb-probe>' ) ), JSON_HEX_TAG );
+		return array(
+			'plain JSON'            => array( $json, $link . ' R&amp;D' ),
+			'encoded'               => array( rawurlencode( $json ), $link . ' R&amp;D' ),
+			'plain JSON with a %20' => array( '[{"text":"\u003clzb-probe\u003ea%20b"}]', 'a b' ),
+		);
+	}
+
+	/**
+	 * Save the rows as an author.
+	 */
+	private function save_rows( $value ) {
+		wp_set_current_user( $this->factory->user->create( array( 'role' => 'author' ) ) );
+		return wp_insert_post( wp_slash( array( 'post_title' => 'Rows', 'post_content' => serialize_block( array( 'blockName' => 'lazyblock/test', 'attrs' => array( 'rows' => $value ), 'innerContent' => array() ) ) ) ) );
+	}
+
+	private function get_rows( $post_id ) {
+		return parse_blocks( get_post( $post_id )->post_content )[0]['attrs']['rows'];
+	}
+
+	/**
+	 * A value inside a value inside a value is read once per level.
+	 */
+	public function test_deeply_nested_values_are_filtered_in_reasonable_time() {
+		$value = '<lzb-probe>a';
+		$names = array();
+		for ( $level = 0; $level < 40; $level++ ) {
+			$json  = wp_json_encode( array( 'a' => 'x=y', 'photo' => $value ), JSON_UNESCAPED_SLASHES );
+			$value = str_replace( '%3A', ':', rawurlencode( $json ) );
+			$names = array( 'photo' => $names );
+		}
+
+		$value = lazyblocks()->controls()->sanitize_encoded_value( $value, $names );
+		for ( $level = 0; $level < 40; $level++ ) {
+			$value = json_decode( rawurldecode( $value ), true )['photo'];
+		}
+		$this->assertSame( 'a', $value );
+	}
+
+	/**
+	 * Encoded values of a user allowed to post unfiltered HTML keep their bytes.
+	 */
+	public function test_encoded_values_are_kept_for_users_with_unfiltered_html() {
+		if ( is_multisite() ) {
+			$this->markTestSkipped( 'Multisite withholds unfiltered_html from a single-site administrator.' );
+		}
+
+		$this->register_encoded_values_block();
+		list( $sent, $stored ) = $this->save_encoded_values( 'administrator', '<iframe src="https://example.com/embed"></iframe><svg><path d="M0 0"/></svg>' );
+
+		$this->assertSame( $sent, $stored );
+	}
 }

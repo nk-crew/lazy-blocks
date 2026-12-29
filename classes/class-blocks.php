@@ -59,6 +59,20 @@ class LazyBlocks_Blocks {
 	private $admin;
 
 	/**
+	 * Controls with encoded values by block slug, see `get_encoded_controls()`.
+	 *
+	 * @var array
+	 */
+	private $encoded_controls = array();
+
+	/**
+	 * Controls with encoded values inside the value of a post meta key.
+	 *
+	 * @var array
+	 */
+	private $encoded_meta = array();
+
+	/**
 	 * LazyBlocks_Blocks constructor.
 	 */
 	public function __construct() {
@@ -97,6 +111,9 @@ class LazyBlocks_Blocks {
 		add_filter( 'add_post_metadata', array( $this, 'guard_unfiltered_block_meta' ), 10, 5 );
 		add_filter( 'update_post_metadata', array( $this, 'guard_unfiltered_block_meta' ), 10, 5 );
 		add_filter( 'update_post_metadata_by_mid', array( $this, 'guard_unfiltered_block_meta_by_id' ), 10, 4 );
+
+		// WordPress filters post content at 10.
+		add_filter( 'content_save_pre', array( $this, 'sanitize_encoded_content' ), 11 );
 
 		// Disabled the display of statuses in the list of blocks and replaced the Draft title in the submenu to Inactive.
 		add_filter( 'views_edit-lazyblocks', array( $this, 'change_activation_views_labels' ) );
@@ -1047,6 +1064,81 @@ class LazyBlocks_Blocks {
 	// phpcs:enable
 
 	/**
+	 * Get the controls with encoded values by name. The value of a name has the same for the controls inside it.
+	 *
+	 * @param array  $controls - controls of a block.
+	 * @param string $child_of - ID of the outer control.
+	 *
+	 * @return array
+	 */
+	private function get_encoded_controls( $controls, $child_of = '' ) {
+		$result = array();
+		foreach ( $controls as $id => $control ) {
+			$parent = $control['child_of'] ?? '';
+			if ( is_scalar( $parent ) && (string) $parent === $child_of && in_array( $control['type'] ?? '', LazyBlocks_Controls::ENCODED_TYPES, true ) ) {
+				// The builder allows two controls with one name.
+				$result[ $control['name'] ] = array_replace_recursive( $result[ $control['name'] ] ?? array(), $this->get_encoded_controls( $controls, (string) $id ) );
+			}
+		}
+
+		return $result;
+	}
+
+	/**
+	 * Keep the markup inside encoded control values to what the author may use in post content.
+	 *
+	 * @param string $content - slashed post content.
+	 *
+	 * @return string
+	 */
+	public function sanitize_encoded_content( $content ) {
+		if ( ! $this->encoded_controls || false === has_filter( 'content_save_pre', 'wp_filter_post_kses' ) || ! has_blocks( $content ) ) {
+			return $content;
+		}
+
+		$blocks = parse_blocks( wp_unslash( $content ) );
+		$clean  = $this->sanitize_encoded_blocks( $blocks );
+
+		return $clean === $blocks ? $content : wp_slash( serialize_blocks( $clean ) );
+	}
+
+	/**
+	 * Clean encoded control values in parsed blocks and their inner blocks.
+	 *
+	 * @param array $blocks - parsed blocks.
+	 *
+	 * @return array
+	 */
+	private function sanitize_encoded_blocks( $blocks ) {
+		foreach ( $blocks as $i => $block ) {
+			$names = $this->encoded_controls[ $block['blockName'] ?? '' ] ?? array();
+			foreach ( array_intersect_key( $block['attrs'], $names ) as $name => $value ) {
+				$blocks[ $i ]['attrs'][ $name ] = lazyblocks()->controls()->sanitize_encoded_value( $value, $names[ $name ] );
+			}
+			$blocks[ $i ]['innerBlocks'] = $this->sanitize_encoded_blocks( $block['innerBlocks'] );
+		}
+
+		return $blocks;
+	}
+
+	/**
+	 * Keep the markup inside an encoded control value in post meta to what its author may use in post content.
+	 * A write without a current user comes from the code of the site and stays as it is.
+	 *
+	 * @param mixed  $value - meta value.
+	 * @param string $key - meta key.
+	 *
+	 * @return mixed
+	 */
+	public function sanitize_encoded_meta( $value, $key ) {
+		if ( ! is_user_logged_in() || current_user_can( 'unfiltered_html' ) ) {
+			return $value;
+		}
+
+		return lazyblocks()->controls()->sanitize_encoded_value( $value, $this->encoded_meta[ $key ] ?? array() );
+	}
+
+	/**
 	 * Register block attributes, meta data, and custom frontend render callback if exists.
 	 */
 	public function register_block_render() {
@@ -1069,6 +1161,9 @@ class LazyBlocks_Blocks {
 			if ( ! $block['slug'] || ! $name_after_slug ) {
 				continue;
 			}
+
+			$encoded_controls                         = $this->get_encoded_controls( $block['controls'] );
+			$this->encoded_controls[ $block['slug'] ] = $encoded_controls;
 
 			$attributes = $this->prepare_block_attributes( $block['controls'], '', $block );
 
@@ -1110,7 +1205,11 @@ class LazyBlocks_Blocks {
 			// Register meta.
 			$meta_attributes = $this->prepare_block_meta_attributes( $block['controls'], '', $block, $password_keys );
 			$meta_controls   = array();
+			$meta_names      = array();
 			foreach ( $block['controls'] as $control ) {
+				if ( empty( $control['child_of'] ) ) {
+					$meta_names[ $control['name'] ] = ! empty( $control['save_in_meta_name'] ) ? $control['save_in_meta_name'] : $control['name'];
+				}
 				if ( empty( $control['child_of'] ) && isset( $control_types[ $control['type'] ?? '' ]['attributes']['multiple'] ) ) {
 					$meta_controls[ $control['name'] ] = $control;
 				}
@@ -1159,6 +1258,14 @@ class LazyBlocks_Blocks {
 					}
 
 					$meta_registrations[] = array( $attribute['meta'], $meta_args );
+
+					if ( isset( $encoded_controls[ $name ] ) ) {
+						// A filter can register another key than the one the block reads.
+						foreach ( array( $attribute['meta'], $meta_names[ $name ] ) as $key ) {
+							$this->encoded_meta[ $key ] = array_replace_recursive( $this->encoded_meta[ $key ] ?? array(), $encoded_controls[ $name ] );
+							add_filter( "sanitize_post_meta_{$key}", array( $this, 'sanitize_encoded_meta' ), 10, 2 );
+						}
+					}
 				}
 			}
 		}
