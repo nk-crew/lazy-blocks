@@ -34,6 +34,12 @@ class LazyBlocks_Control_CodeEditor extends LazyBlocks_Control {
 	 */
 	public function register_assets() {
 		LazyBlocks_Assets::register_script( 'lazyblocks-control-code-editor', 'build/control-code-editor' );
+		// The same rule as `LazyBlocks_Blocks::sanitize_meta_html_value()` and post content.
+		wp_add_inline_script(
+			'lazyblocks-control-code-editor',
+			'window.lazyblocksCodeEditor = ' . wp_json_encode( array( 'filtersMarkup' => is_user_logged_in() && ! current_user_can( 'unfiltered_html' ) ) ) . ';',
+			'before'
+		);
 	}
 
 	/**
