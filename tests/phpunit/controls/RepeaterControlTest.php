@@ -449,6 +449,42 @@ class RepeaterControlTest extends WP_UnitTestCase {
 	}
 
 	/**
+	 * A block with attributes that are not valid JSON does not stop the save. WordPress before 6.9 makes such JSON itself
+	 * when an attribute of any block ends with a backslash.
+	 */
+	public function test_a_block_with_unreadable_attributes_is_saved() {
+		$this->register_encoded_values_block();
+		wp_set_current_user( $this->factory->user->create( array( 'role' => 'author' ) ) );
+
+		$post_id = wp_insert_post( wp_slash( array( 'post_title' => 'Backslash', 'post_content' => '<!-- wp:paragraph {"placeholder":"C:\\\\"} --><p>Text</p><!-- /wp:paragraph -->' ) ) );
+		$this->assertStringContainsString( '<p>Text</p>', get_post( $post_id )->post_content );
+
+		$broken = '<!-- wp:paragraph {"placeholder":"C:\\"} --><p>Text</p><!-- /wp:paragraph -->';
+		$cover  = static fn( $caption ) => '<!-- wp:lazyblock/test {"cover":"' . str_replace( '%3A', ':', rawurlencode( wp_json_encode( array( 'caption' => $caption ) ) ) ) . '"} /-->';
+		$save   = static fn( $content ) => wp_unslash( lazyblocks()->blocks()->sanitize_encoded_content( wp_slash( $content ) ) );
+		$this->assertNull( parse_blocks( $broken )[0]['attrs'] );
+		$this->assertSame( $broken . $cover( 'a' ), $save( $broken . $cover( 'a' ) ) );
+
+		$this->assertSame( $broken . $cover( 'a' ), $save( $broken . $cover( '<lzb-probe>a' ) ) );
+	}
+
+	/**
+	 * Only the values change, also in a post with blocks that are not closed.
+	 */
+	public function test_the_rest_of_the_content_is_kept_when_a_value_is_filtered() {
+		$this->register_encoded_values_block();
+		wp_set_current_user( $this->factory->user->create( array( 'role' => 'author' ) ) );
+
+		$group   = '<!-- wp:group  {"tagName":"div", "align":"wide"}  -->';
+		$content = static fn( $caption ) => $group . $group . $group . "\n<p>100% \\ 😀</p><!-- wp:lazyblock/test {\"cover\":\"" . str_replace( '%3A', ':', rawurlencode( wp_json_encode( array( 'caption' => $caption ) ) ) ) . '"} --><p>Inner</p><!-- /wp:lazyblock/test --><!-- /wp:group -->tail';
+		$this->assertSame( $content( 'a' ), wp_unslash( lazyblocks()->blocks()->sanitize_encoded_content( wp_slash( $content( '<lzb-probe>a' ) ) ) ) );
+
+		$post_id = wp_insert_post( wp_slash( array( 'post_title' => 'Unclosed', 'post_content' => $content( '<lzb-probe>a' ) ) ) );
+		$this->assertStringNotContainsString( 'lzb-probe', rawurldecode( get_post( $post_id )->post_content ) );
+		$this->assertStringContainsString( 'lazyblock/test', get_post( $post_id )->post_content );
+	}
+
+	/**
 	 * Encoded values of a user allowed to post unfiltered HTML keep their bytes.
 	 */
 	public function test_encoded_values_are_kept_for_users_with_unfiltered_html() {
@@ -460,5 +496,98 @@ class RepeaterControlTest extends WP_UnitTestCase {
 		list( $sent, $stored ) = $this->save_encoded_values( 'administrator', '<iframe src="https://example.com/embed"></iframe><svg><path d="M0 0"/></svg>' );
 
 		$this->assertSame( $sent, $stored );
+	}
+
+	/**
+	 * An update that leaves the content alone, such as a status change in cron, keeps the encoded values a user with unfiltered HTML saved.
+	 */
+	public function test_encoded_values_are_kept_when_the_content_does_not_change() {
+		if ( is_multisite() ) {
+			$this->markTestSkipped( 'Multisite withholds unfiltered_html from a single-site administrator.' );
+		}
+
+		$this->register_encoded_values_block();
+		$this->save_encoded_values( 'administrator', 'C:\\a <iframe src="https://example.com/embed?a=1&b=2"></iframe>' );
+		$post   = get_posts( array( 'post_status' => 'any' ) )[0];
+		$author = $this->factory->user->create( array( 'role' => 'author' ) );
+
+		foreach ( array( 0, $author ) as $user_id ) {
+			wp_set_current_user( $user_id );
+			wp_update_post(
+				array(
+					'ID'          => $post->ID,
+					'post_title'  => "Changed by $user_id",
+					'post_status' => 'pending',
+				)
+			);
+			// WordPress itself writes `&` as an entity.
+			$expected = str_replace( '\u0026b', '\u0026amp;b', $post->post_content );
+			$this->assertSame( $expected, get_post( $post->ID )->post_content );
+			// Another test defines `DOING_AUTOSAVE`, which turns automatic revisions off.
+			$this->assertSame( $expected, get_post( _wp_put_post_revision( $post->ID ) )->post_content );
+		}
+
+		// The classic edit form sends the stored content with other line ends.
+		$content = "<!-- wp:paragraph -->\n<p>Text</p>\n<!-- /wp:paragraph -->\n\n" . $post->post_content;
+		wp_set_current_user( $post->post_author );
+		wp_update_post( wp_slash( array( 'ID' => $post->ID, 'post_content' => $content ) ) );
+		wp_set_current_user( $author );
+		wp_update_post( wp_slash( array( 'ID' => $post->ID, 'post_content' => str_replace( "\n", "\r\n", $content ) ) ) );
+		$this->assertStringContainsString( 'iframe', get_post( $post->ID )->post_content );
+
+		// New content follows the rules, and so does a copy in another post.
+		wp_update_post(
+			wp_slash(
+				array(
+					'ID'           => $post->ID,
+					'post_content' => $post->post_content . ' ',
+				)
+			)
+		);
+		$copy = wp_insert_post( (object) wp_slash( array( 'post_title' => 'Copy', 'post_content' => $post->post_content, 'post_parent' => $post->ID ) ) );
+		foreach ( array( $post->ID, $copy ) as $id ) {
+			$this->assertStringNotContainsString( 'iframe', get_post( $id )->post_content );
+		}
+	}
+
+	/**
+	 * WordPress before 7.2 makes a block from a comment with an unusual end only when the same content is saved again.
+	 */
+	public function test_a_block_that_appears_on_the_next_save_is_filtered() {
+		$this->register_encoded_values_block();
+		wp_set_current_user( $this->factory->user->create( array( 'role' => 'author' ) ) );
+		$cover   = '"cover":"' . rawurlencode( wp_json_encode( array( 'caption' => '<lzb-probe>a' ) ) ) . '"';
+		$comment = static fn( $attrs ) => "<!-- wp:lazyblock/test {{$attrs}} -\n--->";
+		$post_id = wp_insert_post( wp_slash( array( 'post_title' => 'Comment', 'post_content' => $comment( $cover ) ) ) );
+		wp_update_post( array( 'ID' => $post_id, 'post_status' => 'pending' ) );
+		foreach ( parse_blocks( get_post( $post_id )->post_content ) as $block ) {
+			$this->assertStringNotContainsString( 'lzb-probe', rawurldecode( $block['attrs']['cover'] ?? '' ) );
+		}
+
+		// PHP cannot read half of an emoji, and the editor can.
+		$half    = '<!-- wp:lazyblock/test {' . $cover . ',"title":"\ud800"} /-->';
+		$content = lazyblocks()->blocks()->sanitize_encoded_content( wp_slash( "$half<p>Text</p>" ) );
+		$this->assertSame( '<!-- wp:lazyblock/test /--><p>Text</p>', wp_unslash( $content ) );
+	}
+
+	/**
+	 * Tables without support for characters of four bytes refuse a value that has them outside JSON escapes.
+	 */
+	public function test_four_byte_characters_of_plain_json_are_saved_in_old_tables() {
+		$this->register_encoded_values_block();
+		wp_set_current_user( $this->factory->user->create( array( 'role' => 'author' ) ) );
+		add_filter( 'pre_get_col_charset', static fn( $charset, $_table, $column ) => in_array( $column, array( 'post_content', 'meta_value' ), true ) ? 'utf8mb3' : $charset, 10, 3 );
+
+		$block   = array(
+			'blockName'    => 'lazyblock/test',
+			'attrs'        => array( 'cover' => '{"caption":"\ud83d\ude00\ud842\udfb7 \u003Clzb-probe\u003Ea"}' ),
+			'innerContent' => array(),
+		);
+		$post_id = wp_insert_post( wp_slash( array( 'post_title' => 'Emoji', 'post_content' => serialize_block( $block ) ) ) );
+		$cover   = parse_blocks( get_post( $post_id )->post_content )[0]['attrs']['cover'];
+		$this->assertSame( array( 'caption' => '😀𠮷 a' ), json_decode( $cover, true ) );
+
+		update_post_meta( $post_id, 'meta_rows', wp_slash( '[{"text":"\ud83d\ude00\ud842\udfb7 \u003Clzb-probe\u003Ea"}]' ) );
+		$this->assertSame( array( array( 'text' => '😀𠮷 a' ) ), json_decode( get_post_meta( $post_id, 'meta_rows', true ), true ) );
 	}
 }
