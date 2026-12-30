@@ -104,6 +104,25 @@ class FieldGroupsTest extends WP_UnitTestCase {
 		}
 	}
 
+	public function test_rest_schema_titles_fields_by_label_and_tells_equal_labels_apart() {
+		if ( ! is_wp_version_compatible( '6.7' ) ) {
+			$this->markTestSkipped( 'WordPress has labels of post meta since 6.7.' );
+		}
+
+		$group                         = $this->definition();
+		$group['active']               = true;
+		$group['controls'][0]['label'] = '<b>Size</b> &amp; fit';
+		$group['controls'][2]['label'] = 'Size & fit';
+		$this->groups->add( $group );
+		$this->groups->register_values();
+
+		$schema = rest_do_request( new WP_REST_Request( 'OPTIONS', '/wp/v2/posts' ) )->get_data()['schema'];
+		$meta   = $schema['properties']['meta']['properties'];
+		$this->assertSame( 'Size & fit', $meta['lzb_isbn']['title'] );
+		$this->assertSame( 'lzb_featured', $meta['lzb_featured']['title'] );
+		$this->assertSame( 'Size & fit (lzb_pages)', $meta['lzb_pages']['title'] );
+	}
+
 	public function test_values_of_a_password_protected_post_need_its_password() {
 		$group           = $this->definition();
 		$group['active'] = true;
