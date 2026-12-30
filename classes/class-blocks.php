@@ -518,11 +518,12 @@ class LazyBlocks_Blocks {
 	 *
 	 * @param mixed  $value - meta value. Custom fields can hold an array.
 	 * @param string $key - meta key.
+	 * @param mixed  $initial - default of a key that is registered for one post type.
 	 *
 	 * @return mixed
 	 */
-	public function sanitize_meta_html_value( $value, $key ) {
-		if ( ! is_user_logged_in() || current_user_can( 'unfiltered_html' ) || get_metadata_default( 'post', 0, $key, true ) === $value ) {
+	public function sanitize_meta_html_value( $value, $key, $initial = null ) {
+		if ( ! is_user_logged_in() || current_user_can( 'unfiltered_html' ) || ( $initial ?? get_metadata_default( 'post', 0, $key, true ) ) === $value ) {
 			return $this->remember_filtered_meta( $key, $value, $value );
 		}
 

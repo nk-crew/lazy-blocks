@@ -494,6 +494,159 @@ class FieldGroupsTest extends WP_UnitTestCase {
 		$this->assertSame( 'original', get_post_meta( $id, 'lzb_isbn', true ) );
 	}
 
+	public function test_values_of_users_without_unfiltered_html_follow_the_rules_of_post_content() {
+		$group                = $this->definition();
+		$group['controls'][0] = array( 'type' => 'code_editor', 'required' => 'false', 'default' => '<lzb-probe>Default</lzb-probe>' ) + $group['controls'][0];
+		$group['controls'][1] = array( 'type' => 'rich_text', 'location' => 'document' ) + $group['controls'][1];
+		$group['controls'][2]['required'] = 'false';
+		$group['controls'][3] = array( 'id' => 'note', 'name' => 'lzb_note', 'type' => 'text', 'label' => 'Note', 'location' => 'document' );
+		$this->groups->add( $group );
+		$this->groups->register_values();
+
+		$embed  = '<p>Text</p><lzb-probe>Embed</lzb-probe>';
+		$plain  = 'if (a < b && c > d) {}';
+		$author = self::factory()->user->create_and_get( array( 'role' => 'author' ) );
+		$id     = self::factory()->post->create( array( 'post_status' => 'publish', 'post_author' => $author->ID ) );
+
+		// Code of the site writes without a current user.
+		wp_set_current_user( 0 );
+		update_post_meta( $id, 'lzb_isbn', $embed );
+		$this->assertSame( $embed, get_post_meta( $id, 'lzb_isbn', true ) );
+
+		// An edit of another field leaves the stored value, also in the new revision.
+		wp_set_current_user( $author->ID );
+		$this->assertSame( 200, $this->save_post( $id, array( 'content' => 'New', 'meta' => array( 'lzb_isbn' => $embed, 'lzb_featured' => 'Rich' ) ) )->get_status() );
+		$this->assertSame( $embed, get_post_meta( $id, 'lzb_isbn', true ) );
+		$this->assertSame( $embed, get_metadata_raw( 'post', _wp_put_post_revision( $id ), 'lzb_isbn', true ) );
+
+		$this->save_post( $id, array( 'meta' => array( 'lzb_isbn' => $embed . $embed ) ) );
+		$this->assertSame( '<p>Text</p>Embed<p>Text</p>Embed', get_post_meta( $id, 'lzb_isbn', true ) );
+		$this->save_post( $id, array( 'meta' => array( 'lzb_isbn' => $plain ) ) );
+		$this->assertSame( $plain, get_post_meta( $id, 'lzb_isbn', true ) );
+		$this->save_post( $id, array( 'meta' => array( 'lzb_isbn' => '<lzb-probe>Default</lzb-probe>' ) ) );
+		$this->assertSame( '<lzb-probe>Default</lzb-probe>', get_post_meta( $id, 'lzb_isbn', true ) );
+
+		foreach ( array( 'lzb_isbn', 'lzb_featured' ) as $key ) {
+			$this->assertSame( '<p>Text</p>Embed', $this->autosave_value( $id, $key, $embed ) );
+		}
+		$this->assertSame( $plain, $this->autosave_value( $id, 'lzb_isbn', $plain ) );
+
+		// The classic form sends the fields next to the post.
+		$_POST = wp_slash( array( 'lzb_isbn' => $embed ) );
+		$classic = wp_create_post_autosave( wp_slash( array( 'post_ID' => $id, 'post_type' => 'post', 'post_title' => 'Classic', 'post_content' => 'Classic' ) ) );
+		$_POST = array();
+		$this->assertSame( '<p>Text</p>Embed', get_metadata_raw( 'post', is_int( $classic ) ? $classic : wp_get_post_autosave( $id )->ID, 'lzb_isbn', true ) );
+
+		// An autosave follows the rules of its field, which keep `&` in text.
+		$this->assertSame( 'C & D', $this->autosave_value( $id, 'lzb_note', 'C & <b>D</b>' ) );
+
+		// The custom fields of the post screen send every value back, with CRLF line breaks.
+		wp_set_current_user( 0 );
+		update_post_meta( $id, 'lzb_isbn', "<p>Text</p>\n<lzb-probe>Embed</lzb-probe>" );
+		wp_set_current_user( $author->ID );
+		require_once ABSPATH . 'wp-admin/includes/post.php';
+		$meta_id = array_column( has_meta( $id ), 'meta_id', 'meta_key' )['lzb_isbn'];
+		update_meta( (int) $meta_id, 'lzb_isbn', wp_slash( "<p>Text</p>\r\n<lzb-probe>Embed</lzb-probe>" ) );
+		$this->assertSame( "<p>Text</p>\n<lzb-probe>Embed</lzb-probe>", get_post_meta( $id, 'lzb_isbn', true ) );
+
+		if ( is_multisite() ) {
+			return;
+		}
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'editor' ) ) );
+		$this->save_post( $id, array( 'meta' => array( 'lzb_isbn' => $embed ) ) );
+		$this->assertSame( $embed, get_post_meta( $id, 'lzb_isbn', true ) );
+		$this->assertSame( $embed . '!', $this->autosave_value( $id, 'lzb_isbn', $embed . '!' ) );
+	}
+
+	public function test_autosave_of_a_key_with_fields_of_two_types_keeps_the_markup_rule_only() {
+		foreach ( array( 'post' => 'code_editor', 'page' => 'text' ) as $type => $control ) {
+			$group               = $this->definition( "shared-{$type}" );
+			$group['post_types'] = array( $type );
+			$group['controls']   = array( array( 'id' => 'shared', 'name' => 'lzb_shared', 'type' => $control, 'label' => 'Shared', 'location' => 'document' ) );
+			$this->groups->add( $group );
+		}
+		$this->groups->register_values();
+
+		$embed = '<p>Text</p><lzb-probe>Embed</lzb-probe>';
+		$author = self::factory()->user->create( array( 'role' => 'author' ) );
+		$id     = self::factory()->post->create( array( 'post_status' => 'publish', 'post_author' => $author ) );
+		wp_set_current_user( $author );
+		$this->assertSame( '<p>Text</p>Embed', $this->autosave_value( $id, 'lzb_shared', $embed ) );
+
+		if ( ! is_multisite() ) {
+			wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
+			$this->assertSame( $embed, $this->autosave_value( $id, 'lzb_shared', $embed ) );
+		}
+	}
+
+	public function test_autosave_keeps_the_shape_of_a_select_that_another_post_type_stores_differently() {
+		foreach ( array( 'page' => 'false', 'post' => 'true' ) as $type => $multiple ) {
+			$group               = $this->definition( "select-{$type}" );
+			$group['post_types'] = array( $type );
+			$group['controls']   = array(
+				array(
+					'id'       => 'choice',
+					'name'     => 'lzb_choice',
+					'type'     => 'select',
+					'label'    => 'Choice',
+					'location' => 'document',
+					'multiple' => $multiple,
+					'choices'  => array( array( 'label' => 'A', 'value' => 'a' ), array( 'label' => 'B', 'value' => 'b' ) ),
+				),
+			);
+			$this->groups->add( $group );
+		}
+		$this->groups->register_values();
+
+		$id = self::factory()->post->create( array( 'post_status' => 'publish' ) );
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
+		$request = new WP_REST_Request( 'POST', '/wp/v2/posts/' . $id . '/autosaves' );
+		$request->set_body_params( array( 'content' => 'Autosave', 'meta' => array( 'lzb_choice' => array( 'b', 'a' ) ) ) );
+		$this->assertSame( array( 'b', 'a' ), get_metadata_raw( 'post', rest_do_request( $request )->get_data()['id'], 'lzb_choice', true ) );
+	}
+
+	public function test_autosave_of_a_key_that_other_code_registers_keeps_the_markup_rule_only() {
+		register_post_meta( 'page', 'lzb_isbn', array( 'type' => 'string', 'single' => true, 'show_in_rest' => true, 'revisions_enabled' => true ) );
+		$group                = $this->definition();
+		$group['controls'][0] = array( 'type' => 'toggle', 'required' => 'false' ) + $group['controls'][0];
+		$this->groups->add( $group );
+		$this->groups->register_values();
+
+		$page = self::factory()->post->create( array( 'post_type' => 'page' ) );
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
+		$request = new WP_REST_Request( 'POST', '/wp/v2/pages/' . $page . '/autosaves' );
+		$request->set_body_params( array( 'content' => 'Autosave', 'meta' => array( 'lzb_isbn' => 'A plain text' ) ) );
+		$this->assertSame( 'A plain text', get_metadata_raw( 'post', rest_do_request( $request )->get_data()['id'], 'lzb_isbn', true ) );
+		unregister_post_meta( 'page', 'lzb_isbn' );
+	}
+
+	public function test_update_by_id_that_changes_no_row_does_not_cancel_a_later_write() {
+		$group                = $this->definition();
+		$group['controls'][0] = array( 'type' => 'code_editor', 'required' => 'false' ) + $group['controls'][0];
+		$this->groups->add( $group );
+		$this->groups->register_values();
+
+		$author = self::factory()->user->create( array( 'role' => 'author' ) );
+		$post   = self::factory()->post->create( array( 'post_author' => $author ) );
+		$page   = self::factory()->post->create( array( 'post_type' => 'page' ) );
+		add_post_meta( $post, 'lzb_isbn', 'probe' );
+		add_post_meta( $page, 'lzb_isbn', '<lzb-probe>probe</lzb-probe>' );
+		require_once ABSPATH . 'wp-admin/includes/post.php';
+		$meta_id = array_column( has_meta( $post ), 'meta_id', 'meta_key' )['lzb_isbn'];
+
+		wp_set_current_user( $author );
+		update_meta( (int) $meta_id, 'lzb_isbn', wp_slash( '<lzb-probe>probe</lzb-probe>' ) );
+		$this->assertSame( 'probe', get_post_meta( $post, 'lzb_isbn', true ) );
+		update_post_meta( $page, 'lzb_isbn', 'NEW' );
+		$this->assertSame( 'NEW', get_post_meta( $page, 'lzb_isbn', true ) );
+	}
+
+	private function autosave_value( $id, $key, $value ) {
+		$request = new WP_REST_Request( 'POST', '/wp/v2/posts/' . $id . '/autosaves' );
+		$request->set_body_params( array( 'content' => 'Autosave of ' . $value, 'meta' => array( $key => $value ) ) );
+		return get_metadata_raw( 'post', rest_do_request( $request )->get_data()['id'], $key, true );
+	}
+
 	public function test_author_cannot_edit_someone_elses_post_through_group_meta() {
 		$this->groups->add( $this->definition() );
 		$this->groups->register_values();

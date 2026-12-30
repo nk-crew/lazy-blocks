@@ -37,6 +37,14 @@ class LazyBlocks_Field_Groups {
 	 * @var array
 	 */
 	private $registered_meta = array();
+
+	/**
+	 * Control types and value schemas of the keys with revisions, by key and post type.
+	 *
+	 * @var array
+	 */
+	private $registered_types = array();
+
 	/**
 	 * Active groups by target post type.
 	 *
@@ -806,6 +814,7 @@ class LazyBlocks_Field_Groups {
 		foreach ( $this->registered_meta as $type => $fields ) {
 			$current = get_registered_meta_keys( 'post', $type );
 			foreach ( $fields as $key => $args ) {
+				remove_filter( "sanitize_post_meta_{$key}_for_revision", array( $this, 'sanitize_revision_value' ), 10 );
 				$registered = $current[ $key ] ?? array();
 				if ( $registered === $args ) {
 					unregister_post_meta( $type, $key );
@@ -822,8 +831,9 @@ class LazyBlocks_Field_Groups {
 			}
 		}
 
-		$this->registered_meta = array();
-		$this->applicable      = array();
+		$this->registered_meta  = array();
+		$this->registered_types = array();
+		$this->applicable       = array();
 
 		$types   = $this->post_types();
 		$catalog = LazyBlocks_Field_Group_Controls::catalog( true );
@@ -913,7 +923,10 @@ class LazyBlocks_Field_Groups {
 			'single'            => true,
 			'show_in_rest'      => array( 'schema' => $schema ),
 			'auth_callback'     => static fn( $allowed, $key, $post_id, $user_id ) => user_can( $user_id, 'edit_post', $post_id ),
-			'sanitize_callback' => static fn( $value ) => LazyBlocks_Field_Group_Controls::sanitize( $value, $schema, $field ),
+			'sanitize_callback' => static function ( $value, $key ) use ( $schema, $field, $initial_value ) {
+				$value = LazyBlocks_Field_Group_Controls::sanitize( $value, $schema, $field );
+				return 'code_editor' === $field['type'] ? lazyblocks()->blocks()->sanitize_meta_html_value( $value, $key, $initial_value ) : $value;
+			},
 		);
 		if ( null !== $initial_value ) {
 			$args['default'] = $initial_value;
@@ -928,7 +941,50 @@ class LazyBlocks_Field_Groups {
 			return false;
 		}
 		$this->registered_meta[ $type ][ $key ] = get_registered_meta_keys( 'post', $type )[ $key ];
+		if ( ! empty( $args['revisions_enabled'] ) ) {
+			// Autosaves reach only keys of post types with revisions. A Select or Checkbox stores another shape with Multiple.
+			$this->registered_types[ $key ][ $type ] = $field['type'] . wp_json_encode( $schema );
+			add_filter( "sanitize_post_meta_{$key}_for_revision", array( $this, 'sanitize_revision_value' ), 10, 2 );
+		}
 		return true;
+	}
+
+	/**
+	 * Clean an autosaved value by the rules of its field, as for the post.
+	 *
+	 * WordPress runs the callback of a registered key for its post type, but not for revisions and autosaves.
+	 *
+	 * @param mixed  $value Value.
+	 * @param string $key   Meta key.
+	 * @return mixed
+	 */
+	public function sanitize_revision_value( $value, $key ) {
+		// This filter takes the place of the one for every post type, which other code can use.
+		$value = sanitize_meta( $key, $value, 'post' );
+
+		// A new revision copies the values of its post.
+		if ( doing_action( '_wp_put_post_revision' ) ) {
+			return $value;
+		}
+
+		$fields = array_column( $this->registered_meta, $key );
+		foreach ( $fields as $args ) {
+			if ( isset( $args['default'] ) && $args['default'] === $value ) {
+				return $value;
+			}
+		}
+		// A revision does not say its post type. When post types give the key fields of different types,
+		// only the rule about markup holds for all of them.
+		$types = $this->registered_types[ $key ] ?? array();
+		// Other code can register the key with revisions for another post type, or for all of them.
+		$others = false;
+		foreach ( array_merge( array( '' ), get_post_types() ) as $type ) {
+			$others = $others || ( ! isset( $types[ $type ] ) && ! empty( get_registered_meta_keys( 'post', $type )[ $key ]['revisions_enabled'] ) );
+		}
+		if ( ! $others && 1 === count( array_unique( $types ) ) ) {
+			return call_user_func( $this->registered_meta[ array_key_first( $types ) ][ $key ]['sanitize_callback'], $value, $key, 'post' );
+		}
+		return lazyblocks()->blocks()->sanitize_meta_html_value( $value, $key );
 	}
 
 	/**
@@ -1090,9 +1146,7 @@ class LazyBlocks_Field_Groups {
 							$schema = $field['value_schema'];
 							$valid  = LazyBlocks_Field_Group_Controls::validate_value( $incoming, $schema, $field, 'meta.' . $key );
 							if ( ! is_wp_error( $valid ) ) {
-								$value = $field['existing_meta']
-									? sanitize_meta( $key, $incoming, 'post', $type )
-									: LazyBlocks_Field_Group_Controls::sanitize( $incoming, $schema, $field );
+								$value = sanitize_meta( $key, $incoming, 'post', $type );
 							} elseif ( $autosave ) {
 								unset( $writes[ $key ] );
 							} else {
