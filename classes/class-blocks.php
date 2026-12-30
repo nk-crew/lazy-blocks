@@ -87,6 +87,13 @@ class LazyBlocks_Blocks {
 	private $filtered_meta = array();
 
 	/**
+	 * Keys whose next sanitizing comes from WordPress after `keep_unchanged_meta_by_id()` checked them.
+	 *
+	 * @var array
+	 */
+	private $checked_meta = array();
+
+	/**
 	 * LazyBlocks_Blocks constructor.
 	 */
 	public function __construct() {
@@ -533,7 +540,8 @@ class LazyBlocks_Blocks {
 	 * @return mixed The filtered value.
 	 */
 	private function remember_filtered_meta( $key, $value, $filtered ) {
-		if ( $filtered === $value ) {
+		if ( $filtered === $value || isset( $this->checked_meta[ $key ] ) ) {
+			unset( $this->checked_meta[ $key ] );
 			unset( $this->filtered_meta[ $key ] );
 		} else {
 			$this->filtered_meta[ $key ] = $value;
@@ -627,7 +635,12 @@ class LazyBlocks_Blocks {
 
 		// This filter runs before the sanitizing.
 		sanitize_meta( $meta->meta_key, $meta_value, 'post', get_object_subtype( 'post', (int) $meta->post_id ) );
-		return $this->is_unchanged_meta( $meta->meta_key, $meta->meta_value ) ? true : $check;
+		if ( $this->is_unchanged_meta( $meta->meta_key, $meta->meta_value ) ) {
+			return true;
+		}
+		// WordPress sanitizes the value again, and fires no action when the row stays the same.
+		$this->checked_meta[ $meta->meta_key ] = true;
+		return $check;
 	}
 
 	/**
