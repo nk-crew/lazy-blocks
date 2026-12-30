@@ -650,6 +650,30 @@ class SecurityTest extends WP_UnitTestCase {
 		$meta_id = array_column( has_meta( $post_id ), 'meta_id', 'meta_key' )['test_meta_embed'];
 		$this->assertTrue( update_meta( (int) $meta_id, 'test_meta_embed', wp_slash( str_replace( "\n", "\r\n", $embed ) ) ) );
 		$this->assertSame( $embed, get_post_meta( $post_id, 'test_meta_embed', true ) );
+
+		// A textarea drops the first line break of its value.
+		wp_set_current_user( 0 );
+		update_post_meta( $post_id, 'test_meta_embed', wp_slash( "\n" . $embed ) );
+		wp_set_current_user( $author_id );
+		$this->assertTrue( update_meta( (int) $meta_id, 'test_meta_embed', wp_slash( $embed ) ) );
+		$this->assertSame( "\n" . $embed, get_post_meta( $post_id, 'test_meta_embed', true ) );
+
+		// Every row of a key keeps the value that the save sends back.
+		wp_set_current_user( 0 );
+		add_post_meta( $post_id, 'test_meta_intro', wp_slash( $embed ) );
+		update_post_meta( $post_id, 'test_meta_intro', wp_slash( $embed ) );
+		wp_set_current_user( $author_id );
+		update_post_meta( $post_id, 'test_meta_intro', wp_slash( $embed ) );
+		$this->assertSame( array( $embed, $embed ), get_post_meta( $post_id, 'test_meta_intro' ) );
+
+		// A value that another post got before does not count as the one this post has.
+		$other_id = self::factory()->post->create( array( 'post_author' => $author_id ) );
+		add_post_meta( $other_id, 'test_meta_embed', wp_slash( $embed ) );
+		wp_set_current_user( 0 );
+		update_post_meta( $post_id, 'test_meta_embed', wp_slash( $embed ) );
+		wp_set_current_user( $author_id );
+		update_post_meta( $post_id, 'test_meta_embed', '' );
+		$this->assertSame( '', get_post_meta( $post_id, 'test_meta_embed', true ) );
 	}
 
 	/**

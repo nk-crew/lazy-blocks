@@ -129,6 +129,7 @@ class LazyBlocks_Blocks {
 		add_filter( 'update_post_metadata', array( $this, 'guard_unfiltered_block_meta' ), 10, 5 );
 		add_filter( 'update_post_metadata_by_mid', array( $this, 'guard_unfiltered_block_meta_by_id' ), 10, 4 );
 		add_filter( 'update_post_metadata', array( $this, 'keep_unchanged_meta' ), 10, 3 );
+		add_filter( 'add_post_metadata', array( $this, 'forget_filtered_meta' ), 10, 3 );
 		add_filter( 'update_post_metadata_by_mid', array( $this, 'keep_unchanged_meta_by_id' ), 10, 4 );
 		add_action( 'init', array( $this, 'protect_block_meta' ) );
 
@@ -514,7 +515,7 @@ class LazyBlocks_Blocks {
 	 */
 	public function sanitize_meta_html_value( $value, $key ) {
 		if ( ! is_user_logged_in() || current_user_can( 'unfiltered_html' ) || get_metadata_default( 'post', 0, $key, true ) === $value ) {
-			return $value;
+			return $this->remember_filtered_meta( $key, $value, $value );
 		}
 
 		// Browsers open a tag after `<` only here. In other text, such as the code `a < b && c`, kses would
@@ -556,8 +557,8 @@ class LazyBlocks_Blocks {
 		$value = $this->filtered_meta[ $key ];
 		unset( $this->filtered_meta[ $key ] );
 
-		// A browser sends the line breaks of a form field as CRLF.
-		$lines = static fn( $item ) => is_string( $item ) ? str_replace( "\r\n", "\n", $item ) : $item;
+		// A browser sends the line breaks of a form field as CRLF, and drops the first one of a textarea.
+		$lines = static fn( $item ) => is_string( $item ) ? preg_replace( '/^\n/', '', str_replace( "\r\n", "\n", $item ) ) : $item;
 		return map_deep( $stored, $lines ) === map_deep( $value, $lines );
 	}
 
@@ -573,12 +574,26 @@ class LazyBlocks_Blocks {
 		if ( null !== $check || ! isset( $this->filtered_meta[ $meta_key ] ) ) {
 			return $check;
 		}
-		$stored = get_metadata_raw( 'post', $object_id, $meta_key );
-		if ( ! is_array( $stored ) || 1 !== count( $stored ) ) {
+		// A post can have several rows of a key, and WordPress updates them all.
+		$stored = array_unique( array_map( 'maybe_serialize', (array) get_metadata_raw( 'post', $object_id, $meta_key ) ) );
+		if ( 1 !== count( $stored ) ) {
 			unset( $this->filtered_meta[ $meta_key ] );
 			return $check;
 		}
-		return $this->is_unchanged_meta( $meta_key, $stored[0] ) ? true : $check;
+		return $this->is_unchanged_meta( $meta_key, maybe_unserialize( reset( $stored ) ) ) ? true : $check;
+	}
+
+	/**
+	 * Forget a value that a new row of a key gets, so that it does not count for a later write.
+	 *
+	 * @param null|bool $check    Whether to short-circuit adding the metadata.
+	 * @param int       $object_id Post ID.
+	 * @param string    $meta_key Meta key.
+	 * @return null|bool
+	 */
+	public function forget_filtered_meta( $check, $object_id, $meta_key ) {
+		unset( $this->filtered_meta[ $meta_key ] );
+		return $check;
 	}
 
 	/**
@@ -1365,7 +1380,7 @@ class LazyBlocks_Blocks {
 	 */
 	public function sanitize_encoded_meta( $value, $key ) {
 		if ( ! is_user_logged_in() || current_user_can( 'unfiltered_html' ) ) {
-			return $value;
+			return $this->remember_filtered_meta( $key, $value, $value );
 		}
 
 		return $this->remember_filtered_meta( $key, $value, lazyblocks()->controls()->sanitize_encoded_value( $value, $this->encoded_meta[ $key ] ?? array() ) );
