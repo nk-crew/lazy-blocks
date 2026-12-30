@@ -901,8 +901,15 @@ class LazyBlocks_Field_Groups {
 	 * @return bool
 	 */
 	private function register_value( $type, $field, $schema, $initial_value ) {
+		$key   = $field['name'];
+		$label = LazyBlocks_Field_Group_Controls::plain_label( $field );
+		// The block bindings menu lists fields by label only.
+		if ( in_array( $label, array_column( get_registered_meta_keys( 'post' ) + get_registered_meta_keys( 'post', $type ), 'label' ), true ) ) {
+			$label .= " ($key)";
+		}
 		$args = array(
 			'type'              => $schema['type'],
+			'label'             => $label,
 			'single'            => true,
 			'show_in_rest'      => array( 'schema' => $schema ),
 			'auth_callback'     => static fn( $allowed, $key, $post_id, $user_id ) => user_can( $user_id, 'edit_post', $post_id ),
@@ -917,7 +924,6 @@ class LazyBlocks_Field_Groups {
 		if ( function_exists( 'wp_post_revision_meta_keys' ) && post_type_supports( $type, 'revisions' ) ) {
 			$args['revisions_enabled'] = true;
 		}
-		$key = $field['name'];
 		if ( ! register_post_meta( $type, $key, $args ) ) {
 			return false;
 		}
