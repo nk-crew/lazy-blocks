@@ -415,6 +415,13 @@ class BlockRenderTest extends WP_UnitTestCase {
 		);
 	}
 
+	public function test_double_braces_escape_both_quotes_for_attributes() {
+		$this->assertSame(
+			"<p title='It&#039;s &quot;here&quot;'>It&#039;s</p>",
+			lazyblocks()->handlebars()->object->render( "<p title='{{text}}'>{{short}}</p>", array( 'text' => 'It\'s "here"', 'short' => "It's" ) )
+		);
+	}
+
 	public function test_handlebars_image_helper_uses_alt_text_from_a_url_image() {
 		$this->assertSame(
 			'<img src="https://example.com/image.jpg" alt="A &amp; B">',

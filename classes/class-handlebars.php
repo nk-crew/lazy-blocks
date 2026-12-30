@@ -45,7 +45,8 @@ class LazyBlocks_Handlebars {
 
 		Handlebars\Autoloader::register();
 
-		$this->object = new Handlebars\Handlebars();
+		// Both quotes, so that a value stays text in any attribute, as in Handlebars for JavaScript.
+		$this->object = new Handlebars\Handlebars( array( 'escapeArgs' => array( ENT_QUOTES, 'UTF-8' ) ) );
 
 		// truncate
 		// {{truncate 'string' 2 'true'}}.
