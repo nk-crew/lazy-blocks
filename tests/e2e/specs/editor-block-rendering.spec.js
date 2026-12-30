@@ -365,4 +365,29 @@ test.describe('editor block rendering', () => {
 			);
 		});
 	}
+
+	test('runs only JavaScript of the block in the preview', async ({
+		page,
+		editor,
+		admin,
+		requestUtils,
+	}) => {
+		await createBlock({
+			requestUtils,
+			title: 'Script Block',
+			slug: 'test-script',
+			code: '<p>Script block</p><script type="application/json">document.body.dataset.lzbData = "ran";</script><script>document.body.dataset.lzbScript = "ran";</script>',
+			codeSingleOutput: true,
+		});
+
+		await createNewPost({ admin, page });
+		await editor.insertBlock({ name: 'lazyblock/test-script' });
+
+		await expect(
+			editor.canvas.locator('body[data-lzb-script="ran"]')
+		).toHaveCount(1);
+		await expect(editor.canvas.locator('body[data-lzb-data]')).toHaveCount(
+			0
+		);
+	});
 });

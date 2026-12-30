@@ -259,7 +259,14 @@ export default function RenderBlockContent({
 
 				// Script element is not working by default, so we should add it manually.
 				// @link https://github.com/remarkablemark/html-react-parser/issues/98
-				if (domNode.type === 'script') {
+				// Data and templates, such as `application/json`, stay text, as on the site. These are the
+				// JavaScript types of the HTML standard.
+				if (
+					domNode.type === 'script' &&
+					/^(|module|(text|application)\/(x-)?(java|ecma)script|text\/javascript1\.[0-5]|text\/(jscript|livescript))$/i.test(
+						domNode.attribs?.type?.trim() || ''
+					)
+				) {
 					const scriptData = {};
 
 					if (domNode?.attribs?.src) {
