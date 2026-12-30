@@ -42,10 +42,11 @@ addFilter(
 addFilter(
 	'lzb.editor.control.code_editor.render',
 	'lzb.editor/markup-notice',
-	(render, props, { isFieldGroup, isBuilderPreview } = {}) =>
+	// The code that registered an existing meta key of a field group sets its rules.
+	(render, props, { isBuilderPreview } = {}) =>
 		render &&
 		window.lazyblocksCodeEditor?.filtersMarkup &&
-		!isFieldGroup &&
+		!props.data.existing_meta &&
 		!isBuilderPreview ? (
 			<>
 				{render}
