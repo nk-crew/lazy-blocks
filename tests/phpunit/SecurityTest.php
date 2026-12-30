@@ -235,6 +235,38 @@ class SecurityTest extends WP_UnitTestCase {
 	}
 
 	/**
+	 * File, Image and Gallery controls have no default in the builder. A user without unfiltered HTML
+	 * saves none with markup in it, while other defaults stay.
+	 */
+	public function test_encoded_control_default_is_not_saved_without_unfiltered_html() {
+		$encoded = rawurlencode( wp_json_encode( array( 'url' => 'https://example.test/a.pdf', 'title' => '<lzb-probe>probe</lzb-probe>' ) ) );
+		$post_id = $this->factory->post->create( array( 'post_type' => 'lazyblocks' ) );
+		$data    = array(
+			'lazyblocks_controls' => array(
+				'control_f' => array( 'type' => 'file', 'name' => 'f', 'default' => $encoded ),
+				'control_i' => array( 'type' => 'image', 'name' => 'i', 'default' => $encoded ),
+				'control_t' => array( 'type' => 'text', 'name' => 't', 'default' => 'Text default' ),
+				'control_c' => array( 'type' => 'image', 'name' => 'c', 'default' => rawurlencode( wp_json_encode( array( 'url' => 'https://example.test/a.jpg?w=1&h=2', 'alt' => 'Tom & Jerry' ) ) ) ),
+				'control_j' => array( 'type' => 'file', 'name' => 'j', 'default' => rawurlencode( wp_json_encode( array( 'url' => 'javascript:void(0)' ) ) ) ),
+			),
+		);
+
+		wp_set_current_user( $this->factory->user->create( array( 'role' => 'administrator' ) ) );
+		add_filter( 'lzb/allow_unfiltered_html', '__return_false' );
+		lazyblocks()->blocks()->save_meta_boxes( $post_id, $data );
+		remove_filter( 'lzb/allow_unfiltered_html', '__return_false' );
+		$controls = get_post_meta( $post_id, 'lazyblocks_controls', true );
+		$this->assertSame( '', $controls['control_f']['default'] );
+		$this->assertSame( '', $controls['control_i']['default'] );
+		$this->assertSame( 'Text default', $controls['control_t']['default'] );
+		$this->assertSame( $data['lazyblocks_controls']['control_c']['default'], $controls['control_c']['default'] );
+		$this->assertSame( '', $controls['control_j']['default'] );
+
+		lazyblocks()->blocks()->save_meta_boxes( $post_id, $data );
+		$this->assertSame( $encoded, get_post_meta( $post_id, 'lazyblocks_controls', true )['control_f']['default'] );
+	}
+
+	/**
 	 * Test that direct meta writes cannot bypass code field capability checks.
 	 */
 	public function test_direct_meta_writes_block_code_fields_for_non_privileged_users() {
