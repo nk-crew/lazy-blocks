@@ -57,7 +57,7 @@ addFilter(
 			>
 				<p>
 					{__(
-						'The value is saved as plain text in the post. Do not use this field for real passwords, API keys or other secrets.',
+						'The value is saved as plain text. Do not use this field for real passwords, API keys or other secrets.',
 						'lazy-blocks'
 					)}
 				</p>
