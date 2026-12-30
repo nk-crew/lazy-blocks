@@ -50,7 +50,8 @@ class LazyBlocks_Field_Group_Admin {
 	 * @return mixed
 	 */
 	public function protect_definitions( $response, $handler, $request ) {
-		if ( preg_match( '#^/wp/v2/' . LazyBlocks_Field_Groups::POST_TYPE . '(?:/|$)#D', $request->get_route() ) && ! current_user_can( 'edit_lazyblocks' ) ) {
+		// WordPress matches routes in any letter case, and with a line break at the end.
+		if ( preg_match( '#^/wp/v2/' . LazyBlocks_Field_Groups::POST_TYPE . '(?:/|$)#i', $request->get_route() ) && ! current_user_can( 'edit_lazyblocks' ) ) {
 			return new WP_Error( 'rest_forbidden', __( 'You cannot manage field groups.', 'lazy-blocks' ), array( 'status' => rest_authorization_required_code() ) );
 		}
 		return $response;

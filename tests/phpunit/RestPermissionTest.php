@@ -196,6 +196,24 @@ class RestPermissionTest extends WP_UnitTestCase {
 		}
 	}
 
+	/**
+	 * WordPress finds a route in any letter case.
+	 *
+	 * @testWith ["lzb_field_group"]
+	 *           ["LZB_Field_Group"]
+	 */
+	public function test_field_group_routes_require_edit_lazyblocks( $base ) {
+		$id = self::factory()->post->create( array( 'post_type' => LazyBlocks_Field_Groups::POST_TYPE, 'post_status' => 'publish' ) );
+
+		foreach ( array( 0 => 401, $this->editor_user => 403, $this->admin_user => 200 ) as $user_id => $status ) {
+			wp_set_current_user( $user_id );
+
+			foreach ( array( "/wp/v2/{$base}", "/wp/v2/{$base}\n", "/wp/v2/{$base}/{$id}" ) as $route ) {
+				$this->assertSame( $status, rest_do_request( new WP_REST_Request( 'GET', $route ) )->get_status(), $route );
+			}
+		}
+	}
+
 	public function test_block_definition_edit_read_allows_existing_block_edit_permission() {
 		get_userdata( $this->editor_user )->add_cap( 'edit_lazyblock' );
 		wp_set_current_user( $this->editor_user );
