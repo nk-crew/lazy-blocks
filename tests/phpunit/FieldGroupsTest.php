@@ -116,8 +116,7 @@ class FieldGroupsTest extends WP_UnitTestCase {
 		$this->groups->add( $group );
 		$this->groups->register_values();
 
-		$schema = rest_do_request( new WP_REST_Request( 'OPTIONS', '/wp/v2/posts' ) )->get_data()['schema'];
-		$meta   = $schema['properties']['meta']['properties'];
+		$meta = ( new WP_REST_Posts_Controller( 'post' ) )->get_item_schema()['properties']['meta']['properties'];
 		$this->assertSame( 'Size & fit', $meta['lzb_isbn']['title'] );
 		$this->assertSame( 'lzb_featured', $meta['lzb_featured']['title'] );
 		$this->assertSame( 'Size & fit (lzb_pages)', $meta['lzb_pages']['title'] );
