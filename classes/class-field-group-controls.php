@@ -200,8 +200,8 @@ class LazyBlocks_Field_Group_Controls {
 	 * @return string
 	 */
 	public static function plain_label( $field ) {
-		$label = $field['label'] ?? '';
-		return html_entity_decode( wp_strip_all_tags( '' !== $label ? $label : $field['name'] ), ENT_QUOTES, 'UTF-8' );
+		$label = html_entity_decode( wp_strip_all_tags( $field['label'] ?? '' ), ENT_QUOTES, 'UTF-8' );
+		return '' !== $label ? $label : $field['name'];
 	}
 
 	/**

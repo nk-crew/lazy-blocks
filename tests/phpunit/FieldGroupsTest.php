@@ -16,7 +16,7 @@ class FieldGroupsTest extends WP_UnitTestCase {
 	}
 
 	public function tear_down() {
-		foreach ( array( 'lzb_isbn', 'lzb_featured', 'lzb_pages', 'lzb_protected' ) as $key ) {
+		foreach ( array( 'lzb_isbn', 'lzb_featured', 'lzb_pages', 'lzb_protected', 'lzb_other' ) as $key ) {
 			unregister_post_meta( 'post', $key );
 		}
 		remove_filter( 'rest_pre_insert_post', array( $this->groups, 'validate_publication' ) );
@@ -112,7 +112,25 @@ class FieldGroupsTest extends WP_UnitTestCase {
 		$group                         = $this->definition();
 		$group['active']               = true;
 		$group['controls'][0]['label'] = '<b>Size</b> &amp; fit';
+		$group['controls'][1]['label'] = '<br>';
 		$group['controls'][2]['label'] = 'Size & fit';
+		$group['controls'][]           = array(
+			'id'       => 'weight',
+			'name'     => 'lzb_protected',
+			'type'     => 'text',
+			'label'    => 'Weight',
+			'location' => 'document',
+		);
+		register_post_meta(
+			'post',
+			'lzb_other',
+			array(
+				'type'         => 'string',
+				'single'       => true,
+				'show_in_rest' => true,
+				'label'        => 'Weight',
+			)
+		);
 		$this->groups->add( $group );
 		$this->groups->register_values();
 
@@ -120,6 +138,7 @@ class FieldGroupsTest extends WP_UnitTestCase {
 		$this->assertSame( 'Size & fit', $meta['lzb_isbn']['title'] );
 		$this->assertSame( 'lzb_featured', $meta['lzb_featured']['title'] );
 		$this->assertSame( 'Size & fit (lzb_pages)', $meta['lzb_pages']['title'] );
+		$this->assertSame( 'Weight (lzb_protected)', $meta['lzb_protected']['title'] );
 	}
 
 	public function test_values_of_a_password_protected_post_need_its_password() {

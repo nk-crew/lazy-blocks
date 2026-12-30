@@ -904,7 +904,7 @@ class LazyBlocks_Field_Groups {
 		$key   = $field['name'];
 		$label = LazyBlocks_Field_Group_Controls::plain_label( $field );
 		// The block bindings menu lists fields by label only.
-		if ( in_array( $label, array_column( $this->registered_meta[ $type ] ?? array(), 'label' ), true ) ) {
+		if ( in_array( $label, array_column( get_registered_meta_keys( 'post' ) + get_registered_meta_keys( 'post', $type ), 'label' ), true ) ) {
 			$label .= " ($key)";
 		}
 		$args = array(
