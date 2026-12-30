@@ -130,6 +130,7 @@ class LazyBlocks_Blocks {
 		add_filter( 'update_post_metadata_by_mid', array( $this, 'guard_unfiltered_block_meta_by_id' ), 10, 4 );
 		add_filter( 'update_post_metadata', array( $this, 'keep_unchanged_meta' ), 10, 3 );
 		add_filter( 'add_post_metadata', array( $this, 'forget_filtered_meta' ), 10, 3 );
+		add_action( 'updated_post_meta', array( $this, 'forget_written_meta' ), 10, 3 );
 		add_filter( 'update_post_metadata_by_mid', array( $this, 'keep_unchanged_meta_by_id' ), 10, 4 );
 		add_action( 'init', array( $this, 'protect_block_meta' ) );
 
@@ -558,8 +559,10 @@ class LazyBlocks_Blocks {
 		unset( $this->filtered_meta[ $key ] );
 
 		// A browser sends the line breaks of a form field as CRLF, and drops the first one of a textarea.
-		$lines = static fn( $item ) => is_string( $item ) ? preg_replace( '/^\n/', '', str_replace( "\r\n", "\n", $item ) ) : $item;
-		return map_deep( $stored, $lines ) === map_deep( $value, $lines );
+		$lines  = static fn( $item ) => is_string( $item ) ? str_replace( "\r\n", "\n", $item ) : $item;
+		$stored = map_deep( $stored, $lines );
+		$value  = map_deep( $value, $lines );
+		return $stored === $value || ( is_string( $stored ) && is_string( $value ) && "\n" . $value === $stored );
 	}
 
 	/**
@@ -594,6 +597,17 @@ class LazyBlocks_Blocks {
 	public function forget_filtered_meta( $check, $object_id, $meta_key ) {
 		unset( $this->filtered_meta[ $meta_key ] );
 		return $check;
+	}
+
+	/**
+	 * Forget the value of a key once WordPress wrote it.
+	 *
+	 * @param int    $meta_id   Meta ID.
+	 * @param int    $object_id Post ID.
+	 * @param string $meta_key  Meta key.
+	 */
+	public function forget_written_meta( $meta_id, $object_id, $meta_key ) {
+		unset( $this->filtered_meta[ $meta_key ] );
 	}
 
 	/**

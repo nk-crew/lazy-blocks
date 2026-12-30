@@ -657,6 +657,11 @@ class SecurityTest extends WP_UnitTestCase {
 		wp_set_current_user( $author_id );
 		$this->assertTrue( update_meta( (int) $meta_id, 'test_meta_embed', wp_slash( $embed ) ) );
 		$this->assertSame( "\n" . $embed, get_post_meta( $post_id, 'test_meta_embed', true ) );
+		wp_set_current_user( 0 );
+		update_post_meta( $post_id, 'test_meta_embed', wp_slash( "\n\n" . $embed ) );
+		wp_set_current_user( $author_id );
+		$this->assertTrue( update_meta( (int) $meta_id, 'test_meta_embed', wp_slash( "\r\n" . str_replace( "\n", "\r\n", $embed ) ) ) );
+		$this->assertSame( "\n\n" . $embed, get_post_meta( $post_id, 'test_meta_embed', true ) );
 
 		// Every row of a key keeps the value that the save sends back.
 		wp_set_current_user( 0 );
