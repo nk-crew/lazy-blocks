@@ -15,34 +15,20 @@ import getCheckedDefault, {
 } from '../../../utils/get-checked-default';
 import getControlTypeData from '../../../utils/get-control-type-data';
 import InspectorCard from '../../block/inspector-card';
+import { getControlGroup } from '../controls/groups';
 import DefaultRow from './settings-rows/default';
 import RequiredRow from './settings-rows/required';
 
-const placementLabels = {
-	content: __('Content', 'lazy-blocks'),
-	inspector: __('Inspector', 'lazy-blocks'),
-	both: __('Both', 'lazy-blocks'),
-	nowhere: __('Hidden', 'lazy-blocks'),
-};
-const groupLabels = {
-	styles: __('Styles', 'lazy-blocks'),
-	advanced: __('Advanced', 'lazy-blocks'),
-};
-
 function layoutSummary(data, rows) {
-	const placement = data.placement || 'content';
-	const details = [];
-	if (
-		rows.some(([key]) => key === 'group') &&
-		data.group &&
-		!['default', 'settings'].includes(data.group)
-	) {
-		details.push(groupLabels[data.group || 'default'] || data.group);
-	}
-	if (rows.some(([key]) => key === 'width')) {
-		details.push(`${data.width || '100'}%`);
-	}
-	return [placementLabels[placement], ...details].filter(Boolean).join(' · ');
+	const width = `${data.width || '100'}%`;
+	if (!rows.some(([key]) => key === 'placement')) return width;
+
+	const place =
+		data.placement === 'both'
+			? __('Content + inspector', 'lazy-blocks')
+			: getControlGroup(data).title;
+	const hasWidth = rows.some(([key]) => key === 'width');
+	return hasWidth && width !== '100%' ? `${place} · ${width}` : place;
 }
 
 export default function ControlSettings({ rowProps, rows, renderRows }) {
@@ -139,7 +125,11 @@ export default function ControlSettings({ rowProps, rows, renderRows }) {
 						) : null}
 						{fieldGroup || rows.layout.length ? (
 							<SettingRow
-								label={__('Placement', 'lazy-blocks')}
+								label={
+									data.child_of
+										? __('Width', 'lazy-blocks')
+										: __('Placement', 'lazy-blocks')
+								}
 								value={
 									fieldGroup
 										? rowProps.locationLabel
@@ -223,6 +213,7 @@ export default function ControlSettings({ rowProps, rows, renderRows }) {
 							key={key}
 							name={key}
 							label={title}
+							isShownByDefault={key === 'required'}
 							data={data}
 							updateData={updateData}
 						/>
@@ -234,6 +225,7 @@ export default function ControlSettings({ rowProps, rows, renderRows }) {
 					{!hasChoices && defaults.length ? (
 						<OptionalSetting
 							enabled={defaults[0][1] === DefaultRow}
+							isShownByDefault
 							label={__('Default value', 'lazy-blocks')}
 							initial={{ default: '' }}
 							data={data}

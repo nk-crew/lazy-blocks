@@ -4,13 +4,18 @@
 
 import { InspectorControls } from '@wordpress/block-editor';
 import { Spinner } from '@wordpress/components';
-import { useMergeRefs, useRefEffect } from '@wordpress/compose';
+import {
+	useMergeRefs,
+	useRefEffect,
+	useViewportMatch,
+} from '@wordpress/compose';
 import { useEntityProp } from '@wordpress/core-data';
 import { useDispatch, useSelect } from '@wordpress/data';
 import { focus } from '@wordpress/dom';
 import {
 	useCallback,
 	useEffect,
+	useLayoutEffect,
 	useMemo,
 	useRef,
 	useState,
@@ -35,7 +40,9 @@ import SupportsSettings from '../boxes/supports';
 import SupportsGhostKitSettings from '../boxes/supports-ghost-kit';
 import Wizard from '../boxes/wizard';
 
+import ControlsList from '../controls-list';
 import { fileEditor } from '../file-editor';
+import HistoryButtons from './history-buttons';
 import BuilderInspector from './inspector';
 import '../../components/tab-panel';
 
@@ -96,25 +103,58 @@ function BlockBuilder({ clientId, canvas }) {
 	const [codeContext, setCodeContext] = useState('frontend');
 	const [workspaceTab, setWorkspaceTab] = useState('preview');
 	const [setupWizardClosed, setSetupWizardClosed] = useState(false);
-	const [testing, setTesting] = useState(false);
+	const [isTestOpen, setTesting] = useState(false);
 	const [styleSelection, setStyleSelection] = useState('');
 	const [sampleValues, setSampleValues] = useState({});
+	// The preview comes back from another tab with its last output.
+	const [previewOutput, setPreviewOutput] = useState({ loading: true });
 	const selectionOrigin = useRef(null);
+	const returningControl = useRef(null);
 	const testButton = useRef(null);
 
-	const { blockData, selected, postType } = useSelect(
-		(select) => ({
+	const {
+		blockData,
+		selected,
+		postType,
+		isListPreferred,
+		savedTab,
+		isSidebarOpen,
+	} = useSelect((select) => {
+		const { get } = select('core/preferences');
+		return {
+			isSidebarOpen: Boolean(
+				select('core/edit-post').getActiveGeneralSidebarName()
+			),
 			blockData: select('lazy-blocks/block-data').getBlockData(),
 			selected: select('lazy-blocks/block-data').getSelectedControlId(),
 			postType: select('core/editor').getCurrentPostType(),
-		}),
-		[]
+			isListPreferred: get('lazy-blocks', 'controlsList') ?? true,
+			savedTab: get('lazy-blocks', 'inspectorTab'),
+		};
+	}, []);
+	const { set: setPreference } = useDispatch('core/preferences');
+	const { clearSelectedControl, updateBlockData, updateTitle } = useDispatch(
+		'lazy-blocks/block-data'
 	);
-	const { updateBlockData } = useDispatch('lazy-blocks/block-data');
 	const { selectBlock } = useDispatch('core/block-editor');
-	const { openGeneralSidebar } = useDispatch('core/edit-post');
-	const { openGeneralSidebar: openEditorSidebar } =
-		useDispatch('core/editor');
+	const { openGeneralSidebar, closeGeneralSidebar } =
+		useDispatch('core/edit-post');
+	const {
+		openGeneralSidebar: openEditorSidebar,
+		closeGeneralSidebar: closeEditorSidebar,
+	} = useDispatch('core/editor');
+	// Three columns need a wide screen. A narrow one shows the list or the settings.
+	const isWide = useViewportMatch('wide');
+	const isNarrow = useViewportMatch('large', '<');
+	const [isListOpen, setIsListOpen] = useState(isWide && isListPreferred);
+	const [isNarrowListOpen, setIsNarrowListOpen] = useState(false);
+	// Without the list, the inspector is the place to add controls. A new block of a theme asks
+	// for the theme first.
+	const [sidebarTab, setSidebarTab] = useState(() =>
+		fileEditor?.themes?.length
+			? 'block'
+			: savedTab || (isListOpen ? 'block' : 'inspector')
+	);
 	const [postTitle] = useEntityProp('postType', postType, 'title');
 	const controls = blockData?.controls;
 	const activeStyle = blockData?.styles?.some(
@@ -123,6 +163,11 @@ function BlockBuilder({ clientId, canvas }) {
 		? styleSelection
 		: '';
 	const selectedExists = Boolean(controls?.[selected]);
+	// The settings of a new control show at once, so that its label can take the focus.
+	const testing = isTestOpen && !selectedExists;
+	const isListShown = isNarrow
+		? isNarrowListOpen && !isSidebarOpen
+		: isListOpen;
 	const defaults = useMemo(() => getPreviewValues(controls), [controls]);
 	const values = useMemo(
 		() => getPreviewValues(controls, sampleValues),
@@ -133,15 +178,47 @@ function BlockBuilder({ clientId, canvas }) {
 		setSampleValues((samples) => retainPreviewSamples(controls, samples));
 	}, [controls]);
 
+	useEffect(() => {
+		updateTitle(postTitle);
+	}, [postTitle, updateTitle]);
+
 	const showControlSettings = useCallback(() => {
 		selectBlock(clientId);
 		(openEditorSidebar || openGeneralSidebar)?.('edit-post/block');
 	}, [clientId, selectBlock, openEditorSidebar, openGeneralSidebar]);
 
 	useEffect(() => {
-		if (selectedExists) showControlSettings();
+		if (!selectedExists) return;
+		setTesting(false);
+		showControlSettings();
 	}, [selected, selectedExists, showControlSettings]);
 
+	useEffect(() => {
+		// The settings of a control return to the list they were opened from.
+		if (!isNarrow || (isSidebarOpen && !selectedExists))
+			setIsNarrowListOpen(false);
+	}, [isNarrow, isSidebarOpen, selectedExists]);
+
+	function toggleList() {
+		if (!isNarrow) {
+			setIsListOpen(!isListOpen);
+			setPreference('lazy-blocks', 'controlsList', !isListOpen);
+			return;
+		}
+		setIsNarrowListOpen(!isListShown);
+		if (isListShown) return;
+		(closeEditorSidebar || closeGeneralSidebar)?.();
+		clearSelectedControl();
+	}
+
+	function returnToNarrowList(id) {
+		if (!isNarrow || !isNarrowListOpen) return false;
+		returningControl.current = id;
+		toggleList();
+		return true;
+	}
+
+	const isCode = !['preview', 'content'].includes(workspaceTab);
 	const setWorkspace = useCallback((view) => {
 		setWorkspaceTab(view);
 		if (view === 'editor' || view === 'editor-style')
@@ -163,6 +240,22 @@ function BlockBuilder({ clientId, canvas }) {
 		);
 	}, [canvas, workspaceTab]);
 
+	const isSetupWizard =
+		!setupWizardClosed &&
+		!fileEditor &&
+		!postTitle &&
+		blockData?.slug === '' &&
+		!blockData.icon &&
+		!blockData.description &&
+		!blockData.keywords &&
+		!Object.keys(blockData.controls).length;
+
+	useLayoutEffect(() => {
+		const { classList } = document.body;
+		classList.toggle('lzb-is-setup', isSetupWizard);
+		classList.toggle('lzb-is-code', isCode);
+	}, [isCode, isSetupWizard]);
+
 	function updateSamples(changes) {
 		setSampleValues((previous) => {
 			const next = { ...previous };
@@ -182,6 +275,11 @@ function BlockBuilder({ clientId, canvas }) {
 		});
 	}
 
+	function selectSidebarTab(name) {
+		setSidebarTab(name);
+		setPreference('lazy-blocks', 'inspectorTab', name);
+	}
+
 	function exitTesting() {
 		setTesting(false);
 		requestAnimationFrame(() => testButton.current?.focus());
@@ -195,16 +293,7 @@ function BlockBuilder({ clientId, canvas }) {
 		);
 	}
 
-	const isSetupWizard =
-		!fileEditor &&
-		!postTitle &&
-		!blockData.slug &&
-		!blockData.icon &&
-		!blockData.description &&
-		!blockData.keywords &&
-		!Object.keys(blockData.controls).length;
-
-	if (isSetupWizard && !setupWizardClosed) {
+	if (isSetupWizard) {
 		return (
 			<Wizard
 				onClose={() => {
@@ -263,21 +352,36 @@ function BlockBuilder({ clientId, canvas }) {
 		blockData.code_show_preview === 'never' ? 'frontend' : codeContext;
 	return (
 		<>
+			<HistoryButtons canvas={canvas} testing={testing} />
+			<ControlsList
+				isOpen={isListShown}
+				onToggle={toggleList}
+				returningControl={returningControl}
+				canvas={canvas}
+				data={blockData}
+				title={postTitle}
+				onSelect={(id, target) => {
+					selectionOrigin.current = target;
+					if (id === selected) showControlSettings();
+				}}
+				onSelectBlock={(target) => {
+					if (isNarrow) selectionOrigin.current = target;
+					setTesting(false);
+					selectSidebarTab('block');
+					showControlSettings();
+				}}
+			/>
 			<InspectorControls>
 				<BuilderInspector
 					data={blockData}
 					updateData={updateBlockData}
 					panels={panels}
+					tab={sidebarTab}
+					onSelectTab={selectSidebarTab}
 					selectionOrigin={selectionOrigin}
+					onBack={returnToNarrowList}
 					testing={testing}
 					onExitTesting={exitTesting}
-					testButton={testButton}
-					onStartTesting={
-						workspaceTab === 'preview' &&
-						Object.keys(controls).length
-							? () => setTesting(true)
-							: undefined
-					}
 					values={testing ? values : defaults}
 					onSampleChange={updateSamples}
 					onResetSamples={() => setSampleValues({})}
@@ -316,6 +420,19 @@ function BlockBuilder({ clientId, canvas }) {
 										fileEditor && !fileEditor.themes?.length
 									)}
 									updateData={updateBlockData}
+									testing={testing}
+									testButton={testButton}
+									output={previewOutput}
+									setOutput={setPreviewOutput}
+									onTest={
+										Object.keys(controls).length
+											? () => {
+													clearSelectedControl();
+													setTesting(!testing);
+													showControlSettings();
+												}
+											: undefined
+									}
 								/>
 							</PreviewErrorBoundary>
 						}

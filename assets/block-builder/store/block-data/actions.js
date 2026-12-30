@@ -74,3 +74,37 @@ export function clearSelectedControl() {
 		type: 'CLEAR_SELECTED_CONTROL',
 	};
 }
+
+export function updateTitle(title) {
+	return {
+		type: 'UPDATE_TITLE',
+		title,
+	};
+}
+
+export function resetHistory() {
+	return {
+		type: 'RESET_HISTORY',
+	};
+}
+
+function moveInHistory(type) {
+	return ({ dispatch, registry, select }) => {
+		dispatch({ type });
+		const title = select.getTitle();
+		const editor = registry.select('core/editor');
+		if (title !== editor.getEditedPostAttribute('title')) {
+			registry
+				.dispatch('core/editor')
+				.editPost({ title }, { undoIgnore: true });
+		}
+	};
+}
+
+export function undo() {
+	return moveInHistory('UNDO');
+}
+
+export function redo() {
+	return moveInHistory('REDO');
+}

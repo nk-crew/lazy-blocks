@@ -209,3 +209,45 @@
 	display: grid;
 	gap: 16px;
 }
+
+.lzb-placement,
+.lzb-placement-group {
+	display: grid;
+	gap: 8px;
+}
+
+.lzb-placement {
+	gap: 16px;
+
+	h3 {
+		margin: 0;
+		font-size: 11px;
+		font-weight: 500;
+		color: #757575;
+		text-transform: uppercase;
+	}
+}
+
+.lzb-placement-option {
+	display: grid;
+	grid-template-columns: auto 1fr;
+	gap: 2px 8px;
+	align-items: center;
+
+	.components-radio-control__input[type="radio"] {
+		margin: 0;
+	}
+
+	small {
+		grid-column: 2;
+		font-size: 12px;
+		line-height: 16px;
+		color: #757575;
+	}
+}
+
+.lzb-placement-both {
+	padding: 16px 16px 0;
+	margin-inline: -16px;
+	border-top: 1px solid #ddd;
+}

@@ -69,12 +69,18 @@ test.describe('block builder interface', () => {
 		};
 		const inCanvas = (name) => editor.canvas.getByRole('button', { name });
 		const sidebarTab = page.getByRole('tab', {
-			name: 'Block',
+			name: 'Inspector',
 			exact: true,
 		});
 
+		// The arrow keys move between the tools of the preview, and Tab leaves them.
 		await enterCanvas();
 		await expect(inCanvas('Change icon')).toBeFocused();
+		await page.keyboard.press('ArrowRight');
+		await expect(inCanvas('Alignment')).toBeFocused();
+		await page.keyboard.press('ArrowLeft');
+		await page.keyboard.press('ArrowLeft');
+		await expect(inCanvas('Test values')).toBeFocused();
 		await page.keyboard.press('Tab');
 		await expect(sidebarTab).toBeFocused();
 
@@ -167,7 +173,7 @@ test.describe('block builder interface', () => {
 		);
 		const inspector = page.locator('.lzb-block-builder-inspector');
 		const back = inspector.getByRole('button', {
-			name: 'Block',
+			name: 'Inspector',
 			exact: true,
 		});
 		await back.click();
@@ -318,7 +324,7 @@ test.describe('block builder interface', () => {
 
 		const placement = await openSetting(page, 'Placement');
 		await placement
-			.getByRole('radio', { name: 'Both', exact: true })
+			.getByRole('checkbox', { name: 'Also show in the inspector' })
 			.check();
 		await page.keyboard.press('Escape');
 		control = await getSelectedControl(page);
@@ -387,14 +393,14 @@ test.describe('block builder interface', () => {
 		await expect(cardBelowRow).toBeVisible();
 
 		await inspector
-			.getByRole('button', { name: 'Block', exact: true })
+			.getByRole('button', { name: 'Inspector', exact: true })
 			.click();
 		await inspector.locator('[data-control-id="control_plain"]').click();
 		await expect(label).toHaveText('Plain');
 		await expect(inspector.getByText('About')).toHaveCount(0);
 	});
 
-	test('renders a header panel above the block card in Edit block', async ({
+	test('renders a header panel above the block card in the Block tab', async ({
 		page,
 		editor,
 		admin,
@@ -434,7 +440,7 @@ test.describe('block builder interface', () => {
 		const card = inspector.locator('.lzb-block-builder-block-summary');
 
 		await inspector
-			.getByRole('button', { name: 'Edit block', exact: true })
+			.getByRole('tab', { name: 'Block', exact: true })
 			.click();
 		await expect(notice).toHaveCount(1);
 		expect((await notice.boundingBox()).y).toBeLessThan(
@@ -442,13 +448,13 @@ test.describe('block builder interface', () => {
 		);
 
 		await inspector
-			.getByRole('button', { name: 'Exit block editing', exact: true })
+			.getByRole('tab', { name: 'Inspector', exact: true })
 			.click();
 		await expect(card).toBeVisible();
 		await expect(notice).toHaveCount(0);
 	});
 
-	test('reveals options without changing values and resets only optional fields', async ({
+	test('turns on a switch picked in the menu and resets only optional fields', async ({
 		page,
 		editor,
 		admin,
@@ -475,14 +481,10 @@ test.describe('block builder interface', () => {
 			.getByRole('button', { name: 'Edit Options', exact: true })
 			.click();
 
-		const baseline = await getSelectedControl(page);
 		const allowNull = page.getByRole('checkbox', { name: 'Allow null' });
 		await expect(allowNull).toHaveCount(0);
 		await showOption(page, 'Allow null');
-		await expect(allowNull).not.toBeChecked();
-		expect(await getSelectedControl(page)).toEqual(baseline);
-
-		await allowNull.check();
+		await expect(allowNull).toBeChecked();
 		await expect
 			.poll(async () => (await getSelectedControl(page)).allow_null)
 			.toBe('true');
@@ -584,7 +586,7 @@ test.describe('block builder interface', () => {
 		await expect(value).toHaveValue('var(--accent)');
 		await page
 			.locator('.lzb-block-builder-inspector-header')
-			.getByRole('button', { name: 'Block' })
+			.getByRole('button', { name: 'Inspector' })
 			.click();
 		await page
 			.getByRole('button', { name: 'Edit Time', exact: true })
@@ -695,7 +697,7 @@ test.describe('block builder interface', () => {
 		await labelInput.fill('Terms & <conditions>');
 		await expect(labelInput).toHaveText('Terms & <conditions>');
 		await inspector
-			.getByRole('button', { name: 'Block', exact: true })
+			.getByRole('button', { name: 'Inspector', exact: true })
 			.click();
 		await expect(
 			inspector.getByText('Terms & <conditions>', { exact: true })
@@ -892,7 +894,7 @@ test.describe('block builder interface', () => {
 		expect((await getBlockData(page)).supports_ghostkit_effects).toBe(true);
 	});
 
-	test('shows editor permissions and code support in Edit block and saves changes', async ({
+	test('shows editor permissions and code support in the Block tab and saves changes', async ({
 		page,
 		editor,
 		admin,
@@ -906,8 +908,8 @@ test.describe('block builder interface', () => {
 		});
 		await openBlockBuilder({ page, editor, admin, blockID });
 		const inspector = page.locator('.lzb-block-builder-inspector');
-		const edit = inspector.getByRole('button', {
-			name: 'Edit block',
+		const edit = inspector.getByRole('tab', {
+			name: 'Block',
 			exact: true,
 		});
 		const multiple = inspector.getByRole('checkbox', {
@@ -1135,7 +1137,7 @@ test.describe('block builder interface', () => {
 		expect(side.x + side.width).toBeLessThan(bounds.x);
 	});
 
-	test('edits the block card inline and the slug under Edit block', async ({
+	test('edits the block card inline and the slug in the Block tab', async ({
 		page,
 		editor,
 		admin,
@@ -1239,7 +1241,7 @@ test.describe('block builder interface', () => {
 			'Updated description'
 		);
 		await inspector
-			.getByRole('button', { name: 'Edit block', exact: true })
+			.getByRole('tab', { name: 'Block', exact: true })
 			.click();
 		expect(await divider('.lzb-block-builder-inspector-header')).toBe(
 			toolbarDivider
@@ -1278,7 +1280,7 @@ test.describe('block builder interface', () => {
 		await slug.getByRole('textbox', { name: 'Slug' }).fill('renamed-card');
 		await page.keyboard.press('Escape');
 		await inspector
-			.getByRole('button', { name: 'Exit block editing', exact: true })
+			.getByRole('tab', { name: 'Inspector', exact: true })
 			.click();
 		await expect(
 			inspector.locator('.lzb-block-builder-block-summary')

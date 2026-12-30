@@ -14,16 +14,13 @@ import { __ } from '@wordpress/i18n';
 import ProNotice from '../../components/pro-notice';
 import RenderControls from '../../components/render-controls';
 import { closeSmall, moreVertical } from '../../components/wordpress-icons';
-import ControlsSettings, {
-	getInspectorGroup,
-	isControlInPlacement,
-} from '../boxes/controls';
+import ControlsSettings, { isControlInPlacement } from '../boxes/controls';
 import { RenderedControlPreview } from '../boxes/controls/control';
+import { getInspectorGroup } from '../boxes/controls/groups';
 import GeneralSettings, { BlockCard } from '../boxes/general';
 import SelectedControlSettings from '../boxes/selected-control-settings';
 import { getSupportsHint } from '../boxes/supports';
 import { getGhostKitHint } from '../boxes/supports-ghost-kit';
-import { fileEditor } from '../file-editor';
 import InspectorBack from './inspector-back';
 import BuilderTabs from './tabs';
 
@@ -69,16 +66,21 @@ const stylesIcon = (
 	</SVG>
 );
 const noop = () => {};
+const SIDEBAR_TABS = [
+	{ name: 'block', title: __('Block', 'lazy-blocks') },
+	{ name: 'inspector', title: __('Inspector', 'lazy-blocks') },
+];
 
 export default function BuilderInspector({
 	data,
 	updateData,
 	panels,
+	tab,
+	onSelectTab,
 	selectionOrigin,
+	onBack,
 	testing,
 	onExitTesting,
-	onStartTesting,
-	testButton,
 	values,
 	onSampleChange,
 	onResetSamples,
@@ -98,9 +100,6 @@ export default function BuilderInspector({
 	const { closeGeneralSidebar } = useDispatch('core/edit-post');
 	const { closeGeneralSidebar: closeEditorSidebar } =
 		useDispatch('core/editor');
-	const [editing, setEditing] = useState(() =>
-		Boolean(fileEditor?.themes?.length)
-	);
 	const [group, setGroup] = useState('settings');
 	const [openGroups, setOpenGroups] = useState({});
 	const [expandedRepeaters, setExpandedRepeaters] = useState({});
@@ -109,46 +108,62 @@ export default function BuilderInspector({
 	const returningControl = useRef(null);
 	const scrollBeforeUpdate = useRef(null);
 	const isControl = Boolean(data.controls[selected]);
-	const hasHidden = Object.values(data.controls).some(
-		(control) =>
-			!control.child_of && isControlInPlacement(control, 'nowhere')
-	);
+	const topControl =
+		data.controls[data.controls[selected]?.child_of] ||
+		data.controls[selected];
+	const selectedGroup =
+		topControl && isControlInPlacement(topControl, 'inspector')
+			? getInspectorGroup(topControl)
+			: '';
 	const inspectorControls = Object.values(data.controls).filter(
 		(control) =>
 			!control.child_of && isControlInPlacement(control, 'inspector')
 	);
 
 	useLayoutEffect(() => {
+		// The list can select a control of the other group. Its settings return to its place.
+		if (selectedGroup)
+			setGroup(selectedGroup === 'styles' ? 'styles' : 'settings');
+	}, [selected, selectedGroup]);
+
+	useLayoutEffect(() => {
+		const original = selectionOrigin.current;
+		const originId =
+			original?.closest('[data-control-id]')?.dataset.controlId;
 		if (!isControl && returningControl.current) {
-			const id = returningControl.current;
-			const original = selectionOrigin.current;
-			const replacement = root.current?.querySelector(
-				`[data-control-id="${CSS.escape(id)}"] .lzb-block-builder-controls-item-label`
-			);
-			const target = original?.isConnected ? original : replacement;
+			const label = `[data-control-id="${CSS.escape(returningControl.current)}"] .lzb-block-builder-controls-item-label`;
+			const isOriginal =
+				original?.isConnected && originId === returningControl.current;
+			const target = isOriginal
+				? original
+				: root.current?.querySelector(label) ||
+					document.querySelector(label);
 			target?.scrollIntoView({ block: 'nearest' });
 			target?.focus({ preventScroll: true });
 			returningControl.current = null;
 			selectionOrigin.current = null;
+		} else if (original?.matches('.lzb-controls-list-block')) {
+			// The settings of the block took the place of the list.
+			root.current?.querySelector('[role="tab"]')?.focus();
+			selectionOrigin.current = null;
 		} else if (
 			testing ||
-			(isControl && selectionOrigin.current?.matches(':focus-visible'))
+			// The settings can replace the row they were opened from.
+			(originId === selected &&
+				(!original.isConnected || original.matches(':focus-visible')))
 		) {
 			backButton.current?.focus();
 		}
-	}, [editing, isControl, selected, selectionOrigin, testing]);
+	}, [isControl, selected, selectionOrigin, testing]);
 
 	function goBack() {
 		if (testing) {
 			onExitTesting();
 			return;
 		}
-		if (isControl) {
-			returningControl.current = selected;
-			clearSelectedControl();
-			return;
-		}
-		setEditing(false);
+		if (onBack(selected)) return;
+		returningControl.current = selected;
+		clearSelectedControl();
 	}
 
 	function toggleRepeater(id) {
@@ -261,8 +276,8 @@ export default function BuilderInspector({
 	}
 
 	const showDetails = !testing && isControl;
+	const editing = tab === 'block';
 	const hideGroups = Boolean(showDetails || (!testing && editing));
-	const blockLabel = __('Block', 'lazy-blocks');
 	return (
 		<div
 			ref={root}
@@ -271,7 +286,7 @@ export default function BuilderInspector({
 				if (
 					event.key === 'Escape' &&
 					!event.defaultPrevented &&
-					(showDetails || testing || editing) &&
+					(showDetails || testing) &&
 					root.current.contains(event.target)
 				) {
 					event.stopPropagation();
@@ -282,12 +297,17 @@ export default function BuilderInspector({
 			<div className="lzb-block-builder-inspector-header">
 				{showDetails || testing ? (
 					<InspectorBack buttonRef={backButton} onClick={goBack}>
-						{__('Block', 'lazy-blocks')}
+						{SIDEBAR_TABS.find(({ name }) => name === tab).title}
 					</InspectorBack>
 				) : (
 					<BuilderTabs
-						label={blockLabel}
-						tabs={[{ name: 'block', title: blockLabel }]}
+						label={__('Settings', 'lazy-blocks')}
+						active={tab}
+						onSelect={(name) => {
+							// The tabs also report the one they start with.
+							if (name !== tab) onSelectTab(name);
+						}}
+						tabs={SIDEBAR_TABS}
 					>
 						{() => null}
 					</BuilderTabs>
@@ -360,46 +380,26 @@ export default function BuilderInspector({
 						<BlockCard
 							data={data}
 							updateData={updateData}
-							editing={editing}
-							onEdit={() => setEditing((previous) => !previous)}
 							actions={
-								(onStartTesting || revisionId) && !editing ? (
+								revisionId ? (
 									<DropdownMenu
 										icon={moreVertical}
 										label={__(
 											'Block options',
 											'lazy-blocks'
 										)}
-										toggleProps={{
-											ref: testButton,
-											size: 'small',
-										}}
+										toggleProps={{ size: 'small' }}
 									>
-										{({ onClose }) => (
+										{() => (
 											<MenuGroup>
-												{onStartTesting ? (
-													<MenuItem
-														onClick={() => {
-															onClose();
-															onStartTesting();
-														}}
-													>
-														{__(
-															'Test values',
-															'lazy-blocks'
-														)}
-													</MenuItem>
-												) : null}
-												{revisionId ? (
-													<MenuItem
-														href={`revision.php?revision=${revisionId}`}
-													>
-														{__(
-															'Revisions',
-															'lazy-blocks'
-														)}
-													</MenuItem>
-												) : null}
+												<MenuItem
+													href={`revision.php?revision=${revisionId}`}
+												>
+													{__(
+														'Revisions',
+														'lazy-blocks'
+													)}
+												</MenuItem>
 											</MenuGroup>
 										)}
 									</DropdownMenu>
@@ -418,25 +418,6 @@ export default function BuilderInspector({
 								renderPanel(supportsPanel, 'editor-behavior')}
 							{supportsPanel &&
 								renderPanel(supportsPanel, 'code')}
-							{hasHidden ? (
-								<PanelBody
-									title={__('Hidden controls', 'lazy-blocks')}
-									opened={Boolean(openGroups.hidden)}
-									onToggle={(hidden) =>
-										setOpenGroups((previous) => ({
-											...previous,
-											hidden,
-										}))
-									}
-								>
-									<ControlsSettings
-										data={data}
-										placement="nowhere"
-										expandedRepeaters={expandedRepeaters}
-										onRepeaterToggle={toggleRepeater}
-									/>
-								</PanelBody>
-							) : null}
 							{panels
 								.filter(
 									({ name, settingsGroup }) =>
@@ -490,7 +471,6 @@ export default function BuilderInspector({
 										'Content controls',
 										'lazy-blocks'
 									)}
-									initialOpen={false}
 								>
 									{renderControls('settings', 'content')}
 								</PanelBody>

@@ -57,3 +57,15 @@ export function getSelectedControl(state) {
 	}
 	return false;
 }
+
+export function getTitle(state) {
+	return state.title;
+}
+
+export function hasUndo(state) {
+	return Boolean(state.past?.length);
+}
+
+export function hasRedo(state) {
+	return Boolean(state.future?.length);
+}

@@ -155,8 +155,12 @@ export default function CodePreview({
 	styleVariation,
 	fileBacked = false,
 	updateData,
+	testing,
+	testButton,
+	onTest,
+	output,
+	setOutput,
 }) {
-	const [output, setOutput] = useState({ loading: true });
 	const [retry, setRetry] = useState(0);
 	const themeStyles = useSelect(
 		(select) => select('core/editor').getEditorSettings()?.styles,
@@ -222,11 +226,25 @@ export default function CodePreview({
 			clearTimeout(timer);
 			request.abort();
 		};
-	}, [data, attributes, context, retry, styleVariation, fileBacked]);
+	}, [
+		data,
+		attributes,
+		context,
+		retry,
+		styleVariation,
+		fileBacked,
+		setOutput,
+	]);
 
 	return (
 		<div className="lzb-block-builder-code-preview">
-			<PreviewToolbar data={data} updateData={updateData} />
+			<PreviewToolbar
+				data={data}
+				updateData={updateData}
+				testing={testing}
+				testButton={testButton}
+				onTest={onTest}
+			/>
 			<div aria-busy={Boolean(output.loading)}>
 				{output.html ? (
 					<PreviewFrame html={output.html} styles={canvasStyles} />

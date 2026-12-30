@@ -56,7 +56,7 @@ export function getLabelUpdate(id, data, label) {
  *
  * @return {boolean} True when the type cannot be used.
  */
-function isTypeDisabled(controlTypeData, data, blockData) {
+export function isTypeDisabled(controlTypeData, data, blockData) {
 	if (!controlTypeData) {
 		return false;
 	}

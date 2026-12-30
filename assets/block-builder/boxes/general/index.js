@@ -10,7 +10,6 @@ import './editor.scss';
 import { RichText } from '@wordpress/block-editor';
 import {
 	BaseControl,
-	Button,
 	Notice,
 	PanelBody,
 	SelectControl,
@@ -162,7 +161,7 @@ export function renderBlockIconSetting(data, updateData, toolbar = false) {
 	);
 }
 
-export function BlockCard({ data, updateData, editing, onEdit, actions }) {
+export function BlockCard({ data, updateData, actions }) {
 	const { title, setTitle, maybeAddSlug } = useTitleSettings(
 		data,
 		updateData
@@ -200,17 +199,7 @@ export function BlockCard({ data, updateData, editing, onEdit, actions }) {
 			}
 			description={description}
 			actions={actions}
-		>
-			<Button
-				className="lzb-block-builder-edit-toggle"
-				variant="secondary"
-				onClick={onEdit}
-			>
-				{editing
-					? __('Exit block editing', 'lazy-blocks')
-					: __('Edit block', 'lazy-blocks')}
-			</Button>
-		</InspectorCard>
+		/>
 	);
 }
 

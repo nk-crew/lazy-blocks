@@ -98,7 +98,7 @@ test.describe('control of an unregistered type', () => {
 			);
 			await expect(settings).toBeVisible();
 			await expect(settings.getByText(MESSAGE)).toHaveCount(shown);
-			await inspector.getByRole('button', { name: 'Block' }).click();
+			await inspector.getByRole('button', { name: 'Inspector' }).click();
 		}
 
 		await page.evaluate(() =>

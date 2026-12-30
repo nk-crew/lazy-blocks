@@ -13,25 +13,28 @@ const defaultBlockIcon = (
 	</SVG>
 );
 
+export function BlockIcon({ value, defaultIcon = defaultBlockIcon }) {
+	if (/^dashicons/.test(value)) {
+		return <span className={`dashicons ${value}`} />;
+	}
+	if (value) {
+		// eslint-disable-next-line react/no-danger
+		return <span dangerouslySetInnerHTML={{ __html: value }} />;
+	}
+	return defaultIcon;
+}
+
 export default function IconSetting({
 	value,
 	onChange,
 	toolbar = false,
-	preview: valuePreview,
-	defaultIcon = defaultBlockIcon,
+	preview,
+	defaultIcon,
 }) {
 	const toggle = useRef(null);
 	const anchor = useInspectorAnchor(toggle);
 	const label = __('Change icon', 'lazy-blocks');
 	const Trigger = toolbar ? ToolbarButton : Button;
-	let preview = valuePreview || defaultIcon;
-
-	if (/^dashicons/.test(value)) {
-		preview = <span className={`dashicons ${value}`} />;
-	} else if (value) {
-		// eslint-disable-next-line react/no-danger
-		preview = <span dangerouslySetInnerHTML={{ __html: value }} />;
-	}
 
 	return (
 		<IconPicker.Dropdown
@@ -69,7 +72,10 @@ export default function IconSetting({
 					aria-expanded={isOpen}
 					onClick={onToggle}
 				>
-					{preview}
+					<BlockIcon
+						value={value}
+						defaultIcon={preview || defaultIcon}
+					/>
 				</Trigger>
 			)}
 		/>
