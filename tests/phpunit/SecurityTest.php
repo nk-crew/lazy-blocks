@@ -572,6 +572,116 @@ class SecurityTest extends WP_UnitTestCase {
 	}
 
 	/**
+	 * A Code Editor value in post meta follows the same rule, and code without a tag keeps its characters.
+	 */
+	public function test_meta_code_editor_value_is_filtered_for_users_without_unfiltered_html() {
+		$this->add_test_block(
+			'lazyblock/test-meta-code',
+			array(
+				'controls' => array(
+					'control_1' => array(
+						'type'         => 'code_editor',
+						'name'         => 'test_meta_code',
+						'save_in_meta' => 'true',
+					),
+				),
+			)
+		);
+		$post_id = self::factory()->post->create();
+		$code    = 'if (a < b && c > d) {}';
+
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'author' ) ) );
+		update_post_meta( $post_id, 'test_meta_code', '<p>Intro text</p><lzb-probe>probe</lzb-probe>' );
+		$this->assertSame( '<p>Intro text</p>probe', get_post_meta( $post_id, 'test_meta_code', true ) );
+		update_post_meta( $post_id, 'test_meta_code', $code );
+		$this->assertSame( $code, get_post_meta( $post_id, 'test_meta_code', true ) );
+
+		if ( ! is_multisite() ) {
+			wp_set_current_user( self::factory()->user->create( array( 'role' => 'editor' ) ) );
+			update_post_meta( $post_id, 'test_meta_code', '<lzb-probe>probe</lzb-probe>' );
+			$this->assertSame( '<lzb-probe>probe</lzb-probe>', get_post_meta( $post_id, 'test_meta_code', true ) );
+		}
+	}
+
+	/**
+	 * The editor sends back every meta value. One the post already has keeps its markup when an
+	 * author without unfiltered HTML saves another one, and the value the author changes follows the rule.
+	 */
+	public function test_meta_html_value_that_the_author_did_not_change_keeps_its_markup() {
+		$this->add_test_block(
+			'lazyblock/test-meta-unchanged',
+			array(
+				'controls' => array(
+					'control_1' => array(
+						'type'         => 'code_editor',
+						'name'         => 'test_meta_embed',
+						'save_in_meta' => 'true',
+					),
+					'control_2' => array(
+						'type'         => 'rich_text',
+						'name'         => 'test_meta_intro',
+						'save_in_meta' => 'true',
+					),
+				),
+			)
+		);
+		$author_id = self::factory()->user->create( array( 'role' => 'author' ) );
+		$post_id   = self::factory()->post->create( array( 'post_author' => $author_id ) );
+		$embed     = "<iframe src=\"https://example.test/embed\"></iframe>\n<lzb-probe>probe</lzb-probe>";
+		add_post_meta( $post_id, 'test_meta_embed', wp_slash( $embed ) );
+		add_post_meta( $post_id, 'test_meta_intro', wp_slash( $embed ) );
+
+		wp_set_current_user( $author_id );
+		$request = new WP_REST_Request( 'POST', "/wp/v2/posts/{$post_id}" );
+		$request->set_body_params(
+			array(
+				'meta' => array(
+					'test_meta_embed' => $embed,
+					'test_meta_intro' => '<p>New</p><lzb-probe>probe</lzb-probe>',
+				),
+			)
+		);
+		$this->assertSame( 200, rest_do_request( $request )->get_status() );
+		$this->assertSame( $embed, get_post_meta( $post_id, 'test_meta_embed', true ) );
+		$this->assertSame( '<p>New</p>probe', get_post_meta( $post_id, 'test_meta_intro', true ) );
+
+		// The custom fields of the post screen send line breaks as CRLF.
+		require_once ABSPATH . 'wp-admin/includes/post.php';
+		$meta_id = array_column( has_meta( $post_id ), 'meta_id', 'meta_key' )['test_meta_embed'];
+		$this->assertTrue( update_meta( (int) $meta_id, 'test_meta_embed', wp_slash( str_replace( "\n", "\r\n", $embed ) ) ) );
+		$this->assertSame( $embed, get_post_meta( $post_id, 'test_meta_embed', true ) );
+
+		// A textarea drops the first line break of its value.
+		wp_set_current_user( 0 );
+		update_post_meta( $post_id, 'test_meta_embed', wp_slash( "\n" . $embed ) );
+		wp_set_current_user( $author_id );
+		$this->assertTrue( update_meta( (int) $meta_id, 'test_meta_embed', wp_slash( $embed ) ) );
+		$this->assertSame( "\n" . $embed, get_post_meta( $post_id, 'test_meta_embed', true ) );
+		wp_set_current_user( 0 );
+		update_post_meta( $post_id, 'test_meta_embed', wp_slash( "\n\n" . $embed ) );
+		wp_set_current_user( $author_id );
+		$this->assertTrue( update_meta( (int) $meta_id, 'test_meta_embed', wp_slash( "\r\n" . str_replace( "\n", "\r\n", $embed ) ) ) );
+		$this->assertSame( "\n\n" . $embed, get_post_meta( $post_id, 'test_meta_embed', true ) );
+
+		// Every row of a key keeps the value that the save sends back.
+		wp_set_current_user( 0 );
+		add_post_meta( $post_id, 'test_meta_intro', wp_slash( $embed ) );
+		update_post_meta( $post_id, 'test_meta_intro', wp_slash( $embed ) );
+		wp_set_current_user( $author_id );
+		update_post_meta( $post_id, 'test_meta_intro', wp_slash( $embed ) );
+		$this->assertSame( array( $embed, $embed ), get_post_meta( $post_id, 'test_meta_intro' ) );
+
+		// A value that another post got before does not count as the one this post has.
+		$other_id = self::factory()->post->create( array( 'post_author' => $author_id ) );
+		add_post_meta( $other_id, 'test_meta_embed', wp_slash( $embed ) );
+		wp_set_current_user( 0 );
+		update_post_meta( $post_id, 'test_meta_embed', wp_slash( $embed ) );
+		wp_set_current_user( $author_id );
+		update_post_meta( $post_id, 'test_meta_embed', '' );
+		$this->assertSame( '', get_post_meta( $post_id, 'test_meta_embed', true ) );
+	}
+
+	/**
 	 * The `lzb/prepare_block_attribute` filter can register another key than the block reads.
 	 */
 	public function test_meta_wysiwyg_value_is_filtered_under_a_changed_key() {

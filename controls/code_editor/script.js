@@ -4,11 +4,13 @@
 
 import { PlainText } from '@wordpress/block-editor';
 import { addFilter } from '@wordpress/hooks';
+import { __ } from '@wordpress/i18n';
 
 /**
  * Internal dependencies.
  */
 import BaseControl from '../../assets/components/base-control';
+import FieldNotice from '../../assets/components/field-notice';
 import useBlockControlProps from '../../assets/hooks/use-block-control-props';
 
 /**
@@ -31,6 +33,33 @@ addFilter(
 			)}
 		</BaseControl>
 	)
+);
+
+/**
+ * Say before a save that the value keeps only the markup of post content, to users for whom that is so.
+ * It runs after other renders of this control, such as the one of Lazy Blocks Pro.
+ */
+addFilter(
+	'lzb.editor.control.code_editor.render',
+	'lzb.editor/markup-notice',
+	(render, props, { isFieldGroup, isBuilderPreview } = {}) =>
+		render &&
+		window.lazyblocksCodeEditor?.filtersMarkup &&
+		!isFieldGroup &&
+		!isBuilderPreview ? (
+			<>
+				{render}
+				<FieldNotice status="info">
+					{__(
+						'When you save, scripts, iframes and other tags that are not allowed in posts are removed from this field. An administrator can add them.',
+						'lazy-blocks'
+					)}
+				</FieldNotice>
+			</>
+		) : (
+			render
+		),
+	20
 );
 
 /**

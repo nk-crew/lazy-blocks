@@ -80,6 +80,20 @@ class LazyBlocks_Blocks {
 	private $password_meta_keys = array();
 
 	/**
+	 * Values that lost markup in the latest sanitizing of a post meta key, as they were sent.
+	 *
+	 * @var array
+	 */
+	private $filtered_meta = array();
+
+	/**
+	 * Keys whose next sanitizing comes from WordPress after `keep_unchanged_meta_by_id()` checked them.
+	 *
+	 * @var array
+	 */
+	private $checked_meta = array();
+
+	/**
 	 * LazyBlocks_Blocks constructor.
 	 */
 	public function __construct() {
@@ -121,6 +135,10 @@ class LazyBlocks_Blocks {
 		add_filter( 'add_post_metadata', array( $this, 'guard_unfiltered_block_meta' ), 10, 5 );
 		add_filter( 'update_post_metadata', array( $this, 'guard_unfiltered_block_meta' ), 10, 5 );
 		add_filter( 'update_post_metadata_by_mid', array( $this, 'guard_unfiltered_block_meta_by_id' ), 10, 4 );
+		add_filter( 'update_post_metadata', array( $this, 'keep_unchanged_meta' ), 10, 3 );
+		add_filter( 'add_post_metadata', array( $this, 'forget_filtered_meta' ), 10, 3 );
+		add_action( 'updated_post_meta', array( $this, 'forget_written_meta' ), 10, 3 );
+		add_filter( 'update_post_metadata_by_mid', array( $this, 'keep_unchanged_meta_by_id' ), 10, 4 );
 		add_action( 'init', array( $this, 'protect_block_meta' ) );
 
 		// The Customizer puts its draft back at 5.
@@ -490,12 +508,13 @@ class LazyBlocks_Blocks {
 	}
 
 	/**
-	 * Keep the markup of a WYSIWYG value in post meta to what its author may use in post content.
+	 * Keep the markup of an HTML value in post meta to what its author may use in post content.
 	 *
 	 * It checks the WordPress capability and not `is_allowed_unfiltered_html()`, which is about block
 	 * code. A write without a current user comes from the code of the site and stays as it is.
 	 *
-	 * The editor sends back every meta field, so an untouched default stays as it is too.
+	 * The editor sends back every meta field, so an untouched default stays as it is too, and so does
+	 * a value the post already has, see `keep_unchanged_meta()`.
 	 *
 	 * @param mixed  $value - meta value. Custom fields can hold an array.
 	 * @param string $key - meta key.
@@ -504,10 +523,124 @@ class LazyBlocks_Blocks {
 	 */
 	public function sanitize_meta_html_value( $value, $key ) {
 		if ( ! is_user_logged_in() || current_user_can( 'unfiltered_html' ) || get_metadata_default( 'post', 0, $key, true ) === $value ) {
-			return $value;
+			return $this->remember_filtered_meta( $key, $value, $value );
 		}
 
-		return map_deep( $value, static fn( $item ) => is_string( $item ) ? wp_kses_post( $item ) : $item );
+		// Browsers open a tag after `<` only here. In other text, such as the code `a < b && c`, kses would
+		// replace characters with entities.
+		return $this->remember_filtered_meta( $key, $value, map_deep( $value, static fn( $item ) => is_string( $item ) && preg_match( '/<(?:[a-z!\/?\0]|\z)/i', $item ) ? wp_kses_post( $item ) : $item ) );
+	}
+
+	/**
+	 * Remember a value that lost markup, so that a write which does not change it keeps it.
+	 *
+	 * @param string $key      Meta key.
+	 * @param mixed  $value    Value as it was sent.
+	 * @param mixed  $filtered Value without the markup.
+	 * @return mixed The filtered value.
+	 */
+	private function remember_filtered_meta( $key, $value, $filtered ) {
+		if ( $filtered === $value || isset( $this->checked_meta[ $key ] ) ) {
+			unset( $this->checked_meta[ $key ] );
+			unset( $this->filtered_meta[ $key ] );
+		} else {
+			$this->filtered_meta[ $key ] = $value;
+		}
+		return $filtered;
+	}
+
+	/**
+	 * Whether a value that lost markup is the one the post already has.
+	 *
+	 * Only the author of a change answers for its markup. The editor and the custom fields of
+	 * the post screen send back every value, also those an administrator saved.
+	 *
+	 * @param string $key    Meta key.
+	 * @param mixed  $stored Stored value, unserialized.
+	 * @return bool
+	 */
+	private function is_unchanged_meta( $key, $stored ) {
+		if ( ! array_key_exists( $key, $this->filtered_meta ) ) {
+			return false;
+		}
+		$value = $this->filtered_meta[ $key ];
+		unset( $this->filtered_meta[ $key ] );
+
+		// A browser sends the line breaks of a form field as CRLF, and drops the first one of a textarea.
+		$lines  = static fn( $item ) => is_string( $item ) ? str_replace( "\r\n", "\n", $item ) : $item;
+		$stored = map_deep( $stored, $lines );
+		$value  = map_deep( $value, $lines );
+		return $stored === $value || ( is_string( $stored ) && is_string( $value ) && "\n" . $value === $stored );
+	}
+
+	/**
+	 * Keep a stored value with its markup when a write sends it unchanged.
+	 *
+	 * @param null|bool $check     Whether to short-circuit the metadata update.
+	 * @param int       $object_id Post ID.
+	 * @param string    $meta_key  Meta key.
+	 * @return null|bool
+	 */
+	public function keep_unchanged_meta( $check, $object_id, $meta_key ) {
+		if ( null !== $check || ! isset( $this->filtered_meta[ $meta_key ] ) ) {
+			return $check;
+		}
+		// A post can have several rows of a key, and WordPress updates them all.
+		$stored = array_unique( array_map( 'maybe_serialize', (array) get_metadata_raw( 'post', $object_id, $meta_key ) ) );
+		if ( 1 !== count( $stored ) ) {
+			unset( $this->filtered_meta[ $meta_key ] );
+			return $check;
+		}
+		return $this->is_unchanged_meta( $meta_key, maybe_unserialize( reset( $stored ) ) ) ? true : $check;
+	}
+
+	/**
+	 * Forget a value that a new row of a key gets, so that it does not count for a later write.
+	 *
+	 * @param null|bool $check    Whether to short-circuit adding the metadata.
+	 * @param int       $object_id Post ID.
+	 * @param string    $meta_key Meta key.
+	 * @return null|bool
+	 */
+	public function forget_filtered_meta( $check, $object_id, $meta_key ) {
+		unset( $this->filtered_meta[ $meta_key ] );
+		return $check;
+	}
+
+	/**
+	 * Forget the value of a key once WordPress wrote it.
+	 *
+	 * @param int    $meta_id   Meta ID.
+	 * @param int    $object_id Post ID.
+	 * @param string $meta_key  Meta key.
+	 */
+	public function forget_written_meta( $meta_id, $object_id, $meta_key ) {
+		unset( $this->filtered_meta[ $meta_key ] );
+	}
+
+	/**
+	 * Apply the same rule when WordPress updates a custom field by its ID.
+	 *
+	 * @param null|bool    $check      Whether to short-circuit the metadata update.
+	 * @param int          $meta_id    Meta ID.
+	 * @param mixed        $meta_value New value, before WordPress sanitizes it.
+	 * @param string|false $meta_key   New meta key, or false to keep it.
+	 * @return null|bool
+	 */
+	public function keep_unchanged_meta_by_id( $check, $meta_id, $meta_value, $meta_key ) {
+		$meta = null === $check ? get_metadata_by_mid( 'post', $meta_id ) : false;
+		if ( ! $meta || ( false !== $meta_key && $meta_key !== $meta->meta_key ) ) {
+			return $check;
+		}
+
+		// This filter runs before the sanitizing.
+		sanitize_meta( $meta->meta_key, $meta_value, 'post', get_object_subtype( 'post', (int) $meta->post_id ) );
+		if ( $this->is_unchanged_meta( $meta->meta_key, $meta->meta_value ) ) {
+			return true;
+		}
+		// WordPress sanitizes the value again, and fires no action when the row stays the same.
+		$this->checked_meta[ $meta->meta_key ] = true;
+		return $check;
 	}
 
 	/**
@@ -1274,10 +1407,10 @@ class LazyBlocks_Blocks {
 	 */
 	public function sanitize_encoded_meta( $value, $key ) {
 		if ( ! is_user_logged_in() || current_user_can( 'unfiltered_html' ) ) {
-			return $value;
+			return $this->remember_filtered_meta( $key, $value, $value );
 		}
 
-		return lazyblocks()->controls()->sanitize_encoded_value( $value, $this->encoded_meta[ $key ] ?? array() );
+		return $this->remember_filtered_meta( $key, $value, lazyblocks()->controls()->sanitize_encoded_value( $value, $this->encoded_meta[ $key ] ?? array() ) );
 	}
 
 	/**
@@ -1378,7 +1511,7 @@ class LazyBlocks_Blocks {
 				if (
 					isset( $meta_attributes[ $control['name'] ] ) &&
 					empty( $control['child_of'] ) &&
-					in_array( $control['type'] ?? '', array( 'rich_text', 'classic_editor' ), true )
+					in_array( $control['type'] ?? '', array( 'rich_text', 'classic_editor', 'code_editor' ), true )
 				) {
 					// A filter can register another key than the one the block reads.
 					$html_meta_keys[ ! empty( $control['save_in_meta_name'] ) ? $control['save_in_meta_name'] : $control['name'] ] = true;
