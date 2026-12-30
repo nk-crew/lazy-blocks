@@ -301,6 +301,17 @@ class LazyBlocks_Block_Storage {
 		$value = map_deep( $value, static fn ( $item ) => is_string( $item ) ? wp_kses_post( $item ) : $item );
 
 		if ( 'lazyblocks_controls' === $meta && is_array( $value ) ) {
+			// The builder offers no default for these types. Their values are encoded, so kses above does not see the markup.
+			foreach ( $value as $id => $control ) {
+				if ( ! is_array( $control ) || ! is_string( $control['default'] ?? null ) || ! in_array( $control['type'] ?? '', array( 'file', 'image', 'gallery' ), true ) ) {
+					continue;
+				}
+				// The same check as a saved value of these controls, which both PHP and the editor read.
+				if ( lazyblocks()->controls()->sanitize_encoded_value( $control['default'], array( '' => array() ) ) !== $control['default'] ) {
+					$value[ $id ]['default'] = '';
+				}
+			}
+
 			foreach ( $value as $id => $control ) {
 				if ( ! is_array( $control ) || ! is_string( $control['icon'] ?? null ) ) {
 					continue;
