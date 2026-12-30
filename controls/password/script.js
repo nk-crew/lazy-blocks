@@ -2,8 +2,9 @@
  * WordPress dependencies.
  */
 
-import { TextControl } from '@wordpress/components';
+import { Notice, TextControl } from '@wordpress/components';
 import { addFilter } from '@wordpress/hooks';
+import { __ } from '@wordpress/i18n';
 
 /**
  * Internal dependencies.
@@ -49,6 +50,18 @@ addFilter(
 	'lzb.constructor',
 	(render, props) => (
 		<>
+			<Notice
+				status="info"
+				isDismissible={false}
+				className="lzb-block-builder-notice"
+			>
+				<p>
+					{__(
+						'The value is saved as plain text. Do not use this field for real passwords, API keys or other secrets.',
+						'lazy-blocks'
+					)}
+				</p>
+			</Notice>
 			<PlaceholderSetting {...props} />
 			<CharacterLimitSetting {...props} />
 		</>
