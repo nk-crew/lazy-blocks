@@ -1466,7 +1466,7 @@ class LazyBlocks_Blocks {
 				'api_version'     => 3,
 				'attributes'      => $attributes,
 				'supports'        => $block['supports'],
-				'render_callback' => function ( $render_attributes, $render_content = null, $block_instance = null ) {
+				'render_callback' => function ( $render_attributes, $render_content = null, $block_instance = null ) use ( $block ) {
 					// Usually this context is used to properly preload content in the Pro plugin.
 					$render_location = is_admin() ? 'editor' : 'frontend';
 
@@ -1479,6 +1479,9 @@ class LazyBlocks_Blocks {
 						$context = array_intersect_key( $block_instance->context, array_flip( $block_instance->block_type->uses_context ) );
 						$context = empty( $context ) ? null : $context;
 					}
+
+					// Saved values are checked for the block with this name.
+					$render_attributes['lazyblock'] = array( 'slug' => $block['slug'] );
 
 					return $this->render->render_callback( $render_attributes, $context, $render_content, $render_location );
 				},

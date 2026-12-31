@@ -39,6 +39,22 @@ class BlockRenderTest extends WP_UnitTestCase {
 		parent::tear_down();
 	}
 
+	public function test_registered_block_prints_its_own_template() {
+		$this->add_test_block( array( 'code' => array( 'frontend_html' => '<p>First {{lazyblock.slug}}</p>' ) ) );
+		lazyblocks()->add_block( array( 'slug' => 'lazyblock/second', 'code' => array( 'frontend_html' => '<p>Second</p>' ) ) );
+
+		try {
+			foreach ( array( '', '{"lazyblock":{"slug":"lazyblock/test"}} ', '{"lazyblock":{"slug":"lazyblock/second"}} ' ) as $attributes ) {
+				$this->assertSame(
+					'<div class="wp-block-lazyblock-test"><p>First lazyblock/test</p></div>',
+					do_blocks( "<!-- wp:lazyblock/test $attributes/-->" )
+				);
+			}
+		} finally {
+			lazyblocks()->blocks()->remove_block( 'lazyblock/second' );
+		}
+	}
+
 	public function test_null_object_output_clears_the_rendered_selection() {
 		$this->add_test_block(
 			array(
