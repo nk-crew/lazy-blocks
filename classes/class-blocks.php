@@ -1480,7 +1480,7 @@ class LazyBlocks_Blocks {
 						$context = empty( $context ) ? null : $context;
 					}
 
-					// Output uses the controls that the saved values were checked with.
+					// Saved values are checked for the block with this name.
 					$render_attributes['lazyblock'] = array( 'slug' => $block['slug'] );
 
 					return $this->render->render_callback( $render_attributes, $context, $render_content, $render_location );
