@@ -449,6 +449,26 @@ class RepeaterControlTest extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Controls with one name decode a value in turn.
+	 */
+	public function test_every_level_of_a_value_is_filtered() {
+		$controls = lazyblocks()->controls();
+		$encode   = static fn( $value ) => rawurlencode( wp_json_encode( $value ) );
+		$value    = static fn( $text ) => $encode( $encode( $encode( array( 'caption' => $text ) ) ) );
+		$names    = array( 'photo' => array( '' => array() ) );
+		$decode   = static fn( $value ) => json_decode( rawurldecode( $value ), true );
+
+		$clean = $controls->sanitize_encoded_value( $value( '<lzb-probe>a' ), $names['photo'] );
+		$this->assertSame( array( 'caption' => 'a' ), $decode( $decode( $decode( $clean ) ) ) );
+
+		$rows = $controls->sanitize_encoded_value( $encode( array( array( 'photo' => $value( '<lzb-probe>a' ) ) ) ), $names );
+		$this->assertSame( array( 'caption' => 'a' ), $decode( $decode( $decode( $decode( $rows )[0]['photo'] ) ) ) );
+
+		$kept = $value( '<strong>a</strong> 100%' );
+		$this->assertSame( $kept, $controls->sanitize_encoded_value( $kept, $names['photo'] ) );
+	}
+
+	/**
 	 * A block with attributes that are not valid JSON does not stop the save. WordPress before 6.9 makes such JSON itself
 	 * when an attribute of any block ends with a backslash.
 	 */

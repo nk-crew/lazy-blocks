@@ -307,7 +307,7 @@ class LazyBlocks_Block_Storage {
 					continue;
 				}
 				// The same check as a saved value of these controls, which both PHP and the editor read.
-				if ( lazyblocks()->controls()->sanitize_encoded_value( $control['default'], array( '' => array() ) ) !== $control['default'] ) {
+				if ( lazyblocks()->controls()->sanitize_encoded_value( $control['default'], array( '' => LazyBlocks_Controls::ADDRESS_KEYS ) ) !== $control['default'] ) {
 					$value[ $id ]['default'] = '';
 				}
 			}

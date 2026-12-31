@@ -538,7 +538,7 @@ class Template
         if ($current[Tokenizer::ARGS]) {
             $arguments = new Arguments($current[Tokenizer::ARGS]);
 
-            $context = new Context($this->_preparePartialArguments($context, $arguments));
+            $context = $context->createChild($this->_preparePartialArguments($context, $arguments));
         }
 
         return $partial->render($context);

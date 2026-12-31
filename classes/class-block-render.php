@@ -323,15 +323,18 @@ class LazyBlocks_Block_Render {
 
 					// Handlebars.
 				} else {
-					$data = $attributes;
+					$data     = $attributes;
+					$controls = empty( $block['controls'] ) ? array() : $block['controls'];
+					$outer    = array();
 
 					if ( is_array( $context ) && ! empty( $context ) ) {
 						// A field wins over context of its name. A repeater gives its fields to the rows only.
-						$controls = empty( $block['controls'] ) ? array() : $block['controls'];
-						$fields   = array_filter( $controls, static fn( $control ) => empty( $control['child_of'] ) );
-						$data     = array_merge( $attributes, array_diff_key( $context, array_column( $fields, 'name', 'name' ) ) );
+						$fields = array_filter( $controls, static fn( $control ) => empty( $control['child_of'] ) );
+						$outer  = array_diff_key( $context, array_column( $fields, 'name', 'name' ) );
+						$data   = array_merge( $attributes, $outer );
 					}
 
+					$data   = new LazyBlocks_Handlebars_Context( $data, $controls, $outer );
 					$result = lazyblocks()->handlebars()->object->render( $code[ $custom_render_name ], $data );
 				}
 
