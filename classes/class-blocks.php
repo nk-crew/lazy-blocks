@@ -1230,7 +1230,7 @@ class LazyBlocks_Blocks {
 
 	/**
 	 * Get the controls with encoded values by name. The value of a name has the same for the controls inside it.
-	 * An empty name marks a value with addresses, which is any but the rows of a Repeater.
+	 * An empty name holds the names the block uses for addresses, and `/` the names of other controls beside these.
 	 *
 	 * @param array  $controls - controls of a block.
 	 * @param string $child_of - ID of the outer control.
@@ -1238,19 +1238,38 @@ class LazyBlocks_Blocks {
 	 * @return array
 	 */
 	private function get_encoded_controls( $controls, $child_of = '' ) {
-		$result = array();
+		$result    = array();
+		$others    = array();
+		$addresses = LazyBlocks_Controls::ADDRESS_KEYS;
 		foreach ( $controls as $id => $control ) {
+			$type = $control['type'] ?? '';
+			if ( 'url' === $type ) {
+				$addresses[ $control['name'] ] = true;
+			}
+
 			$parent = $control['child_of'] ?? '';
-			if ( is_scalar( $parent ) && (string) $parent === $child_of && in_array( $control['type'] ?? '', LazyBlocks_Controls::ENCODED_TYPES, true ) ) {
+			if ( ! is_scalar( $parent ) || (string) $parent !== $child_of ) {
+				continue;
+			}
+			if ( in_array( $type, LazyBlocks_Controls::ENCODED_TYPES, true ) ) {
 				// The builder allows two controls with one name.
-				$result[ $control['name'] ] = array_replace_recursive( $result[ $control['name'] ] ?? array(), $this->get_encoded_controls( $controls, (string) $id ) );
-				if ( 'repeater' !== $control['type'] ) {
-					$result[ $control['name'] ][''] = array();
+				$inner = $this->get_encoded_controls( $controls, (string) $id );
+				if ( 'repeater' !== $type ) {
+					$inner['/'] += LazyBlocks_Controls::TEXT_KEYS;
+					// These are addresses also when a text of a Repeater with the same name has their name.
+					$inner['url']  = array( '' => $inner[''] );
+					$inner['link'] = $inner['url'];
 				}
+				$result[ $control['name'] ] = array_replace_recursive( $result[ $control['name'] ] ?? array(), $inner );
+			} else {
+				$others[ $control['name'] ] = true;
 			}
 		}
 
-		return $result;
+		return $result || '' !== $child_of ? array(
+			''  => $addresses,
+			'/' => $others,
+		) + $result : array();
 	}
 
 	/**
@@ -1307,9 +1326,10 @@ class LazyBlocks_Blocks {
 		foreach ( $this->get_encoded_blocks( $text ) as list( $type, $block_name, $attrs, $start, $length ) ) {
 			$names = $this->encoded_controls[ $block_name ];
 			$clean = $attrs ?? array();
-			foreach ( array_intersect_key( $clean, $names ) as $name => $value ) {
+			foreach ( $clean as $name => $value ) {
 				if ( ! in_array( $value, $kept[ $block_name ][ $name ] ?? array(), true ) ) {
-					$clean[ $name ] = lazyblocks()->controls()->sanitize_encoded_value( $value, $names[ $name ] );
+					$used           = array_intersect_key( $names, array_flip( array( '', '/', $name ) ) );
+					$clean[ $name ] = current( lazyblocks()->controls()->sanitize_encoded_value( array( $name => $value ), $used, false ) );
 				}
 			}
 

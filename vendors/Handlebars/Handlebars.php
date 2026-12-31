@@ -322,8 +322,7 @@ class Handlebars
                         $inContext = $context;
                         $inContext->push($inContext->last());
                     } else if (!$inContext instanceof Context) {
-                        $inContext = new ChildContext($inContext);
-                        $inContext->setParent($context);
+                        $inContext = $context->createChild($inContext, $context);
                     }
                     
                     $template->setStopToken('else');
@@ -350,8 +349,7 @@ class Handlebars
                         $inContext = $context;
                         $inContext->push($inContext->last());
                     } else if (!$inContext instanceof Context) {
-                        $inContext = new ChildContext($inContext);
-                        $inContext->setParent($context);
+                        $inContext = $context->createChild($inContext, $context);
                     }
                     
                     $template->setStopToken('else');

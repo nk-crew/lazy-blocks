@@ -93,6 +93,24 @@ class Context
     }
 
     /**
+     * Create a context for other data in the same template.
+     *
+     * @param mixed        $data   Object or array to use for context
+     * @param Context|null $parent Context for `../`
+     *
+     * @return Context
+     */
+    public function createChild($data, $parent = null)
+    {
+        $child = $parent ? new ChildContext($data) : new Context($data);
+        if ($parent) {
+            $child->setParent($parent);
+        }
+
+        return $child;
+    }
+
+    /**
      * Push a new Context frame onto the stack.
      *
      * @param mixed $value Object or array to use for context

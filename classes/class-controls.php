@@ -19,6 +19,26 @@ class LazyBlocks_Controls {
 	const ENCODED_TYPES = array( 'repeater', 'image', 'gallery', 'file', 'link', 'url' );
 
 	/**
+	 * Keys of addresses in the values that controls give to templates.
+	 */
+	const ADDRESS_KEYS = array(
+		'url'      => true,
+		'link'     => true,
+		'user_url' => true,
+		'guid'     => true,
+	);
+
+	/**
+	 * Keys of texts in the values of Image, Gallery, File and Link.
+	 */
+	const TEXT_KEYS = array(
+		'title'       => true,
+		'alt'         => true,
+		'caption'     => true,
+		'description' => true,
+	);
+
+	/**
 	 * LazyBlocks_Controls constructor.
 	 */
 	public function __construct() {
@@ -84,14 +104,15 @@ class LazyBlocks_Controls {
 	 *
 	 * @param mixed $value - saved value.
 	 * @param array $names - controls with encoded values inside this one, see `LazyBlocks_Blocks::get_encoded_controls()`.
+	 * @param bool  $is_encoded - whether a control decodes this value.
 	 *
 	 * @return mixed
 	 */
-	public function sanitize_encoded_value( $value, $names ) {
+	public function sanitize_encoded_value( $value, $names, $is_encoded = true ) {
 		// PHP and the editor can read different text in one value.
 		foreach ( array( 'php', 'editor' ) as $reader ) {
-			if ( $this->sanitize_value( $value, $names, true, $reader ) !== $value ) {
-				return $this->sanitize_value( $value, $names, true );
+			if ( $this->sanitize_value( $value, $names, $is_encoded, $reader ) !== $value ) {
+				return $this->sanitize_value( $value, $names, $is_encoded );
 			}
 		}
 
@@ -114,11 +135,21 @@ class LazyBlocks_Controls {
 			foreach ( $value as $key => $item ) {
 				$key = is_string( $key ) ? $this->sanitize_value( $key, $names, false, $reader ) : $key;
 				// The key of a row can have the name of a control, so a row keeps the controls of its Repeater.
-				$inner = is_string( $item ) ? $names[ $key ] ?? array() : array_replace_recursive( $names, $names[ $key ] ?? array() );
+				$control = in_array( $key, array( '', '/' ), true ) ? null : $names[ $key ] ?? null;
+				$inner   = $control ?? array();
+				if ( ! is_string( $item ) && ( null === $control || $is_encoded ) ) {
+					$inner = $this->merge_names( $names, $inner );
+					// The other controls of a Repeater are in its rows only, not in the list of rows or deeper.
+					$inner['/'] = $is_encoded ? $names['/'] ?? array() : array();
+				}
 
-				$item = $this->sanitize_value( $item, $inner, isset( $names[ $key ] ), $reader );
-				// In a row of a Repeater these keys are names of controls, such as a text.
-				$is_address     = isset( $names[''] ) && in_array( $key, array( 'url', 'link' ), true );
+				// A template can read any value with the name of an address as one, unless another control has this name here.
+				$is_text    = isset( $names['/'][ $key ] ) && ( ! $is_encoded || isset( self::TEXT_KEYS[ $key ] ) );
+				$is_address = isset( $names[''][ $key ] ) && ! $is_text;
+
+				$item = $this->sanitize_value( $item, $inner, null !== $control || $is_address && ! is_string( $item ), $reader );
+				// A template can also read an address from a list.
+				$is_address     = $is_address || $is_encoded && is_numeric( $key );
 				$result[ $key ] = $is_address && $this->is_script_address( $item ) ? '' : $item;
 			}
 			return is_array( $value ) ? $result : (object) $result;
@@ -173,6 +204,22 @@ class LazyBlocks_Controls {
 	}
 
 	/**
+	 * Merge controls by name. `array_replace_recursive()` throws when an array inside is a part of the other one.
+	 *
+	 * @param array $names - controls by name.
+	 * @param array $others - controls to add.
+	 *
+	 * @return array
+	 */
+	private function merge_names( $names, $others ) {
+		foreach ( $others as $name => $inner ) {
+			$names[ $name ] = is_array( $inner ) && is_array( $names[ $name ] ?? null ) ? $this->merge_names( $names[ $name ], $inner ) : $inner;
+		}
+
+		return $names;
+	}
+
+	/**
 	 * Check whether a value runs as a script when a template prints it as the address of a link.
 	 *
 	 * Other schemes that WordPress does not know, such as `whatsapp:`, are left alone.
@@ -181,7 +228,7 @@ class LazyBlocks_Controls {
 	 *
 	 * @return bool
 	 */
-	private function is_script_address( $value ) {
+	public function is_script_address( $value ) {
 		if ( ! is_string( $value ) || ! str_contains( $value, ':' ) && ! str_contains( $value, '&' ) ) {
 			return false;
 		}
@@ -222,7 +269,8 @@ class LazyBlocks_Controls {
 
 		// On the next save WordPress would change `<`, `>` and `&` in the value as text.
 		$flags = JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_PARTIAL_OUTPUT_ON_ERROR | JSON_HEX_TAG | JSON_HEX_AMP;
-		$clean = (string) wp_json_encode( $this->sanitize_value( $decoded, $names, false, $reader ), $flags );
+		// Each control with the same name decodes the value once more.
+		$clean = (string) wp_json_encode( $this->sanitize_value( $decoded, $names, true, $reader ), $flags );
 
 		return array( $clean, $readable === $json && wp_json_encode( $decoded, $flags ) === $clean );
 	}

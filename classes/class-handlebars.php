@@ -44,6 +44,7 @@ class LazyBlocks_Handlebars {
 		require_once lazyblocks()->plugin_path() . 'vendors/Handlebars/Autoloader.php';
 
 		Handlebars\Autoloader::register();
+		require_once lazyblocks()->plugin_path() . 'classes/class-handlebars-context.php';
 
 		$this->object = new Handlebars\Handlebars();
 
